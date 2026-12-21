@@ -1,0 +1,56 @@
+{
+  "workflowFiles": [
+    "github-actions/evidence-contract-gate.yml",
+    "github-actions/evidence-acceptance.yml",
+    "github-actions/evidence-contract-fuzz.yml"
+  ],
+  "schemaFiles": {
+    "evidence-schema": [
+      "assumption.schema.json",
+      "compiled-model.schema.json",
+      "dispute-playback.schema.json",
+      "domain-story.schema.json",
+      "entity.schema.json",
+      "journey.schema.json",
+      "model.schema.json",
+      "read-story.schema.json",
+      "relationship.schema.json",
+      "rule.schema.json",
+      "story.schema.json",
+      "traceability.schema.json",
+      "workspace-config.schema.json"
+    ],
+    "evidence-model-core": [
+      "model-check.schema.json",
+      "model-check-evaluation.schema.json",
+      "semantic-result.schema.json"
+    ],
+    "evidence-api": [
+      "api-contract.schema.json",
+      "api-projection.schema.json",
+      "openapi-operation-bindings.schema.json"
+    ],
+    "evidence-acceptance-compiler": [
+      "acceptance-plan.schema.json",
+      "default-product-inventory.json",
+      "default-product-inventory.schema.json",
+      "extension-descriptor.schema.json",
+      "implementation-plan.schema.json",
+      "implementation-slice.schema.json",
+      "interaction-acceptance-plan.schema.json",
+      "interaction-spec.schema.json",
+      "validation-report.schema.json",
+      "verification-plan.schema.json"
+    ],
+    "evidence-acceptance": [
+      "bruno-tool-binding.schema.json",
+      "client-binding.schema.json",
+      "client-binding-template.schema.json",
+      "implementation-domain-resources.schema.json",
+      "implementation-manifest.schema.json",
+      "implementation-protocol.schema.json",
+      "implementation-triage.schema.json",
+      "projection-result.schema.json"
+    ]
+  }
+}

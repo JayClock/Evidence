@@ -940,10 +940,8 @@ function checkImplementationOutput(
 }
 
 /** Verify all surviving files before replacing the acceptance tree. */
-function checkAcceptanceOutput(
-  { root, acceptance: directory }: Workspace,
-  next: Files,
-) {
+function checkAcceptanceOutput(workspace: Workspace, next: Files) {
+  const { root, acceptance: directory } = workspace;
   const bytes = readWorkspaceFile(
     root,
     path.join(directory, acceptanceDigests),
@@ -968,6 +966,23 @@ function checkAcceptanceOutput(
       )
     )
       throw new Error(`${unowned}\n${acceptanceDigests}`);
+    // The implementation manifest independently records the previous acceptance publication.
+    const previous = readWorkspaceFile(
+      root,
+      path.join(implementationDirectoryOf(workspace), 'manifest.json'),
+    );
+    if (previous) {
+      const { data } = validateImplementationManifest(
+        JSON.parse(previous.toString('utf8')),
+      );
+      for (const { base, files } of Object.values(data.products)) {
+        if (base !== 'acceptance-root') continue;
+        for (const [file, digest] of Object.entries(files)) {
+          if (digest !== `sha256:${digests[file]}`)
+            throw new Error(`${unowned}\n${file}`);
+        }
+      }
+    }
     expected = {
       ...digests,
       [acceptanceDigests]: digestBytes(prettyCanonicalJson(digests)),

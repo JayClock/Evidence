@@ -36,12 +36,12 @@ evidence export --workspace "$MODEL_DIR"
 
 - `.evidence/model/` 存放领域模型源文件。
 - `.evidence/delivery/` 存放自包含 OpenAPI、业务拓扑、实现卡与离线 Scalar 文档。
-- `.evidence/acceptance/` 存放 AcceptancePlan v1 和已映射的 Bruno 集合。
+- `.evidence/acceptance/` 存放 HTTP 与客户端验收计划、客户端绑定模板和已映射的 Bruno 集合。
 - `.github/workflows/evidence-*.yml` 存放完整导出默认生成的三个 GitHub Actions 工作流。GitHub 根据提交后的工作流事件调度。只刷新 YAML 时用 `evidence export --workspace "$MODEL_DIR" --github-only`，加 `--verify` 可只读校验。
 
 ### 升级工具链与工作流
 
-用支持三个 `verify` 入口的同一版本生成 YAML 并在 CI 执行。设置业务仓库变量 `EVIDENCE_CLI_VERSION` 为确切 npm 版本，三个工作流都会安装此版本并缓存 npm 下载。省略版本时从源码构建。显式设置 `EVIDENCE_FRAMEWORK_REF` 时优先构建该 Git 引用，即使同时设有 npm 版本。源码仓库默认是 `JayClock/Evidence`，默认引用是 `main`，可用 `EVIDENCE_FRAMEWORK_REPOSITORY` 指定其他仓库。
+用支持 `verify contract`、`verify acceptance`、`verify client` 和 `verify contract-fuzz` 的同一 CLI 版本生成 YAML 并在 CI 执行。设置业务仓库变量 `EVIDENCE_CLI_VERSION` 为确切 npm 版本，三个工作流都会安装此版本并缓存 npm 下载。省略版本时从源码构建。显式设置 `EVIDENCE_FRAMEWORK_REF` 时优先构建该 Git 引用，即使同时设有 npm 版本。源码仓库默认是 `JayClock/Evidence`，默认引用是 `main`，可用 `EVIDENCE_FRAMEWORK_REPOSITORY` 指定其他仓库。
 
 如果只有工作流模板变化，运行 `export --github-only`。发布格式或模型也有变化时，运行完整 `export`，再运行 `export --verify`。受管 YAML 带有内容摘要。可识别的原版旧工作流可以直接重生成。出现 `WORKFLOW_NOT_MANAGED` 时，将自定义或改动过的文件移出受管路径并备份后再生成。审阅变更，随匹配的工具链设置提交。
 
@@ -88,9 +88,20 @@ evidence verify acceptance --workspace "$MODEL_DIR" --gate dod --baseline-worksp
 > [!WARNING]
 > 若省略 `--baseline-workspace`，两种门禁都会改为按模型中的同名标签（`regression` / `dod`）筛选流程。另外，不同分支故事常常共用前置单据 ID，在两轮运行之间务必重置测试服务的账本数据。
 
-`evidence-acceptance.yml` 在 PR 上默认以 PR 基准提交运行 DoD，目标取仓库变量 `EVIDENCE_ACCEPTANCE_TARGET_URL`。未配置目标时，验收未执行，缺失输入阻断门禁。DoD 选择和冒烟前置由 CLI 处理。有增量用例时先执行适用的冒烟前置，无变化的 DoD 可记录零执行。
+`evidence-acceptance.yml` 在 PR 上默认以 PR 基准提交运行 HTTP DoD，目标取显式配置的仓库变量 `EVIDENCE_ACCEPTANCE_TARGET_URL`。未配置目标时，验收未执行，缺失输入阻断门禁。DoD 选择和冒烟前置由 CLI 处理。有增量用例时先执行适用的冒烟前置，无变化的 DoD 可记录零执行。
 
 手动调度或从部署工作流复用时，传入必填的 `target_url` 和可选的 `scope`、`stub_map`、`gate`、`tier`、`bail`、`baseline_ref`、`concurrency`。提供 `baseline_ref` 时同时选择 `dod` 或 `regression`。`bail` 可传 `true` 或 `false` 覆盖阶段策略，`concurrency` 的默认值来自生成工作流时的验收配置。非 PR 调用只有在 CLI 报告 `contractFuzz: true` 时才继续调用 `evidence-contract-fuzz.yml`。全范围验收或 regression 实际通过才符合该条件，DoD、指定 scope 或 tier、零执行和 pending 均不会触发。
+
+### 为 Web 客户端授权并验收
+
+普通 PR 沿用已经显式配置服务目标的 HTTP DoD 门禁。它记录客户端部署未获授权，客户端步骤不会访问部署或使用客户端凭据。客户端验证由受控分支上的手动调度或受信任的部署工作流显式授权。
+
+- 客户端和它实际调用的业务接口部署在同一个测试源，服务验收与浏览器验收使用独立、可重置的测试数据。下游维护正式 `ClientBinding`，将不含凭据的文件随业务仓库检出。
+- 为 `evidence-acceptance.yml` 传入 `verify_client: true`、`client_target_url`、`client_binding`。按需使用 `client_flow` 和 `client_occurrence` 精确指定调用实例，传 `client_occurrence` 时须同时传 `client_flow`。配置独立的 JSON secret `EVIDENCE_CLIENT_AUTH_PROFILES`。通过 `workflow_call` 复用时显式传入该 secret。工作流使用临时凭据文件，并用 `EVIDENCE_CHROMIUM_EXECUTABLE` 指向 runner 上的系统 Chrome 或 Chromium。未找到系统可执行文件时，由 Playwright 查找已安装的 Chromium。
+- 已显式授权后，缺目标、绑定、凭据或驱动会阻断。纯服务调用须填写非空的 `service_only_reason`，并省略全部客户端参数。未授权时填写客户端参数也会阻断。
+- 客户端报告从 `.evidence/reports/client.*` 上传到 `evidence-client` 工件。分别查两侧 `validation.data.coverage` 的 `required`、`executed`、`passed` 与 `conclusion`、`disposition.allowContinue`，检查缺口和执行证据。服务报告独立决定是否触发后续契约模糊测试。
+
+在其他 CI 平台可以直接调用 [`evidence verify client`](../reference/cli#verify)。
 
 ## 第三步：分服务验收、Stub 映射与 CI 报告
 
@@ -130,7 +141,7 @@ evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL" --mo
 Evidence 本身不代写前后端业务代码，而是通过导出的标准契约与验收套件把「前后端并行联调」和「后端实现校准」串成自动化流水线：
 
 1. **前端与后端共享类型与 Mock 起点**：`.evidence/delivery/release/openapi.json` 是**零私有扩展（不含 `x-evidence-*`）的标准 OpenAPI 3.1 文档**，并内嵌了基于领域故事生成的请求与只读响应样例。在路线图中的内建生成器落地前（见 [Roadmap](https://github.com/JayClock/Evidence/blob/main/ROADMAP.md)），前后端团队可直接用 `openapi-typescript`、`orval`、Prism 或 MSW 等 OpenAPI 生态工具生成类型定义（DTO / Client Types）与本地 Mock 服务，让前端开发不阻塞于后端实现。
-2. **类 Hurl 思路的黑盒端到端验证流水线**：`.evidence/acceptance/evidence-acceptance.json`（内含 AcceptancePlan v1，另附生成的 Bruno `.bru` 集合）把领域故事编译成可重复执行的 HTTP 验证流水线——与 Hurl 等声明式 HTTP 测试工具同源，但内置了对 `Location` 与 HAL 超媒体链路的动态追踪、异步 `ev:result` 轮询、`readOnly` 派生字段覆盖拒收（HTTP `422` / `409`）与响应 Schema 漂移检查。本地切片式迭代开发可参阅 [用 Evidence 驱动 AI Coding](./ai-coding-workflow)。
+2. **类 Hurl 思路的黑盒端到端验证流水线**：`.evidence/acceptance/evidence-acceptance.json`（内含 AcceptancePlan，另附生成的 Bruno `.bru` 集合）把领域故事编译成可重复执行的 HTTP 验证流水线——与 Hurl 等声明式 HTTP 测试工具同源，但内置了对 `Location` 与 HAL 超媒体链路的动态追踪、异步 `ev:result` 轮询、`readOnly` 派生字段覆盖拒收（HTTP `422` / `409`）与响应 Schema 漂移检查。本地切片式迭代开发可参阅 [用 Evidence 驱动 AI Coding](./ai-coding-workflow)。
 
 <span id="演示-·-核对产物并验收逾期付款"></span>
 

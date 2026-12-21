@@ -118,12 +118,11 @@
     }
   },
   "kind": "ImplementationProtocol",
-  "schemaVersion": 1,
   "source": {
     "kind": "publication",
     "modelDigest": "sha256:fd4bfa2756cbc3b26e9df6e05127dc0947216c808fdafe33a0ff36745544131a",
     "modelId": "venue-booking-cancellation",
-    "planDigest": "sha256:9e05ebf6a1181062d0b25cb5730e60613a5c47aedbcd7b73f8dda9477eb4ae0e",
+    "planDigest": "sha256:7fa7c69af204cea4157a4b1419b7850eddf6daf361f6e8bf073f80b744824c5d",
     "policyDigest": "sha256:69a5b2235e1bfdaa9bd1190afe7930de858591e82e4ae59629ca50e61c42c661"
   }
 }

@@ -51,6 +51,8 @@ pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --
 
 ### 第二步：查阅两条签约用例
 
+从 `.evidence/INDEX.md` 进入 `tasks.md`，分别查客户端与服务端任务。`interactions.md` 按调用实例说明输入、动作与结果。
+
 在 `.evidence/delivery/implementation/manifest.json` 中查找 `signContractCommodityOrder`，按该项的 `file` 打开能力卡。用 `data.cases` 比较 `direct-order#sign` 和 `order-from-quotation#sign`。每个用例绑定自己的计算、前置链路和详情读取。直接签约无需报价；报价后签约从报价提供的动作出发，返回新订单的 `Location`。命令和共用协议见[单卡工作流](../how-to/ai-coding-workflow)。
 
 在源码仓库启动参考服务并加载本地测试凭据：
@@ -76,6 +78,8 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 桌面端按 `Shift+D` 打开工程视角，选中对应故事步骤并打开链式联调。使用测试后端回放前置，再选中反例查看响应。
 
 ### 第四步：回放完整计划并核验产物
+
+要核对真实客户端的金额呈现和实际提交字段，请运行 [采购参考客户端](https://github.com/JayClock/Evidence/blob/main/examples/commodity-rfp/README.md#运行-web-客户端验收)。它与以下 HTTP 回放分别取证。
 
 ```sh
 pnpm example:commodity-rfp:accept

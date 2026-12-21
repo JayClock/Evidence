@@ -51,6 +51,8 @@ Open `.evidence/INDEX.md` and browse `.evidence/delivery/docs/index.html` offlin
 
 ### Step 2: Read the Two Signing Cases
 
+Follow `tasks.md` from `.evidence/INDEX.md` to find the client and service tasks. `interactions.md` describes inputs, actions, and outcomes by occurrence.
+
 Look up `signContractCommodityOrder` in `.evidence/delivery/implementation/manifest.json` and follow the slice entry’s `file`. Use `data.cases` in that card to compare `direct-order#sign` and `order-from-quotation#sign`. Each case binds its own calculation, prerequisite chain and detail read. Direct signing has no quotation dependency. Quoted signing starts at the quotation’s advertised action and returns a `Location` for the newly signed order. See the [one-card workflow](../how-to/ai-coding-workflow) for the command and shared protocol.
 
 Start the reference server and load its local test profiles from the source checkout:
@@ -76,6 +78,8 @@ The attempt to supply `total_amount_minor` must return `422` and problem type `h
 In the desktop Engineering Lens (`Shift+D`), select the matching story step and open its chain debugger. Use the test backend and run the prerequisites, then select the negative case to inspect the response.
 
 ### Step 4: Replay the Full Plan and Verify Export Integrity
+
+Use the [procurement reference client](https://github.com/JayClock/Evidence/blob/main/examples/commodity-rfp/README.md#运行-web-客户端验收) to check the displayed amount and actual submitted fields. It collects client evidence independently of the HTTP replay below.
 
 ```sh
 pnpm example:commodity-rfp:accept

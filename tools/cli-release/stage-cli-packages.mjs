@@ -1,4 +1,9 @@
-import { buildManifest, deployHost, deliveryFiles } from './host-bundle.mjs';
+import {
+  buildManifest,
+  deployHost,
+  deliveryFiles,
+  hostFiles,
+} from './host-bundle.mjs';
 import { createHash } from 'node:crypto';
 import { createRequire, isBuiltin } from 'node:module';
 import {
@@ -194,13 +199,8 @@ if (host) {
     'package.json',
     'README.md',
     'LICENSE',
-    ...deliveryFiles,
-    ...(await readdir(dist))
-      .filter((file) => file !== 'starter-models')
-      .map((file) => 'dist/' + file),
-    ...(await readdir(path.join(dist, 'starter-models'))).map(
-      (file) => 'dist/starter-models/' + file,
-    ),
+    'dist/host.json',
+    ...hostFiles,
   ]);
   await writeFile(
     path.join(tarballDir, 'SHA256SUMS.txt'),

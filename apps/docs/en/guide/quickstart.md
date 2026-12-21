@@ -77,16 +77,18 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 Check the files generated inside `examples/commodity-rfp/`:
 
-| Artifact                                          | Purpose                                                                                                                                                     |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.evidence/INDEX.md`                              | Progressive entry point for coding agents (paired with the managed `AGENTS.md` block and `.evidence/delivery/implementation/slices/*.json` endpoint cards). |
-| `.evidence/delivery/release/openapi.json`         | Self-contained OpenAPI 3.1 specification for backend implementers (derived attributes like `total_amount_minor` are excluded from request schemas).         |
-| `.evidence/acceptance/evidence-acceptance.json`   | Compiled `AcceptancePlan` v1 containing request sequences, prerequisites, expected status codes, and value assertions.                                      |
-| `.evidence/delivery/docs/index.html`              | Offline Scalar API reference. Keep the sibling assets together.                                                                                             |
-| `.evidence/delivery/implementation/manifest.json` | Find one capability card and its shared protocol and triage files.                                                                                          |
-| `.evidence/delivery/release/interaction-map.json` | Check which roles can start an inquiry, the possible HAL links for each state and the categories of problem codes.                                          |
-| `.evidence/stories/story.md`                      | Read each business step with its `operationId` and HAL relation.                                                                                            |
-| `.evidence/stories/journeys.md`                   | This example uses a fixed inquiry and quotation prerequisite. See `column-subscription` for explicit journeys.                                              |
+| Artifact                                           | Purpose                                                                                                                                                     |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.evidence/INDEX.md`                               | Progressive entry point for coding agents (paired with the managed `AGENTS.md` block and `.evidence/delivery/implementation/slices/*.json` endpoint cards). |
+| `.evidence/delivery/release/openapi.json`          | Self-contained OpenAPI 3.1 specification for backend implementers (derived attributes like `total_amount_minor` are excluded from request schemas).         |
+| `.evidence/acceptance/evidence-acceptance.json`    | Compiled `AcceptancePlan` containing request sequences, prerequisites, expected status codes, and value assertions.                                         |
+| `.evidence/delivery/docs/index.html`               | Offline Scalar API reference. Keep the sibling assets together.                                                                                             |
+| `.evidence/delivery/implementation/manifest.json`  | Find one capability card and its shared protocol and triage files.                                                                                          |
+| `.evidence/delivery/implementation/tasks.md`       | Pick up client, service, and verification tasks, then follow `interactions.md` for client behavior.                                                         |
+| `.evidence/acceptance/interaction-acceptance.json` | Find client obligations and follow the [binding and preflight reference](../reference/cli#verify).                                                          |
+| `.evidence/delivery/release/interaction-map.json`  | Check which roles can start an inquiry, the possible HAL links for each state and the categories of problem codes.                                          |
+| `.evidence/stories/story.md`                       | Read each business step with its `operationId` and HAL relation.                                                                                            |
+| `.evidence/stories/journeys.md`                    | This example uses a fixed inquiry and quotation prerequisite. See `column-subscription` for explicit journeys.                                              |
 
 ## Step 4: Inspect the Same Order in the Desktop Workbench
 

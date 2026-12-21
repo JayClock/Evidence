@@ -65,14 +65,16 @@ flowchart LR
   B --> C[React Flow 导览 & 对话审阅]
   C -->|自动生效并审阅故事| D[静态检查与业务演练]
   C -->|批注或回退 Checkpoint| B
-  D --> E[导出 OpenAPI 3.1 & HTTP 验收套件]
-  E -->|衍生类型 / Mock| F[任意语言实现前后端]
-  E -->|黑盒考卷| G[HTTP 端到端验收 & oasdiff]
-  F --> G
-  G -->|失败断言驱动修复| F
+  D --> E[导出 OpenAPI 3.1、实现任务和验收计划]
+  E --> F[按卡片与交互说明实现前后端]
+  E --> G[核对 API 兼容性]
+  F --> H[测试部署上的 HTTP 验收]
+  F --> I[测试部署上的 Web 客户端验收]
+  H -->|服务端失败断言| F
+  I -->|客户端失败断言| F
 ```
 
-> **Evidence 只管把“记什么数据、怎么引用、怎么核算、怎么验收”钉死，不代替研发写具体业务代码。** 自然语言只用于上游建模澄清，不作为下游 Coding 的模糊 Spec；前后端围绕 OpenAPI 3.1 衍生类型与 Mock，后端无论采用何种语言、ORM 或表结构，只要跑绿独立的 HTTP 黑盒考卷即可证明需求真实落地。
+> Evidence 把同一份模型里的数据、引用、核算和观察要求交给前端、后端和验证人员。研发团队自由选择语言、框架和数据存储。服务端与 Web 客户端各自在授权测试部署上证明所选业务行为。
 >
 > 延伸阅读：[宏观确定性，微观灵活性（理念总览）](https://jayclock.github.io/Evidence/concepts/ai-coding-paradigm) · [用 Evidence 驱动 AI Coding（实战工作流）](https://jayclock.github.io/Evidence/how-to/ai-coding-workflow)
 
@@ -82,7 +84,7 @@ flowchart LR
 - **AI 原生工作台与受控算子**：支持内置 Pi（云端模型或无 Key 本地 Ollama 等 OpenAI 兼容端点）、本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`），以及 Cursor / Claude Desktop 通过桌面 MCP 桥 连接当前选区。所有写入均为原子补丁，支持逐轮审阅与撤销。[配置 AI 与 MCP](https://jayclock.github.io/Evidence/how-to/ai-and-mcp)
 - **故事回放与 What-If 异常推演**：离线重放带业务时钟和旁白（`narration`）的领域故事；在任意履约请求处推演 5 类本地异常假设（到期未交 / 超时确认 / 量额不足 / 结果不达标 / 缺少佐证），直观查看被冻结的下游步骤并与 AI 续写补救分支。[故事与异常推演](https://jayclock.github.io/Evidence/how-to/story-and-whatif)
 - **CEL 派生与能力输出纪律**：用 `fact` 记录凭证自身形成的事实，用 `reference` 追溯上游字段。通过 Google CEL 或边界角色 `capability-output` 声明金额、期限、数量和状态规则。模型投影自动将派生与能力输出字段移出接口入参，自动派生 HTTP 422 / 409 与能力错误负向校验，并支持在规则上声明 `counterexamples` 反例。[锁定派生与能力输出](https://jayclock.github.io/Evidence/how-to/cel-derivation)
-- **API 发布与验收**。导出用于生成代码的自包含 HAL OpenAPI 3.1、离线 Scalar 文档与能力卡，从 `.evidence/INDEX.md` 按需查阅。`AcceptancePlan` v1 用于正式的 `evidence test`，已映射检查可用官方 Bruno CLI 运行。桌面保存与 `evidence export --watch` 会同步发布物。[工作区布局与迁移](https://jayclock.github.io/Evidence/reference/workspace-layout)
+- **前后端交付与验收**。从 `.evidence/INDEX.md` 领取任务，按能力卡和客户端交互说明实现。通过标准 HAL OpenAPI 3.1、离线 Scalar 和官方 Bruno CLI 查阅接口与复测。`evidence test` 验收服务，`evidence verify client` 从真实 Web 部署取证。桌面保存与 `evidence export --watch` 会同步发布物。[工作区布局与迁移](https://jayclock.github.io/Evidence/reference/workspace-layout)
 - **可选 OTLP / Langfuse 观测与 Promptfoo 评测**：默认关闭遥测，支持按 `gen_ai.conversation.id` 与 `evidence.turn.id` 追踪内置 Pi 用量和工具轨迹，将审阅撤回、撤销、覆盖等隐式反馈回流至 Promptfoo 评测套件。[可观测性说明](https://jayclock.github.io/Evidence/how-to/observability)
 
 ---
@@ -136,7 +138,7 @@ Deliverables synchronized (exact byte comparison; no files written).
 
 修改模型后，运行 `pnpm evidence export --workspace examples/commodity-rfp` 重新生成交付物并审阅 Git 差异。查看或刷新故事报告可用 `pnpm evidence story --workspace examples/commodity-rfp --export`。
 
-完整导出默认生成三个受管 GitHub Actions 工作流。只更新工作流时用 `evidence export --github-only`。工作流分别调用 `evidence verify contract`、`evidence verify acceptance --target <url>` 和 `evidence verify contract-fuzz --target <url>`，验证结果默认写入 `.evidence/reports/`。工具链升级及 CI 接入见 [CI 门禁](https://jayclock.github.io/Evidence/how-to/ci-gates)。
+完整导出默认生成三个受管 GitHub Actions 工作流。只更新工作流时用 `evidence export --github-only`。CI 在已授权的测试部署上运行相应阶段。HTTP 验收和显式授权的客户端验收各有报告，默认写入 `.evidence/reports/`。[CI 门禁与授权参数](https://jayclock.github.io/Evidence/how-to/ci-gates)
 
 ### 运行 HTTP 黑盒验收
 
@@ -154,7 +156,9 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 
 两条签约路径都提交货号、数量和单价。报价签约还要沿报价详情中的 HAL 链接提交与报价一致的条款。服务端核算两笔订单，分别为 4,500 分和 15,000 分，调用方填写 `total_amount_minor` 时返回 HTTP 422。
 
-运行 `pnpm example:commodity-rfp:accept` 可在临时端口回放当前验收计划。执行器沿 `Location` 和 HAL 链接推进，并核对响应状态与金额。测试自己的后端时，用 `--target` 指定服务基址。单张能力卡及对应检查从 `.evidence/delivery/implementation/manifest.json` 定位。
+运行 `pnpm example:commodity-rfp:accept` 可在临时端口回放 HTTP 验收。执行器沿 `Location` 和 HAL 链接推进，核对两次签约的状态与金额。测试自己的后端时，用 `--target` 指定服务基址。
+
+从 `.evidence/INDEX.md` 进入 `delivery/implementation/tasks.md`，按 `plan.json` 分派任务，按 `interactions.md` 查客户端行为。`acceptance/interaction-acceptance.json` 给出客户端义务，`acceptance/client-binding.example.json` 用于制作下游的正式绑定。准备好 Chromium 后，[采购参考客户端验收](examples/commodity-rfp/README.md#运行-web-客户端验收)会独立核对实际页面和请求。HTTP 通过只证明服务侧的所选义务。
 
 ---
 

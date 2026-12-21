@@ -2147,10 +2147,12 @@
   "30-derived-neg/story.redesign-review__neg__first-revision__input-missing-required-feedback/015-discover.bru": "f9eb4db57dc1fd407281f838a6ac548dd26e705076fd1da0163d008d4c614bd0",
   "30-derived-neg/story.redesign-review__neg__first-revision__input-missing-required-feedback/016-reject.bru": "440a5f2c0f42b1f42bd8f0fe54af3495c73542e7c8674e89dce1a3d3022f11cd",
   "30-derived-neg/story.redesign-review__neg__first-revision__input-missing-required-feedback/folder.bru": "c5d99fc27acb687f60d39b8ea74fb499b4fa6cd02b2b181fa5a004dbc7e9215e",
-  "README.md": "78f6933105c6fda8cf67dcd2d9659f1fba70ce4c3cb177d7822ed8c75342e92b",
-  "bruno-tool-binding.json": "12e8404943b513f74275e6d76b4c792b1c201d39b46622c021c747d437425fb4",
+  "README.md": "259fd50fdc90cfe31803bf0f01888cd576f189924295b995d3c4c748bb703247",
+  "bruno-tool-binding.json": "a7dcb59ac76f74049a3bbf7f71595c0720d64388fcba76471c86a48d4e6c8b4a",
   "bruno.json": "6c89f0bcb70d3aa79dbd31252e107d841a400ab332bc4d85478fff3e36fc34ec",
+  "client-binding.example.json": "36943ed74ff320037ff6b0c9b6194f90adf1c2c827c51c1b0b787911abc5db97",
   "collection.bru": "2cc31a2a12029acb5c4e97a9f849fd13f44e4eecee4dcdd345fa78963068e81b",
   "environments/test.bru": "08ed92ff9bb128c8e3685c00c4199a5c31846566b1e63b0c76782de42f687bd4",
-  "evidence-acceptance.json": "a83ca951cf8bad2c48cb9a84e7d714a32176c71d9c63950e8fbccf2aeafc5a40"
+  "evidence-acceptance.json": "ea656e0919fb11b1cce118afe5296ac45dfd91b3f13a5b85e5c9c6f82599874a",
+  "interaction-acceptance.json": "00df5ab889bfdc9ef6aac3b68e8da8a0259bfde714b3e4fbccf737b9fa079621"
 }

@@ -36,9 +36,14 @@ my-business-project/
 │   ├── delivery/
 │   │   ├── release/                    # openapi.json, topology.json, interaction-map.json, delivery-status.json
 │   │   ├── docs/                       # index.html and bundled Scalar assets
-│   │   └── implementation/            # manifest.json, slices/, protocol.json, domain-resources.json, triage.json
+│   │   └── implementation/             # manifest.json, slices/, shared protocol and triage
+│   │       ├── plan.json               # Tasks, batches, and scenario prerequisites
+│   │       ├── tasks.md                # Task assignments
+│   │       └── interactions.md         # Client interaction guide
 │   ├── acceptance/
-│   │   ├── evidence-acceptance.json    # AcceptancePlan v1
+│   │   ├── evidence-acceptance.json    # HTTP acceptance plan
+│   │   ├── interaction-acceptance.json # Client acceptance plan
+│   │   ├── client-binding.example.json # Managed client binding template
 │   │   ├── evidence-output-digests.json # Managed acceptance output digests
 │   │   ├── bruno-tool-binding.json     # Flow, occurrence and obligation mapping
 │   │   └── bruno.json / *.bru          # Bruno collection and generated README.md
@@ -48,7 +53,7 @@ my-business-project/
 │   └── cache/                          # Local cache & built-in session logs (gitignored)
 └── .github/workflows/
     ├── evidence-contract-gate.yml      # Managed static check & oasdiff gate
-    ├── evidence-acceptance.yml         # Managed post-deploy HTTP acceptance workflow
+    ├── evidence-acceptance.yml         # Managed HTTP and authorized client acceptance
     └── evidence-contract-fuzz.yml      # Managed OpenAPI contract fuzz workflow
 ```
 
@@ -56,7 +61,7 @@ my-business-project/
 
 Keep a backup of the current model, release and any locally edited files before upgrading. Remove retired `delivery.bruno` and `delivery.hypermediaFormat` entries from `.evidence/config.json` if present. Close the desktop workspace or stop the watcher before running a full `evidence export`, then `evidence export --verify`. If ownership checks block export, review and move the conflicting files to a backup outside the managed directories before retrying. Keep any user-authored changes. When a release baseline still uses split OpenAPI, regenerate that version from its saved model in a separate workspace before using `evidence diff`.
 
-Update consumers to read the self-contained `release/openapi.json`, the `AcceptancePlan` v1 at `.evidence/acceptance/evidence-acceptance.json` (`data.flows[].steps` and `data.execution`), and the `ImplementationManifest` v2 under `.evidence/delivery/implementation/`. Begin with `.evidence/INDEX.md` for current navigation. Use the [CLI reference](./cli#export) for scope and [AI coding workflow](../how-to/ai-coding-workflow) for card selection and Bruno handoff.
+Update readers to use the self-contained `release/openapi.json`, `data.flows[].steps` and `data.execution` in `acceptance/evidence-acceptance.json`, and the cards indexed in `delivery/implementation/manifest.json`. Follow `tasks.md` from `.evidence/INDEX.md`, and read `plan.json` for implementation batches. The Bruno mapping lives at `acceptance/bruno-tool-binding.json`. Keep the executable binding in the client project and update it from the exported template and current specification digest. Keep historical reports as recorded. Roll back older tools with their matching artifacts and model snapshots. See the [CLI reference](./cli#export) for export options and the [AI coding workflow](../how-to/ai-coding-workflow) for assignments and verification.
 
 For a workflow-only upgrade, run `evidence export --github-only` and review the YAML. Ownership checks use generated content digests and recognize supported, unedited legacy workflows. If export reports `WORKFLOW_NOT_MANAGED`, back up and move the edited file first. Upgrade the CLI version used by CI at the same time. See the [CI gates guide](../how-to/ci-gates).
 

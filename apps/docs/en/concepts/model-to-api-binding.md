@@ -66,7 +66,7 @@ In an Evidence project, the model, stories, published contracts, and acceptance 
 - `.evidence/model/` — single source of truth for domain commitments and rules;
 - `.evidence/stories/` — human-readable offline story reports;
 - `.evidence/delivery/release/` — extension-free OpenAPI 3.1 entry and `topology.json`;
-- `.evidence/acceptance/` — AcceptancePlan v1 and the mapped Bruno collection.
+- `.evidence/acceptance/` contains the HTTP acceptance plan, mapped Bruno collection, client acceptance plan, and binding template.
 - `.evidence/delivery/implementation/` and `.evidence/delivery/docs/` — capability cards and the offline Scalar reference.
 
 When a business rule changes, the pull request shows the model change, the `evidence diff` contract impact, and the updated acceptance suite together. If someone edits the model and forgets to re-export, `evidence export --verify` catches the mismatch before merge.

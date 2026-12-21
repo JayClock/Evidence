@@ -1,0 +1,2239 @@
+{
+  "data": {
+    "bindings": [
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-63dea8c4b88727d6985a25e823fa592c5fb67e499add231c015e616409adb5c7"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-8fbfc7f3515e3fd86a9d3d34e3b92aff2e7d4f31cb31af1531e6cb0d1310d3a4",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/paid_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-3e5084a17b1fb1368b87562d7336af37e6c10be069d7be0c0a9e70024c116eea",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-a4a908de724c581ff8f310bffd85a1e916d5ba32faddb93d15e7dec48a072466"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-8fbfc7f3515e3fd86a9d3d34e3b92aff2e7d4f31cb31af1531e6cb0d1310d3a4",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/paid_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-3e5084a17b1fb1368b87562d7336af37e6c10be069d7be0c0a9e70024c116eea",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-3c1bc81e121cebaa552a36483e80fbef24b2b2d526a26575a6b735dfa98aa0c9"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-8fbfc7f3515e3fd86a9d3d34e3b92aff2e7d4f31cb31af1531e6cb0d1310d3a4",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/paid_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-3e5084a17b1fb1368b87562d7336af37e6c10be069d7be0c0a9e70024c116eea",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-1d2093ddf89e8bb42f215e6ca95bfeb2991452d964b41cd8e7d3f5b4ac048a04"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-5724143f049b85985f19863fd9b85c6013c94c054005cc4e283f781045b0f00a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-24a5c2c895f252d6672addc60a5c218b5933e3bf3c0a7fc06f14e68a23620b13",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#verified"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7fb0b9bc0d8de72ab8e7ca971f6c9b5c65766fa03ecbef724e7c17a3fe5b6f39"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-5724143f049b85985f19863fd9b85c6013c94c054005cc4e283f781045b0f00a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-24a5c2c895f252d6672addc60a5c218b5933e3bf3c0a7fc06f14e68a23620b13",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#verified"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-971ea3a92c7c5899e3142a0cecd7df50b852d1df93b576a56a9b2b38b323b4a7"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-5724143f049b85985f19863fd9b85c6013c94c054005cc4e283f781045b0f00a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-24a5c2c895f252d6672addc60a5c218b5933e3bf3c0a7fc06f14e68a23620b13",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#verified"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-a5d6035f52d8b984933d574acbfd366a76c23ba513427a052e816a43234aeec6"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-875b6f15c6f0c8b4550ef07a94f0f98631d9eb1bd71775b021144d08bd33426c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/redemption_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-4ffad7533c90d3412ae12ef26447b56afd1c0f370e642c4b1bb21da860e47563",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#issued"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-63a8537b3217d602e2c6455c972f9e023ab9b182a5b171147dbc62223f9517cc"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-875b6f15c6f0c8b4550ef07a94f0f98631d9eb1bd71775b021144d08bd33426c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/redemption_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-4ffad7533c90d3412ae12ef26447b56afd1c0f370e642c4b1bb21da860e47563",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#issued"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-cf65d362e73004054e4225a6d84202b3df4d3755d41eb3178f90b0694343644e"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-875b6f15c6f0c8b4550ef07a94f0f98631d9eb1bd71775b021144d08bd33426c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/redemption_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-4ffad7533c90d3412ae12ef26447b56afd1c0f370e642c4b1bb21da860e47563",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#issued"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-643353b71c37a5b44480b7373309deaadd0347e1f7a80cca4ba087ca492efa1d"
+        ],
+        "flowId": "review-returned",
+        "implementationTaskRef": "implementation-task-62c6f8bb0f33d14ecec99948ecf0ca2a4dc5d4c99c9519e21513836b0b554964",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/report_no"
+          }
+        ],
+        "interactionId": "interaction-59e78a7d6247784549d85e73cd475affb2130d2132e4bb4c705c08b2f35dda4a",
+        "observations": [],
+        "occurrenceId": "review-returned#report"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-95fe3be54599cf0ec9efc444c985af099043199f8f969c9fa10fa1997dd11950"
+        ],
+        "flowId": "read.context-outpatient-c2ac70644773",
+        "implementationTaskRef": "implementation-task-62c6f8bb0f33d14ecec99948ecf0ca2a4dc5d4c99c9519e21513836b0b554964",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/report_no"
+          }
+        ],
+        "interactionId": "interaction-59e78a7d6247784549d85e73cd475affb2130d2132e4bb4c705c08b2f35dda4a",
+        "observations": [],
+        "occurrenceId": "review-returned#report"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-68dca30dada8b98a346c9acef00a78b4f4813b1c2821d6b3582d5feae3bec80e"
+        ],
+        "flowId": "read.context-outpatient-cc16fb38cdf1",
+        "implementationTaskRef": "implementation-task-62c6f8bb0f33d14ecec99948ecf0ca2a4dc5d4c99c9519e21513836b0b554964",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/report_no"
+          }
+        ],
+        "interactionId": "interaction-670b4c27e9314ecb2565c14230b5df2daaa9d40729ee7b2b0b41c79834a38df7",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#report"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-fd52ce1f301a3749d36e2fd9f419b3e1609664ada4f58e468eff075fb1908ce9"
+        ],
+        "flowId": "visit-to-pickup",
+        "implementationTaskRef": "implementation-task-62c6f8bb0f33d14ecec99948ecf0ca2a4dc5d4c99c9519e21513836b0b554964",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/report_no"
+          }
+        ],
+        "interactionId": "interaction-670b4c27e9314ecb2565c14230b5df2daaa9d40729ee7b2b0b41c79834a38df7",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#report"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-b43b94819e2cbae839dddffb4e4df1c8806b8b6dc719d8ad6ab87371e8fe7094"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-62c6f8bb0f33d14ecec99948ecf0ca2a4dc5d4c99c9519e21513836b0b554964",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/report_no"
+          }
+        ],
+        "interactionId": "interaction-a1ac3a59a42ca790d47335e2859d3ef02cd06b18c5b8fd7e71c286ca538a0a44",
+        "observations": [],
+        "occurrenceId": "external-visit#report"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-cfb53019a8f3d9e7df27e13c5f0adf421090e7123de770a11832ec0b4098f75a"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-62c6f8bb0f33d14ecec99948ecf0ca2a4dc5d4c99c9519e21513836b0b554964",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/report_no"
+          }
+        ],
+        "interactionId": "interaction-a1ac3a59a42ca790d47335e2859d3ef02cd06b18c5b8fd7e71c286ca538a0a44",
+        "observations": [],
+        "occurrenceId": "external-visit#report"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-bbf2cbc2fd30fc3e27154cad13b360283e56a1ae12aae6d62806d1b6561c5d3c"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-62c6f8bb0f33d14ecec99948ecf0ca2a4dc5d4c99c9519e21513836b0b554964",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/report_no"
+          }
+        ],
+        "interactionId": "interaction-a1ac3a59a42ca790d47335e2859d3ef02cd06b18c5b8fd7e71c286ca538a0a44",
+        "observations": [],
+        "occurrenceId": "external-visit#report"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-0eaab7e2fa4fccd7f5632f0f2a99b8f53cb8b0a7252a7535ed469724f327c0f6"
+        ],
+        "flowId": "external-visit",
+        "implementationTaskRef": "implementation-task-62c6f8bb0f33d14ecec99948ecf0ca2a4dc5d4c99c9519e21513836b0b554964",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/report_no"
+          }
+        ],
+        "interactionId": "interaction-e6dc60f77e1d7e17b74bc519ef4e928bdcd0383416ffab0944722bc5d7d45078",
+        "observations": [],
+        "occurrenceId": "external-visit#report"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-d864cfc43864fc5e9ffd18e05874c1bfe1a51b9e36304141c16de78e39077ee2"
+        ],
+        "flowId": "read.context-outpatient-91c162fa6a8b",
+        "implementationTaskRef": "implementation-task-62c6f8bb0f33d14ecec99948ecf0ca2a4dc5d4c99c9519e21513836b0b554964",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/report_no"
+          }
+        ],
+        "interactionId": "interaction-e6dc60f77e1d7e17b74bc519ef4e928bdcd0383416ffab0944722bc5d7d45078",
+        "observations": [],
+        "occurrenceId": "external-visit#report"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c77c73ed78e3b5bf8a0b84c8a007095267cf36efb88d181199dbf8412c1587d7"
+        ],
+        "flowId": "read.context-outpatient-cc16fb38cdf1",
+        "implementationTaskRef": "implementation-task-98166e7ab8c74c1bf4b32678b3bb3671be42abd2bd4b8dc038bb8121938f3d0c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/issue_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-d91860d382b5e2075d19b83fd6c1dc10c5105e60b8d164351994d01eff801108",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#dispensed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ece0699f0bf8fb94aa6e17fd19d009522b877629182a74e6312692863ceeb9bb"
+        ],
+        "flowId": "visit-to-pickup",
+        "implementationTaskRef": "implementation-task-98166e7ab8c74c1bf4b32678b3bb3671be42abd2bd4b8dc038bb8121938f3d0c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/issue_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-d91860d382b5e2075d19b83fd6c1dc10c5105e60b8d164351994d01eff801108",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#dispensed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-aeeda202b979fd73fb219a1e89d535d7a2e98ac29ba8949b84b78ada3dac24fa"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-5d9ad67547c19471241d363add2afe770b82200c4af75df3fa3808905c22ffa7",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/trace_no"
+          }
+        ],
+        "interactionId": "interaction-4a23ace64fb91bad688ecde5ced86a8baaf014779ceb6018c0783eccf0f49da9",
+        "observations": [],
+        "occurrenceId": "external-visit#transferred"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7d99bc1451ee7b3a18557e01b436eff61c42b3ec933e7d772c75caa4a3d045d3"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-5d9ad67547c19471241d363add2afe770b82200c4af75df3fa3808905c22ffa7",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/trace_no"
+          }
+        ],
+        "interactionId": "interaction-4a23ace64fb91bad688ecde5ced86a8baaf014779ceb6018c0783eccf0f49da9",
+        "observations": [],
+        "occurrenceId": "external-visit#transferred"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c0239010c1017ad96dc10ca1f6fb05afc875b93ac96f9a85a21285d94abc4e4d"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-5d9ad67547c19471241d363add2afe770b82200c4af75df3fa3808905c22ffa7",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/trace_no"
+          }
+        ],
+        "interactionId": "interaction-4a23ace64fb91bad688ecde5ced86a8baaf014779ceb6018c0783eccf0f49da9",
+        "observations": [],
+        "occurrenceId": "external-visit#transferred"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-eced611df22a9207682d3ec0e28d97fac712ad5e6858abced0773b67f79702c2"
+        ],
+        "flowId": "external-visit",
+        "implementationTaskRef": "implementation-task-5d9ad67547c19471241d363add2afe770b82200c4af75df3fa3808905c22ffa7",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/trace_no"
+          }
+        ],
+        "interactionId": "interaction-6c425a1b064846140a98480592ec7bb008f1fb24a5f94db2d3406cfeee440630",
+        "observations": [],
+        "occurrenceId": "external-visit#transferred"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-8876ee0eea77e1e531c06031b2f51d3905d95e214c57612b0b2bb22801517d4c"
+        ],
+        "flowId": "read.context-outpatient-91c162fa6a8b",
+        "implementationTaskRef": "implementation-task-5d9ad67547c19471241d363add2afe770b82200c4af75df3fa3808905c22ffa7",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/trace_no"
+          }
+        ],
+        "interactionId": "interaction-6c425a1b064846140a98480592ec7bb008f1fb24a5f94db2d3406cfeee440630",
+        "observations": [],
+        "occurrenceId": "external-visit#transferred"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-5362613865609bd1546ef88f9f13ab48fedfb3662caa0c9c46df373f386f0354"
+        ],
+        "flowId": "external-visit",
+        "implementationTaskRef": "implementation-task-bb59c519efdac2e2804ca79e33f1dd49f9adf7591250221337e34e318779ef31",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/external"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-14e67e403f00b709a4ef67860fce78571e7a4a849a555894ae59e3d579b69700",
+        "observations": [],
+        "occurrenceId": "external-visit#reviewed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-6fc0e5c2fd8092169fb15771ce3a1629cb4620757bf70a026a3fd9c5678afd65"
+        ],
+        "flowId": "read.context-outpatient-91c162fa6a8b",
+        "implementationTaskRef": "implementation-task-bb59c519efdac2e2804ca79e33f1dd49f9adf7591250221337e34e318779ef31",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/external"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-14e67e403f00b709a4ef67860fce78571e7a4a849a555894ae59e3d579b69700",
+        "observations": [],
+        "occurrenceId": "external-visit#reviewed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-2233a255e522f0c76a1a381b5c5e4e715ddf51cb3ce9a62f177f03a08ae2f278"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-bb59c519efdac2e2804ca79e33f1dd49f9adf7591250221337e34e318779ef31",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/external"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-1a7e09e1cc9bd71f53a8db9d8948f0deeab916734122cb5ed6001cde32fce31d",
+        "observations": [],
+        "occurrenceId": "external-visit#reviewed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-6bccfe475e8ffcbfc13512d2af1e10882bd040e175da4805b8d2c170bb6fa31c"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-bb59c519efdac2e2804ca79e33f1dd49f9adf7591250221337e34e318779ef31",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/external"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-1a7e09e1cc9bd71f53a8db9d8948f0deeab916734122cb5ed6001cde32fce31d",
+        "observations": [],
+        "occurrenceId": "external-visit#reviewed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-069da3707961cc7791db4cb951541d5d04721a4040cc5e86e3689b77254f09c5"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-bb59c519efdac2e2804ca79e33f1dd49f9adf7591250221337e34e318779ef31",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/external"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-1a7e09e1cc9bd71f53a8db9d8948f0deeab916734122cb5ed6001cde32fce31d",
+        "observations": [],
+        "occurrenceId": "external-visit#reviewed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-23e053d8c57f7c8ca4d312aa8157e4f6257402933b7e82380e1eb64b21b5a21d"
+        ],
+        "flowId": "review-returned",
+        "implementationTaskRef": "implementation-task-bb59c519efdac2e2804ca79e33f1dd49f9adf7591250221337e34e318779ef31",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/external"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-2695bd9576b9e5eeddb56557e430795f190ce3ebefc7d08fc178a511e66f09ea",
+        "observations": [],
+        "occurrenceId": "review-returned#reviewed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-9a57082671378024736c7bb7bfa12660c466733656fb2dbabe57e4273dcc3708"
+        ],
+        "flowId": "read.context-outpatient-c2ac70644773",
+        "implementationTaskRef": "implementation-task-bb59c519efdac2e2804ca79e33f1dd49f9adf7591250221337e34e318779ef31",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/external"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-2695bd9576b9e5eeddb56557e430795f190ce3ebefc7d08fc178a511e66f09ea",
+        "observations": [],
+        "occurrenceId": "review-returned#reviewed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-71ea02ea7a5a3a3ec6326cb6ac37a485dde95e04cfbab05afaf30097366574f5"
+        ],
+        "flowId": "read.context-outpatient-cc16fb38cdf1",
+        "implementationTaskRef": "implementation-task-bb59c519efdac2e2804ca79e33f1dd49f9adf7591250221337e34e318779ef31",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/external"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-e0221d88c5306b07db8f2b11b78062d48bafd348270f61663b49952d9caec08e",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#reviewed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-8fed6a20814df0bf37be90f28cf6b2f4d0769f5a62a59e7148cf7fa736c6ab52"
+        ],
+        "flowId": "visit-to-pickup",
+        "implementationTaskRef": "implementation-task-bb59c519efdac2e2804ca79e33f1dd49f9adf7591250221337e34e318779ef31",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/external"
+          },
+          {
+            "locator": null,
+            "pointer": "/signature_ref"
+          }
+        ],
+        "interactionId": "interaction-e0221d88c5306b07db8f2b11b78062d48bafd348270f61663b49952d9caec08e",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#reviewed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-5c00e3445bf1b1d07da4544e6d216ebac888d77c87e8c1a242bebb50cfe8c8db"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-24a44f01e507b5fe583c597e0ea7a729d476ec8bf63fe7355d4df58ceaea62da",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-1bf385e059e0ecb1b8a2bfeddb36ea6c57399c97fe0e00b24502ee66c10dacdf",
+        "observations": [],
+        "occurrenceId": "external-visit#exam-paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-b428e52efe64e53b1378999344980e185acc4355b84cd20d7119a4d76eb851d7"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-24a44f01e507b5fe583c597e0ea7a729d476ec8bf63fe7355d4df58ceaea62da",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-1bf385e059e0ecb1b8a2bfeddb36ea6c57399c97fe0e00b24502ee66c10dacdf",
+        "observations": [],
+        "occurrenceId": "external-visit#exam-paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f5da35266435e3ded1c1fd9e2ca104be4fc874e4e8c915c7156184ab896db9b6"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-24a44f01e507b5fe583c597e0ea7a729d476ec8bf63fe7355d4df58ceaea62da",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-1bf385e059e0ecb1b8a2bfeddb36ea6c57399c97fe0e00b24502ee66c10dacdf",
+        "observations": [],
+        "occurrenceId": "external-visit#exam-paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7ce0ee60373589e7d26eb4cf1e3dee7dee0867e147c3197ebc6bc8929a1890db"
+        ],
+        "flowId": "read.context-outpatient-cc16fb38cdf1",
+        "implementationTaskRef": "implementation-task-24a44f01e507b5fe583c597e0ea7a729d476ec8bf63fe7355d4df58ceaea62da",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-4204c743aed58e2e6beab12e9e355dc68ffe3068bb87ff1b9acce0eabcbac86f",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#exam-paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-50b2d949ea287616f10ed3e7f3ba6d462bda1545fb878c2d657a38f54a08e355"
+        ],
+        "flowId": "visit-to-pickup",
+        "implementationTaskRef": "implementation-task-24a44f01e507b5fe583c597e0ea7a729d476ec8bf63fe7355d4df58ceaea62da",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-4204c743aed58e2e6beab12e9e355dc68ffe3068bb87ff1b9acce0eabcbac86f",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#exam-paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ad53f34683c3eab2e1654c6081504ef4aa97427b45d013fbf43b5eaf2c8e957b"
+        ],
+        "flowId": "external-visit",
+        "implementationTaskRef": "implementation-task-24a44f01e507b5fe583c597e0ea7a729d476ec8bf63fe7355d4df58ceaea62da",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-66b0bfafa6fa908dfda6659e8c7f205dd520080418eddea490dd51ee1ba7d86b",
+        "observations": [],
+        "occurrenceId": "external-visit#exam-paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-47da83eb7e5f5cf5a43a5271438448aa89c08fbf17f2b205ba43375d7604e811"
+        ],
+        "flowId": "read.context-outpatient-91c162fa6a8b",
+        "implementationTaskRef": "implementation-task-24a44f01e507b5fe583c597e0ea7a729d476ec8bf63fe7355d4df58ceaea62da",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-66b0bfafa6fa908dfda6659e8c7f205dd520080418eddea490dd51ee1ba7d86b",
+        "observations": [],
+        "occurrenceId": "external-visit#exam-paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-0ca5de50ede537f0d356cbf9696c9b9f5a329e59dcc94a7bba0b6e8791c0cc70"
+        ],
+        "flowId": "review-returned",
+        "implementationTaskRef": "implementation-task-24a44f01e507b5fe583c597e0ea7a729d476ec8bf63fe7355d4df58ceaea62da",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-b7da396fe121ce24d4f56008334e8a8859b3c02e0321d067c0ec0db03d4bd4ed",
+        "observations": [],
+        "occurrenceId": "review-returned#exam-paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-a896779ea3ae7dfd357fac6fca736e211f2bca76c2ca6e314041f9551509156f"
+        ],
+        "flowId": "read.context-outpatient-c2ac70644773",
+        "implementationTaskRef": "implementation-task-24a44f01e507b5fe583c597e0ea7a729d476ec8bf63fe7355d4df58ceaea62da",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-b7da396fe121ce24d4f56008334e8a8859b3c02e0321d067c0ec0db03d4bd4ed",
+        "observations": [],
+        "occurrenceId": "review-returned#exam-paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f573b92fe72d01dc6a388e20ffe947b823eaa63bcf4b17aab45262c2d9477602"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-10159bd7abd2dd364faeb7b0eb95242d6215e936bc0c86d93d8a6ef554d24763",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/fund_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/settlement_no"
+          }
+        ],
+        "interactionId": "interaction-34e5736dafa2d95a6ba30c4c97831c5379d49e08e60f71e3775ace4bab3a7c19",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase/@proof/claim-processing#settled"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-a3f77f5911c82f22440a5c43811822ddf65c3fd4d2f64580a01b566164c132c8"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-10159bd7abd2dd364faeb7b0eb95242d6215e936bc0c86d93d8a6ef554d24763",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/fund_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/settlement_no"
+          }
+        ],
+        "interactionId": "interaction-34e5736dafa2d95a6ba30c4c97831c5379d49e08e60f71e3775ace4bab3a7c19",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase/@proof/claim-processing#settled"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-9b1cc5933be060c3752b1cc45f168ba744bf44ea7d0d4e58e50880a279944c0c"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-10159bd7abd2dd364faeb7b0eb95242d6215e936bc0c86d93d8a6ef554d24763",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/fund_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/settlement_no"
+          }
+        ],
+        "interactionId": "interaction-34e5736dafa2d95a6ba30c4c97831c5379d49e08e60f71e3775ace4bab3a7c19",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase/@proof/claim-processing#settled"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-da52f0334b83b29fde80e1934edd34ceb437af8838d3aa86091d911890b53d87"
+        ],
+        "flowId": "read.context-outpatient-cc16fb38cdf1",
+        "implementationTaskRef": "implementation-task-b3b56bc9782cfcbea2ec2e14fc1be50b14aabb550f1db49b63db7f0d769f585a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-422ccd9ba76ea85c37becd3001c6889ea8899cc14e2bc7d21b28cee7ce7d45e2",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#drug-paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c4ccaa6e580e750b36ba098d2488e637e27dfe1054ebce65af38d310165421aa"
+        ],
+        "flowId": "visit-to-pickup",
+        "implementationTaskRef": "implementation-task-b3b56bc9782cfcbea2ec2e14fc1be50b14aabb550f1db49b63db7f0d769f585a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/receipt_no"
+          }
+        ],
+        "interactionId": "interaction-422ccd9ba76ea85c37becd3001c6889ea8899cc14e2bc7d21b28cee7ce7d45e2",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#drug-paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-9108d5a520ebd5b3c73dec9edc379bb7002b9ebc0629deb7c834f9e7b1f03e78"
+        ],
+        "flowId": "external-visit",
+        "implementationTaskRef": "implementation-task-6312b14d52592124d5025d75f5a230e433ea4dc697c4c9bdcbbe57d3215f8aa8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-2d7f9879b0924245d765621df36d9b16eeea3a0af584f718473ffc39cc42cd82",
+        "observations": [],
+        "occurrenceId": "external-visit#exam-fee"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f197c00f04a4c2a21de86cb97ca6247c966e933904177a44788257a3f5eab669"
+        ],
+        "flowId": "read.context-outpatient-91c162fa6a8b",
+        "implementationTaskRef": "implementation-task-6312b14d52592124d5025d75f5a230e433ea4dc697c4c9bdcbbe57d3215f8aa8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-2d7f9879b0924245d765621df36d9b16eeea3a0af584f718473ffc39cc42cd82",
+        "observations": [],
+        "occurrenceId": "external-visit#exam-fee"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e5792e7cbfac36bc6dcc73f97063e3806230d1a57c4fc5f9c5373e8fb347f1b7"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-6312b14d52592124d5025d75f5a230e433ea4dc697c4c9bdcbbe57d3215f8aa8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-509e619796661901d8175c135e060558b59e23a36820f344fd453367707b21a9",
+        "observations": [],
+        "occurrenceId": "external-visit#exam-fee"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-b5a5522294b78bf5d87cf2e5d9cbe01e06111ec25d35f7199fd22ff6afe14d6f"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-6312b14d52592124d5025d75f5a230e433ea4dc697c4c9bdcbbe57d3215f8aa8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-509e619796661901d8175c135e060558b59e23a36820f344fd453367707b21a9",
+        "observations": [],
+        "occurrenceId": "external-visit#exam-fee"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-3fc9f0a83a9495fa69838355b772c077355d4c086ed98361a1ea37c20cb78f57"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-6312b14d52592124d5025d75f5a230e433ea4dc697c4c9bdcbbe57d3215f8aa8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-509e619796661901d8175c135e060558b59e23a36820f344fd453367707b21a9",
+        "observations": [],
+        "occurrenceId": "external-visit#exam-fee"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-76d63272d2b8955d03b42c36c1a4b5b7f5c716307ac741a88badffa75f80a64a"
+        ],
+        "flowId": "read.context-outpatient-cc16fb38cdf1",
+        "implementationTaskRef": "implementation-task-6312b14d52592124d5025d75f5a230e433ea4dc697c4c9bdcbbe57d3215f8aa8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-949dbafd05addf9f9fc6dc5d2dbbe0903669f01a30a9726702f27ecfff240ebc",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#exam-fee"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-386cd311a8ad6a936fc59ff5016ba45dd133c71a5400fb11637b981dde17fc15"
+        ],
+        "flowId": "visit-to-pickup",
+        "implementationTaskRef": "implementation-task-6312b14d52592124d5025d75f5a230e433ea4dc697c4c9bdcbbe57d3215f8aa8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-949dbafd05addf9f9fc6dc5d2dbbe0903669f01a30a9726702f27ecfff240ebc",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#exam-fee"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-1e7af76c3aa1089c59262ccb6f5da802f5187cafa1bd11e41d6257d744bb3261"
+        ],
+        "flowId": "review-returned",
+        "implementationTaskRef": "implementation-task-6312b14d52592124d5025d75f5a230e433ea4dc697c4c9bdcbbe57d3215f8aa8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-c612f6922235074ccc4b5902c1ade38baf5aca8ff6b5c694ad66185c4acaad3b",
+        "observations": [],
+        "occurrenceId": "review-returned#exam-fee"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f621298c74993f03db788459d95d83858e6bf233898fd2d8b7952b0e4afb5453"
+        ],
+        "flowId": "read.context-outpatient-c2ac70644773",
+        "implementationTaskRef": "implementation-task-6312b14d52592124d5025d75f5a230e433ea4dc697c4c9bdcbbe57d3215f8aa8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-c612f6922235074ccc4b5902c1ade38baf5aca8ff6b5c694ad66185c4acaad3b",
+        "observations": [],
+        "occurrenceId": "review-returned#exam-fee"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-4bfc19ca9f575f0a4ac755b572f30a2f44e7990b0fdb47af915330a3fc639f54"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-f2731f02c7da739fd83ff01c8b672ac720f9fe5d326e890a9a1023b109dd6f0b",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-8568749532ab04d405a8a885d0e324f99d9c017c6db629c61a0e1e2d92054944",
+        "observations": [],
+        "occurrenceId": "external-visit#transfer"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e867cbc91e44465c0cb6b640fab5442d71801cfdd5383d0e42ccd30968c7189f"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-f2731f02c7da739fd83ff01c8b672ac720f9fe5d326e890a9a1023b109dd6f0b",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-8568749532ab04d405a8a885d0e324f99d9c017c6db629c61a0e1e2d92054944",
+        "observations": [],
+        "occurrenceId": "external-visit#transfer"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f153ed69cfcddc7a5f6af343abc6c25ada05226e6377b29fe1d9798df3c427f3"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-f2731f02c7da739fd83ff01c8b672ac720f9fe5d326e890a9a1023b109dd6f0b",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-8568749532ab04d405a8a885d0e324f99d9c017c6db629c61a0e1e2d92054944",
+        "observations": [],
+        "occurrenceId": "external-visit#transfer"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f8de1dd878633ad26eeca1c96e15026da30d5f8b2165a3132005983196c9719f"
+        ],
+        "flowId": "external-visit",
+        "implementationTaskRef": "implementation-task-f2731f02c7da739fd83ff01c8b672ac720f9fe5d326e890a9a1023b109dd6f0b",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-fcbbc4659359686ff9774340d2823f6662c4f64dde1b99846cf82d84719f10f0",
+        "observations": [],
+        "occurrenceId": "external-visit#transfer"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-50d4366d7647d3ab8128283ef4e6af6ee902979adfc2259518fc64baba8b40db"
+        ],
+        "flowId": "read.context-outpatient-91c162fa6a8b",
+        "implementationTaskRef": "implementation-task-f2731f02c7da739fd83ff01c8b672ac720f9fe5d326e890a9a1023b109dd6f0b",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-fcbbc4659359686ff9774340d2823f6662c4f64dde1b99846cf82d84719f10f0",
+        "observations": [],
+        "occurrenceId": "external-visit#transfer"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f4ae857219a7cebe737595d96a37cc1a4b52a1cb87737e8880179422d01aac8a"
+        ],
+        "flowId": "external-visit",
+        "implementationTaskRef": "implementation-task-1baf2506b4eb87c15e82b2ca3f1f1688252d247f6ca8f4b097bedcf08d90b32e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/diagnosis_ref"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-03d66349f2f918d7787621c29c89eb2a4ed5f613610cb77bc6ad842b75257481",
+        "observations": [],
+        "occurrenceId": "external-visit#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7403a6603cdd4cc55b9ad140024ee18aa2883e531116b888050d2312cb48bb85"
+        ],
+        "flowId": "read.context-outpatient-91c162fa6a8b",
+        "implementationTaskRef": "implementation-task-1baf2506b4eb87c15e82b2ca3f1f1688252d247f6ca8f4b097bedcf08d90b32e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/diagnosis_ref"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-03d66349f2f918d7787621c29c89eb2a4ed5f613610cb77bc6ad842b75257481",
+        "observations": [],
+        "occurrenceId": "external-visit#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-5f66b9b4a27d4311d61091629c20b58eb7bd7942d1fe707a14cda606f9a94801"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-1baf2506b4eb87c15e82b2ca3f1f1688252d247f6ca8f4b097bedcf08d90b32e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/diagnosis_ref"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-3b1c97a14e2f4c837fca88d8af594d56e1880e7209a3d5259ffce53c2fe8e6fe",
+        "observations": [],
+        "occurrenceId": "external-visit#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-43904ee6a612cf6cfa06fedcc88a5de8b448e508dd6523b573fd6435b32bdf6f"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-1baf2506b4eb87c15e82b2ca3f1f1688252d247f6ca8f4b097bedcf08d90b32e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/diagnosis_ref"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-3b1c97a14e2f4c837fca88d8af594d56e1880e7209a3d5259ffce53c2fe8e6fe",
+        "observations": [],
+        "occurrenceId": "external-visit#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-1355529e41b95aae161d20f7726d977f1bed4cfa0974478a29b8d9ad5dece819"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-1baf2506b4eb87c15e82b2ca3f1f1688252d247f6ca8f4b097bedcf08d90b32e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/diagnosis_ref"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-3b1c97a14e2f4c837fca88d8af594d56e1880e7209a3d5259ffce53c2fe8e6fe",
+        "observations": [],
+        "occurrenceId": "external-visit#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-373db4bf701142a7644ccfa68b49603cd760fe33ce2c6ce966127985097417d3"
+        ],
+        "flowId": "read.context-outpatient-cc16fb38cdf1",
+        "implementationTaskRef": "implementation-task-1baf2506b4eb87c15e82b2ca3f1f1688252d247f6ca8f4b097bedcf08d90b32e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/diagnosis_ref"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-3dc22c1019d77f0079bd573c4c86a5a6c0fb179441765210f78725f2b12b3aa5",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c788db9dbddf300ec0d4fecd0306003e42455f832c0ecd2537c7ddbd8c280c60"
+        ],
+        "flowId": "visit-to-pickup",
+        "implementationTaskRef": "implementation-task-1baf2506b4eb87c15e82b2ca3f1f1688252d247f6ca8f4b097bedcf08d90b32e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/diagnosis_ref"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-3dc22c1019d77f0079bd573c4c86a5a6c0fb179441765210f78725f2b12b3aa5",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f04f6d01e5bab045e80ebb80aeb0f629210f0f2d73f40cd3a7746b7e320bd539"
+        ],
+        "flowId": "review-returned",
+        "implementationTaskRef": "implementation-task-1baf2506b4eb87c15e82b2ca3f1f1688252d247f6ca8f4b097bedcf08d90b32e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/diagnosis_ref"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-739a865a64ab02c04c8743952ee78177b0325f63f47fd6d02b3aef33e44dbb87",
+        "observations": [],
+        "occurrenceId": "review-returned#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-50e6ab9c4a46b30796c720f0574214991564861f33fdf9cd862bc17b3419b699"
+        ],
+        "flowId": "read.context-outpatient-c2ac70644773",
+        "implementationTaskRef": "implementation-task-1baf2506b4eb87c15e82b2ca3f1f1688252d247f6ca8f4b097bedcf08d90b32e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/diagnosis_ref"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-739a865a64ab02c04c8743952ee78177b0325f63f47fd6d02b3aef33e44dbb87",
+        "observations": [],
+        "occurrenceId": "review-returned#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-da8b5b4f5a7640aaf59004602da88c35c7de2709456bf4906426ef42d6faf103"
+        ],
+        "flowId": "read.context-outpatient-cc16fb38cdf1",
+        "implementationTaskRef": "implementation-task-fbe9dd9c54e66888ada3a265467245dc5b7fc6ec493e31827437b0fe77917c98",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-80c4d923a692b999f02563ddbfa0783d6b1316785837ea570330d799c88c00ba",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#pickup"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-5b292a8f1a7f158e4c184430512c4ef32e50f9befb7f18b74c39b1c2e12eac98"
+        ],
+        "flowId": "visit-to-pickup",
+        "implementationTaskRef": "implementation-task-fbe9dd9c54e66888ada3a265467245dc5b7fc6ec493e31827437b0fe77917c98",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-80c4d923a692b999f02563ddbfa0783d6b1316785837ea570330d799c88c00ba",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#pickup"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7718b04f5c24e8613598122694503a5fa0cc62d3a61d7ecda34a31a94188f942"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-736a49c353f89720f00c98064f33629b81233efc50a51bdb9c53f3f368892624",
+        "inputs": [],
+        "interactionId": "interaction-7a4c96970f25497381e944689cc809cd7045ccc742b27946761d3837623d22af",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#verify"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-bdbbf2e0ebdde467a048365c46184e2df46a7e496c8226a872493c66ef65a5e7"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-736a49c353f89720f00c98064f33629b81233efc50a51bdb9c53f3f368892624",
+        "inputs": [],
+        "interactionId": "interaction-7a4c96970f25497381e944689cc809cd7045ccc742b27946761d3837623d22af",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#verify"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f9cabc8cadc7ec897fc92b07167ec6b684d93e2555153c931db3c84f502216e3"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-736a49c353f89720f00c98064f33629b81233efc50a51bdb9c53f3f368892624",
+        "inputs": [],
+        "interactionId": "interaction-7a4c96970f25497381e944689cc809cd7045ccc742b27946761d3837623d22af",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#verify"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-2962d96c08e2dcaa76f3307f278f79d0f54ec5d6cc3bc03ddd6d33c91fc1cb2a"
+        ],
+        "flowId": "read.context-outpatient-cc16fb38cdf1",
+        "implementationTaskRef": "implementation-task-a48829e4c7e5292ad5dd3eebe51dae7433cb0ce83028723c6fdc46121a7b1059",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-044c067e0ce8155ae782826e8a8adde83997a4631245f42c923e40accdfb9d3f",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#exam"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7a958e3cedeeaf791c30b4b33e5e67f1f6c1a10bf268e4adaa17967150bc91c6"
+        ],
+        "flowId": "visit-to-pickup",
+        "implementationTaskRef": "implementation-task-a48829e4c7e5292ad5dd3eebe51dae7433cb0ce83028723c6fdc46121a7b1059",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-044c067e0ce8155ae782826e8a8adde83997a4631245f42c923e40accdfb9d3f",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#exam"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-36c8cf49e4bca14da58f75bcca1bdd62966fb5bb6cbaf74435d0040282b9f6d7"
+        ],
+        "flowId": "review-returned",
+        "implementationTaskRef": "implementation-task-a48829e4c7e5292ad5dd3eebe51dae7433cb0ce83028723c6fdc46121a7b1059",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-1b1300d10ad1b642881fa59bf4c70d180580f3140f84853f0a23edd7d65ddeea",
+        "observations": [],
+        "occurrenceId": "review-returned#exam"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-3614ddfcbeb44f5180f7bd539469ae4500340ef0fe3f5c7e0198fab3ef2346bf"
+        ],
+        "flowId": "read.context-outpatient-c2ac70644773",
+        "implementationTaskRef": "implementation-task-a48829e4c7e5292ad5dd3eebe51dae7433cb0ce83028723c6fdc46121a7b1059",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-1b1300d10ad1b642881fa59bf4c70d180580f3140f84853f0a23edd7d65ddeea",
+        "observations": [],
+        "occurrenceId": "review-returned#exam"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-a26919639490a411fc0700fc890df72c2f79d6433f130242ea2845c24f807984"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-a48829e4c7e5292ad5dd3eebe51dae7433cb0ce83028723c6fdc46121a7b1059",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-92b010aff9126be021fe3ae800d6adf85f3a92fad0ae8444ac9336ed0e3743f2",
+        "observations": [],
+        "occurrenceId": "external-visit#exam"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-0a62cecc2bbea403fb9d54ea4235e9d09a22770ecbfae82c5e113c944e3dd606"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-a48829e4c7e5292ad5dd3eebe51dae7433cb0ce83028723c6fdc46121a7b1059",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-92b010aff9126be021fe3ae800d6adf85f3a92fad0ae8444ac9336ed0e3743f2",
+        "observations": [],
+        "occurrenceId": "external-visit#exam"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-4faf2c49ae41a2ca1ba24db8a9690217ab693d356dc5ae0fd5eeeb02f52e29ad"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-a48829e4c7e5292ad5dd3eebe51dae7433cb0ce83028723c6fdc46121a7b1059",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-92b010aff9126be021fe3ae800d6adf85f3a92fad0ae8444ac9336ed0e3743f2",
+        "observations": [],
+        "occurrenceId": "external-visit#exam"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-550f146031306af738b8abd5c41786e7d9be6876684f70be431cc2328bea528a"
+        ],
+        "flowId": "external-visit",
+        "implementationTaskRef": "implementation-task-a48829e4c7e5292ad5dd3eebe51dae7433cb0ce83028723c6fdc46121a7b1059",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-d56c9f09fc0daf086ba9e518525ff3470a5c41d7d9012f28904ff70dadba24b1",
+        "observations": [],
+        "occurrenceId": "external-visit#exam"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-9be51abd33e635f5f191c6a3c402b7b841f6aae4e9592e1baa111117d5016303"
+        ],
+        "flowId": "read.context-outpatient-91c162fa6a8b",
+        "implementationTaskRef": "implementation-task-a48829e4c7e5292ad5dd3eebe51dae7433cb0ce83028723c6fdc46121a7b1059",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/order_no"
+          }
+        ],
+        "interactionId": "interaction-d56c9f09fc0daf086ba9e518525ff3470a5c41d7d9012f28904ff70dadba24b1",
+        "observations": [],
+        "occurrenceId": "external-visit#exam"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-a9d61b44adefb7896bd594236b0526b7f07818ae9306264cd10233e0493891d2"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-d9ad35dcfa3b442cb3c933c15a417c9d486b19aab8bb2b1577bc178fa6fe1d72",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/total_fen"
+          }
+        ],
+        "interactionId": "interaction-5bae8e7ff8981d48a536fb6e0dace776766b0e344a634022cf19d5efe6027236",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#coverage"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-d302c9e6c705cae9171d4506ce34c40787a4d7db0870c629ef279b0235ef24f3"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-d9ad35dcfa3b442cb3c933c15a417c9d486b19aab8bb2b1577bc178fa6fe1d72",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/total_fen"
+          }
+        ],
+        "interactionId": "interaction-5bae8e7ff8981d48a536fb6e0dace776766b0e344a634022cf19d5efe6027236",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#coverage"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f7ea1bb747c9cca5459473b7905d0bf79ceaa4a6bfbcc7c0d690a1e9edbc60d0"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-d9ad35dcfa3b442cb3c933c15a417c9d486b19aab8bb2b1577bc178fa6fe1d72",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/total_fen"
+          }
+        ],
+        "interactionId": "interaction-5bae8e7ff8981d48a536fb6e0dace776766b0e344a634022cf19d5efe6027236",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#coverage"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-efb028462de2a0441d2b9a773d2b4a43447bd260e09d82f33a94d990c6a0720f"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-0d7ec630d1e5e9661809b55d868519b42d547511df55d534b6962e7f12231a04",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/coverage_id"
+          },
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/total_fen"
+          }
+        ],
+        "interactionId": "interaction-040a08e9488e894e8a48d32fbbf6679310ef2a4fe97f47e71831c9bba28bf64e",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase/@proof/claim-processing#claim"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-53d37ae41e7c2ec1a5efd52d815b7ca9e7b326895ff90d79d40bcc2a4f20222f"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-0d7ec630d1e5e9661809b55d868519b42d547511df55d534b6962e7f12231a04",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/coverage_id"
+          },
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/total_fen"
+          }
+        ],
+        "interactionId": "interaction-040a08e9488e894e8a48d32fbbf6679310ef2a4fe97f47e71831c9bba28bf64e",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase/@proof/claim-processing#claim"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ef2fc63a45623f6a15c0ce46a90ec850b56073ea2671d7e8effa78006953b004"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-0d7ec630d1e5e9661809b55d868519b42d547511df55d534b6962e7f12231a04",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/coverage_id"
+          },
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/total_fen"
+          }
+        ],
+        "interactionId": "interaction-040a08e9488e894e8a48d32fbbf6679310ef2a4fe97f47e71831c9bba28bf64e",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase/@proof/claim-processing#claim"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7a5e0eff9dfff8f6479467faf8fbbea41283e22d4073e154e1f77692dbe52637"
+        ],
+        "flowId": "read.context-outpatient-cc16fb38cdf1",
+        "implementationTaskRef": "implementation-task-4367c5430e0dfc889bec463177a9f2c64ad2739402555cfca847ce369eae0b54",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-5405928c794dfcc7730d9d186ee75df2c9e70c718116a4f7d02c589443be3307",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#drug-fee"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-5135ef2b125a7ce4e10167f9a9af5dc32d966275a99aaf0cd48ea1c504bbcdc8"
+        ],
+        "flowId": "visit-to-pickup",
+        "implementationTaskRef": "implementation-task-4367c5430e0dfc889bec463177a9f2c64ad2739402555cfca847ce369eae0b54",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-5405928c794dfcc7730d9d186ee75df2c9e70c718116a4f7d02c589443be3307",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#drug-fee"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-097d4235908d276cb4e7364c1ff53979fa01985b5ef3257910fb6e5a29067194"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-d21ff70c9190cf954498c76fbaddf63796ba9ff639b9792e1d77dfe475118ce5",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/coverage_id"
+          }
+        ],
+        "interactionId": "interaction-2a65f256e28c47957a10bc132091987e6cebae776a68f80f45e89d28bf94e240",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#copay"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c755c217050d429252d59da6ceec883121f24babf974076fb9a7907fd2651c9b"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-d21ff70c9190cf954498c76fbaddf63796ba9ff639b9792e1d77dfe475118ce5",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/coverage_id"
+          }
+        ],
+        "interactionId": "interaction-2a65f256e28c47957a10bc132091987e6cebae776a68f80f45e89d28bf94e240",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#copay"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-1d7b2dcd4849257746f5f9404f6c3c29c84f09ae410b5fc6636b4f26cfcaf361"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-d21ff70c9190cf954498c76fbaddf63796ba9ff639b9792e1d77dfe475118ce5",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/coverage_id"
+          }
+        ],
+        "interactionId": "interaction-2a65f256e28c47957a10bc132091987e6cebae776a68f80f45e89d28bf94e240",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#copay"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-57d731894f4dacbb63b96d23cfa36cbfebbeeecf447c266dff3ec4f4773009e1"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-e33fce6396d9c1551eab402d8e4e0d6663221c47a40864194ec65de79b871191",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-f58428aecf32937ced58cffb061fd83da474e19d146831ac34f3114fc22420d3",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#collect"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e1a2fa09570b2bdcfd173a70818d25a2537445702fe3e1e9f03729c171958578"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-e33fce6396d9c1551eab402d8e4e0d6663221c47a40864194ec65de79b871191",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-f58428aecf32937ced58cffb061fd83da474e19d146831ac34f3114fc22420d3",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#collect"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-73eb949af1e6531fb90147dce2968b441dbaacfa9b4332ef739c97a6ca1f664a"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-e33fce6396d9c1551eab402d8e4e0d6663221c47a40864194ec65de79b871191",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          }
+        ],
+        "interactionId": "interaction-f58428aecf32937ced58cffb061fd83da474e19d146831ac34f3114fc22420d3",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#collect"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-642b03f8b6d0bcdf024d227fff5bd233514272bcf10c7c101b338df1f9df674d"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-f9e61b58c88385513de31850ce157f9aad2d8caeb31676a424cc0b9ffeff96e9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/agreement_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          }
+        ],
+        "interactionId": "interaction-48722de024813a6de890aaaea175d021b7e977db53119d6dd75e86079b2b74f6",
+        "observations": [],
+        "occurrenceId": "pharmacy-agreement#agreement"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-0f9548ead97b19934cffb68eb7e1b66424ad39a9b6a56c9dc60d883651e563bd"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-f9e61b58c88385513de31850ce157f9aad2d8caeb31676a424cc0b9ffeff96e9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/agreement_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          }
+        ],
+        "interactionId": "interaction-48722de024813a6de890aaaea175d021b7e977db53119d6dd75e86079b2b74f6",
+        "observations": [],
+        "occurrenceId": "pharmacy-agreement#agreement"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-603d24d393929b3ed6617b38169fb5c5b9251ce6aa6c230809c212023ce900a8"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-f9e61b58c88385513de31850ce157f9aad2d8caeb31676a424cc0b9ffeff96e9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/agreement_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          }
+        ],
+        "interactionId": "interaction-48722de024813a6de890aaaea175d021b7e977db53119d6dd75e86079b2b74f6",
+        "observations": [],
+        "occurrenceId": "pharmacy-agreement#agreement"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-110b329886edbfe2b7a5588ecfd9f49a4158645647552aa6ad418c05ed116866"
+        ],
+        "flowId": "pharmacy-agreement",
+        "implementationTaskRef": "implementation-task-f9e61b58c88385513de31850ce157f9aad2d8caeb31676a424cc0b9ffeff96e9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/agreement_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          }
+        ],
+        "interactionId": "interaction-8c7f5854173c7caf4bd60ab0b6440eaf0a926323dc71b6b184dff55ccb902d3d",
+        "observations": [],
+        "occurrenceId": "pharmacy-agreement#agreement"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f7d29779cdab304664f7eac211353028752429c5a40e790c3012bf3163cfbdb2"
+        ],
+        "flowId": "read.context-insurance-a25d0ad3a670",
+        "implementationTaskRef": "implementation-task-f9e61b58c88385513de31850ce157f9aad2d8caeb31676a424cc0b9ffeff96e9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/agreement_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          }
+        ],
+        "interactionId": "interaction-8c7f5854173c7caf4bd60ab0b6440eaf0a926323dc71b6b184dff55ccb902d3d",
+        "observations": [],
+        "occurrenceId": "pharmacy-agreement#agreement"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c94c28c8c98eba22d4eca3dd6b7e8101b273fdcc9733dce39297e04fa7bd18ce"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-5499c34efdb043ccf3e1ed821efca38aa6e88c3f9f422c65b4ea41da282739b8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/visit_no"
+          }
+        ],
+        "interactionId": "interaction-38d6c6e0908ddd6aff61ca283fa3d0a546d82d4f2752cadd0d1482acb8c50b3f",
+        "observations": [],
+        "occurrenceId": "external-visit#visit"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-2b969fc8f0fe1a2e70d7ee6e71b22159a1142968c089442426cab1862bca7e76"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-5499c34efdb043ccf3e1ed821efca38aa6e88c3f9f422c65b4ea41da282739b8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/visit_no"
+          }
+        ],
+        "interactionId": "interaction-38d6c6e0908ddd6aff61ca283fa3d0a546d82d4f2752cadd0d1482acb8c50b3f",
+        "observations": [],
+        "occurrenceId": "external-visit#visit"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-1cbc87e28b97e18402d803b2862209a4e9d1203b2f744d0748818c7e63d4064c"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-5499c34efdb043ccf3e1ed821efca38aa6e88c3f9f422c65b4ea41da282739b8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/visit_no"
+          }
+        ],
+        "interactionId": "interaction-38d6c6e0908ddd6aff61ca283fa3d0a546d82d4f2752cadd0d1482acb8c50b3f",
+        "observations": [],
+        "occurrenceId": "external-visit#visit"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-83d6bec12f898eb40f32967a8aca4f04dc05ae9782759d8f5378636424c037fe"
+        ],
+        "flowId": "external-visit",
+        "implementationTaskRef": "implementation-task-5499c34efdb043ccf3e1ed821efca38aa6e88c3f9f422c65b4ea41da282739b8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/visit_no"
+          }
+        ],
+        "interactionId": "interaction-653f1d94f4f4948daa16513af04ad3060f3476ed59152dc6b59fdd3b7eec3db2",
+        "observations": [],
+        "occurrenceId": "external-visit#visit"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-5d66cc1cb32be10fac5b0722478d40571ac72059729c30cc003925ff448941c3"
+        ],
+        "flowId": "read.context-outpatient-91c162fa6a8b",
+        "implementationTaskRef": "implementation-task-5499c34efdb043ccf3e1ed821efca38aa6e88c3f9f422c65b4ea41da282739b8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/visit_no"
+          }
+        ],
+        "interactionId": "interaction-653f1d94f4f4948daa16513af04ad3060f3476ed59152dc6b59fdd3b7eec3db2",
+        "observations": [],
+        "occurrenceId": "external-visit#visit"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-b66b0577396fa2bbc7159e56b096303756dc547f4035c78e470d859619425135"
+        ],
+        "flowId": "read.context-outpatient-cc16fb38cdf1",
+        "implementationTaskRef": "implementation-task-5499c34efdb043ccf3e1ed821efca38aa6e88c3f9f422c65b4ea41da282739b8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/visit_no"
+          }
+        ],
+        "interactionId": "interaction-6e9b190f5b7708dc22c8bd8231a228b7f052533d16b94bd094a012a55e812a59",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#visit"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ddaf2ab75308f6ad62cbe46a9a9d6e00aa7c7bd9a9eb199c1798aaa44c30c026"
+        ],
+        "flowId": "visit-to-pickup",
+        "implementationTaskRef": "implementation-task-5499c34efdb043ccf3e1ed821efca38aa6e88c3f9f422c65b4ea41da282739b8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/visit_no"
+          }
+        ],
+        "interactionId": "interaction-6e9b190f5b7708dc22c8bd8231a228b7f052533d16b94bd094a012a55e812a59",
+        "observations": [],
+        "occurrenceId": "visit-to-pickup#visit"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-3b2be65fbbc7c87e145d960a77cc467d7694bc24db6778d05facf7d3ccf44283"
+        ],
+        "flowId": "review-returned",
+        "implementationTaskRef": "implementation-task-5499c34efdb043ccf3e1ed821efca38aa6e88c3f9f422c65b4ea41da282739b8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/visit_no"
+          }
+        ],
+        "interactionId": "interaction-edbb4f7010fc63493fd635c4b7652ad938861462175c3a62db44152ba9551eec",
+        "observations": [],
+        "occurrenceId": "review-returned#visit"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-a35302c66f09e222346404791628b644c553f16e4d988a6a89fba8b1aa60847c"
+        ],
+        "flowId": "read.context-outpatient-c2ac70644773",
+        "implementationTaskRef": "implementation-task-5499c34efdb043ccf3e1ed821efca38aa6e88c3f9f422c65b4ea41da282739b8",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/visit_no"
+          }
+        ],
+        "interactionId": "interaction-edbb4f7010fc63493fd635c4b7652ad938861462175c3a62db44152ba9551eec",
+        "observations": [],
+        "occurrenceId": "review-returned#visit"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-4477befc70ab2107103490bb7fbd97f50c72ae8d8a9ffa2e24786a71115f8d28"
+        ],
+        "flowId": "insured-pickup",
+        "implementationTaskRef": "implementation-task-333d6254df83f52e7cde71d683af7ac352d2dd369ba374b9cba6a157949af30c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/transfer_id"
+          }
+        ],
+        "interactionId": "interaction-9c9591d0f2c109615e374c3d223314fef32bb1d4bda37989943cff86832576aa",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#purchase"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-4fb683db0ffdaa4a1ef4e8aa9da33962ee8714ec7d9b94751d5ce9e52a644e4a"
+        ],
+        "flowId": "read.context-insurance-e2067c39a564",
+        "implementationTaskRef": "implementation-task-333d6254df83f52e7cde71d683af7ac352d2dd369ba374b9cba6a157949af30c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/transfer_id"
+          }
+        ],
+        "interactionId": "interaction-9c9591d0f2c109615e374c3d223314fef32bb1d4bda37989943cff86832576aa",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#purchase"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-8b792958accf66719e69d0a11920812b06e88d244946dddd3bd8aff02ce3935e"
+        ],
+        "flowId": "read.context-pharmacy-e2067c39a564",
+        "implementationTaskRef": "implementation-task-333d6254df83f52e7cde71d683af7ac352d2dd369ba374b9cba6a157949af30c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/pharmacy_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/rx_no"
+          },
+          {
+            "locator": null,
+            "pointer": "/transfer_id"
+          }
+        ],
+        "interactionId": "interaction-9c9591d0f2c109615e374c3d223314fef32bb1d4bda37989943cff86832576aa",
+        "observations": [],
+        "occurrenceId": "pharmacy-purchase#purchase"
+      }
+    ],
+    "build": null,
+    "identity": null,
+    "platform": null,
+    "ready": null,
+    "specificationDigest": "sha256:b184593ceb81ca3cf1289c0fbce89b2b7093489f2571c21d45170ac61a3aaa97"
+  },
+  "kind": "ClientBindingTemplate",
+  "source": {
+    "kind": "workspace",
+    "modelDigest": "sha256:de9aa8b1ed76f0ebc707603d1443853031db1dca50980b9ce0be3d4b8186f757",
+    "modelId": "outpatient-dispensing",
+    "policyDigest": "sha256:69a5b2235e1bfdaa9bd1190afe7930de858591e82e4ae59629ca50e61c42c661"
+  }
+}

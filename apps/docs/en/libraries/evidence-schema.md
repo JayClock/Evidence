@@ -21,6 +21,8 @@ covers:
 - **Runtime Boundary**: Zero Node.js or DOM dependencies—safe to import in browsers, Electron renderers, and Node services. Package boundaries forbid importing any upper layer (`onlyDependOnLibsWithTags: []`).
 - **Source & Schemas**: [`libs/evidence-schema`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-schema) · ships 8 formal JSON Schema files under `libs/evidence-schema/schemas/*.schema.json`.
 
+Delivery contract owners import `generateContractSchema(kind, schema)` from `@evidence/schema` to generate a JSON Schema with the fixed filename `<kind>.schema.json`. `readContract(schema, input, code)` checks JSON data and structure. `contractSchemaArtifacts(...schemas)` produces filenames and content from the schema IDs.
+
 ### Explicit Non-Goals
 
 To keep the bottom contract layer pure and deterministic, this package **deliberately excludes**:

@@ -12,6 +12,7 @@ import {
   createRuntimeRpcClient,
   type RuntimeEvent,
 } from '@evidence/runtime/rpc';
+import inventory from '../../delivery-resources.json';
 export type { RuntimeEvent } from '@evidence/runtime/rpc';
 export interface CliOptions {
   directory: string;
@@ -51,6 +52,10 @@ export async function launchCli(options: CliOptions) {
     ),
     'scalar/scalar.js',
     'scalar/scalar.LICENSE.txt',
+    ...inventory.workflowFiles,
+    ...Object.values(inventory.schemaFiles).flatMap((files) =>
+      files.map((file) => `schemas/${file}`),
+    ),
   ])
     if (digest(file(name)) !== metadata.files[name])
       throw Error('HOST_RESOURCE_MISMATCH');

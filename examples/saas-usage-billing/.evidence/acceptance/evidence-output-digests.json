@@ -1380,10 +1380,12 @@
   "30-derived-neg/within-quota-and-overage-paid__neg__used-base__state-duplicate-singleton/004-used-base.bru": "719045f4be6034e31b887d7bc556906d5960aa7e1cd629f3b3a853c501653d58",
   "30-derived-neg/within-quota-and-overage-paid__neg__used-base__state-duplicate-singleton/005-reject.bru": "25a8f7db8915492a2d8307ced6ba04791390386165d433dcb71bdc38199b1115",
   "30-derived-neg/within-quota-and-overage-paid__neg__used-base__state-duplicate-singleton/folder.bru": "78deea105e234a341b60a713572d34b11e52ac4d890899cf086513cb0b0b48c1",
-  "README.md": "82671c3779ce6d9d4141a0258a540da78d7ed5242251e162c2cab304e93cfed2",
-  "bruno-tool-binding.json": "3088181d0a50a767ea99dffca7e6c4b387d059216cfb41f996f7e84e2013a2fd",
+  "README.md": "716be43d0447657087b7f880f1b547a21c7ad53a0d1ea2fc3a84604dd545ae7e",
+  "bruno-tool-binding.json": "2765d48699f8f6147d5c222c6320e646ff4c3208855cef34e92fb05f611bb3a2",
   "bruno.json": "fd6a83b8e099b63e1a1a6d587156cd8866f835c2601a5d11f2b815a47a722314",
+  "client-binding.example.json": "8e66f25952c2336fe23cc1b4155c057bb1e93200da85891aa7f291360886f7e7",
   "collection.bru": "2cc31a2a12029acb5c4e97a9f849fd13f44e4eecee4dcdd345fa78963068e81b",
   "environments/test.bru": "8139eb442e16f9645d5f7853dc35a4608b6dd54898eaec2d202bca8204de10b2",
-  "evidence-acceptance.json": "d9bd6839b80b885cf1feae59bb37826d60589c6e59d9e646f4b9f1e07abe0295"
+  "evidence-acceptance.json": "a2a4f80cafae50929a4a4989f420bbfde18e44a92403a5cce9abf969b3181c23",
+  "interaction-acceptance.json": "121708349b41b35abd67fec9efe1aa4120d2eb81b469aca7ada91e955db4c667"
 }

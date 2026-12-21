@@ -1,8 +1,9 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -26,7 +27,17 @@ const acceptance = parse(files[acceptanceFile]!);
 const fuzz = parse(files[fuzzFile]!);
 const contractSteps = contract.jobs.contract.steps;
 const acceptanceSteps = acceptance.jobs.acceptance.steps;
+const clientSteps = acceptance.jobs.client.steps;
 const fuzzSteps = fuzz.jobs['contract-fuzz'].steps;
+const scopeStep = acceptanceSteps.find(
+  (step: { id?: string }) => step.id === 'scope',
+);
+const decisionStep = acceptanceSteps.find(
+  (step: { id?: string }) => step.id === 'decision',
+);
+const clientStep = clientSteps.find(
+  (step: { id?: string }) => step.id === 'verify-client',
+);
 
 type RunStep = { run: string };
 
@@ -41,6 +52,59 @@ function cliArgs(step: RunStep, env: Record<string, string>) {
     .split('\0')
     .slice(0, -1);
 }
+
+function withStepDirectory(run: (root: string) => void) {
+  const root = mkdtempSync(path.join(tmpdir(), 'evidence-workflow-step-'));
+  try {
+    run(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function runStep(
+  step: RunStep,
+  cwd: string,
+  env: Record<string, string>,
+  prelude = '',
+) {
+  const result = spawnSync(
+    'bash',
+    [
+      '--noprofile',
+      '--norc',
+      '-eo',
+      'pipefail',
+      '-c',
+      `${prelude}\n${step.run}`,
+    ],
+    { cwd, encoding: 'utf8', env: { ...process.env, ...env } },
+  );
+  if (result.error) throw result.error;
+  return result;
+}
+
+const clientInputs = {
+  CLIENT_TARGET_URL: '',
+  CLIENT_BINDING: '',
+  CLIENT_FLOW: '',
+  CLIENT_OCCURRENCE: '',
+};
+
+const checkClientCommand = `evidence() {
+  [[ -z "\${EVIDENCE_CLIENT_AUTH_PROFILES+x}\${EVIDENCE_ACCEPTANCE_AUTH_PROFILES+x}" ]] || return 90
+  for arg; do
+    case "$arg" in
+      --auth-profiles=*)
+        file="\${arg#--auth-profiles=}"
+        [[ "$(<"$file")" == "$EXPECTED_PROFILES" ]] || return 91
+        "$TEST_NODE" -e 'if ((require("node:fs").statSync(process.argv[1]).mode & 0o777) !== 0o600) process.exit(92)' "$file" || return $?
+        ;;
+    esac
+  done
+  printf '%s\\0' "$@" "$EVIDENCE_CHROMIUM_EXECUTABLE"
+  return "$CLI_STATUS"
+}`;
 
 describe('native GitHub workflows', () => {
   it('keeps stable managed workflow names', () => {
@@ -58,6 +122,7 @@ describe('native GitHub workflows', () => {
   it.each([
     [contractFile, contractSteps],
     [acceptanceFile, acceptanceSteps],
+    ['client job', clientSteps],
     [fuzzFile, fuzzSteps],
   ])('pins the npm CLI and honors an explicit source ref in %s', (_, steps) => {
     const source =
@@ -230,6 +295,232 @@ describe('native GitHub workflows', () => {
     });
   });
 
+  it('requires explicit client authorization and separates its credentials and reports', () => {
+    expect(acceptance.on.workflow_call.inputs).toMatchObject({
+      verify_client: { type: 'boolean', default: false },
+      client_target_url: { type: 'string' },
+      client_binding: { type: 'string' },
+      client_flow: { type: 'string' },
+      client_occurrence: { type: 'string' },
+      service_only_reason: { type: 'string' },
+    });
+    expect(
+      acceptance.on.workflow_call.secrets.EVIDENCE_CLIENT_AUTH_PROFILES,
+    ).toEqual({ required: false });
+    expect(acceptance.jobs.client.if).toBe(
+      "github.event_name != 'pull_request' && github.event_name != 'pull_request_target' && inputs.verify_client == true",
+    );
+    expect(clientStep.env).toEqual({
+      EVIDENCE_CLIENT_AUTH_PROFILES:
+        '${{ secrets.EVIDENCE_CLIENT_AUTH_PROFILES }}',
+      CLIENT_TARGET_URL: '${{ inputs.client_target_url }}',
+      CLIENT_BINDING: '${{ inputs.client_binding }}',
+      CLIENT_FLOW: '${{ inputs.client_flow }}',
+      CLIENT_OCCURRENCE: '${{ inputs.client_occurrence }}',
+    });
+    const credentialSteps = [...acceptanceSteps, ...clientSteps].filter(
+      (step: { env?: Record<string, string> }) =>
+        step.env && Object.hasOwn(step.env, 'EVIDENCE_CLIENT_AUTH_PROFILES'),
+    );
+    expect(credentialSteps).toEqual([clientStep]);
+    expect(clientSteps.at(-1)).toMatchObject({
+      if: "always() && steps.clear-reports.outcome == 'success'",
+      uses: 'actions/upload-artifact@v4',
+      with: {
+        name: 'evidence-client',
+        path: '.evidence/reports/client.*',
+        'include-hidden-files': true,
+        'if-no-files-found': 'error',
+      },
+    });
+    expect(
+      clientSteps.some(
+        (step: Record<string, unknown>) => 'continue-on-error' in step,
+      ),
+    ).toBe(false);
+  });
+
+  it.skipIf(process.platform === 'win32').each([
+    [
+      'pull_request',
+      '',
+      '',
+      'Only service verification applies. Pull request runs have no authorized client deployment.',
+    ],
+    [
+      'push',
+      'false',
+      'This deployment exposes only the service API.',
+      'Only service verification applies. This deployment exposes only the service API.',
+    ],
+    [
+      'workflow_dispatch',
+      'true',
+      '',
+      'Service and client verification apply to this deployment run.',
+    ],
+  ])(
+    'records the applicability of client verification on %s',
+    (event, verify, reason, summary) => {
+      withStepDirectory((root) => {
+        const file = path.join(root, 'summary');
+        const result = runStep(scopeStep, root, {
+          ...clientInputs,
+          TRIGGER: event,
+          VERIFY_CLIENT: verify,
+          SERVICE_ONLY_REASON: reason,
+          GITHUB_STEP_SUMMARY: file,
+        });
+        expect(result.status, result.stderr).toBe(0);
+        expect(readFileSync(file, 'utf8').trim()).toBe(summary);
+      });
+    },
+  );
+
+  it
+    .skipIf(process.platform === 'win32')
+    .each<[Record<string, string>, string]>([
+      [{ SERVICE_ONLY_REASON: ' \t' }, 'Provide service_only_reason'],
+      [
+        { CLIENT_TARGET_URL: 'https://client.example' },
+        'Set verify_client to true',
+      ],
+      [{ CLIENT_BINDING: 'client-binding.json' }, 'Set verify_client to true'],
+      [{ CLIENT_FLOW: 'direct-order' }, 'Set verify_client to true'],
+      [{ CLIENT_OCCURRENCE: 'sign' }, 'Set verify_client to true'],
+      [
+        { TRIGGER: 'pull_request', VERIFY_CLIENT: 'true' },
+        'outside the pull request',
+      ],
+      [
+        { TRIGGER: 'pull_request_target', VERIFY_CLIENT: 'true' },
+        'outside the pull request',
+      ],
+    ])('blocks an invalid client scope %j', (overrides, diagnostic) => {
+    withStepDirectory((root) => {
+      const file = path.join(root, 'summary');
+      const result = runStep(scopeStep, root, {
+        ...clientInputs,
+        TRIGGER: 'workflow_dispatch',
+        VERIFY_CLIENT: 'false',
+        SERVICE_ONLY_REASON: 'Service-only deployment',
+        GITHUB_STEP_SUMMARY: file,
+        ...overrides,
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(diagnostic);
+      expect(existsSync(file)).toBe(false);
+    });
+  });
+
+  it.skipIf(process.platform === 'win32').each([0, 1])(
+    'forwards the client scope and a private credential file when the CLI exits %i',
+    (status) => {
+      withStepDirectory((root) => {
+        const profiles = '{"primary":{"token":"fixture-client-token"}}';
+        const executable = path.join(root, 'google-chrome');
+        writeFileSync(executable, '', { mode: 0o700 });
+        const result = runStep(
+          clientStep,
+          root,
+          {
+            CLIENT_TARGET_URL: 'https://client.example/test',
+            CLIENT_BINDING: 'bindings/test $ENV.json',
+            CLIENT_FLOW: 'direct-order',
+            CLIENT_OCCURRENCE: 'sign',
+            CLI_STATUS: String(status),
+            EVIDENCE_CLIENT_AUTH_PROFILES: profiles,
+            EVIDENCE_ACCEPTANCE_AUTH_PROFILES: 'fixture-service-secret',
+            EVIDENCE_CHROMIUM_EXECUTABLE: '',
+            EXPECTED_PROFILES: profiles,
+            PATH: `${root}${path.delimiter}${process.env.PATH ?? ''}`,
+            RUNNER_TEMP: root,
+            TEST_NODE: process.execPath,
+          },
+          checkClientCommand,
+        );
+        expect(result.status, result.stderr).toBe(status);
+        const runnerArgs = result.stdout.split('\0').slice(0, -1);
+        expect(runnerArgs).toEqual([
+          'verify',
+          'client',
+          '--target=https://client.example/test',
+          '--binding=bindings/test $ENV.json',
+          '--flow=direct-order',
+          '--occurrence=sign',
+          expect.stringMatching(/^--auth-profiles=/),
+          executable,
+        ]);
+        const credentials = runnerArgs[6]!.slice('--auth-profiles='.length);
+        expect(path.dirname(credentials)).toBe(root);
+        expect(existsSync(credentials)).toBe(false);
+        const output = result.stdout + result.stderr;
+        expect(output).not.toContain('fixture-client-token');
+        expect(output).not.toContain('fixture-service-secret');
+      });
+    },
+  );
+
+  it.skipIf(process.platform === 'win32')(
+    'leaves missing inputs and the configured browser executable to the client CLI',
+    () => {
+      withStepDirectory((root) => {
+        const missingDriver = path.join(root, 'missing chrome');
+        const result = runStep(
+          clientStep,
+          root,
+          {
+            ...clientInputs,
+            CLI_STATUS: '1',
+            EVIDENCE_CLIENT_AUTH_PROFILES: '',
+            EVIDENCE_ACCEPTANCE_AUTH_PROFILES: 'fixture-service-secret',
+            EVIDENCE_CHROMIUM_EXECUTABLE: missingDriver,
+            RUNNER_TEMP: root,
+          },
+          checkClientCommand,
+        );
+        expect(result.status, result.stderr).toBe(1);
+        expect(result.stdout.split('\0').slice(0, -1)).toEqual([
+          'verify',
+          'client',
+          missingDriver,
+        ]);
+      });
+    },
+  );
+
+  it.skipIf(
+    process.platform === 'win32' || !!spawnSync('jq', ['--version']).error,
+  )(
+    'reads only the HTTP fuzz decision and requires exactly one boolean decision',
+    () => {
+      withStepDirectory((root) => {
+        const reports = path.join(root, '.evidence/reports');
+        const output = path.join(root, 'output');
+        mkdirSync(reports, { recursive: true });
+        const report = (stage: string, contractFuzz: unknown) =>
+          writeFileSync(
+            path.join(reports, `${stage}.json`),
+            JSON.stringify({ contractFuzz }),
+          );
+        const decide = () =>
+          runStep(decisionStep, root, { GITHUB_OUTPUT: output });
+        report('client', true);
+        expect(decide().status).toBe(1);
+        report('acceptance', 'true');
+        expect(decide().status).toBe(4);
+        report('acceptance', false);
+        expect(decide().status).toBe(0);
+        report('acceptance', true);
+        expect(decide().status).toBe(0);
+        expect(readFileSync(output, 'utf8')).toBe('run=false\nrun=true\n');
+        report('dod', false);
+        expect(decide().status).toBe(1);
+        expect(readFileSync(output, 'utf8')).toBe('run=false\nrun=true\n');
+      });
+    },
+  );
+
   it('projects a workspace concurrency into both inputs and the PR fallback', () => {
     const value = parse(
       githubActionsProjector({ concurrency: 7 })[acceptanceFile]!,
@@ -384,6 +675,7 @@ describe('native GitHub workflows', () => {
   it.skipIf(process.platform === 'win32').each([
     [contractFile, contractSteps],
     [acceptanceFile, acceptanceSteps],
+    ['client job', clientSteps],
     [fuzzFile, fuzzSteps],
   ])(
     'clears stale reports before verification and rejects a symlinked evidence root in %s',

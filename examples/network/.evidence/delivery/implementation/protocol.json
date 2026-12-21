@@ -118,12 +118,11 @@
     }
   },
   "kind": "ImplementationProtocol",
-  "schemaVersion": 1,
   "source": {
     "kind": "publication",
     "modelDigest": "sha256:c17d5ad93b8308d602c47143313a8af6b34949491481f8f6950a1088a7d9a4db",
     "modelId": "model-mxmv1uy9",
-    "planDigest": "sha256:a83ca951cf8bad2c48cb9a84e7d714a32176c71d9c63950e8fbccf2aeafc5a40",
+    "planDigest": "sha256:ea656e0919fb11b1cce118afe5296ac45dfd91b3f13a5b85e5c9c6f82599874a",
     "policyDigest": "sha256:69a5b2235e1bfdaa9bd1190afe7930de858591e82e4ae59629ca50e61c42c661"
   }
 }

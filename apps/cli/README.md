@@ -46,7 +46,10 @@ Run `evidence export` and start at `.evidence/INDEX.md`. Give code generators
 `.evidence/delivery/release/openapi.json`. Open `.evidence/delivery/docs/index.html`
 with its Scalar assets for offline browsing. Find a capability in
 `.evidence/delivery/implementation/manifest.json` and open its card and shared
-protocol or triage file as needed.
+protocol or triage file as needed. In the same directory, `tasks.md` groups work by
+responsibility and links to `interactions.md`. Read `plan.json` for stable task IDs,
+prerequisites and obligations. Regenerate these files from each revision's sources
+before comparing revisions. Keep original bindings and historical reports separate.
 
 ```sh
 evidence context "$OPERATION_ID" --audience frontend
@@ -55,7 +58,7 @@ evidence export --verify
 
 Set `OPERATION_ID` to the operation ID from OpenAPI before running the command. It queries the saved
 model and also accepts `full`, `backend` and `testing`. For offline readers,
-`.evidence/acceptance/evidence-acceptance.json` stores `AcceptancePlan` v1 with
+`.evidence/acceptance/evidence-acceptance.json` stores `AcceptancePlan` with
 complete steps under `data.flows` and policy under `data.execution`. The generated
 `.evidence/acceptance/README.md` explains how to run mapped cases with the official
 Bruno CLI. See [workspace migration](https://jayclock.github.io/Evidence/en/reference/workspace-layout#migrate-an-existing-workspace)
@@ -64,7 +67,7 @@ for upgrading existing releases and preserving local edits.
 ## Check acceptance inputs
 
 `evidence test --target http://127.0.0.1:8080 --json` validates the saved model,
-settings, AcceptancePlan v1 and the published OpenAPI contract before sending a request.
+settings, the HTTP plan and the published OpenAPI contract before sending a request.
 Review stale files and run `evidence export` explicitly. If inputs change during
 preparation, wait for delivery to finish and start a new run. `--allow-drift`
 only affects the service response. Inspect `input.executedSide` and
@@ -77,6 +80,7 @@ side effects before retrying an interrupted request.
 evidence verify contract --baseline-workspace "$BASE_DIR" --require-baseline
 evidence verify acceptance --target "$TEST_URL"
 evidence verify contract-fuzz --target "$TEST_URL"
+evidence verify client --target "$CLIENT_URL" --binding "$BINDING" --auth-profiles "$PROFILES" --flow "$FLOW" --occurrence "$OCCURRENCE"
 ```
 
 `verify contract` runs strict model and managed-artifact checks, then compares
@@ -85,6 +89,14 @@ to the checkout of the baseline publication when the comparison is required.
 `verify acceptance` requires an explicit target URL for the test deployment.
 `verify contract-fuzz` uses that deployment's URL, the workspace's published
 OpenAPI, and Schemathesis 4.35.0 (`st` on `PATH`).
+
+For a client test, use a separate authorized deployment and a fresh test ledger.
+Start with `.evidence/acceptance/interaction-acceptance.json` and copy
+`client-binding.example.json` into the client project. Supply a `ClientBinding`
+for the deployed build with real locators and identity checks. Keep profiles in a
+separate private file. Install Playwright Chromium or set `EVIDENCE_CHROMIUM_EXECUTABLE`.
+Export and save never launch a browser. Inspect `client.json` separately from
+`acceptance.json`. Each gate may perform writes on its own isolated test data.
 
 `verify` saves JSON, Markdown, applicable JUnit XML and SARIF for located static
 findings in `.evidence/reports/`. Use `--json` or `--report markdown|junit|sarif`

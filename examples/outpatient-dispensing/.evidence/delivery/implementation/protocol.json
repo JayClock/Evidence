@@ -118,12 +118,11 @@
     }
   },
   "kind": "ImplementationProtocol",
-  "schemaVersion": 1,
   "source": {
     "kind": "publication",
     "modelDigest": "sha256:de9aa8b1ed76f0ebc707603d1443853031db1dca50980b9ce0be3d4b8186f757",
     "modelId": "outpatient-dispensing",
-    "planDigest": "sha256:f69bff82a196fcfce8d170793c8be51d867f1db114cbe33c98bf37f58f65a600",
+    "planDigest": "sha256:c7e4223020824819c1efb89dd19c68c4baf24b3c26f7a74ac8fc98810d692f2b",
     "policyDigest": "sha256:69a5b2235e1bfdaa9bd1190afe7930de858591e82e4ae59629ca50e61c42c661"
   }
 }

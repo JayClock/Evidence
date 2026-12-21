@@ -169,7 +169,7 @@ export const triageCatalog = {
       symptom: 'Bruno reports 0 requests executed',
       cause:
         'A tier was run without -r, or the command ran outside the Bruno collection root.',
-      fix: 'Run the gate command from the manifest or an available prefix from the affected slice, from the project root.',
+      fix: 'From the project root, use data.gates or the selected data.bySlice prefix in .evidence/acceptance/bruno-tool-binding.json.',
     },
   ],
 } as const;

@@ -1,17 +1,15 @@
 {
   "data": {
-    "bindingIndex": "bruno-tool-binding.json",
     "reads": [],
-    "reset": "Reset the test ledger and reload seeds before each independent flow, including derived flows and retries. When isolation is manual, run one folder at a time.",
+    "reset": "Reset the test ledger and reload seeds before each independent flow, including derived flows and retries.",
     "seeds": []
   },
   "kind": "ImplementationDomainResources",
-  "schemaVersion": 2,
   "source": {
     "kind": "publication",
     "modelDigest": "sha256:56ebcc1fb9a9b2e4183f61bc7e0056c03ac4417e67ee410c4478c74d25fa1d4c",
     "modelId": "insurance-claim",
-    "planDigest": "sha256:1aff3f5b9d3b8441e10973b5c3939b6c0a52c68296bf7d77e842dfbe36399fdc",
+    "planDigest": "sha256:c539c2ad0bf70dea433833bb1507afb48b072c7426f26b789408bc390dd3e2a9",
     "policyDigest": "sha256:69a5b2235e1bfdaa9bd1190afe7930de858591e82e4ae59629ca50e61c42c661"
   }
 }

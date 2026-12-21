@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import {
   access,
@@ -21,6 +21,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import scalarAssets from '../../libs/evidence-delivery-pipeline/src/scalarAssets.json' with { type: 'json' };
 import { version as oasdiffVersion } from '../oasdiff/platforms.mjs';
 import { checkAppServer } from './app-server-smoke.mjs';
+import { verifyHostResources } from './host-bundle.mjs';
 import {
   cliName,
   cliVersion,
@@ -57,7 +58,7 @@ const cache = path.join(scratch, 'npm-cache');
 const env = Object.fromEntries(
   Object.entries(process.env).filter(
     ([key]) =>
-      !/^(npm_config_|npm_token$|node_auth_token$|node_path$|node_options$|evidence_oasdiff_bin$)/i.test(
+      !/^(npm_config_|npm_token$|node_auth_token$|node_path$|node_options$|evidence_oasdiff_bin$|evidence_acceptance_auth_profiles$)/i.test(
         key,
       ),
   ),
@@ -201,8 +202,9 @@ log: { type: stdout, format: pretty, level: warn }
     prefix,
     ...(windows ? ['node_modules'] : ['lib', 'node_modules']),
   );
-  const cli = path.join(globalModules, cliName, 'dist/cli.js');
-  const privateModules = path.join(globalModules, cliName, 'node_modules');
+  const installedRoot = path.join(globalModules, cliName);
+  const cli = path.join(installedRoot, 'dist/cli.js');
+  const privateModules = path.join(installedRoot, 'node_modules');
   const scope = (modules) => path.join(modules, '@jayclock');
   const installed = (
     await Promise.all(
@@ -245,8 +247,7 @@ log: { type: stdout, format: pretty, level: warn }
     return stdout;
   };
   assert.equal((await evidence('--version')).trim(), `evidence/${version}`);
-  const { buildId } = await readJson(path.join(path.dirname(cli), 'host.json'));
-  assert.match(buildId, /^[0-9a-f]{64}$/);
+  const buildId = await verifyHostResources(installedRoot);
   checkAppServer(process.execPath, [cli], { cwd: project, env, buildId });
   console.log(
     'Installed CLI app-server handshake and protocol mismatch passed',
@@ -275,13 +276,24 @@ log: { type: stdout, format: pretty, level: warn }
   await evidence('story');
   const exportArgs = ['export', '--no-agents-md'];
   await evidence(...exportArgs);
-  for (const [filename, digest] of Object.entries(scalarAssets.files)) {
+  const evidenceDir = path.join(project, '.evidence');
+  for (const [file, kind] of [
+    ['delivery/implementation/plan.json', 'ImplementationPlan'],
+    ['acceptance/interaction-acceptance.json', 'InteractionAcceptancePlan'],
+    ['acceptance/client-binding.example.json', 'ClientBindingTemplate'],
+  ]) {
+    assert.equal((await readJson(path.join(evidenceDir, file))).kind, kind);
+  }
+  for (const name of ['tasks.md', 'interactions.md']) {
+    const file = path.join(evidenceDir, 'delivery/implementation', name);
+    assert.match(await readFile(file, 'utf8'), /\S/, `${name} is empty`);
+  }
+  for (const filename of Object.keys(scalarAssets.files)) {
     const bundled = await readFile(
-      path.join(globalModules, cliName, 'scalar', filename),
+      path.join(installedRoot, 'scalar', filename),
     );
-    assert.equal(createHash('sha256').update(bundled).digest('hex'), digest);
     const generated = await readFile(
-      path.join(project, '.evidence/delivery/docs', filename),
+      path.join(evidenceDir, 'delivery/docs', filename),
     );
     assert.deepEqual(generated, bundled);
   }
@@ -326,6 +338,52 @@ log: { type: stdout, format: pretty, level: warn }
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   try {
+    const targetUrl = `http://127.0.0.1:${server.address().port}`;
+    const occurrence = {
+      flowId: 'direct-order',
+      occurrenceId: 'direct-order#sign',
+    };
+    await assert.rejects(
+      evidence(
+        'verify',
+        'client',
+        '--target',
+        targetUrl,
+        '--flow',
+        occurrence.flowId,
+        '--occurrence',
+        occurrence.occurrenceId,
+        '--json',
+      ),
+      (error) => {
+        assert.equal(error.code, 1);
+        const { plan, validation } = JSON.parse(error.stdout);
+        assert.equal(plan.data.stage, 'client');
+        const { coverage, conclusion, disposition, items, findings } =
+          validation.data;
+        assert.equal(conclusion, 'incomplete');
+        assert.equal(disposition.allowContinue, false);
+        assert.ok(items.length > 0, 'Expected selected client obligations');
+        assert.deepEqual(coverage, {
+          required: items.length,
+          executed: 0,
+          passed: 0,
+        });
+        assert.deepEqual(validation.data.evidence, []);
+        assert.ok(findings.some(({ code }) => code === 'MISSING_BINDING'));
+        for (const item of items) {
+          assert.deepEqual(item.occurrence, occurrence);
+          assert.equal(item.observation, 'missing');
+        }
+        return true;
+      },
+    );
+    assert.equal(
+      requests,
+      0,
+      'Missing client inputs must prevent all requests',
+    );
+
     const profiles = path.join(scratch, 'profiles.json');
     await writeFile(profiles, JSON.stringify(fixtureProfiles()));
     const testArgs = [
@@ -333,7 +391,7 @@ log: { type: stdout, format: pretty, level: warn }
       '--tier',
       'smoke',
       '--target',
-      `http://127.0.0.1:${server.address().port}`,
+      targetUrl,
       '--auth-profiles',
       profiles,
       '--json',

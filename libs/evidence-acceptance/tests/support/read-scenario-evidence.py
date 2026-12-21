@@ -1,4 +1,4 @@
-"""Read P4 fixture facts from an AcceptancePlan v1 JSON document on stdin."""
+"""Read P4 fixture facts from an AcceptancePlan JSON document on stdin."""
 
 import json
 import sys

@@ -36,9 +36,14 @@ my-business-project/
 │   ├── delivery/
 │   │   ├── release/                    # openapi.json、topology.json、interaction-map.json、delivery-status.json
 │   │   ├── docs/                       # index.html 与本地 Scalar 资源
-│   │   └── implementation/              # manifest.json、slices/、protocol.json、domain-resources.json、triage.json
+│   │   └── implementation/             # manifest.json、slices/、共用协议和排查依据
+│   │       ├── plan.json               # 任务、批次与场景前置
+│   │       ├── tasks.md                # 分派任务
+│   │       └── interactions.md         # 客户端交互说明
 │   ├── acceptance/
-│   │   ├── evidence-acceptance.json     # AcceptancePlan v1
+│   │   ├── evidence-acceptance.json     # HTTP 验收计划
+│   │   ├── interaction-acceptance.json # 客户端验收计划
+│   │   ├── client-binding.example.json # 受管客户端绑定模板
 │   │   ├── evidence-output-digests.json # 受管验收产物摘要
 │   │   ├── bruno-tool-binding.json      # 流程、调用实例和义务映射
 │   │   └── bruno.json / *.bru           # Bruno 集合和生成的 README.md
@@ -48,7 +53,7 @@ my-business-project/
 │   └── cache/                          # 本地缓存与内置会话日志（应由 .gitignore 忽略）
 └── .github/workflows/
     ├── evidence-contract-gate.yml      # 受管静态检查与 oasdiff 门禁
-    ├── evidence-acceptance.yml         # 受管部署后 HTTP 黑盒验收工作流
+    ├── evidence-acceptance.yml         # 受管 HTTP 与授权部署的客户端验收工作流
     └── evidence-contract-fuzz.yml      # 受管 OpenAPI 契约模糊测试工作流
 ```
 
@@ -56,7 +61,7 @@ my-business-project/
 
 升级前备份当前模型、发布版本与本地编辑过的文件。若 `.evidence/config.json` 还含有退役的 `delivery.bruno` 或 `delivery.hypermediaFormat`，先移除这些字段。关闭桌面工作区或停止监听，执行完整的 `evidence export`，再运行 `evidence export --verify`。若文件归属检查阻止导出，先审阅冲突文件，将其移到受管目录之外的备份位置再重试，保留用户改动。若发布基线仍采用拆分 OpenAPI，先在独立工作区用该版本保存的模型重建基线，再运行 `evidence diff`。
 
-将读者改为直接读取自包含的 `release/openapi.json`、`.evidence/acceptance/evidence-acceptance.json` 中的 `AcceptancePlan` v1（`data.flows[].steps` 和 `data.execution`），以及 `.evidence/delivery/implementation/` 下的 `ImplementationManifest` v2。从 `.evidence/INDEX.md` 查阅当前入口。导出范围见 [CLI 参考](./cli#export)，选卡与 Bruno 交接见 [AI 编码工作流](../how-to/ai-coding-workflow)。
+将读者切换到自包含的 `release/openapi.json`、`acceptance/evidence-acceptance.json` 的 `data.flows[].steps` 和 `data.execution`，以及 `delivery/implementation/manifest.json` 索引的能力卡。从 `.evidence/INDEX.md` 进入 `tasks.md`，用 `plan.json` 查任务批次。Bruno 映射统一从 `acceptance/bruno-tool-binding.json` 读取。由客户端项目保管实际绑定，按导出的模板和当前规格摘要更新。旧报告作为历史证据保留，旧工具回退时使用配套产物和模型快照。范围与命令见 [CLI 参考](./cli#export)，分派与取证见 [AI 编码工作流](../how-to/ai-coding-workflow)。
 
 只升级工作流时，运行 `evidence export --github-only` 并审阅 YAML。受管文件按生成内容摘要检查归属，可识别且未经编辑的旧工作流也可升级。遇到 `WORKFLOW_NOT_MANAGED` 时，先备份并移开改动过的文件。部署前同步升级 CI 使用的 CLI 版本。详见 [CI 门禁](../how-to/ci-gates)。
 

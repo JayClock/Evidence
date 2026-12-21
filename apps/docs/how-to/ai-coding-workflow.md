@@ -25,9 +25,19 @@ covers:
 
 ## 1. 定位一项能力，按需读一张卡
 
-运行 `evidence export` 后，从 `.evidence/INDEX.md` 开始。与编码助手共享项目时保留 `AGENTS.md` 的受管区块。使用自包含的 `.evidence/delivery/release/openapi.json` 生成代码，保留同目录资源并打开 `.evidence/delivery/docs/index.html` 即可用 Scalar 离线查阅接口。角色入口与 HAL 迁移见 `interaction-map.json`，上下文边界与异步缝隙见 `topology.json`。
+运行 `evidence export` 后，从 `.evidence/INDEX.md` 进入 `tasks.md`。客户端开发者按任务链接查 `interactions.md` 和能力卡，服务端开发者按同一张卡查规则和 HTTP 义务，验证人员按调用实例核对两侧的证据。编码助手可直接从 `plan.json` 查任务。保留 `AGENTS.md` 的受管区块与 Scalar 的同目录资源，从 `.evidence/delivery/docs/index.html` 离线浏览自包含 OpenAPI。
 
-`.evidence/delivery/implementation/manifest.json` 是 `ImplementationManifest` v2。用切片键、`operations[].operationId` 或方法与路径在 `data.slices` 中定位卡片。清单也索引故事、字段与规则。`file` 相对于实现目录，模型来源相对于模型目录。共用的请求、错误与 HAL 约定见 `protocol.json`，种子和查阅要求见 `domain-resources.json`，失败排查见 `triage.json`。
+完整导出和 `--tests` 在适用的工作区生成以下五个文件，路径相对于 `.evidence/`。单独使用 `--openapi` 时跳过这五个文件。
+
+| 文件                                      | 用途                                                              |
+| ----------------------------------------- | ----------------------------------------------------------------- |
+| `delivery/implementation/plan.json`       | `ImplementationPlan`，包含任务、实现批次和场景前置。              |
+| `delivery/implementation/tasks.md`        | 按批次与职责领取任务，跳转到对应卡片和交互。                      |
+| `delivery/implementation/interactions.md` | 按能力与调用实例查阅输入、动作、结果和恢复条件。                  |
+| `acceptance/interaction-acceptance.json`  | `InteractionAcceptancePlan`，包含客户端场景、观察要求和证据义务。 |
+| `acceptance/client-binding.example.json`  | `ClientBindingTemplate`，供下游制作正式绑定。                     |
+
+`.evidence/delivery/implementation/manifest.json` 在 `data.slices` 中索引能力卡，`data.products` 记录交付物的相对路径、解析基准和字节摘要。用 `sliceKey`、操作 ID 或方法与路径定位卡片，`file` 相对于实现目录。卡片内嵌 `data.interactions`，包含所有视角共用的交互规格。共用的请求、错误与 HAL 约定见 `protocol.json`，种子与查阅要求见 `domain-resources.json`，排查入口见 `triage.json`。
 
 在已导出的 `commodity-rfp` 工作区根目录，用操作 ID 定位签约卡，再用 `jq` 读取两个签约用例：
 
@@ -45,13 +55,13 @@ jq '.data.cases[] | select(.flowId == "direct-order" or .flowId == "order-from-q
 
 先校验权限，再校验请求体。禁填字段反例提交 `total_amount_minor`，预期得到 `422` 与问题类型 `https://evidence.local/problems/input.forbiddenField`。用例有字段指针时核对指针，没有字段指针的 `403` 保留为操作级错误。异步场景可参考委托检测案例，从卡片和计划中找到 `202` 后的后续读取与完成条件，在约定范围内轮询该读取。
 
-通过 `data.batches` 和 `dependsOn` 查看前置。评估增量变更时，比较新旧清单的 `data.slices[].semanticDigest` 并分别沿反向 `dependsOn` 查找受影响切片。`verificationDigest` 记录验证输入，`toolDigests["bruno.collection"]` 记录 Bruno 绑定。另用 `evidence diff` 比较 API 兼容性。尚未发布卡片时，用 [`evidence context`](../reference/cli#context) 或 [MCP 实现上下文工具](../reference/mcp-tools) 读取已保存的模型。切换视角会改变返回的字段，`selection` 和 `verificationDigest` 保持一致。
+从 `plan.json` 的 `data.batches` 查看研发先后，从任务的 `scenarioPrerequisites` 查看某次执行需要的账本和前置。卡片的 `dependsOn` 描述能力依赖。用 [`evidence impact`](../reference/cli#impact) 比较新旧业务摘要、依赖、任务、客户端义务及验证输入变化，用 `evidence diff` 另查 OpenAPI 兼容性。CLI 的 [`evidence context`](../reference/cli#context) 查询保存的模型，MCP 的 [`get_implementation_context`](../reference/mcp-tools) 和桌面交付中心在各自捕获的修订上查询同一套交互和任务。交叉核对时先对齐模型及策略摘要。`frontend` 给出客户端任务和交互要求，`backend` 给出服务任务和核算依据，`testing` 给出两侧义务和缺口，`full` 提供完整卡及关联任务。
 
 ## 3. 交接 Bruno 并执行正式验收
 
 单独交接一项能力时，运行 `evidence handoff <sliceKey> --out <新目录>`，将卡片、复测命令和所需文件一起交给开发者。命令只读核验发布物，不执行验收。
 
-完整交接时，把整个 `.evidence/acceptance/` 集合和其中生成的 `README.md` 交给后端开发者，保留目录结构及 `environments/test.bru`。在项目根目录按 JSON 编码的 `[flowId, occurrenceId]` 从 `bruno-tool-binding.json` 的 `data.bySlice[sliceKey].prefixCommands` 复制对应命令。通过 `data.bySlice[sliceKey].negatives` 和 `bruno-tool-binding.json` 找到反例及按顺序执行的请求。生成的 README 给出角色引用、`primary` 或 `foreign` 位置及对应变量。每个必需变量添加一个 `--env-var "<名称>=$LOCAL_TEST_CREDENTIAL"`，外部主体位置使用独立的本地测试凭据。
+完整交接时，把整个 `.evidence/acceptance/` 集合和其中生成的 `README.md` 交给后端开发者，保留目录结构及 `environments/test.bru`。在项目根目录按 JSON 编码的 `[flowId, occurrenceId]` 从唯一的 `.evidence/acceptance/bruno-tool-binding.json` 的 `data.bySlice[sliceKey].prefixCommands` 复制对应命令。通过 `data.bySlice[sliceKey].negatives` 和 `bruno-tool-binding.json` 找到反例及按顺序执行的请求。生成的 README 给出角色引用、`primary` 或 `foreign` 位置及对应变量。每个必需变量添加一个 `--env-var "<名称>=$LOCAL_TEST_CREDENTIAL"`，外部主体位置使用独立的本地测试凭据。
 
 单独执行某条流程时，将 `BRUNO_FLOW_DIR` 设为 README 与映射中对应的层级及流程目录。在已导出的工作区根目录运行：
 
@@ -65,11 +75,25 @@ npx --yes @usebruno/cli@4.3.0 run "$BRUNO_FLOW_DIR" --env test --sandbox safe --
 
 从 Evidence 源码运行时，[采购实录](../guide/ai-coding-walkthrough)演示如何启动 Node 参考服务、加载测试凭据和验证禁填字段。用 `pnpm example:commodity-rfp:accept` 或 `pnpm example:commodity-rfp:accept-python` 完整回放示例。测试自己的服务时，使用本地认证配置运行 `evidence test --target "$TEST_URL"`。单独运行 `evidence export --verify` 可核验已保存的发布产物，期间不会发送 HTTP 请求。
 
+## 4. 在真实 Web 部署上取证
+
+复制 `client-binding.example.json` 到客户端工程，以 `kind: ClientBinding` 建立正式绑定。按稳定的 `interactionId`、流程与调用实例、`clientObligationId` 填写定位和解读方式，补齐应用构建、页面就绪和角色标识。按 [JSON Schema 与预检说明](../reference/cli#verify) 校验实际绑定。环境地址和测试凭据通过运行参数传入。保持规格提供的预期值，导出后按稳定 ID 更新下游绑定。
+
+把客户端及其业务接口部署到同一个已授权的测试源，使用隔离且可重置的测试账本。另跑 HTTP 验收并独立重置测试数据。安装与 Playwright 匹配的 Chromium，或设置 `EVIDENCE_CHROMIUM_EXECUTABLE` 指向可用的 Chromium 可执行文件。为当前范围提供测试身份，分别观察用户可见值、动作可用性和实际提交字段。
+
+```sh
+evidence verify client --workspace "$MODEL_DIR" \
+  --target "$CLIENT_TEST_URL" --binding "$CLIENT_BINDING" \
+  --auth-profiles "$LOCAL_TEST_PROFILES" --flow direct-order --occurrence 'direct-order#sign'
+```
+
+`.evidence/reports/client.json` 的 `validation.data` 记录实际结论、覆盖数和构建身份。模型明确要求采购方看到最终金额时，客户端必须从真实操作结果呈现它。原采购故事未声明该展示要求，[参考客户端样例](https://github.com/JayClock/Evidence/blob/main/examples/commodity-rfp/README.md#运行-web-客户端验收) 在独立模型副本中声明，并用浏览器证明服务返回 4,500 分时界面仍可能显示 4,499 分。正式的禁填 HTTP 反例另行验证 `422`。
+
 ## 边界与代价
 
 这套工作流并不是零成本的。如果业务本身只是标准单表 CRUD、内部工具脚本或没有多方权责和状态约束的纯技术 SDK，预先建履约模型、配 CEL 规则并维护一份跨步骤故事集，投入产出比并不划算。
 
-但只要系统涉及多方签约、资金/履约凭证引用、服务端强制核算或易被篡改的状态流转，把前期大约 15% 的精力花在确定边界和考卷上，下游无论是人类团队还是 AI 编码助手，都可以放心在内部自由选择语言、框架与数据库结构，不必再靠漫长的口头对齐和人工逐行兜底。
+这套交付适用于多方签约、凭证引用、服务端核算与受约束的状态流转。应用自行决定语言、框架、页面布局、文案、存储和部署。客户端执行当前覆盖 Playwright 所支持的 Web 路径，离线读者可以用同一份规格实现其他平台，真实验收只认对应平台的实际回执。
 
 想先在本机跑完整闭环，可以用[案例工作流](/guide/examples)：公开材料渐进起草 → 比较订单契约与受影响切片 → 用托运替身独立验收运费结算。
 

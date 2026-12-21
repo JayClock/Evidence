@@ -25,9 +25,19 @@ The root cause is rarely model intelligence. It comes from flooding the context 
 
 ## 1. Find the capability and read one card
 
-Run `evidence export` and begin at `.evidence/INDEX.md`. Keep the managed `AGENTS.md` block when sharing the project with a coding agent. Use the self-contained `.evidence/delivery/release/openapi.json` for code generation and `.evidence/delivery/docs/index.html` for offline Scalar browsing. Keep its sibling assets together. Read `interaction-map.json` for role entry points and HAL transitions and `topology.json` for service boundaries and async seams.
+Run `evidence export` and follow `tasks.md` from `.evidence/INDEX.md`. Client implementers follow task links to `interactions.md` and the capability card. Service implementers use the same card for business rules and HTTP obligations. Testers trace the two sets of obligations by occurrence. Coding agents can look up tasks directly in `plan.json`. Keep the managed `AGENTS.md` block and Scalar’s sibling assets. Open `.evidence/delivery/docs/index.html` to browse the self-contained OpenAPI contract offline.
 
-The `ImplementationManifest` v2 at `.evidence/delivery/implementation/manifest.json` lists cards in `data.slices`. Find the entry by slice key or `operations[].operationId`, method and path. The manifest also indexes stories, fields and rules. Resolve `file` from the implementation directory and source locations from the model directory. Use `protocol.json` for shared request, error and HAL conventions, `domain-resources.json` for seed and lookup requirements, and `triage.json` to interpret failures.
+A full export or `--tests` generates these five files in eligible workspaces. Paths are relative to `.evidence/`. An `--openapi` export skips these five files.
+
+| File                                      | Purpose                                                                                               |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `delivery/implementation/plan.json`       | `ImplementationPlan` with tasks, implementation batches, and scenario prerequisites.                  |
+| `delivery/implementation/tasks.md`        | Pick up work by batch and responsibility, then follow links to cards and interactions.                |
+| `delivery/implementation/interactions.md` | Look up input ownership, actions, outcomes, and recovery by capability and occurrence.                |
+| `acceptance/interaction-acceptance.json`  | `InteractionAcceptancePlan` with client scenarios, observable requirements, and evidence obligations. |
+| `acceptance/client-binding.example.json`  | `ClientBindingTemplate` for creating the client project’s executable binding.                         |
+
+The `ImplementationManifest` at `.evidence/delivery/implementation/manifest.json` indexes cards in `data.slices` and records product paths, their resolution bases, and byte digests in `data.products`. Find a card by `sliceKey`, operation ID, or HTTP method and path. Resolve `file` from the implementation directory. Each card embeds its interaction specification in `data.interactions`. Use `protocol.json` for shared request, error and HAL conventions, `domain-resources.json` for seed and lookup requirements, and `triage.json` for failure diagnosis.
 
 From the exported `commodity-rfp` workspace root, locate the signing card by operation ID and read the two signing cases with `jq`:
 
@@ -45,13 +55,13 @@ Match `data.cases` by both `flowId` and `occurrenceId`. Direct signing has no qu
 
 Check authorization before request body validation. The forbidden-field counterexample submits `total_amount_minor` and expects `422` with problem type `https://evidence.local/problems/input.forbiddenField`. Check the field pointer when the case requires it and keep a pointer-free `403` as an operation-level error. For an asynchronous example, use the lab testing commission card and plan to find the follow-up read after `202` and its modeled completion criteria. Poll that read within the declared bounds.
 
-Use `data.batches` and `dependsOn` to see prerequisites. For incremental work, compare `data.slices[].semanticDigest` and walk reverse `dependsOn` edges in both manifests. `verificationDigest` tracks verification inputs and `toolDigests["bruno.collection"]` tracks Bruno bindings. Use `evidence diff` separately for API compatibility. For saved model queries without a published card, use [`evidence context`](../reference/cli#context) or the [MCP implementation context tool](../reference/mcp-tools). Changing the audience changes which fields are shown and preserves the selection and its `verificationDigest`.
+Use `data.batches` in `plan.json` for implementation order and the task’s `scenarioPrerequisites` for the ledger and prerequisites of an individual run. The card’s `dependsOn` records capability dependencies. Run [`evidence impact`](../reference/cli#impact) to compare business digests, dependencies, tasks, client obligations and verification inputs across revisions. Use `evidence diff` for OpenAPI compatibility. The CLI’s [`evidence context`](../reference/cli#context) queries the saved model. The MCP [`get_implementation_context`](../reference/mcp-tools) tool and the desktop Delivery Center consult the same task and interaction data at their captured revisions. Match model and policy digests before comparing. Use `frontend` for client tasks and behavior, `backend` for service tasks and calculations, `testing` for the two sets of obligations and gaps, and `full` for the complete card and associated tasks.
 
 ## 3. Hand off Bruno checks and run formal acceptance
 
 For a single capability, run `evidence handoff <sliceKey> --out <new-directory>` to share its card, replay commands and required files. This checks publication bytes without running acceptance.
 
-For a full handoff, share the complete `.evidence/acceptance/` collection and its generated `README.md` with a backend implementer. Keep the folder layout and `environments/test.bru` intact. From the project root, copy the matching command in `bruno-tool-binding.json` from `data.bySlice[sliceKey].prefixCommands`, keyed by the JSON-encoded pair `[flowId, occurrenceId]`. Follow `data.bySlice[sliceKey].negatives` and `bruno-tool-binding.json` to locate a negative case and its ordered requests. Test credentials come from your local test deployment. The generated README maps role references and `primary` or `foreign` slots to variable names. Add one `--env-var "<name>=$LOCAL_TEST_CREDENTIAL"` per required variable, with a distinct credential for the foreign slot.
+For a full handoff, share the complete `.evidence/acceptance/` collection and its generated `README.md` with a backend implementer. Keep the folder layout and `environments/test.bru` intact. From the project root, copy the matching command in the sole mapping `.evidence/acceptance/bruno-tool-binding.json` from `data.bySlice[sliceKey].prefixCommands`, keyed by the JSON-encoded pair `[flowId, occurrenceId]`. Follow `data.bySlice[sliceKey].negatives` and `bruno-tool-binding.json` to locate a negative case and its ordered requests. Test credentials come from your local test deployment. The generated README maps role references and `primary` or `foreign` slots to variable names. Add one `--env-var "<name>=$LOCAL_TEST_CREDENTIAL"` per required variable, with a distinct credential for the foreign slot.
 
 For a standalone run, set `BRUNO_FLOW_DIR` to the generated tier/flow folder listed in the README and mapping. From the exported workspace root, run:
 
@@ -65,11 +75,25 @@ Reset the test ledger and reload seeds before each independent flow, including r
 
 From the Evidence source checkout, the [procurement walkthrough](../guide/ai-coding-walkthrough) shows how to start the Node fixture, load test profiles and run the forbidden-field check. Run `pnpm example:commodity-rfp:accept` or `pnpm example:commodity-rfp:accept-python` for the full example replay. On your own deployment, use `evidence test --target "$TEST_URL"` with local auth profiles. Run `evidence export --verify` separately to check the saved publication without sending HTTP requests.
 
+## 4. Collect evidence from a real Web deployment
+
+Copy `client-binding.example.json` into the client project and create an executable binding with `kind: ClientBinding`. Fill in locators and value interpretations by stable `interactionId`, flow and occurrence, and `clientObligationId`. Set the build identity, page readiness and role markers. Follow the [schema and preflight reference](../reference/cli#verify). Pass the environment URL and test credentials at runtime. Keep the specification’s expected values and use stable IDs to update the downstream binding after re-exporting.
+
+Deploy the client and its business requests on the same authorized test origin with an isolated, resettable ledger. Run HTTP acceptance against separate test state. Install the Chromium build for Playwright or point `EVIDENCE_CHROMIUM_EXECUTABLE` at an available Chromium executable. Provide identities for the selected roles. The browser observes visible values, action availability and the fields the client actually submits.
+
+```sh
+evidence verify client --workspace "$MODEL_DIR" \
+  --target "$CLIENT_TEST_URL" --binding "$CLIENT_BINDING" \
+  --auth-profiles "$LOCAL_TEST_PROFILES" --flow direct-order --occurrence 'direct-order#sign'
+```
+
+Read `validation.data` in `.evidence/reports/client.json` for the conclusion, coverage and build identity. An explicit story requirement that the buyer see the final amount is checked against what the client renders after the real action. The original procurement story leaves that display requirement open. The [reference client example](https://github.com/JayClock/Evidence/blob/main/examples/commodity-rfp/README.md#运行-web-客户端验收) declares it in a separate model copy and checks the case where the service returns 4,500 minor units and the browser displays 4,499. A separate HTTP negative case verifies the `422` forbidden-field response.
+
 ## Boundaries and Tradeoffs
 
 This workflow carries real upfront modeling cost. For plain single-table CRUD apps, internal admin scripts, or pure technical SDKs without multi-party obligations, defining a Fulfillment Model, CEL derivation rules, and story timelines adds overhead you do not need.
 
-When a backend handles multi-party agreements, immutable evidence chains, server-computed amounts or deadlines, and strict state transitions, spending roughly 15% of the effort upfront to lock down the external boundaries and acceptance suite lets engineers and coding agents freely iterate on internal architecture, language stack, and storage without relying on manual line-by-line review to catch business regressions.
+This workflow fits systems with multi-party agreements, linked evidence, server-side calculation, and constrained state transitions. The application owns the language, framework, layout, copy, storage, and deployment. Client execution currently covers Web paths supported by the Playwright driver. Offline readers can use the same specification for other platforms, and a platform earns acceptance only with evidence from actual execution on that platform.
 
 For an end-to-end local rehearsal, follow the [example workflows](/en/guide/examples): draft from public material, compare the order contracts and affected slices, then test freight settlement with a waybill stub.
 

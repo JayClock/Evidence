@@ -21,7 +21,7 @@ Evidence is iterating rapidly. Model sources, workspace configuration, check rep
 
 After upgrading the toolchain, bring older workspace sources into line with the current schemas and run `evidence export` to regenerate the deliverables. Run `evidence export --verify` to compare committed artifacts byte for byte against the deterministic export of the current model and configuration.
 
-The exported acceptance file has `kind: "AcceptancePlan"` and `schemaVersion: 1`. The implementation manifest has `kind: "ImplementationManifest"` and `schemaVersion: 2`. Update file readers during [workspace migration](./workspace-layout#migrate-an-existing-workspace).
+Evidence-owned delivery contracts such as `AcceptancePlan`, `ImplementationManifest`, and `ImplementationPlan` use `kind`, `source`, and `data` with one `*.schema.json` per contract. Regenerate older derived files from the matching model and settings, update executable bindings in the client project from the current template, and keep the original historical reports. Update file readers during [workspace migration](./workspace-layout#migrate-an-existing-workspace).
 
 The CLI and Desktop installers use their release versions. The OpenAPI and Bruno version fields follow their respective protocols. Evidence uses `info.version: "0.0.0"` in exported OpenAPI documents. Run `evidence diff` to compare API contracts for compatibility.
 
@@ -68,7 +68,7 @@ pnpm nx test evidence-schema
 pnpm examples:verify
 ```
 
-- If `evidence export --verify` reports missing files or differences, export again with the matching CLI and review the Git diff. Use `evidence export --github-only` to refresh workflow templates alone. The CI CLI must support `verify contract`, `verify acceptance`, and `verify contract-fuzz`. See the [CI workflow upgrade guide](../how-to/ci-gates).
+- If `evidence export --verify` reports missing files or differences, export again with the matching CLI and review the Git diff. Use `evidence export --github-only` to refresh workflow templates alone. The CI CLI must support `verify contract`, `verify acceptance`, `verify client`, and `verify contract-fuzz`. See the [CI workflow upgrade guide](../how-to/ci-gates).
 - Review removed operations with `evidence diff --review-removals` and choose a sunset date or confirm their removal before deployment.
 
 ## Related Reading

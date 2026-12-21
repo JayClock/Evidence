@@ -1,0 +1,2777 @@
+{
+  "data": {
+    "bindings": [
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-9d6ae78f2c5264b2e70cb58e4b0ad1fa29476f7eb2d25aab6eb8adb24bd08af1"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-e26e349496b4eb2c3e3aa3359c31139329dccbc6bf321c4b013c96ea383b638a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-af3e09c090eb8083ca00a8db9c561f94f4af2263ffdf1f23b42ba4f672c43326",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-delivered"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c667a2eed25e4c65becdc43b8b80a429a61d8c0d494504dcd1dec91d591c0621"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-e26e349496b4eb2c3e3aa3359c31139329dccbc6bf321c4b013c96ea383b638a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-af3e09c090eb8083ca00a8db9c561f94f4af2263ffdf1f23b42ba4f672c43326",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-delivered"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-03c1f7a5b5bbc4613343ee82e846457140767b56a0edefd7e04ec3c96003b991"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-e26e349496b4eb2c3e3aa3359c31139329dccbc6bf321c4b013c96ea383b638a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-af3e09c090eb8083ca00a8db9c561f94f4af2263ffdf1f23b42ba4f672c43326",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-delivered"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ef955ae25df6ec47136f61ef70e034027d9590b771798085496cf12d5f32dcdd"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-e26e349496b4eb2c3e3aa3359c31139329dccbc6bf321c4b013c96ea383b638a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-af3e09c090eb8083ca00a8db9c561f94f4af2263ffdf1f23b42ba4f672c43326",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-delivered"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-fc60d1715279506ba2a92a253f1f4259f6215597053b4fe89ad4c418f23a081c"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-e26e349496b4eb2c3e3aa3359c31139329dccbc6bf321c4b013c96ea383b638a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-af3e09c090eb8083ca00a8db9c561f94f4af2263ffdf1f23b42ba4f672c43326",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-delivered"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c1dd5812773520084208e40f3c33cccacbae2e846d03761ac2bf8f421471d0cb"
+        ],
+        "flowId": "read.context-website-redesign-298b5e3cb1cf",
+        "implementationTaskRef": "implementation-task-e26e349496b4eb2c3e3aa3359c31139329dccbc6bf321c4b013c96ea383b638a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-d07011b8591a4db65d61230f5aa8f132349afd2e3d256ec2794861c7e8ee5622",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-delivered"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-0071e4c244f85a13ae42c00dcbe9ab0ffe198761119322cfb7770dc45215cdaa"
+        ],
+        "flowId": "story.redesign-draft",
+        "implementationTaskRef": "implementation-task-e26e349496b4eb2c3e3aa3359c31139329dccbc6bf321c4b013c96ea383b638a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-d07011b8591a4db65d61230f5aa8f132349afd2e3d256ec2794861c7e8ee5622",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-delivered"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-3977b7b9d4d0201ee551582ee63c70110e33f398a2ab63c604bd7f7d0b33728b"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-e26e349496b4eb2c3e3aa3359c31139329dccbc6bf321c4b013c96ea383b638a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-d51e7f455c8c491408a019e66bd2dccf2e8d8ceeb18b1299b889dc8ba4a469d1",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-delivered"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ffb71e8fdb9b977be7be8c0c834fece187e4664ad9e40159a4658d71859ed452"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-e26e349496b4eb2c3e3aa3359c31139329dccbc6bf321c4b013c96ea383b638a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-d51e7f455c8c491408a019e66bd2dccf2e8d8ceeb18b1299b889dc8ba4a469d1",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-delivered"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-803d572555a86c477d63e0b888ed32ec71b56e995c36aefbcbfc0340ae12ccca"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-f14e3155ac23e1e81f8861fd1bc541b9552c283153c6993b53047f4ecf7946cc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/file_manifest"
+          }
+        ],
+        "interactionId": "interaction-5d7baf73c8cde82d66f59f6da7686d6f6c1c6149efcb47c2db4734162040bb4b",
+        "observations": [],
+        "occurrenceId": "story.redesign-files#files-delivered"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e905666605a7df99fc3c89245436c4821f077713a4d787333f27ab028e8aba76"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-f14e3155ac23e1e81f8861fd1bc541b9552c283153c6993b53047f4ecf7946cc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/file_manifest"
+          }
+        ],
+        "interactionId": "interaction-5d7baf73c8cde82d66f59f6da7686d6f6c1c6149efcb47c2db4734162040bb4b",
+        "observations": [],
+        "occurrenceId": "story.redesign-files#files-delivered"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-8ee60c01a249d961a6acf9f5d6f19b72c8e475c7032f4bcb158e60ecd877609d"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-f14e3155ac23e1e81f8861fd1bc541b9552c283153c6993b53047f4ecf7946cc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/file_manifest"
+          }
+        ],
+        "interactionId": "interaction-8de059188dc0502a0f6b65cd724c10e8106eda54d6b5619fdaf4ed6b803e199d",
+        "observations": [],
+        "occurrenceId": "story.redesign-files#files-delivered"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-3d621030789a8f62fdb0a9e196e680eb35f0d875c9f5f91e56b89d41724d1708"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-a5dae3fe8c959a6a749f05bc4f064a613f639405b64eb62a07b14d5de5591651",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-0979b0c4e37760243f6f28676136f43d45c1f351f6200bd151f35b6d6a8cd0f8",
+        "observations": [],
+        "occurrenceId": "story.redesign-balance#balance-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-8787bafeb7541de58210fddadee9830d3cb756befe9118320f0b8ed2fa7804ef"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-a5dae3fe8c959a6a749f05bc4f064a613f639405b64eb62a07b14d5de5591651",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-0979b0c4e37760243f6f28676136f43d45c1f351f6200bd151f35b6d6a8cd0f8",
+        "observations": [],
+        "occurrenceId": "story.redesign-balance#balance-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-9cd0d229f41b1709646d03848bc6da2f2e5a6d53302facd82609dffd9d26507b"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-a5dae3fe8c959a6a749f05bc4f064a613f639405b64eb62a07b14d5de5591651",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-7892826a5f69bde032f864f6b028f14c758a7dc331d2e2c35d498f2f372e6479",
+        "observations": [],
+        "occurrenceId": "story.redesign-balance#balance-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-823b6e775fc95ac60faeb7a9511f04cc5c78109373b81fd9b0990b72b1e1de61"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-a5dae3fe8c959a6a749f05bc4f064a613f639405b64eb62a07b14d5de5591651",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-dea12f9ec380fbcc880fcbbb7005bcb3c52add2e137132cf72f4b5f975691e0b",
+        "observations": [],
+        "occurrenceId": "story.redesign-balance#balance-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-d778af78a6b885297c0190b5fef161823395bbde2308b9b025782167a1a911de"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-a5dae3fe8c959a6a749f05bc4f064a613f639405b64eb62a07b14d5de5591651",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-dea12f9ec380fbcc880fcbbb7005bcb3c52add2e137132cf72f4b5f975691e0b",
+        "observations": [],
+        "occurrenceId": "story.redesign-balance#balance-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e947b3fe48883ab1fd2cb0640811849eca41df731d85ca9b67aa1c59195bf7cd"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-3419516046446470730c55fd4697b8bf3538bb22f9128dca5448b597c2868ba9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-436128be1f276cdb66ad26645c483be0e3c0547c0c976cc7b8cb4bee8cce43ba",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c5b8604c3790236b4202864cf432085ae38f7b155e383d8070054150f2d3a4f8"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-3419516046446470730c55fd4697b8bf3538bb22f9128dca5448b597c2868ba9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-436128be1f276cdb66ad26645c483be0e3c0547c0c976cc7b8cb4bee8cce43ba",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-0ba1c6471097018ceb2563b1532260bda245bdeb25cd8281066ee0d94080d03f"
+        ],
+        "flowId": "read.context-redesign-quote-c3ebd96ba7f1",
+        "implementationTaskRef": "implementation-task-3419516046446470730c55fd4697b8bf3538bb22f9128dca5448b597c2868ba9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-85690501e5d7de7958f1aa64ccc61d3a98d7517f281a7b8bdac061cd350faff3",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ba1ae3f9c11197a9152029d5b12f14bd534c5bdce3351cccf4914a763cc8d26d"
+        ],
+        "flowId": "read.context-website-redesign-c3ebd96ba7f1",
+        "implementationTaskRef": "implementation-task-3419516046446470730c55fd4697b8bf3538bb22f9128dca5448b597c2868ba9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-85690501e5d7de7958f1aa64ccc61d3a98d7517f281a7b8bdac061cd350faff3",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-cae74b99b851a2945ceb83d21325f4c967ba226a036661690e41c60ed226b8e7"
+        ],
+        "flowId": "story.redesign-deposit",
+        "implementationTaskRef": "implementation-task-3419516046446470730c55fd4697b8bf3538bb22f9128dca5448b597c2868ba9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-85690501e5d7de7958f1aa64ccc61d3a98d7517f281a7b8bdac061cd350faff3",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-046e04bc35475a3e941abaf180d095e0365432bdfecb30ba9ae4796fb1b384a1"
+        ],
+        "flowId": "read.context-website-redesign-298b5e3cb1cf",
+        "implementationTaskRef": "implementation-task-3419516046446470730c55fd4697b8bf3538bb22f9128dca5448b597c2868ba9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-8a734dda2b62d474abb8044c3fe81bd811a763f544d4bdb386758d8c6587cc51",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e25682efb365ca8eed79947298868036fa5ba3ce4082cb8544a437cef70905fa"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-3419516046446470730c55fd4697b8bf3538bb22f9128dca5448b597c2868ba9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-8a734dda2b62d474abb8044c3fe81bd811a763f544d4bdb386758d8c6587cc51",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-1518a6304989fa8ab60f718fe6b2759033c053efe7c8dc30c9f1c8ddf09bfbc5"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-3419516046446470730c55fd4697b8bf3538bb22f9128dca5448b597c2868ba9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-8a734dda2b62d474abb8044c3fe81bd811a763f544d4bdb386758d8c6587cc51",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ca1e2ea8e59bea44b2749a9d9c03851c38fb253cefb5185ca7b8665fc99e72c6"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-3419516046446470730c55fd4697b8bf3538bb22f9128dca5448b597c2868ba9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-8a734dda2b62d474abb8044c3fe81bd811a763f544d4bdb386758d8c6587cc51",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-34a9912ea49147bbb95c1d1a4c5de26118b0006d995d21584a7ea4ac0b62edc7"
+        ],
+        "flowId": "story.redesign-draft",
+        "implementationTaskRef": "implementation-task-3419516046446470730c55fd4697b8bf3538bb22f9128dca5448b597c2868ba9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-8a734dda2b62d474abb8044c3fe81bd811a763f544d4bdb386758d8c6587cc51",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7c5e2bd932c9c40f0d744f14f0b75c74fa5c8e331202091cc7cfffef203fdfdb"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-3419516046446470730c55fd4697b8bf3538bb22f9128dca5448b597c2868ba9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-8a734dda2b62d474abb8044c3fe81bd811a763f544d4bdb386758d8c6587cc51",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-2ad1904c7d3cc115de90f63248e8daad88cef8cf2623b288cd7aa24b8db76cea"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-3419516046446470730c55fd4697b8bf3538bb22f9128dca5448b597c2868ba9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/received_fen"
+          }
+        ],
+        "interactionId": "interaction-8a734dda2b62d474abb8044c3fe81bd811a763f544d4bdb386758d8c6587cc51",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-received"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-11732267ba8a1e0d32206d06034c9affd6ec17e606be3649d8596b85ae45abc1"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-b18baea851af8d473bcd2519738097468ae2ff4f8e9570e7b572ac4279f1b5f0",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved_version"
+          }
+        ],
+        "interactionId": "interaction-166c305bb3f4d953f123336a3b9bd2d48087d3b6c852b7e908078a9e125b9870",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approved"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-2d09d198af291af53583ef2457c44e5b98fd666c990e2d2bd673f4aa4141532e"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-b18baea851af8d473bcd2519738097468ae2ff4f8e9570e7b572ac4279f1b5f0",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved_version"
+          }
+        ],
+        "interactionId": "interaction-166c305bb3f4d953f123336a3b9bd2d48087d3b6c852b7e908078a9e125b9870",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approved"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-cf90b13b5eeb582baaa3311264d8d4c964327a8f75afbdbfc40fbf3cdb75f77b"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-b18baea851af8d473bcd2519738097468ae2ff4f8e9570e7b572ac4279f1b5f0",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved_version"
+          }
+        ],
+        "interactionId": "interaction-1d5ef6223443c8720ec4f9b489f50797b5816d5161ca46c3049285633ecd32ce",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approved"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-8ae1daf698166cb23f98929aef09b0625205ae6f46281bc74e1c4d1a1f31e252"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-b18baea851af8d473bcd2519738097468ae2ff4f8e9570e7b572ac4279f1b5f0",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved_version"
+          }
+        ],
+        "interactionId": "interaction-1d5ef6223443c8720ec4f9b489f50797b5816d5161ca46c3049285633ecd32ce",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approved"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-bc517374a152bd6206bc280a95c2ae011bf4379ebb0795c5147ef863671513f9"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-b18baea851af8d473bcd2519738097468ae2ff4f8e9570e7b572ac4279f1b5f0",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved_version"
+          }
+        ],
+        "interactionId": "interaction-9d49b48cd2887b65b227e0abf9da7f9359aed3ac8080f914126742bd4ca0b20e",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approved"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ee972532cad5f46c9cfb1d5c47b23e504943217a61c3d6fe7e40985e969940be"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-b18baea851af8d473bcd2519738097468ae2ff4f8e9570e7b572ac4279f1b5f0",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved_version"
+          }
+        ],
+        "interactionId": "interaction-9d49b48cd2887b65b227e0abf9da7f9359aed3ac8080f914126742bd4ca0b20e",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approved"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-bc606ee2da4a571b0b77597ed64772c558074da71992a9de31eebd414742dbcb"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-b18baea851af8d473bcd2519738097468ae2ff4f8e9570e7b572ac4279f1b5f0",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved_version"
+          }
+        ],
+        "interactionId": "interaction-9d49b48cd2887b65b227e0abf9da7f9359aed3ac8080f914126742bd4ca0b20e",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approved"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e3a864c2e208c7d41e592c2fbdfa660c7385123cfa578861d731ab8dfca43df9"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-148449dcd7f6a80a46213d9ef045b206f5ff199034f1e463a42d557167282fce",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-fdf9817fc189394168548799f93982afa98b6ed0206c1c833234a2ac1d38f1ce"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-148449dcd7f6a80a46213d9ef045b206f5ff199034f1e463a42d557167282fce",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c482830f21bb1a50be9f7fa53c19ef747d99e2b1e893fd964939930ad5a1806c"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-4c5f171ad94093eb89ffecf63a56ab7dcb7a51fe4e30ff7ffc66795a9dea2753",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e6ad6c537cc469aec97f383685dc49dc1c56bb59f8453edcd541c0fc6c9ee6d3"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-4c5f171ad94093eb89ffecf63a56ab7dcb7a51fe4e30ff7ffc66795a9dea2753",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-41113f2be7e59cfb2e58df534311113ee466b7dfb5549d48090d2c83ed811c49"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-b19a4eee6f67e2609dcc9c15cdbb3f42c14b37d49531e766b2a953d50514977c",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-da9d4968bef938024fff07b40b44e7e59f26e2cf6d586f442f3e332d028f16b8"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-b19a4eee6f67e2609dcc9c15cdbb3f42c14b37d49531e766b2a953d50514977c",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-4253c0eb0808207032f15a3d481a34a59ae31548ee4b339dae50d061825165c8"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-b19a4eee6f67e2609dcc9c15cdbb3f42c14b37d49531e766b2a953d50514977c",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-650157e43aacf6eb14c232a56011c1c0fc70a1cf1a08632a00e16a7e8335eaaa"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-c50a4f8f4e30c509e8ded200a49df27f19b28631348f565164e0f0ad20a6d92d",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-64a2e15ad48e90d9434738918ba3d8fbfb5a99585767d47f88361b2a66cd48f2"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-c50a4f8f4e30c509e8ded200a49df27f19b28631348f565164e0f0ad20a6d92d",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-4757ef294f661a0a8fed7575fa5c7bdc2afc9c83692c034b0f83a042404e2208"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-c50a4f8f4e30c509e8ded200a49df27f19b28631348f565164e0f0ad20a6d92d",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-5eff360e736b3ecb007d022c65ebc4964a0dd471430966d362c9aae2d4b0cf2a"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-c92a00d53289d03b6663d5b1fe65f4dfc22325e316f56caec0384b325b9b09de",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-b449790a13820e7cb4c138ec4d567fea23a78fa292403343e34763bd7d59ea38"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-c92a00d53289d03b6663d5b1fe65f4dfc22325e316f56caec0384b325b9b09de",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-d8c7fba6f65b64086bcac5ed398d43814505a81eb5aea25ee068bbe07a130a82"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-fe66282da5ca5644151e27f7b24e8b84da154e282d2aedb25d1ea820a39463fc",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f17679097117039f330febb56ff603ec2703e4295cd0dfaa29291e1580c8ee61"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-b801861b0f8bc7f4c75aeff991d17c93218db7153e4c971d339e85c14ec392ce",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/version"
+          }
+        ],
+        "interactionId": "interaction-fe66282da5ca5644151e27f7b24e8b84da154e282d2aedb25d1ea820a39463fc",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revised"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-d55cc538464d98caeee2bdcf299e8f7d0761347d2fbec5edbed2a88307f7708a"
+        ],
+        "flowId": "read.context-redesign-quote-c3ebd96ba7f1",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-24445fbe92973c643b427f9257c027c63897b8fef6a08221799928891bb22390",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-fb4b15ba8dbb576d17a3647501f40129ad91673b9c606e980b82c618571d33cd"
+        ],
+        "flowId": "read.context-website-redesign-298b5e3cb1cf",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-24445fbe92973c643b427f9257c027c63897b8fef6a08221799928891bb22390",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-43b7e06754c1894e791e0bd582b22ab4713052529580ee85e7761d19ae75530f"
+        ],
+        "flowId": "read.context-website-redesign-c3ebd96ba7f1",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-24445fbe92973c643b427f9257c027c63897b8fef6a08221799928891bb22390",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e0057ce66d50e3b0eaf4435a99e204904b84299d27b8133495770a6fd750b0b5"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-24445fbe92973c643b427f9257c027c63897b8fef6a08221799928891bb22390",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-a82dec96204837e824d39a0edcfcdfb6015c1ed3f63fcc38049298dac972e716"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-24445fbe92973c643b427f9257c027c63897b8fef6a08221799928891bb22390",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-92929c3791444d312516141ee098ff9972bd2e647848705ef24d9ee2bce9a562"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-24445fbe92973c643b427f9257c027c63897b8fef6a08221799928891bb22390",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f177ec82d72a2508850ce3f22c184699ae69d684920326ab8b0daff16230ec10"
+        ],
+        "flowId": "story.redesign-deposit",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-24445fbe92973c643b427f9257c027c63897b8fef6a08221799928891bb22390",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-11badd565c44161102e2cc072795aedc96c3b5a4ded67e391bea1304ab09d645"
+        ],
+        "flowId": "story.redesign-draft",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-24445fbe92973c643b427f9257c027c63897b8fef6a08221799928891bb22390",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-16c7ddf5e13b51347fd15dc9c693f063d6974fdffce8d15fadcc08833bb1a444"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-24445fbe92973c643b427f9257c027c63897b8fef6a08221799928891bb22390",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-8cb884a9187f2946c870330fdcd8d6cb918b8723e14d3e0a6fc023fd78e6c114"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-24445fbe92973c643b427f9257c027c63897b8fef6a08221799928891bb22390",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e691ae43a6a9d99f0385a7963c6fe86e64d3ecb1d33bd7faf77bea726a3fa042"
+        ],
+        "flowId": "story.redesign-quote",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-a577db94af55bf4993189819e49bd821918bcf2f261f33eef5561572c1fa2dc3",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-3c5630bc7a3c3a7717fe0706fb8eabc55c8914f82b54add062ae1f27360299e3"
+        ],
+        "flowId": "read.context-redesign-quote-be83b84a7d0a",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-a577db94af55bf4993189819e49bd821918bcf2f261f33eef5561572c1fa2dc3",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-290eb42116488a3aa7b7b547badb0d3cb13ef26fe8d2668510cd7a033c8b3962"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-b62ee352c694304f52065ad57df76e93445a2a5ad4ee359ea1b6c0c7a868c26e",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c224db94ee3cbeb08ee3e1655652306e7c4f00e328d0216c7674f8f51a71e0cd"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-6def51ec21cd4976edf4477ef7ff377a8224a83de4d3a83b177b774fb0e6f3dc",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reply_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-b62ee352c694304f52065ad57df76e93445a2a5ad4ee359ea1b6c0c7a868c26e",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#brief"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-526d4ec8b38c943dd495134b92113ccec33cb3ed59d543e01169d9f672ce48d2"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-106dcc7dc02f026ebc64f15553df56c631bb14ba0b48b7d82918f70f327e7b9e",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-b32bb2f2135efd57c0969954217e46b8ace9877b6164a9de6bc23df4a64a391f"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-106dcc7dc02f026ebc64f15553df56c631bb14ba0b48b7d82918f70f327e7b9e",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ef68d77b6eb977713cd2575a64e49fc4b54519ae27745d4fceeeefe424e59bc9"
+        ],
+        "flowId": "story.redesign-quote",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-2007c6498eb4657bfdebf680e2db419969d0d500e3f651d6162317617181f68e",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-3ece18576bb1be5ca82d178bb28514684b2dce8c97fd68c79465bcde31ce411b"
+        ],
+        "flowId": "read.context-redesign-quote-be83b84a7d0a",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-2007c6498eb4657bfdebf680e2db419969d0d500e3f651d6162317617181f68e",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7b5bd368549034e3311373deed97a7f2e88e306c6b1b706f65b7180fe02f8800"
+        ],
+        "flowId": "read.context-redesign-quote-c3ebd96ba7f1",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-28445ee8452dad6035e184cb774066b8f9c59d50165b99f05bb9ae8d4d5e1518",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e32a1d8a8ebb1d494783675f338c71a6b92b1a27d3e7e10c570117a05f12a87d"
+        ],
+        "flowId": "read.context-website-redesign-298b5e3cb1cf",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-28445ee8452dad6035e184cb774066b8f9c59d50165b99f05bb9ae8d4d5e1518",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-379fabff9f21d6c52c8dccc159c541b8c826ece1638dbcd991576d8ce6b9ef19"
+        ],
+        "flowId": "read.context-website-redesign-c3ebd96ba7f1",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-28445ee8452dad6035e184cb774066b8f9c59d50165b99f05bb9ae8d4d5e1518",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c77ebca51496aed65d02ef421cd2802d6b47712018dea4caa5af0193853ca55e"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-28445ee8452dad6035e184cb774066b8f9c59d50165b99f05bb9ae8d4d5e1518",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-49896bc9ff3d67bf678ab567defa19460037ab5e0cae7cbdf23e25bf4dd64843"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-28445ee8452dad6035e184cb774066b8f9c59d50165b99f05bb9ae8d4d5e1518",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-205e736839f7d6f8230a9cb70943ca077e8c44e66901c6eea020ae1691fdbca4"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-28445ee8452dad6035e184cb774066b8f9c59d50165b99f05bb9ae8d4d5e1518",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-a05484625c03348e9da04a0373622773f21bddfce3ffa642ed401302b8d01d09"
+        ],
+        "flowId": "story.redesign-deposit",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-28445ee8452dad6035e184cb774066b8f9c59d50165b99f05bb9ae8d4d5e1518",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-66e7f604cafb7b4e829f1e314736af9110de068d4f84a62005ce8beb76e05cc2"
+        ],
+        "flowId": "story.redesign-draft",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-28445ee8452dad6035e184cb774066b8f9c59d50165b99f05bb9ae8d4d5e1518",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-66a4c6ef1e67d1ddc393082279a7dcb85724bdc2780466302d50cea5b96cc18e"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-28445ee8452dad6035e184cb774066b8f9c59d50165b99f05bb9ae8d4d5e1518",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-be736a59d94ea4cb2880944d395c575a351af02cc71fef3823084122501e935c"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-859476061ffe4dca0ce5f125639860b2a2e366a0c70d129f984d50a45dec816d",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/planned_delivery_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/quoted_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/valid_for"
+          }
+        ],
+        "interactionId": "interaction-28445ee8452dad6035e184cb774066b8f9c59d50165b99f05bb9ae8d4d5e1518",
+        "observations": [],
+        "occurrenceId": "story.redesign-quote#quote"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-9df225ade933f9a18995f93d234c17cb72c3a4f39fdada30249cea51b36fceae"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-33a0fca89831cc5817977d4e2a6298222f5b33d95e5e0af3bb106612b5819d11",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-47c1f581870ec4965e6d180291241d15c3331d3b15ea47e2a54dda4348cec826",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-952b06ddeaa3bc86139c6a1703f2de46975f5235be74094dd4bf71ba13720aa9"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-33a0fca89831cc5817977d4e2a6298222f5b33d95e5e0af3bb106612b5819d11",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-47c1f581870ec4965e6d180291241d15c3331d3b15ea47e2a54dda4348cec826",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-5aec303f1b4473beb3200b034fb684b7cb106f579206c11988af340698a8d6bb"
+        ],
+        "flowId": "read.context-website-redesign-298b5e3cb1cf",
+        "implementationTaskRef": "implementation-task-33a0fca89831cc5817977d4e2a6298222f5b33d95e5e0af3bb106612b5819d11",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-a245d28ebbba4c81519d90baf571c02bcbcf6d41a082ccd00e7511f094ad0c7a",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-4643c22b0083c004d51f135c86749d52f752dade5c068e4cd15160dafb2dd841"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-33a0fca89831cc5817977d4e2a6298222f5b33d95e5e0af3bb106612b5819d11",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-a245d28ebbba4c81519d90baf571c02bcbcf6d41a082ccd00e7511f094ad0c7a",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-1b30d05a2d51de530baa376ede9f48044de443a5c28d5504395b2541e2bf9add"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-33a0fca89831cc5817977d4e2a6298222f5b33d95e5e0af3bb106612b5819d11",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-a245d28ebbba4c81519d90baf571c02bcbcf6d41a082ccd00e7511f094ad0c7a",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-89785422f7f04adbe25b2c99178d850b9903c09f7936b78c230c9a2001617f29"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-33a0fca89831cc5817977d4e2a6298222f5b33d95e5e0af3bb106612b5819d11",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-a245d28ebbba4c81519d90baf571c02bcbcf6d41a082ccd00e7511f094ad0c7a",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-dc1279db29f6fe0d4debcc2481c9b96fa7a81c6fdc4ae1583e3f7d95e7f02dd7"
+        ],
+        "flowId": "story.redesign-draft",
+        "implementationTaskRef": "implementation-task-33a0fca89831cc5817977d4e2a6298222f5b33d95e5e0af3bb106612b5819d11",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-a245d28ebbba4c81519d90baf571c02bcbcf6d41a082ccd00e7511f094ad0c7a",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-211dae0bf1fb82ae99fc6518c14e2f316f967c7b1d352727f9d33d330dd5f691"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-33a0fca89831cc5817977d4e2a6298222f5b33d95e5e0af3bb106612b5819d11",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-a245d28ebbba4c81519d90baf571c02bcbcf6d41a082ccd00e7511f094ad0c7a",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-afe5f082a721b41d83eb0efe79c5a22c294ba44852c2a6c3f8018f0508a6615e"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-33a0fca89831cc5817977d4e2a6298222f5b33d95e5e0af3bb106612b5819d11",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-a245d28ebbba4c81519d90baf571c02bcbcf6d41a082ccd00e7511f094ad0c7a",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e4b278f84153ed8083b8eb84d74ba3cfb5377182ae62952a32665129b846204b"
+        ],
+        "flowId": "read.context-redesign-quote-c3ebd96ba7f1",
+        "implementationTaskRef": "implementation-task-33a0fca89831cc5817977d4e2a6298222f5b33d95e5e0af3bb106612b5819d11",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-fc5f97375e398629ac5fbba14d80593973802af5bce6aec4529464f051c0f61c",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-87d116ba8123ffa5cf054f34e47ce3f8fb7c1a0684de116899be4f49a84ab2f5"
+        ],
+        "flowId": "read.context-website-redesign-c3ebd96ba7f1",
+        "implementationTaskRef": "implementation-task-33a0fca89831cc5817977d4e2a6298222f5b33d95e5e0af3bb106612b5819d11",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-fc5f97375e398629ac5fbba14d80593973802af5bce6aec4529464f051c0f61c",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-4327f90db11b2f7f978556b42b16b97177018f22388a8f85f399ae77c30bff70"
+        ],
+        "flowId": "story.redesign-deposit",
+        "implementationTaskRef": "implementation-task-33a0fca89831cc5817977d4e2a6298222f5b33d95e5e0af3bb106612b5819d11",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-fc5f97375e398629ac5fbba14d80593973802af5bce6aec4529464f051c0f61c",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#deposit-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e4cb25d034bc7d693c7f3fc44e0a1576bf5743780dc0deab60bfd360bbb8f8f3"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-b6c287a81cdefb0e62455c38317f805390726f08c67d83b7c9194801c03493af",
+        "inputs": [],
+        "interactionId": "interaction-37617b18a6d11c61e90beba5e9d7e86fc166994b606a19cb71b0256110724a9e",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-b256312b6b6e6025e113e319ddde58d243db788710a859c9f03ead079e059d3c"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-b6c287a81cdefb0e62455c38317f805390726f08c67d83b7c9194801c03493af",
+        "inputs": [],
+        "interactionId": "interaction-37617b18a6d11c61e90beba5e9d7e86fc166994b606a19cb71b0256110724a9e",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-80e8aa8462b146b0b2859eadd4950ee9f4131b492c2cdb31fabe74a6da4d66ed"
+        ],
+        "flowId": "read.context-website-redesign-298b5e3cb1cf",
+        "implementationTaskRef": "implementation-task-b6c287a81cdefb0e62455c38317f805390726f08c67d83b7c9194801c03493af",
+        "inputs": [],
+        "interactionId": "interaction-42dc063a8ef71c24a9c3a789874f672db1695f9bc967c13af0419703aaf81a0d",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-698511026427d8051d2d06ab31e19d38d2b2a2a2efeffd101ad12bc9b8dc555b"
+        ],
+        "flowId": "story.redesign-draft",
+        "implementationTaskRef": "implementation-task-b6c287a81cdefb0e62455c38317f805390726f08c67d83b7c9194801c03493af",
+        "inputs": [],
+        "interactionId": "interaction-42dc063a8ef71c24a9c3a789874f672db1695f9bc967c13af0419703aaf81a0d",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-20d6cf208654556a5544a079c476566c41641e7cfe228632a2c62f87ca45d56a"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-b6c287a81cdefb0e62455c38317f805390726f08c67d83b7c9194801c03493af",
+        "inputs": [],
+        "interactionId": "interaction-57be6a229399bd29c17b3cdbe5eec33850d3567c6481b86cff3f59003463b9e8",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-53acf42a2fd0720c71ce9c81fe914506f983456bec00a0f8f6d494727caf6780"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-b6c287a81cdefb0e62455c38317f805390726f08c67d83b7c9194801c03493af",
+        "inputs": [],
+        "interactionId": "interaction-57be6a229399bd29c17b3cdbe5eec33850d3567c6481b86cff3f59003463b9e8",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ade35329b7f8ce7adb847b7dd5c7f1ca45307cc495a0ee0ede9056c7aec955ce"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-b6c287a81cdefb0e62455c38317f805390726f08c67d83b7c9194801c03493af",
+        "inputs": [],
+        "interactionId": "interaction-57be6a229399bd29c17b3cdbe5eec33850d3567c6481b86cff3f59003463b9e8",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-5f5d78b8cf76fe1ae19978a018430af82a01b969cfb75a4523e6fe042e1964b2"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-b6c287a81cdefb0e62455c38317f805390726f08c67d83b7c9194801c03493af",
+        "inputs": [],
+        "interactionId": "interaction-57be6a229399bd29c17b3cdbe5eec33850d3567c6481b86cff3f59003463b9e8",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-8184f4442e50d1734b1e208ccdae41f263b441bfa35352ee764176b340106db1"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-b6c287a81cdefb0e62455c38317f805390726f08c67d83b7c9194801c03493af",
+        "inputs": [],
+        "interactionId": "interaction-57be6a229399bd29c17b3cdbe5eec33850d3567c6481b86cff3f59003463b9e8",
+        "observations": [],
+        "occurrenceId": "story.redesign-draft#draft-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f00ddbe2cdaf73a921953d3446f5dcc3a76e3c9330f8e7eae5aea0095388cb4d"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-2bef1ab89bea9cc3c03ee814137fbb8bf75fb799a1f54b202010710cceade460",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/handover_window"
+          }
+        ],
+        "interactionId": "interaction-232fc496db39283c743dff4c7059c71634346884a579a2b39cbd6bb8d48fdd8f",
+        "observations": [],
+        "occurrenceId": "story.redesign-files#files-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-2caaffbcf17ccda7fd1ffebfa6d5abf045dafe1ac2fb7f04eb259ebb68434374"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-2bef1ab89bea9cc3c03ee814137fbb8bf75fb799a1f54b202010710cceade460",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/handover_window"
+          }
+        ],
+        "interactionId": "interaction-425df2ba413b6d88805c5f92730bfe5b9b114e3e30265d9eb79cbf265cb8b4af",
+        "observations": [],
+        "occurrenceId": "story.redesign-files#files-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-22faef244a59c3cd696e973d66f4350a49a2bb22dc7e93ce0f01543d81b32113"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-2bef1ab89bea9cc3c03ee814137fbb8bf75fb799a1f54b202010710cceade460",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/handover_window"
+          }
+        ],
+        "interactionId": "interaction-425df2ba413b6d88805c5f92730bfe5b9b114e3e30265d9eb79cbf265cb8b4af",
+        "observations": [],
+        "occurrenceId": "story.redesign-files#files-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-530569ef61b0994d3e8bae490967c5933932736eb078ca139bac145b2bc9b816"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-37e76aa6da5483d5fc9628c84277986a5ec98caed4fb1e025a19afaf0a72f94a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/deduction_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-3abd4e439bb799cca5993d3a7b21d9a8a3e8baa1809bb3e955d25c0de88118df",
+        "observations": [],
+        "occurrenceId": "story.redesign-balance#balance-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e801892bb4a70440cfd6c63727a387046eca2e0ec53a03604625254137087f35"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-37e76aa6da5483d5fc9628c84277986a5ec98caed4fb1e025a19afaf0a72f94a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/deduction_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-3abd4e439bb799cca5993d3a7b21d9a8a3e8baa1809bb3e955d25c0de88118df",
+        "observations": [],
+        "occurrenceId": "story.redesign-balance#balance-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-56ba1af7771034de2bfbcba89b37cef7ce3abd8d70544317cbfafbdd29cb8bfc"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-37e76aa6da5483d5fc9628c84277986a5ec98caed4fb1e025a19afaf0a72f94a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/deduction_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-edfd4849a8062d1bd3232d09332c4ff6f5adff02b285d59859431e94b10e1391",
+        "observations": [],
+        "occurrenceId": "story.redesign-balance#balance-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-d4990583fbe576f67e655edd4f81c39921a9e610b57dfc2ba5da5ea771442e4f"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-37e76aa6da5483d5fc9628c84277986a5ec98caed4fb1e025a19afaf0a72f94a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/deduction_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-f071dc3cd024cf5a4ef8a5570ca679cba1ffa2aefef83786ca453061703471ff",
+        "observations": [],
+        "occurrenceId": "story.redesign-balance#balance-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-2ff4b8db7a1b3af5d4d26a20d278924ca718bacd471f2b5dd36a0f7dd7e59d59"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-37e76aa6da5483d5fc9628c84277986a5ec98caed4fb1e025a19afaf0a72f94a",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/deduction_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/payment_window"
+          }
+        ],
+        "interactionId": "interaction-f071dc3cd024cf5a4ef8a5570ca679cba1ffa2aefef83786ca453061703471ff",
+        "observations": [],
+        "occurrenceId": "story.redesign-balance#balance-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-80446914b15a600dbfd3f9a92b8945ad8887ba5189cf1cb6a56446df3c6c4189"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-72cd2555d19f65c733601777e3d5c193789e962f247ed4e598b4050d74f0d48c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/review_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/submitted_version"
+          }
+        ],
+        "interactionId": "interaction-0a1a1d40db4d6c27de08a2486a27886a3be946894d62196025153355cf8fc373",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approval-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-678d0aaa799c54a68402a45228ae8ef1372cc0fa3407969ef567458a018cc1f4"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-72cd2555d19f65c733601777e3d5c193789e962f247ed4e598b4050d74f0d48c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/review_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/submitted_version"
+          }
+        ],
+        "interactionId": "interaction-0a1a1d40db4d6c27de08a2486a27886a3be946894d62196025153355cf8fc373",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approval-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-67e4209f8103ce230de1e971437f505799f8aeb23b3cabf1340be51b21f91691"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-72cd2555d19f65c733601777e3d5c193789e962f247ed4e598b4050d74f0d48c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/review_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/submitted_version"
+          }
+        ],
+        "interactionId": "interaction-5ce4eee2883a9f37325ff2716eb99d0b29572a3e3d52f735a6de2cca8f21c117",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approval-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f39db4713db87c74a9d50fab814401d9ffb9c6236937eb1a534e5802e592446f"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-72cd2555d19f65c733601777e3d5c193789e962f247ed4e598b4050d74f0d48c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/review_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/submitted_version"
+          }
+        ],
+        "interactionId": "interaction-5ce4eee2883a9f37325ff2716eb99d0b29572a3e3d52f735a6de2cca8f21c117",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approval-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-5e640ea29936cafe355561dd5d6d59a7dc4db5e5172f8a07b2dcc72ccb86d6c8"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-72cd2555d19f65c733601777e3d5c193789e962f247ed4e598b4050d74f0d48c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/review_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/submitted_version"
+          }
+        ],
+        "interactionId": "interaction-d99b310020308c21d1a4bd4b5ea74dcbaedac2847a3a83011b838c3e1c490598",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approval-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-2406f7888c2001a4d382f77269c9fc6e98e26a173e6892d4c721c59517b9b938"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-72cd2555d19f65c733601777e3d5c193789e962f247ed4e598b4050d74f0d48c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/review_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/submitted_version"
+          }
+        ],
+        "interactionId": "interaction-d99b310020308c21d1a4bd4b5ea74dcbaedac2847a3a83011b838c3e1c490598",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approval-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-cce407fa6333004a243f201a92693601144eaeb84c2d44b987dfd10167874e34"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-72cd2555d19f65c733601777e3d5c193789e962f247ed4e598b4050d74f0d48c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/review_window"
+          },
+          {
+            "locator": null,
+            "pointer": "/submitted_version"
+          }
+        ],
+        "interactionId": "interaction-d99b310020308c21d1a4bd4b5ea74dcbaedac2847a3a83011b838c3e1c490598",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#approval-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-96024e68854075daad269f995b33f0251662298b434597c93d54c56ece18ef06"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-08fd6efc47e36c57cebe74feafc73a1a772c464cb9fe4707bcb0d9fe66d6838a",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-89e8f0efceb7b37d37d583b61f92d7fd51214e0392d9e1cab66a62766071fade"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-08fd6efc47e36c57cebe74feafc73a1a772c464cb9fe4707bcb0d9fe66d6838a",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-1a4bf99d01526514d2a1ee973aa7146c956890ee6db7c6c035465b9fbdb21b2d"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-2460a10297ee7c1bdca46da8b02f5129249968bb7548a112a351512588435356",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-68558c0862c270891dbee8049be022ba8d6b22830588af9a7488f15e4e38a1cb"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-2460a10297ee7c1bdca46da8b02f5129249968bb7548a112a351512588435356",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7feebe8c39cd139a625869a745e5c120f2909b3a7dbdc2d3f6fcb5a5b776b9cb"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-56a4a073cf0788ddff7a1dbd14ca4ed502aa5703cd0c0665b606d203970ae2a0",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-76e9958e732574e4f8d57d677ad8a8819171a5982ae51e8e3a1c8da2b19463eb"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-56a4a073cf0788ddff7a1dbd14ca4ed502aa5703cd0c0665b606d203970ae2a0",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-10f75614fee5496df75c46e63519fa308ba6c5358e1648d252f571ef43e51818"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-8581b2dd9869195b7a0d6c96e168a7ffb79b878f579a156d0495a4b31781aa41",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-970075065c65a942a0da66533cc071b44db02f69d2a1d38aa34b011d3315535b"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-8581b2dd9869195b7a0d6c96e168a7ffb79b878f579a156d0495a4b31781aa41",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-8a0eca926278fdf0f234ddcd2c7fb0c513659069fa703a987a1601635284239f"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-8581b2dd9869195b7a0d6c96e168a7ffb79b878f579a156d0495a4b31781aa41",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-0c0be83b6ac7f6818798e090f6b4952c967804b18b8008c1f319b5a8346b71d9"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-db03f07327ea2fd433fe8d2162c721a5b3c6c9ed5e624d4b678b09c07d7f295b",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-12f077915d0da4b392afde9ad75b3497ba4d7e9ef0c944fd71c1645fd3d3e445"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-db03f07327ea2fd433fe8d2162c721a5b3c6c9ed5e624d4b678b09c07d7f295b",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7c4a896974517c9bcd18a6d200b5a4c8a4ea10500c233099c44e56e04824563b"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-db03f07327ea2fd433fe8d2162c721a5b3c6c9ed5e624d4b678b09c07d7f295b",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#first-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-cda6c92c88262be69e34f2efed673e6a18c14f8e8cdabb6301438c8b0607fe05"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-e597d7fe1593a1b71cd63957c8cc268ba1093dbc04dfd8b9d4febb5b8537cb35",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-b8810c1c69f4e285bb86ab70c5f4330ee776a6a6b5f1ea64b8c61ce97d687771"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-b09d1eb30a9f6f550e8399236b470b01fd8acf2ad9705b2625777a3702009197",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/feedback"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_round"
+          },
+          {
+            "locator": null,
+            "pointer": "/revision_window"
+          }
+        ],
+        "interactionId": "interaction-e597d7fe1593a1b71cd63957c8cc268ba1093dbc04dfd8b9d4febb5b8537cb35",
+        "observations": [],
+        "occurrenceId": "story.redesign-review#second-revision"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-6d8f094eee3fae428ca23ae9b56c0096fb27db80faa5a5d5cf72d0d478b6734e"
+        ],
+        "flowId": "read.context-redesign-quote-c3ebd96ba7f1",
+        "implementationTaskRef": "implementation-task-d9e8eafb37a3e149c69cead919fa90f3d40f1ee5d8dd861e80d67a28c68e903c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/draft_due_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/price_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-135963a5d2c7aaf3cff949d80e27fa16d4c1fd6507c1416d75509137664ffc81",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#sign"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-1ae988d3e6e577ef4c427ad330c2554469bc36034951ee676553b0e27e153e3d"
+        ],
+        "flowId": "read.context-website-redesign-c3ebd96ba7f1",
+        "implementationTaskRef": "implementation-task-d9e8eafb37a3e149c69cead919fa90f3d40f1ee5d8dd861e80d67a28c68e903c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/draft_due_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/price_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-135963a5d2c7aaf3cff949d80e27fa16d4c1fd6507c1416d75509137664ffc81",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#sign"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e7e814160a9d645580e351cbcbea0a6e7a3a5ea486b3ea51b3834ecda4790b67"
+        ],
+        "flowId": "story.redesign-deposit",
+        "implementationTaskRef": "implementation-task-d9e8eafb37a3e149c69cead919fa90f3d40f1ee5d8dd861e80d67a28c68e903c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/draft_due_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/price_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-135963a5d2c7aaf3cff949d80e27fa16d4c1fd6507c1416d75509137664ffc81",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#sign"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-381563470b8be0207556e0b92a935ed80fc4725385031a65637fb6c64742ebc1"
+        ],
+        "flowId": "journey.redesign",
+        "implementationTaskRef": "implementation-task-d9e8eafb37a3e149c69cead919fa90f3d40f1ee5d8dd861e80d67a28c68e903c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/draft_due_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/price_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-1d299dc616e53ebf732131e20ecad69df7d96a87c7a1abe23f46ff688d105872",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#sign"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-05d2f5e880806bfbc096d874fd5eb4b41ba191f30da13ef0f577a8b477e16ee1"
+        ],
+        "flowId": "read.context-website-redesign-bd0a24793ecc",
+        "implementationTaskRef": "implementation-task-d9e8eafb37a3e149c69cead919fa90f3d40f1ee5d8dd861e80d67a28c68e903c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/draft_due_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/price_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-1d299dc616e53ebf732131e20ecad69df7d96a87c7a1abe23f46ff688d105872",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#sign"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f7e616b699cc653b31aed74fc1e852b5bceb78a69fbe9f28a8ec26a1badbf351"
+        ],
+        "flowId": "read.context-website-redesign-298b5e3cb1cf",
+        "implementationTaskRef": "implementation-task-d9e8eafb37a3e149c69cead919fa90f3d40f1ee5d8dd861e80d67a28c68e903c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/draft_due_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/price_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-fa559b3bc41356f43c424a4cbd1223e2875937050a352d90cc4baf1c57aebc43",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#sign"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-fd44c79a2a3fc2c4abe6fef70a0c23740ea8d3f2f3efc9ca064a36b34a38292f"
+        ],
+        "flowId": "read.context-website-redesign-e8687f000606",
+        "implementationTaskRef": "implementation-task-d9e8eafb37a3e149c69cead919fa90f3d40f1ee5d8dd861e80d67a28c68e903c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/draft_due_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/price_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-fa559b3bc41356f43c424a4cbd1223e2875937050a352d90cc4baf1c57aebc43",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#sign"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c32e8c5ac70831937ec77f3d566884924ac612fbf3edc7d337a6bf6bc5b9c873"
+        ],
+        "flowId": "read.context-website-redesign-f126108a8079",
+        "implementationTaskRef": "implementation-task-d9e8eafb37a3e149c69cead919fa90f3d40f1ee5d8dd861e80d67a28c68e903c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/draft_due_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/price_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-fa559b3bc41356f43c424a4cbd1223e2875937050a352d90cc4baf1c57aebc43",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#sign"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-858cbc0a9e7c601902df46889bc84023686d6425d6de661db20e5a157f82528e"
+        ],
+        "flowId": "story.redesign-balance",
+        "implementationTaskRef": "implementation-task-d9e8eafb37a3e149c69cead919fa90f3d40f1ee5d8dd861e80d67a28c68e903c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/draft_due_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/price_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-fa559b3bc41356f43c424a4cbd1223e2875937050a352d90cc4baf1c57aebc43",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#sign"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-206144025fe73113f7c45a074055083da228a9f33765bca9950cab4af864f6ed"
+        ],
+        "flowId": "story.redesign-draft",
+        "implementationTaskRef": "implementation-task-d9e8eafb37a3e149c69cead919fa90f3d40f1ee5d8dd861e80d67a28c68e903c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/draft_due_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/price_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-fa559b3bc41356f43c424a4cbd1223e2875937050a352d90cc4baf1c57aebc43",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#sign"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-d9c4f8e22cd04d7f945a949a0d45b8d5307c35201811ee1733313e8b8f058fb6"
+        ],
+        "flowId": "story.redesign-files",
+        "implementationTaskRef": "implementation-task-d9e8eafb37a3e149c69cead919fa90f3d40f1ee5d8dd861e80d67a28c68e903c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/draft_due_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/price_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-fa559b3bc41356f43c424a4cbd1223e2875937050a352d90cc4baf1c57aebc43",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#sign"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-d3a23189bf3d5edf4a99e9a31b55d09e48cc623566d90e44ed6e40f9a633006a"
+        ],
+        "flowId": "story.redesign-review",
+        "implementationTaskRef": "implementation-task-d9e8eafb37a3e149c69cead919fa90f3d40f1ee5d8dd861e80d67a28c68e903c",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/draft_due_at"
+          },
+          {
+            "locator": null,
+            "pointer": "/price_fen"
+          },
+          {
+            "locator": null,
+            "pointer": "/scope"
+          }
+        ],
+        "interactionId": "interaction-fa559b3bc41356f43c424a4cbd1223e2875937050a352d90cc4baf1c57aebc43",
+        "observations": [],
+        "occurrenceId": "story.redesign-deposit#sign"
+      }
+    ],
+    "build": null,
+    "identity": null,
+    "platform": null,
+    "ready": null,
+    "specificationDigest": "sha256:00df5ab889bfdc9ef6aac3b68e8da8a0259bfde714b3e4fbccf737b9fa079621"
+  },
+  "kind": "ClientBindingTemplate",
+  "source": {
+    "kind": "workspace",
+    "modelDigest": "sha256:c17d5ad93b8308d602c47143313a8af6b34949491481f8f6950a1088a7d9a4db",
+    "modelId": "model-mxmv1uy9",
+    "policyDigest": "sha256:69a5b2235e1bfdaa9bd1190afe7930de858591e82e4ae59629ca50e61c42c661"
+  }
+}

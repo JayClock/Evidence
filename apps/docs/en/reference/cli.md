@@ -116,7 +116,7 @@ pnpm evidence context signContractCommodityOrder --workspace examples/commodity-
 pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --workspace examples/commodity-rfp --audience testing
 ```
 
-`full` is the default and returns the complete card from the saved model. `frontend` omits backend capability details, `backend` omits case-level calculations, and `testing` omits rule definitions. The `omitted` list identifies the excluded fields. Repeat the same query with `--audience full` to retrieve them. Available views share the same `selection` and `verificationDigest`. Use the published card for offline handoff and current HAL relations for action availability.
+The default `full` view returns the complete card and associated tasks. `frontend` returns client tasks, interactions, and observable requirements. `backend` returns service tasks, calculations, and formal HTTP obligations. `testing` returns scenarios, both sets of obligations, and gaps. Views share the same `selection` and `verificationDigest`. Use `omitted` to see which fields were left out and follow the `full` query for more detail. An `uncompiled` result preserves the step and its reason. The desktop Delivery Center and MCP `get_implementation_context` tool query their captured revisions. For offline handoff, follow `tasks.md` from `.evidence/INDEX.md`. Action availability depends on the current HAL representation.
 
 ## `impact`
 
@@ -124,7 +124,7 @@ pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --
 pnpm evidence impact --workspace examples/workflows/order-evolution/v2 --baseline-workspace examples/workflows/order-evolution/v1
 ```
 
-Build both manifests in memory from the saved models and settings. This reads no exported cards, writes no files and sends no HTTP requests. The JSON result lists additions, removals and semantic changes in `direct`, downstream capabilities in `dependents`, and tool changes in `verificationChanged`. `regressionCandidates` includes prerequisites for retesting. `byteChanged` and `assetBytesChanged` compare regenerated outputs. Use `export --verify` to check files on disk. Omitting the baseline or comparing different model IDs returns `unknown` and exits with `1`.
+Build both manifests in memory from the saved models and settings. This reads no exported cards, writes no files and sends no HTTP requests. The JSON result lists additions, removals and semantic changes in `direct`, downstream capabilities in `dependents`, and changes to verification inputs in `verificationChanged`. Use `affectedTaskIds` and `clientObligationIds` for affected delivery work. `regressionCandidates` includes prerequisites for retesting. `byteChanged` and `assetBytesChanged` compare regenerated outputs. Use `export --verify` to check files on disk. Omitting the baseline or comparing different model IDs returns `unknown` and exits with `1`.
 
 ## `export`
 
@@ -144,7 +144,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 | `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                                                                                        |
 | `--watch`                                    | Continuously sync the single OpenAPI contract and all acceptance artifacts using workspace settings; cannot combine with output selections, configuration overrides, or `--verify`. |
 
-A full export publishes the self-contained OpenAPI contract, offline Scalar reference, `AcceptancePlan` v1, Bruno collection and capability cards. By default it also generates the three managed GitHub Actions workflows. `--openapi` includes the release, story reports and Scalar reference. `--tests` includes the plan, Bruno and implementation cards without publishing OpenAPI or Scalar. Start at `.evidence/INDEX.md` and see [workspace migration](./workspace-layout#migrate-an-existing-workspace) for file ownership checks and older workspaces.
+A full export publishes the self-contained OpenAPI contract, offline Scalar reference, the HTTP acceptance plan, the Bruno collection, capability cards, and three managed GitHub Actions workflows. `--tests` includes implementation and acceptance assets. Under `delivery/implementation/`, it writes `plan.json`, `tasks.md`, and `interactions.md`. Under `acceptance/`, it writes `interaction-acceptance.json` and `client-binding.example.json`. `--openapi` publishes the release, story reports, and Scalar reference and skips these five files. `--verify` checks the selected scope by bytes and fails on missing files. Export, watch, and static verification only work with local files. See [workspace layout and migration](./workspace-layout) and start at `.evidence/INDEX.md`.
 
 The export creates `AGENTS.md` if needed and syncs `CLAUDE.md` only when it already exists. `--verify` compares only the managed sections in these files; it still checks all of `.evidence/INDEX.md` with `--no-agents-md`.
 
@@ -156,7 +156,7 @@ Acceptance uses HTTP requests only and does not require Playwright browsers.
 
 Before the first request the CLI [checks the complete inputs](../how-to/ci-gates). `--allow-drift` only relaxes response checks. With `export --tests` and an absent or empty release directory, the report records `manifest` validation. A partial release fails validation.
 
-JSON reports include `input.version` (1), `current`, an optional `baseline`, `executedSide` and `selectionDigest`. Each side identifies the model, configuration and acceptance plan by SHA-256 digest. The `published` mode also includes a contract digest. Older reports without `input` have no recorded identity. A permitted empty selection runs zero flows, records the reason, and reports `passed: false`.
+The JSON report’s `input` includes `current`, an optional `baseline`, `executedSide` and `selectionDigest`. Each side identifies the model, configuration and acceptance plan by SHA-256 digest. The `published` mode also includes a contract digest. Older reports without `input` have no recorded identity. A permitted empty selection runs zero flows, records the reason, and reports `passed: false`.
 
 ```sh
 TEST_URL=http://127.0.0.1:8080
@@ -192,12 +192,22 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 ```sh
 evidence verify contract --workspace "$MODEL_DIR" --baseline-workspace "$BASE_DIR" --require-baseline
 evidence verify acceptance --workspace "$MODEL_DIR" --target "$TEST_URL"
+evidence verify client --workspace "$MODEL_DIR" \
+  --target "$CLIENT_TEST_URL" --binding "$CLIENT_BINDING" \
+  --auth-profiles "$LOCAL_TEST_PROFILES" --flow direct-order --occurrence 'direct-order#sign'
 evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL"
 ```
 
 - `contract` runs strict model checks, verifies managed artifacts, and runs native `oasdiff` when a valid baseline is supplied. `--require-baseline` requires a published baseline. Use `--agents-md` or `--no-agents-md` to match the export's agent entry setting.
 - `acceptance` requires an explicit `--target` and supports the `test` selection, baseline, credential, and execution options. Use `--baseline-workspace` with `--gate dod` or `--gate regression`. The CLI handles applicable prerequisites for smoke and derived stages. For detailed terminal diagnostics in local development, use `test --verbose`.
+- `client` runs against an explicitly authorized Web deployment. Supply the client URL with `--target`, an executable `ClientBinding` file with `--binding`, and a JSON file of test identities for the selected roles with `--auth-profiles`. Use `--flow` and `--occurrence` together to select one invocation, `--flow` alone for a flow, or omit both for all client scenarios. Install the Chromium build for Playwright or point `EVIDENCE_CHROMIUM_EXECUTABLE` at an available Chromium executable. The application and its tested business requests use the same origin.
 - `contract-fuzz` requires an explicit `--target`, a published self-contained OpenAPI contract, and the Schemathesis 4.35.0 `st` executable on `PATH`. It accepts `--mode negative|all` (default `negative`), `--max-examples <n>` (default 25 per operation), and `--seed <n>`. Set `EVIDENCE_FUZZ_AUTH_HEADER` to the full Authorization header for authenticated requests.
+
+In the client project, set `data.platform` to `web` and fill in the build identity and locators using the executable binding schema. Locators accept `testId` or an exact `label`. In the deployment, the ready element exposes `data-build-id`, `data-build-version`, and `data-build-digest`, and the identity element exposes `data-role`. The browser checks these values against the supplied build and expected role. [Executable binding schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance/schemas/client-binding.schema.json) · [Template schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance/schemas/client-binding-template.schema.json)
+
+Client preflight freezes the selected obligations before checking the publication, template, executable binding, specification digest, target, and test identities. Executing a template or supplying invalid, stale, or mismatched input produces `error`. Missing required input or an empty selection produces `incomplete`. Both block execution before browser launch or requests. At runtime the driver checks page readiness, role, build identity, and unique locators. Incorrect observable behavior produces `failed`. If the outcome of a write is uncertain, execution stops and the ledger must be checked before another run.
+
+The browser driver currently covers authenticated direct entry points, simple user inputs, actual requests, visible values, and action availability. A selected case that needs a prerequisite story, dynamic route, asynchronous polling, or another unsupported observation remains required and reports `incomplete`. Use the card, Bruno, and HTTP acceptance for the quoted signing path.
 
 When a command produces a verification result, it writes `.evidence/reports/<stage>.json` and `.md`, plus `.xml` (JUnit) and `.sarif` (located static findings) where applicable. Acceptance gates use `dod` or `regression` as the report basename. `--write-reports` is still accepted. Stdout shows human-readable details by default. `--json` and `--report <markdown|junit|sarif>` are mutually exclusive. Every format uses the same conclusion. Under `validation.data`, check `conclusion`, `coverage.executed`, and `disposition.allowContinue` to distinguish an actual pass, permitted zero execution, pending DoD, or a blocking result. See the [CI gates guide](../how-to/ci-gates).
 

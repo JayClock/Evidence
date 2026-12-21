@@ -58,7 +58,7 @@ The runtime checks the saved model, effective settings, plan and self-contained 
 
 ### 3.1 Read a Published Acceptance Plan
 
-`.evidence/acceptance/evidence-acceptance.json` is an `AcceptancePlan` with `schemaVersion: 1`. Read `data.flows` for flow selection and each flow’s complete `steps` for execution order. `data.execution` carries effective acceptance and authentication policy. Credentials come from the test environment. Use `data.obligations` and each step’s occurrence and provenance to trace planned checks, including negative cases in journeys that reuse the same story step.
+`.evidence/acceptance/evidence-acceptance.json` is an `AcceptancePlan`. Read `data.flows` for flow selection and each flow’s complete `steps` for execution order. `data.execution` carries effective acceptance and authentication policy. Credentials come from the test environment. Use `data.obligations` and each step’s occurrence and provenance to trace planned checks, including negative cases in journeys that reuse the same story step.
 
 ```ts
 import { readFile } from 'node:fs/promises';
@@ -74,7 +74,7 @@ for (const flow of plan.data.flows) {
 }
 ```
 
-Readers in other languages can use the [AcceptancePlan v1 JSON Schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance-compiler/schemas/acceptance-plan.v1.schema.json) and follow the same fields. Re-export old indexed manifests from the saved model and update readers to the current envelope. See the [Bruno handoff](../how-to/ai-coding-workflow) for the occurrence-to-request mapping.
+Readers in other languages can use the [AcceptancePlan JSON Schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance-compiler/schemas/acceptance-plan.schema.json) and follow the same fields. Regenerate older derived files from the saved model. The separate `InteractionAcceptancePlan` records client scenarios and observable obligations for `evidence verify client`. See the [Bruno handoff](../how-to/ai-coding-workflow) for the occurrence-to-request mapping.
 
 ### 3.2 HTTP Runner & Drift Detection (`@evidence/acceptance/runner` & `.`)
 
@@ -113,7 +113,7 @@ Use `compareContracts(baseSnapshot, targetSnapshot, runner?)` for in-memory mode
 
 | Error / Message                                                 | Typical Cause                                                                                   | How to Fix                                                               |
 | :-------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------- |
-| `Invalid generated acceptance suite`                            | Missing `evidence-acceptance.json`, wrong schema version, or invalid capture ordering           | Regenerate the suite via `pnpm evidence export --tests`                  |
+| `Invalid generated acceptance suite`                            | Missing `evidence-acceptance.json`, invalid contract shape, or invalid capture ordering         | Regenerate the suite via `pnpm evidence export --tests`                  |
 | `validateAsOf` / `validateTargetUrl` error                      | Non-UTC timestamp, invalid calendar date, or URL with query/fragment/credentials                | Supply a valid UTC timestamp (`2026-03-31T10:00:00Z`) and clean base URL |
 | `OasdiffError`                                                  | `pnpm api:setup` not run, wrong `oasdiff` version (must be `1.38.0`), or process timeout        | Run `pnpm api:setup` or point `EVIDENCE_OASDIFF_BIN` to `oasdiff 1.38.0` |
 | `API_MODEL_MISMATCH` / `API_DIFF_INPUT_MISMATCH`                | Different model identities or operands that resolve to a model and an OpenAPI contract          | Use matching model IDs and two models or two OpenAPI contracts           |

@@ -1,0 +1,324 @@
+{
+  "data": {
+    "bindings": [
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-49b55186b59aceed8ebc57fc4a60d61c3eaf1648b7f190547ef7911e2591071b"
+        ],
+        "flowId": "credit-quarter-and-year",
+        "implementationTaskRef": "implementation-task-47f7d64223bd5516e8f1d01ce06006b03b4da0e9fc67cb83cfed4821a5f1dccb",
+        "inputs": [],
+        "interactionId": "interaction-cc1c6d750d810d47feb7c2434392d5f20f261df94382e11f3671867b5c4dbf56",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#quarter-confirmed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-311f5bfbceae28e7b62c0b5d65bcad6e94cb006735a85acaa50292cd3f7fda8c"
+        ],
+        "flowId": "read.context-performance-contract-94682fe362f4",
+        "implementationTaskRef": "implementation-task-47f7d64223bd5516e8f1d01ce06006b03b4da0e9fc67cb83cfed4821a5f1dccb",
+        "inputs": [],
+        "interactionId": "interaction-cc1c6d750d810d47feb7c2434392d5f20f261df94382e11f3671867b5c4dbf56",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#quarter-confirmed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ce3d11aa7c74531da84657a159ae6b587be8d16d4f81df241ebce6fb9384781a"
+        ],
+        "flowId": "credit-quarter-and-year",
+        "implementationTaskRef": "implementation-task-eae658087fba3513a38f30980d1086e433efb7dee7c57cacd7dbf444990983b1",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/outcome_id"
+          },
+          {
+            "locator": null,
+            "pointer": "/request_ids"
+          }
+        ],
+        "interactionId": "interaction-972c6003266bc9bba1f68b3f92b26a2471f40ec77bb3f7b7f8601f7271767610",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#achieved"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-fb4971aaafdfd37fdcb75b63e7a3fe3d322ddcfb58dd0ee43c81729d35a7ffa3"
+        ],
+        "flowId": "read.context-performance-contract-94682fe362f4",
+        "implementationTaskRef": "implementation-task-eae658087fba3513a38f30980d1086e433efb7dee7c57cacd7dbf444990983b1",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/outcome_id"
+          },
+          {
+            "locator": null,
+            "pointer": "/request_ids"
+          }
+        ],
+        "interactionId": "interaction-972c6003266bc9bba1f68b3f92b26a2471f40ec77bb3f7b7f8601f7271767610",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#achieved"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-03664c164901292bcb1d01c96536f774df7c1ea9d801c08153e114b9f8b20b46"
+        ],
+        "flowId": "credit-quarter-and-year",
+        "implementationTaskRef": "implementation-task-f10f62e050ba1d882fb66859a1323482a65aa3440442fb70e20c850d8e4640ff",
+        "inputs": [],
+        "interactionId": "interaction-aa747686ddc25a38a544763d38b74b8489b9031ab6614b28df0dca06aa9dc19f",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#reviewed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-3910460784154fad6ad3b7afd2318317e98e4ded90a029c510645ac87b2a6e31"
+        ],
+        "flowId": "read.context-performance-contract-94682fe362f4",
+        "implementationTaskRef": "implementation-task-f10f62e050ba1d882fb66859a1323482a65aa3440442fb70e20c850d8e4640ff",
+        "inputs": [],
+        "interactionId": "interaction-aa747686ddc25a38a544763d38b74b8489b9031ab6614b28df0dca06aa9dc19f",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#reviewed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-756b4442162eef6670d9e4b6cd38e52dc3cbcdffc8aa7f3fae874408a5b8a3ad"
+        ],
+        "flowId": "credit-quarter-and-year",
+        "implementationTaskRef": "implementation-task-09c6a0653e8d00791c3dedea9884a78fdbf28ba44ed86dbaf228983b1e8c066d",
+        "inputs": [],
+        "interactionId": "interaction-754676d7005e766693efabc004ea8c4e5ae25378d95ceba6eaed11424243ff93",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#lock"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-177b3c8e8eec4abe50660f113f2e723d7126c2dbc05077b0d4b151f1edb7cf53"
+        ],
+        "flowId": "read.context-performance-contract-94682fe362f4",
+        "implementationTaskRef": "implementation-task-09c6a0653e8d00791c3dedea9884a78fdbf28ba44ed86dbaf228983b1e8c066d",
+        "inputs": [],
+        "interactionId": "interaction-754676d7005e766693efabc004ea8c4e5ae25378d95ceba6eaed11424243ff93",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#lock"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-abbf6f01bd8ece040ffbfba0b4f6a90484cac7605899c7337fff8e2790b801bf"
+        ],
+        "flowId": "credit-quarter-and-year",
+        "implementationTaskRef": "implementation-task-c047f43b1c64dcf7b9f151b477c5b3322d0c15822e2c4d57d4bb180379ddf3bf",
+        "inputs": [],
+        "interactionId": "interaction-9cb383e7811a9dd5a4d71534218bfa8bd0206d6da4bd82904c83eb9f20bddc39",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#annual-confirmed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-6ef20582294cb6786d44efa56f75e1c9ccf021380d4d9a6249053fe407c107dd"
+        ],
+        "flowId": "read.context-performance-contract-94682fe362f4",
+        "implementationTaskRef": "implementation-task-c047f43b1c64dcf7b9f151b477c5b3322d0c15822e2c4d57d4bb180379ddf3bf",
+        "inputs": [],
+        "interactionId": "interaction-9cb383e7811a9dd5a4d71534218bfa8bd0206d6da4bd82904c83eb9f20bddc39",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#annual-confirmed"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ab12cf008848a35134a7a5a92aae61612429107ba25f433c32a1b5dae3946575"
+        ],
+        "flowId": "credit-quarter-and-year",
+        "implementationTaskRef": "implementation-task-b301894a8886394fbbb1dc9157d1d43bc447bbf705c08fe6b6846216df3255f4",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/quarter"
+          },
+          {
+            "locator": null,
+            "pointer": "/required_count"
+          }
+        ],
+        "interactionId": "interaction-a11a9feb2db9c6ea0f749215934ea96fb3c3cb55f2cafaff594444449d6eea78",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#quarter"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-bb7b702858fafa2bea211dfcbd8f95c9d51645353c388f30c9de74efefe40f74"
+        ],
+        "flowId": "read.context-performance-contract-94682fe362f4",
+        "implementationTaskRef": "implementation-task-b301894a8886394fbbb1dc9157d1d43bc447bbf705c08fe6b6846216df3255f4",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/quarter"
+          },
+          {
+            "locator": null,
+            "pointer": "/required_count"
+          }
+        ],
+        "interactionId": "interaction-a11a9feb2db9c6ea0f749215934ea96fb3c3cb55f2cafaff594444449d6eea78",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#quarter"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-9c04f7b410111d470f36b4bd198ae6c431202607563dc533dc292a5a9761f209"
+        ],
+        "flowId": "credit-quarter-and-year",
+        "implementationTaskRef": "implementation-task-6e212a60c72a5d2fd36504a5ffe746b6f7672e900d35f8862452e675ab23a09b",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/achievement_id"
+          },
+          {
+            "locator": null,
+            "pointer": "/quarter_id"
+          }
+        ],
+        "interactionId": "interaction-ef1e99b4b13aac4c5bd6d67af106e9dd048d5b4049336a6f8157dc579f8bc1d1",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-76de46a94280b19741744a27c5ada28666b051e53f27e40f7338dcf4e4267655"
+        ],
+        "flowId": "read.context-performance-contract-94682fe362f4",
+        "implementationTaskRef": "implementation-task-6e212a60c72a5d2fd36504a5ffe746b6f7672e900d35f8862452e675ab23a09b",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/achievement_id"
+          },
+          {
+            "locator": null,
+            "pointer": "/quarter_id"
+          }
+        ],
+        "interactionId": "interaction-ef1e99b4b13aac4c5bd6d67af106e9dd048d5b4049336a6f8157dc579f8bc1d1",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-2f862d40590034093d03def0b69d63c598c1b0fa9ccb00cc14301737412ee8c1"
+        ],
+        "flowId": "credit-quarter-and-year",
+        "implementationTaskRef": "implementation-task-6f428e8870a045f3597e5dd6f61a01de789efc85bff199f734429fa9e22ec028",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/required_count"
+          }
+        ],
+        "interactionId": "interaction-9af296a08ee5c680d6154bcd4d50751e908b782555ebb7dc07b6c49ca7c37ecc",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#annual"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-9ed4e321c928915cde8930f4388d4130e35ea5f2d584b52c6fc63d8ac2e739d0"
+        ],
+        "flowId": "read.context-performance-contract-94682fe362f4",
+        "implementationTaskRef": "implementation-task-6f428e8870a045f3597e5dd6f61a01de789efc85bff199f734429fa9e22ec028",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/required_count"
+          }
+        ],
+        "interactionId": "interaction-9af296a08ee5c680d6154bcd4d50751e908b782555ebb7dc07b6c49ca7c37ecc",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#annual"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-3d445c260827565ee5d2f41d0ef8dd2c7fefee977c62cb439fb7370666b299cb"
+        ],
+        "flowId": "credit-quarter-and-year",
+        "implementationTaskRef": "implementation-task-863aef735eda5988a5c4557d5d1c6e4a5af8f45df6bf3c0a0806e8aeb00631a3",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/annual_deadline"
+          },
+          {
+            "locator": null,
+            "pointer": "/fiscal_year"
+          },
+          {
+            "locator": null,
+            "pointer": "/quarter_deadlines"
+          }
+        ],
+        "interactionId": "interaction-db940a3bd4896c603c8d13f538aa9f38e39f75fa6377e8f8eb215117e89de617",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#agree"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-3b57149b502c07f828aaba6ff3c0c29e1be0f4c73625680513c9bbbacba2d8e8"
+        ],
+        "flowId": "read.context-performance-contract-94682fe362f4",
+        "implementationTaskRef": "implementation-task-863aef735eda5988a5c4557d5d1c6e4a5af8f45df6bf3c0a0806e8aeb00631a3",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/annual_deadline"
+          },
+          {
+            "locator": null,
+            "pointer": "/fiscal_year"
+          },
+          {
+            "locator": null,
+            "pointer": "/quarter_deadlines"
+          }
+        ],
+        "interactionId": "interaction-db940a3bd4896c603c8d13f538aa9f38e39f75fa6377e8f8eb215117e89de617",
+        "observations": [],
+        "occurrenceId": "credit-quarter-and-year#agree"
+      }
+    ],
+    "build": null,
+    "identity": null,
+    "platform": null,
+    "ready": null,
+    "specificationDigest": "sha256:a5f424009cc145b7432fc27949c982bcdbc8c99350f7554d67cfdf55cd19aa03"
+  },
+  "kind": "ClientBindingTemplate",
+  "source": {
+    "kind": "workspace",
+    "modelDigest": "sha256:601db8ce122125bebbccdb9e74a6af15e5e9161e6669bd93749f904aef604843",
+    "modelId": "performance-agreement",
+    "policyDigest": "sha256:69a5b2235e1bfdaa9bd1190afe7930de858591e82e4ae59629ca50e61c42c661"
+  }
+}

@@ -2,7 +2,7 @@
 
 Evidence generates delivery artifacts from the workspace sources and verifies
 them byte for byte with `evidence export --verify`.
-`.evidence/acceptance/evidence-acceptance.json` stores the `AcceptancePlan` v1.
+`.evidence/acceptance/evidence-acceptance.json` stores the HTTP `AcceptancePlan`.
 Read `data.flows` for execution tiers and flow lineage. Select authored flows with
 `--tier smoke --tier happy` and derived flows with
 `--tier derived_negative`. The Bruno collection places derived requests under
@@ -21,6 +21,13 @@ slice key or operation ID. Follow the entry’s `file` to its card and read
 `protocol.json` for shared HTTP conventions, `domain-resources.json` for reads
 and seeds, and `triage.json` for failure lookup. For a saved model query before
 export, run `evidence context <capability> --audience frontend`.
+
+Start with `tasks.md` beside the manifest. Each client task links to the
+corresponding entry in `interactions.md`. Tools can read the batches and task
+references in `plan.json` and the independent client obligations in
+`.evidence/acceptance/interaction-acceptance.json`. Keep a real `ClientBinding`
+outside the export tree. The adjacent `client-binding.example.json` is a template.
+Run `evidence verify client` only on an authorized test deployment with isolated data.
 
 For incremental changes, compare `data.slices[].semanticDigest` by `sliceKey`
 and follow reverse `dependsOn` edges in both manifests. `verificationDigest`

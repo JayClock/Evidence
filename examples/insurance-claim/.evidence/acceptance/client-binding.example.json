@@ -1,0 +1,776 @@
+{
+  "data": {
+    "bindings": [
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-1cdc3ef66fb1593cf3784cd434f7e2fd157672c6173d587693ecfcf1dfc64349"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-17c7b1ab667a79fe0e030ec7b3e891794877c030ca247dfc67df1ee077de3b86",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/accident_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/issuer"
+          },
+          {
+            "locator": null,
+            "pointer": "/loss_minor"
+          },
+          {
+            "locator": null,
+            "pointer": "/proof_ref"
+          }
+        ],
+        "interactionId": "interaction-7be1d8d2e8f8c834cf6dde0a9d6e6bd21c836ce52a639bcefef523572ef12789",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#estimate"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ef76804c8ede73f06b742c11db5031ad02b4d768a79ba5f10f60824e6c2b44fb"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-17c7b1ab667a79fe0e030ec7b3e891794877c030ca247dfc67df1ee077de3b86",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/accident_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/issuer"
+          },
+          {
+            "locator": null,
+            "pointer": "/loss_minor"
+          },
+          {
+            "locator": null,
+            "pointer": "/proof_ref"
+          }
+        ],
+        "interactionId": "interaction-8f5f78a21d9a3e8d67692933cf84551e1485c042847fd94f9d624cf90dc926d4",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#estimate"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-22a7ea6d90716cbf078fa50256f3d0c386938eb7ebbc3cb3964be81b836a6a39"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-17c7b1ab667a79fe0e030ec7b3e891794877c030ca247dfc67df1ee077de3b86",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/accident_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/issuer"
+          },
+          {
+            "locator": null,
+            "pointer": "/loss_minor"
+          },
+          {
+            "locator": null,
+            "pointer": "/proof_ref"
+          }
+        ],
+        "interactionId": "interaction-8f5f78a21d9a3e8d67692933cf84551e1485c042847fd94f9d624cf90dc926d4",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#estimate"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-a0f7f15cd86ed5eae3a552a68204190a371a5f18890057fb3e69259fd5726d5a"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-e4c73164918a666810620c283fd43812bd09f38f78425172ba27ab954fa3112d",
+        "inputs": [],
+        "interactionId": "interaction-05d47d47b01db20f9174f8cb4be482c75be9d17c1f5650cd4b2b91dfc1765728",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#accepted"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-808e74bc3a91e4da9783cad3223751de504be35d6a7f9ebcccd98a6495e9ac35"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-e4c73164918a666810620c283fd43812bd09f38f78425172ba27ab954fa3112d",
+        "inputs": [],
+        "interactionId": "interaction-371e8f9d6f7efd9baf87cdd4561b95e84022167a5f746f57ffd446695adaa7e8",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#accepted"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-eb99b022bd0ab382b441424695a38e4c21c1f47ebdc174a3e362d258a3adb82b"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-e4c73164918a666810620c283fd43812bd09f38f78425172ba27ab954fa3112d",
+        "inputs": [],
+        "interactionId": "interaction-371e8f9d6f7efd9baf87cdd4561b95e84022167a5f746f57ffd446695adaa7e8",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#accepted"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-11d604c001f8bdab07303bb8ecb1e5fd2af68cf99010ff9ed0c8f8735038649f"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-e46e4530738d3989ed9562022787959ffae8b069e0259418e304029ee9cd1f87",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/accident_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/invoice_minor"
+          },
+          {
+            "locator": null,
+            "pointer": "/issuer"
+          },
+          {
+            "locator": null,
+            "pointer": "/proof_ref"
+          }
+        ],
+        "interactionId": "interaction-c22406127069596f8da871e341381333f997ed981d72e4e2d13cf548d6498d22",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#invoice"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-1769e64fcd19b08e80ed6c6641e0a7e50ec25bbc5b4dc224849b20aa9a94500f"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-e46e4530738d3989ed9562022787959ffae8b069e0259418e304029ee9cd1f87",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/accident_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/invoice_minor"
+          },
+          {
+            "locator": null,
+            "pointer": "/issuer"
+          },
+          {
+            "locator": null,
+            "pointer": "/proof_ref"
+          }
+        ],
+        "interactionId": "interaction-c22406127069596f8da871e341381333f997ed981d72e4e2d13cf548d6498d22",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#invoice"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-d6586b7e691d040589caa38a5ab8cf39a771251b5e95c7f417ef85c4e2c28e27"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-e46e4530738d3989ed9562022787959ffae8b069e0259418e304029ee9cd1f87",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/accident_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/invoice_minor"
+          },
+          {
+            "locator": null,
+            "pointer": "/issuer"
+          },
+          {
+            "locator": null,
+            "pointer": "/proof_ref"
+          }
+        ],
+        "interactionId": "interaction-de25eba2f8d3def33ead6adef8ae00b40bb26840a1edbce9193dbe804ac3f9c6",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#invoice"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-1180d688abf7c84bfbeabb482a02fceb3ae64e82a05af4a7459151c2828b4454"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-3bfef75ee6e8fccd4891ef2e38c3822a05442e5151e3c2e53a1a6c318fa74bbb",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/reason"
+          }
+        ],
+        "interactionId": "interaction-5580b78d6ebda2e3540f75d8a3529c94e520c3c99a764cf762bbb826d69c8034",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#approved"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-ac2a519b00b69132724521087187186bf735370ec2f137c74510a19963a400f1"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-3bfef75ee6e8fccd4891ef2e38c3822a05442e5151e3c2e53a1a6c318fa74bbb",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/reason"
+          }
+        ],
+        "interactionId": "interaction-797d07a1adea48fd34edfdd4175809416cb21a7ab84df5b09edb1d83342c267a",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#denied"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-22ae750bce1872a1c3657a7b31579056521d98928dd57f6272aeff35bb42ddbb"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-3bfef75ee6e8fccd4891ef2e38c3822a05442e5151e3c2e53a1a6c318fa74bbb",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/reason"
+          }
+        ],
+        "interactionId": "interaction-eb3894a37e2ef013fb746db415c8a4496b2a4f49cc993f8d43a49f13bb080259",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#approved"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7b30dfdfafee0955c821f43953287f54aa2e85f9cf4fe37ad69c7c4616c0a4cf"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-3bfef75ee6e8fccd4891ef2e38c3822a05442e5151e3c2e53a1a6c318fa74bbb",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/approved"
+          },
+          {
+            "locator": null,
+            "pointer": "/reason"
+          }
+        ],
+        "interactionId": "interaction-eb3894a37e2ef013fb746db415c8a4496b2a4f49cc993f8d43a49f13bb080259",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#approved"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7fdf7852a4396efa970fee44b6190e8353f709f19c372783864833970c805c1b"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-3f33e4bc39baf7e13a778d7c75448d6d9eaa252838acee8869c843e7178210ee",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/transfer_ref"
+          }
+        ],
+        "interactionId": "interaction-1bc47e5c230aa5129cb0ba8f5b130af08d36dda651d724ff34ebce74da6e83c7",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-743f7676e046871d86129754237b9d6e96aae7af6b4c03bfe4ee943f0a591d41"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-3f33e4bc39baf7e13a778d7c75448d6d9eaa252838acee8869c843e7178210ee",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/transfer_ref"
+          }
+        ],
+        "interactionId": "interaction-1bc47e5c230aa5129cb0ba8f5b130af08d36dda651d724ff34ebce74da6e83c7",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-bff7e928e291ab7f9b22081277e1526c7136dab63321bf3ddfea079922600e92"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-3f33e4bc39baf7e13a778d7c75448d6d9eaa252838acee8869c843e7178210ee",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/transfer_ref"
+          }
+        ],
+        "interactionId": "interaction-550de8784de6185d6e26937bdaaf24e22306f814e7e66bc9583dfc56efd29eed",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#paid"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-180ba9e53f49baa620d4a4c31d4357169443276fe608598cc5fcbbab7d891668"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-b1ff7f5eab680bc00581f84c464c11efc9b604b7a9658b190283a0d6251c0a7f",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/accident_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/proof_ref"
+          },
+          {
+            "locator": null,
+            "pointer": "/reporter"
+          }
+        ],
+        "interactionId": "interaction-8ca31bb3ed51d0a814c6fe5b105f1677cf54e1109e3670c336d28d395aa3011d",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#report"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-23e0577c888305feb86dc53f66a26e78321c8cac829ec516878fdc27dfdcee37"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-b1ff7f5eab680bc00581f84c464c11efc9b604b7a9658b190283a0d6251c0a7f",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/accident_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/proof_ref"
+          },
+          {
+            "locator": null,
+            "pointer": "/reporter"
+          }
+        ],
+        "interactionId": "interaction-8ca31bb3ed51d0a814c6fe5b105f1677cf54e1109e3670c336d28d395aa3011d",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#report"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-e080a1e0774deceeae988630ac603e25a6c553c9ad36e511a2a9f5f06dcfcc40"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-b1ff7f5eab680bc00581f84c464c11efc9b604b7a9658b190283a0d6251c0a7f",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/accident_code"
+          },
+          {
+            "locator": null,
+            "pointer": "/proof_ref"
+          },
+          {
+            "locator": null,
+            "pointer": "/reporter"
+          }
+        ],
+        "interactionId": "interaction-c6d6525105b53f71b19b4b29040cb1b13402e596e7ce67744c63898766c2e5d1",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#report"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-b70f5e3003e1dbaa0bec57324ed13e6e75e38c9da56afec91b0286536bd48954"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-6b5bb3eb60a3f1e579d41ba5cc0d8b01e8f36b3cc8411d9325a92bb7f1bbfd1d",
+        "inputs": [],
+        "interactionId": "interaction-1809fef177231738b94c015060eb2960c306fcc914e04995aa1c0dc3c4bd460c",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#invoice-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-4f49d23cc46d9742072201a194d41aec368fb87dcd90ded557ba6e4e38725caf"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-6b5bb3eb60a3f1e579d41ba5cc0d8b01e8f36b3cc8411d9325a92bb7f1bbfd1d",
+        "inputs": [],
+        "interactionId": "interaction-1809fef177231738b94c015060eb2960c306fcc914e04995aa1c0dc3c4bd460c",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#invoice-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-be45ddb7b3624502a22e67461466d47a487a18762386d08ffc417d5139079ac5"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-6b5bb3eb60a3f1e579d41ba5cc0d8b01e8f36b3cc8411d9325a92bb7f1bbfd1d",
+        "inputs": [],
+        "interactionId": "interaction-74925464ddefcaa0c1df28e39259a82e3dd2d221d7a4d2b5750aca96af79bacc",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#invoice-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-f29c3f23a46a6c2e909a9a6977d6959ba6856003087707f01e46209c1d2f52c6"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-22bed603442b963794be99ab7bb103fcde46c5258cc35e199cdfefd3f533b74e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reconsideration"
+          }
+        ],
+        "interactionId": "interaction-6fc005510a1a2fe41c28a1ad68e033036ff71d7ac11113678524b32a4639689a",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#first-review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-9e9655309dc29ebbea991ebe9dd7cfea58523c91240e4e38e33c36065ce3f241"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-22bed603442b963794be99ab7bb103fcde46c5258cc35e199cdfefd3f533b74e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reconsideration"
+          }
+        ],
+        "interactionId": "interaction-adcca65b8fa1e9c96ee4f9f82a3819bc929426b9eff0431c43044606d7e68c25",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#appeal"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-9b4dde808643445e140da74550356c79f4bcec4cc659bdcd09f56123e2102b7a"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-22bed603442b963794be99ab7bb103fcde46c5258cc35e199cdfefd3f533b74e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reconsideration"
+          }
+        ],
+        "interactionId": "interaction-c5b6e9c425dd18e95dc1b82de94e2283d665889da9da6792823eec9945ddc23e",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-fc0a15caaecc3fb86b3796cbe2a36118d5b42bd385be6eff5fc4a1ad38829a66"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-22bed603442b963794be99ab7bb103fcde46c5258cc35e199cdfefd3f533b74e",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/reconsideration"
+          }
+        ],
+        "interactionId": "interaction-c5b6e9c425dd18e95dc1b82de94e2283d665889da9da6792823eec9945ddc23e",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#review"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-64d91c3d7bee3c25ebf267c340db287e43e58cbb3654667263e7bb992a887e1f"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-3f8695dc3b22de2adbe9c8871c08f3e627c4439a950c616f799a8c20c88d742e",
+        "inputs": [],
+        "interactionId": "interaction-2591020583b6913644c8fbf80fb420561fb645766412555f9209385231b16536",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#estimate-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-68336f9158748c37f36fd40ddb17389530a277ad46dc4fe1c1fe96155baecdd9"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-3f8695dc3b22de2adbe9c8871c08f3e627c4439a950c616f799a8c20c88d742e",
+        "inputs": [],
+        "interactionId": "interaction-cf1a268b4d8e46694896359b53f25330823710d91916361e80494f29f053fe32",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#estimate-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-8c306959a23d8c8311745a2509770496933fa78b1aa41d343a15045c85fd78be"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-3f8695dc3b22de2adbe9c8871c08f3e627c4439a950c616f799a8c20c88d742e",
+        "inputs": [],
+        "interactionId": "interaction-cf1a268b4d8e46694896359b53f25330823710d91916361e80494f29f053fe32",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#estimate-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-9feb5c13f07b1292d23d193490212dff43ed3f1c8a9ef5278eb4146515c4bb99"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-22e3b80fabb8d5b78ba3e900500af925c075c8151ed58d07b58bc3aa0014e6ef",
+        "inputs": [],
+        "interactionId": "interaction-4c5adda417a608b7006d7687b7d43be19741c308acfce7831d7c967ff4fed624",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#report-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-c239a21acb121138ccc2686acedf52ff597752347df4f6489826f170a89992b6"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-22e3b80fabb8d5b78ba3e900500af925c075c8151ed58d07b58bc3aa0014e6ef",
+        "inputs": [],
+        "interactionId": "interaction-4c5adda417a608b7006d7687b7d43be19741c308acfce7831d7c967ff4fed624",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#report-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-093504ad69afe29399bc0131bc093c699dd07389c7ffe7d3559778baa6396e1a"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-22e3b80fabb8d5b78ba3e900500af925c075c8151ed58d07b58bc3aa0014e6ef",
+        "inputs": [],
+        "interactionId": "interaction-7ff635ec361906720f2030053664ba782f512367d8e9ada651039320a123d184",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#report-request"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-5468fe06653c255c3c0a6115114037132b5931cb1b9d6e47dc2adfeaea39077b"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-ed32edb79e3c24bc3a41c70a57d4e4490e2d4d05ada95295cb21a86d715422e2",
+        "inputs": [],
+        "interactionId": "interaction-297bb457d319684e04719fb78ac91f4f1ac1b47bb27a872bb5b410522844d5ce",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#payout"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-aa498b00194a7bad03982842d9526a7df838599da3f05a301870edd0d4a01d28"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-ed32edb79e3c24bc3a41c70a57d4e4490e2d4d05ada95295cb21a86d715422e2",
+        "inputs": [],
+        "interactionId": "interaction-e70be9d1e11eb3a704a97d17ed79ca0fec9e4e47ef42ce7cc7cd33a1af7107f1",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#payout"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-535b6f4049c7407c847246e1f3b25194f88c48396288cafa6655e04144acce67"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-ed32edb79e3c24bc3a41c70a57d4e4490e2d4d05ada95295cb21a86d715422e2",
+        "inputs": [],
+        "interactionId": "interaction-e70be9d1e11eb3a704a97d17ed79ca0fec9e4e47ef42ce7cc7cd33a1af7107f1",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#payout"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-7359584a02ee2d95725efe44dd6c4942c0fd55797f8ed13f7b96304f937d75e2"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-4065b37d70cdf26fd3a55668972bea99321380215a4e62949096f6aa999a46d9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/accident_code"
+          }
+        ],
+        "interactionId": "interaction-24ec400b21e29e9d7d7d2d0dcecc4eeb926f67f09db06a85713ee2a6d3eaf1d3",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#claim"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-199c2441c385d26db2802091247799e20c4eecfec2ca42095fd3c45f2dc363b4"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-4065b37d70cdf26fd3a55668972bea99321380215a4e62949096f6aa999a46d9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/accident_code"
+          }
+        ],
+        "interactionId": "interaction-24ec400b21e29e9d7d7d2d0dcecc4eeb926f67f09db06a85713ee2a6d3eaf1d3",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#claim"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-a172b386da17760bfc7664d26cdecd312fb409a259940e9d325809a89db44bd0"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-4065b37d70cdf26fd3a55668972bea99321380215a4e62949096f6aa999a46d9",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/accident_code"
+          }
+        ],
+        "interactionId": "interaction-5d24e728d046603146ac127a7d81b252c76d9f4ff57f12fb75b09bb5338240a0",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#claim"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-11b101759040d8ab0a3c9192fccddcaf4aa805b43f8d84be3d785f77a3003225"
+        ],
+        "flowId": "rejected-and-reconsidered-claim",
+        "implementationTaskRef": "implementation-task-ce8df07394b6ce666f91c571c5126bccdca367f019c916402703bbd2f771bced",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/deductible_minor"
+          },
+          {
+            "locator": null,
+            "pointer": "/limit_minor"
+          },
+          {
+            "locator": null,
+            "pointer": "/product"
+          }
+        ],
+        "interactionId": "interaction-7977daccd235f345dc2b4e64c505ef29d3eb8ace7b9c387f9ed4ecc299328bfd",
+        "observations": [],
+        "occurrenceId": "rejected-and-reconsidered-claim#policy"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-68e44440b9825668c46db5b0259043fa70810745531b312816fa203f6015e5f8"
+        ],
+        "flowId": "approved-claim-payout",
+        "implementationTaskRef": "implementation-task-ce8df07394b6ce666f91c571c5126bccdca367f019c916402703bbd2f771bced",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/deductible_minor"
+          },
+          {
+            "locator": null,
+            "pointer": "/limit_minor"
+          },
+          {
+            "locator": null,
+            "pointer": "/product"
+          }
+        ],
+        "interactionId": "interaction-e3c077803a09ea5e0711264113dae79448a164d92bf89ea5100dadc8c6aa6e01",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#policy"
+      },
+      {
+        "action": null,
+        "clientObligationIds": [
+          "client-obligation-8f558cfd0303121edf9f5fb50a3380f15b0e132be8fa9e51341dbf3ac3b5ce43"
+        ],
+        "flowId": "read.context-coverage-ee32a4f41f9f",
+        "implementationTaskRef": "implementation-task-ce8df07394b6ce666f91c571c5126bccdca367f019c916402703bbd2f771bced",
+        "inputs": [
+          {
+            "locator": null,
+            "pointer": "/deductible_minor"
+          },
+          {
+            "locator": null,
+            "pointer": "/limit_minor"
+          },
+          {
+            "locator": null,
+            "pointer": "/product"
+          }
+        ],
+        "interactionId": "interaction-e3c077803a09ea5e0711264113dae79448a164d92bf89ea5100dadc8c6aa6e01",
+        "observations": [],
+        "occurrenceId": "approved-claim-payout#policy"
+      }
+    ],
+    "build": null,
+    "identity": null,
+    "platform": null,
+    "ready": null,
+    "specificationDigest": "sha256:45a7da5ccaac2883ecd59c971b897972320db5eb0390dd1693b245c671ba5c9a"
+  },
+  "kind": "ClientBindingTemplate",
+  "source": {
+    "kind": "workspace",
+    "modelDigest": "sha256:56ebcc1fb9a9b2e4183f61bc7e0056c03ac4417e67ee410c4478c74d25fa1d4c",
+    "modelId": "insurance-claim",
+    "policyDigest": "sha256:69a5b2235e1bfdaa9bd1190afe7930de858591e82e4ae59629ca50e61c42c661"
+  }
+}

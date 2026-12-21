@@ -66,7 +66,7 @@ Evidence 的做法很朴素：**把统一语言直接写进可校验的领域模
 - `.evidence/model/`：业务与架构共识的单一真相源；
 - `.evidence/stories/`：人类可读的离线故事报告；
 - `.evidence/delivery/release/`：零私有扩展的 OpenAPI 3.1 入口与 `topology.json`；
-- `.evidence/acceptance/`：AcceptancePlan v1 与已映射 Bruno 集合。
+- `.evidence/acceptance/` 包含 HTTP 验收计划、已映射的 Bruno 集合、客户端验收计划和绑定模板。
 - `.evidence/delivery/implementation/` 与 `.evidence/delivery/docs/`：能力卡与离线 Scalar 文档。
 
 业务规则调整时，Pull Request 里看到的不再是“我顺便改了一下接口字段，文档待会再补”，而是模型规则、OpenAPI diff（`evidence diff`）和验收用例的同步变动；如果有人改了模型却忘了重新导出，CI 里的 `evidence export --verify` 会直接在合并前拦下来。

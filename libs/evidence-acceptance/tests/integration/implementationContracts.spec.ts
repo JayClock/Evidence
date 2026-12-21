@@ -88,7 +88,7 @@ import {
   loadCommodityAuthProfiles,
   observeCommodityReferenceServer,
 } from '../support/commodityReferenceServer.js';
-import { loadExample } from '../support/fulfillmentExamples.js';
+import { exampleRoot, loadExample } from '../support/fulfillmentExamples.js';
 
 const direct = { flowId: 'direct-order', occurrenceId: 'direct-order#sign' };
 const repeatedDirect = {
@@ -247,6 +247,7 @@ it('registers the production projector and validator boundary', () => {
     'projector:bruno',
     'validator:implementation-assets',
     'validator:acceptance.playwright',
+    'validator:client.playwright',
   ]);
   expect(
     registeredExtensions.every(
@@ -2083,15 +2084,22 @@ it('carries a concrete house fixture through the preflight read into the brief',
 });
 
 it('publishes the source-defined chapter POST without an authored operation or fabricated obligation', async () => {
-  const fixture = await loadExample('column-subscription');
+  const root = exampleRoot('column-subscription');
+  const { document, issues } = await readModelDirectory(
+    `${root}/.evidence/model`,
+  );
+  expect(issues).toEqual([]);
+  const { delivery: policy, acceptance } = resolveWorkspaceConfig(
+    readWorkspaceConfig(root),
+  );
   const chapterRef = '1cf8db91-ce91-5b3e-9972-f491fb8b9e31';
   const model = {
-    ...fixture.document,
+    ...document,
     domainStories: [],
-    journeys: fixture.document.journeys.filter(
+    journeys: document.journeys.filter(
       ({ id }) => id !== 'journey-subscribe-third-party',
     ),
-    readStories: fixture.document.readStories.filter(
+    readStories: document.readStories.filter(
       ({ prerequisites }) =>
         !prerequisites?.some(
           ({ storyId }) => storyId === 'journey-subscribe-third-party',
@@ -2100,8 +2108,8 @@ it('publishes the source-defined chapter POST without an authored operation or f
   };
   const { delivery, plan } = compileEditedModel(
     model,
-    fixture.projection.execution,
-    fixture.deliveryPolicy,
+    { auth: policy.auth, acceptance },
+    policy,
   );
   const routeId = `route.create.${chapterRef}`;
   const chapter = buildDeliveryRoutes(model).find(({ id }) => id === routeId)!;
@@ -2139,9 +2147,9 @@ it('publishes the source-defined chapter POST without an authored operation or f
     },
   };
   const request = { model, delivery: snapshot, plan };
-  const live = buildImplementationContext(request);
+  const output = projectImplementationArtifacts(request);
   const target = { operationId: chapter.operationId };
-  const { slice } = readImplementationContext(live, target);
+  const { slice } = readImplementationContext(output.context, target);
   expect(slice.data).toMatchObject({
     cases: [],
     derivedPrefixes: [],
@@ -2161,7 +2169,6 @@ it('publishes the source-defined chapter POST without an authored operation or f
     },
   });
   expect(slice.data).not.toHaveProperty('firstCase');
-  const output = projectImplementationArtifacts(request);
   const reader = memoryReader(output);
   const card = readPublishedImplementation(reader, target);
   expect(card.data).toEqual(slice.data);

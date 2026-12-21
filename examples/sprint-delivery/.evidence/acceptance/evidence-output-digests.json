@@ -382,10 +382,12 @@
   "30-derived-neg/read.context-sprint-plan-803f22a58171__http__get-9__route.read-from-87334273-f3cc-5d16-98ea-a9010014d457.6532d0a5-1f5c-5ff1-b883-99ae4fccd044__cache-conditional-get/019-initial.bru": "e1b132f832d910a6d03591758b26a9f964a60a4734ed78dde90b2af993360d5f",
   "30-derived-neg/read.context-sprint-plan-803f22a58171__http__get-9__route.read-from-87334273-f3cc-5d16-98ea-a9010014d457.6532d0a5-1f5c-5ff1-b883-99ae4fccd044__cache-conditional-get/020-check.bru": "4391bafeeeb57c4a8aa07a02cbe2160fda94eb71ad24fa8ac093b622dd3cb6f8",
   "30-derived-neg/read.context-sprint-plan-803f22a58171__http__get-9__route.read-from-87334273-f3cc-5d16-98ea-a9010014d457.6532d0a5-1f5c-5ff1-b883-99ae4fccd044__cache-conditional-get/folder.bru": "efc4988c8b1be6f83e173fb79e836db5d4c72a0cf430fa7fa735c35e07fc2fdb",
-  "README.md": "1e5e498c51e6d468c254f6bad7d6e20c0a467c8f49c36143d15b29cdaa87ed17",
-  "bruno-tool-binding.json": "64660ea15aefb3f7d0d040745950c09ba4401b8dc8d1ace10b266bc704bb5588",
+  "README.md": "3a37ba1e615c643738758aa33472c60215c6fd485686a485c3a045d930e03df4",
+  "bruno-tool-binding.json": "43bcbab327f6d68476630983a08ca3ae04a364c6190ccd0f2f43338f06c2faa1",
   "bruno.json": "e425159b79c0f6065308b8297ce301b5e7eb8a0e2be755af2f904845d10bd399",
+  "client-binding.example.json": "3a8c0c4dcaa58185e15d7924e333c8e3c4a06b787622b648a136393216f0a79e",
   "collection.bru": "2cc31a2a12029acb5c4e97a9f849fd13f44e4eecee4dcdd345fa78963068e81b",
   "environments/test.bru": "3ed721d48071dd5251b41ce0786e100cd2140bce608d289dfae6d9515bf62285",
-  "evidence-acceptance.json": "6dda1372f5c328f0886426c5800cfbdf017bff9a9914a79ce3f96d347abd67d4"
+  "evidence-acceptance.json": "ce82041ab619f576f54f991a841f9d337082c171d4c5594a10eedb391367637b",
+  "interaction-acceptance.json": "a118c003702d0aa4248942441e2a67e5e466369082cbe90f690d3fdeb4dd28c1"
 }

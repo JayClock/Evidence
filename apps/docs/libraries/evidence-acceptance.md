@@ -58,7 +58,7 @@ console.log(report.input?.executedSide, report.passed);
 
 ### 3.1 读取发布的验收计划
 
-`.evidence/acceptance/evidence-acceptance.json` 是 `schemaVersion: 1` 的 `AcceptancePlan`。从 `data.flows` 选择流程，再读取每个流程中按执行顺序列出的完整 `steps`。`data.execution` 记录生效的验收与认证策略，凭据由测试环境提供。用 `data.obligations`、步骤实例及其来源追溯每项检查。多个旅程可以复用同一故事步骤，定位反例时同时核对来源流程与步骤。
+`.evidence/acceptance/evidence-acceptance.json` 是 `AcceptancePlan`。从 `data.flows` 选择流程，再读取每个流程中按执行顺序列出的完整 `steps`。`data.execution` 记录生效的验收与认证策略，凭据由测试环境提供。用 `data.obligations`、步骤实例及其来源追溯每项检查。多个旅程可以复用同一故事步骤，定位反例时同时核对来源流程与步骤。
 
 ```ts
 import { readFile } from 'node:fs/promises';
@@ -74,7 +74,7 @@ for (const flow of plan.data.flows) {
 }
 ```
 
-其他语言可使用 [AcceptancePlan v1 JSON Schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance-compiler/schemas/acceptance-plan.v1.schema.json) 并读取相同字段。旧索引清单应从已保存的模型重新导出，再将读者切换到当前结构。调用到请求的映射另见 [Bruno 交接](../how-to/ai-coding-workflow)。
+其他语言可使用 [AcceptancePlan JSON Schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance-compiler/schemas/acceptance-plan.schema.json) 并读取相同字段。应从已保存的模型重新生成旧派生产物。客户端的 `InteractionAcceptancePlan` 独立保存场景与观察义务，由 `evidence verify client` 使用。调用到请求的映射另见 [Bruno 交接](../how-to/ai-coding-workflow)。
 
 ### 3.2 HTTP 执行器与漂移检测（`@evidence/acceptance/runner` & `.`）
 

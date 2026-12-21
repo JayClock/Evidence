@@ -46,7 +46,7 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 3. **检查本轮 Checkpoint**。写入完成后自动生效，可在摘要条查看故事变化或恢复历史版本。
 4. **核对故事与交付**：在流程导航中选中业务故事，确认订单总价显示为 `4,500` 分。按 `Cmd/Ctrl+E` 打开交付中心，先检查阻断项，再按故事核对 OpenAPI 端点与样例。
 
-## 第三步：导出契约并交给后端实现
+## 第三步：导出契约并分派实现任务
 
 在框架仓库根目录将 `MODEL_DIR` 指向你的业务工作区目录，依次检查并导出交付物：
 
@@ -61,13 +61,13 @@ pnpm evidence export --workspace "$MODEL_DIR" --verify
 
 将生成的入口与切片索引（而非冗长的自然语言 Spec）交给前后端开发者或编码助手：
 
-- `.evidence/INDEX.md` 与 `AGENTS.md` 的受管区块引导读者通过 `.evidence/delivery/implementation/manifest.json` 定位一张能力卡。
+- 从 `.evidence/INDEX.md` 进入 `tasks.md` 领取三类任务，按链接查阅能力卡和 `interactions.md`。发布清单提供单卡的稳定入口。
 - `.evidence/delivery/release/openapi.json` 是用于代码生成的自包含 OpenAPI 3.1 契约。保留 Scalar 资源并打开 `.evidence/delivery/docs/index.html` 即可离线查阅。
-- `.evidence/acceptance/evidence-acceptance.json` 是 `evidence test` 使用的完整 `AcceptancePlan` v1。用 Bruno 生成的 README 查找已映射检查，用 `.evidence/delivery/implementation/triage.json` 排查失败。
+- `.evidence/acceptance/evidence-acceptance.json` 是 `evidence test` 使用的完整 `AcceptancePlan`。用 Bruno 生成的 README 查找已映射检查，用 `.evidence/delivery/implementation/triage.json` 排查失败。
 
 你可以给编码助手下达明确提示：
 
-> 「请从 `.evidence/INDEX.md` 开始，按 `.evidence/delivery/implementation/manifest.json` 逐张实现并验证切片；技术栈与内部结构由你选择，服务端按规则核算 `total_amount_minor` 并拒绝客户端覆盖。用映射到 Bruno 的用例快速反馈，最后用 `evidence test` 跑通全量契约。」
+> 「请从 `.evidence/INDEX.md` 打开 `tasks.md`，按指定实例读取能力卡。服务端按规则核算 `total_amount_minor` 并验证覆盖拒收。客户端按场景提交允许的字段。分别使用 `evidence test` 验证服务和已授权目标上的 `evidence verify client` 核对交互。」
 
 更多上下文划分技巧详见 [用 Evidence 驱动 AI Coding](../how-to/ai-coding-workflow)。
 

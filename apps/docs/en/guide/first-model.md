@@ -61,13 +61,13 @@ pnpm evidence export --workspace "$MODEL_DIR" --verify
 
 Hand the generated index and slice artifacts (rather than a long natural-language spec) to your frontend/backend team or coding agent:
 
-- `.evidence/INDEX.md` and the managed `AGENTS.md` block guide readers to one capability card via `.evidence/delivery/implementation/manifest.json`.
+- Follow `tasks.md` from `.evidence/INDEX.md` to pick up a client, service or verification task, then follow its card and `interactions.md` links. The manifest indexes individual cards.
 - `.evidence/delivery/release/openapi.json` provides the self-contained OpenAPI 3.1 contract for code generation. Open `.evidence/delivery/docs/index.html` with its Scalar assets to browse offline.
-- `.evidence/acceptance/evidence-acceptance.json` holds the complete `AcceptancePlan` v1 used by `evidence test`. Use the generated Bruno README for mapped checks and `.evidence/delivery/implementation/triage.json` for failure lookup.
+- `.evidence/acceptance/evidence-acceptance.json` holds the complete `AcceptancePlan` used by `evidence test`. Use the generated Bruno README for mapped checks and `.evidence/delivery/implementation/triage.json` for failure lookup.
 
 Prompt your coding agent clearly:
 
-> _"Start from `.evidence/INDEX.md` and implement one slice at a time following `.evidence/delivery/implementation/manifest.json` using any internal stack. Compute `total_amount_minor` server-side and reject client overrides. Use the mapped Bruno commands for quick feedback, then run `evidence test` against the full contract."_
+> _"Open `tasks.md` from `.evidence/INDEX.md` and read the card for the specified occurrence. Compute `total_amount_minor` server-side and verify rejection of overrides. Have the client submit the allowed fields for that scenario. Use `evidence test` for the service and `evidence verify client` on the authorized client deployment."_
 
 See [Driving AI Coding with Evidence](../how-to/ai-coding-workflow) for detailed context slicing patterns.
 

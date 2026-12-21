@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [返回首页](../README.md) · [在线文档](https://jayclock.github.io/Evidence/guide/examples)
 
-业务案例包含完整模型与导出的故事报告。完整导出生成自包含 OpenAPI 3.1、离线 Scalar 文档、实现卡及 AcceptancePlan v1，并附 Bruno 交接材料。从各工作区的 `.evidence/INDEX.md` 开始。
+业务案例包含完整模型与导出的故事报告。完整导出生成自包含 OpenAPI 3.1、离线 Scalar 文档、按能力组织的实现卡、研发任务、交互说明、独立的 HTTP 和客户端验收计划、绑定模板及 Bruno 交接材料。从各工作区的 `.evidence/INDEX.md` 开始。
 
 在仓库根目录执行一次前置构建：
 

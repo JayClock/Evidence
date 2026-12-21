@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { cp, readFile, writeFile, stat, rm } from 'node:fs/promises';
 import path from 'node:path';
 import scalarAssets from '../../libs/evidence-delivery-pipeline/src/scalarAssets.json' with { type: 'json' };
+import inventory from '../../apps/desktop/delivery-resources.json' with { type: 'json' };
 import { root, readJson } from './packages.mjs';
 const templates = [
   'blank',
@@ -17,13 +18,19 @@ const scalarDigests = new Map(
     digest,
   ]),
 );
-export const workflowFiles = [
-  'github-actions/evidence-contract-gate.yml',
-  'github-actions/evidence-acceptance.yml',
-  'github-actions/evidence-contract-fuzz.yml',
-];
-export const deliveryFiles = [...scalarDigests.keys(), ...workflowFiles];
-const hostFiles = ['dist/cli.js', ...templates, ...deliveryFiles];
+const { workflowFiles, schemaFiles } = inventory;
+export { workflowFiles };
+const deliveryResources = new Map([
+  ...[...scalarDigests.keys(), ...workflowFiles].map((file) => [
+    file,
+    `libs/evidence-delivery-pipeline/${file}`,
+  ]),
+  ...Object.entries(schemaFiles).flatMap(([owner, files]) =>
+    files.map((file) => [`schemas/${file}`, `libs/${owner}/schemas/${file}`]),
+  ),
+]);
+export const deliveryFiles = [...deliveryResources.keys()];
+export const hostFiles = ['dist/cli.js', ...templates, ...deliveryFiles];
 
 async function resourceDigest(dir, file) {
   const digest = createHash('sha256')
@@ -41,11 +48,8 @@ export async function buildManifest(dir, version, protocol) {
       path.join(root, 'apps/desktop/starter-models', path.basename(file)),
       path.join(dir, file),
     );
-  for (const file of deliveryFiles)
-    await cp(
-      path.join(root, 'libs/evidence-delivery-pipeline', file),
-      path.join(dir, file),
-    );
+  for (const [file, source] of deliveryResources)
+    await cp(path.join(root, source), path.join(dir, file));
   const files = {};
   for (const file of hostFiles) files[file] = await resourceDigest(dir, file);
   const metadata = { version, protocol, files };
@@ -58,11 +62,7 @@ export async function buildManifest(dir, version, protocol) {
   );
   return buildId;
 }
-export async function verifyHost(
-  dir,
-  platform = process.platform,
-  arch = process.arch,
-) {
+export async function verifyHostResources(dir) {
   const { buildId, ...metadata } = await readJson(
     path.join(dir, 'dist/host.json'),
   );
@@ -74,6 +74,15 @@ export async function verifyHost(
   for (const file of hostFiles)
     if ((await resourceDigest(dir, file)) !== metadata.files[file])
       throw Error('HOST_RESOURCE_MISMATCH: ' + file);
+  return buildId;
+}
+
+export async function verifyHost(
+  dir,
+  platform = process.platform,
+  arch = process.arch,
+) {
+  const buildId = await verifyHostResources(dir);
   const deployment = await readJson(path.join(dir, 'deployment.json'));
   if (
     deployment.platform !== platform ||

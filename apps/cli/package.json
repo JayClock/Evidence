@@ -96,6 +96,7 @@
           "^production",
           "{workspaceRoot}/tools/cli-release/**/*",
           "{workspaceRoot}/apps/desktop/starter-models/**/*",
+          "{workspaceRoot}/apps/desktop/delivery-resources.json",
           "{workspaceRoot}/pnpm-lock.yaml",
           {
             "runtime": "node -p \"process.platform + process.arch + process.version\""

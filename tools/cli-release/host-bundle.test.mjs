@@ -1,13 +1,64 @@
 import { it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, cp, writeFile, readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, rm, cp, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { checkAppServer } from './app-server-smoke.mjs';
 import { once } from 'node:events';
 import { root, readJson } from './packages.mjs';
-import { verifyHost, workflowFiles } from './host-bundle.mjs';
+import {
+  buildManifest,
+  verifyHost,
+  verifyHostResources,
+  workflowFiles,
+} from './host-bundle.mjs';
+
+it('rejects missing contract resources even when the host manifest is rehashed', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'evidence-host-resources-'));
+  try {
+    const dist = path.join(dir, 'dist');
+    await mkdir(dist);
+    await writeFile(path.join(dist, 'cli.js'), 'export {};');
+    const buildId = await buildManifest(dir, '0.0.0', { major: 2, minor: 0 });
+    assert.equal(await verifyHostResources(dir), buildId);
+
+    const hostManifest = path.join(dist, 'host.json');
+    const original = await readFile(hostManifest, 'utf8');
+    for (const file of [
+      'schemas/client-binding.schema.json',
+      'schemas/default-product-inventory.json',
+    ]) {
+      const bundled = path.join(dir, file);
+      const bytes = await readFile(bundled);
+      await rm(bundled);
+      await assert.rejects(verifyHostResources(dir), {
+        code: 'ENOENT',
+        path: bundled,
+      });
+      await writeFile(bundled, bytes);
+
+      const { version, protocol, files } = JSON.parse(original);
+      delete files[file];
+      const metadata = { version, protocol, files };
+      const incompleteBuildId = createHash('sha256')
+        .update(JSON.stringify(metadata))
+        .digest('hex');
+      await writeFile(
+        hostManifest,
+        JSON.stringify({ ...metadata, buildId: incompleteBuildId }),
+      );
+      await assert.rejects(verifyHostResources(dir), {
+        message: 'HOST_RESOURCE_MISMATCH: ' + file,
+      });
+      await writeFile(hostManifest, original);
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 it('boots the verified host outside the repository and rejects incompatible or incomplete deployments', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'Evidence 离线 host '));
   try {

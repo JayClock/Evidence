@@ -1596,10 +1596,12 @@
   "30-derived-neg/read.context-coverage-ee32a4f41f9f__http__get-37__route.read.b1207570-c1f8-5a33-ad6b-e52a1e2e46e9__cache-conditional-get/059-initial.bru": "d759e26736b471aebaa98f96404e4d1d7c076781709e6dfc2fae021b977b73c6",
   "30-derived-neg/read.context-coverage-ee32a4f41f9f__http__get-37__route.read.b1207570-c1f8-5a33-ad6b-e52a1e2e46e9__cache-conditional-get/060-check.bru": "4e5528ccde9563dc5369d6a160ab84a992723b1b1abae0a9e87244ffd535d1b0",
   "30-derived-neg/read.context-coverage-ee32a4f41f9f__http__get-37__route.read.b1207570-c1f8-5a33-ad6b-e52a1e2e46e9__cache-conditional-get/folder.bru": "400f73fb6efe788d2fa9d3c82dd91e371212daca387087ea3a02c8bd30ca5e41",
-  "README.md": "550d8347ce51bba6e6b5bc6901b4a6aa00f2ec1210d2acac8a7b28c38738d4c8",
-  "bruno-tool-binding.json": "38c1d717f3f720e3a6dc71e8fb30b85f2e7fe9cc8990afbdab7c87ba5f2dc79b",
+  "README.md": "32d9359dc2534d159210d06aab510b918679d010bd158fc99b5b4c0d6b429d1e",
+  "bruno-tool-binding.json": "f84c11909b7a97f72c090f96c61d62bec8924227978bb86cafa58239f6b64520",
   "bruno.json": "27a2785057b3ca3dbbe47c0dc7545937c99d39258cf78d0bad2a919c49c7d5fa",
+  "client-binding.example.json": "bc8172e72e5c7f358f0e5ff6f4d11ab2fd58e3f0b4aa3ad657890d78c6c5ddc0",
   "collection.bru": "2cc31a2a12029acb5c4e97a9f849fd13f44e4eecee4dcdd345fa78963068e81b",
   "environments/test.bru": "4347f3ee051e975f16761bf76941fd3ae5ab83983327bd7a3a994ac0784f3ec3",
-  "evidence-acceptance.json": "1aff3f5b9d3b8441e10973b5c3939b6c0a52c68296bf7d77e842dfbe36399fdc"
+  "evidence-acceptance.json": "c539c2ad0bf70dea433833bb1507afb48b072c7426f26b789408bc390dd3e2a9",
+  "interaction-acceptance.json": "45a7da5ccaac2883ecd59c971b897972320db5eb0390dd1693b245c671ba5c9a"
 }

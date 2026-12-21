@@ -2,7 +2,7 @@
 
 [中文](README.md) · [Back to Home](../README.en.md) · [Online Handbook](https://jayclock.github.io/Evidence/en/guide/examples)
 
-Each business workspace has its model and exported story report. A full export publishes self-contained OpenAPI 3.1, an offline Scalar reference, implementation cards, and the AcceptancePlan v1 with its Bruno handoff. Start at the workspace’s `.evidence/INDEX.md`.
+Each business workspace has its model and exported story report. A full export publishes self-contained OpenAPI 3.1, an offline Scalar reference, one card per capability, tasks, interaction requirements, separate HTTP and client acceptance plans, a binding template and a Bruno handoff. Start at the workspace’s `.evidence/INDEX.md`.
 
 Build the unified CLI once from the repository root:
 
