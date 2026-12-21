@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-imports -- ACP runtime probing is process-local executable discovery. */
 import { constants } from 'node:fs';
 import { access, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';

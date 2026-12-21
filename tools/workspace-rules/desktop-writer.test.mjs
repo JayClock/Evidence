@@ -74,6 +74,7 @@ test('fails a rendered desktop chunk containing the CLI writer', () => {
 });
 const root = 'libs/desktop/native/src/';
 const catalog = root + 'projects/projectCatalog.ts';
+const launchResolver = root + 'ai/acp/launchResolver.ts';
 const main = 'apps/desktop/src/main/main.ts';
 test('only main can name Native entries, including type and lazy imports', () => {
   for (const part of ['config', 'projects', 'ai', 'mcp']) {
@@ -139,10 +140,6 @@ test('checks the original symbol and file before allowing access to host capabil
     "import type {AgentLaunchSelection} from '@evidence/runtime/native'",
   );
   checkSource(
-    root + 'ai/acp/localFiles.ts',
-    "import {mkdir} from 'node:fs/promises'",
-  );
-  checkSource(
     renderer,
     "import type {EditorSnapshot} from '@evidence/model-session'",
   );
@@ -177,13 +174,63 @@ test('checks the original symbol and file before allowing access to host capabil
     [registration, "import {session} from '@evidence/model-session/private'"],
     [registration, "import '@evidence/runtime'"],
     [registration, "import '../config/index.js'"],
-    [
-      root + 'ai/acp/localFiles.ts',
-      "import {workspacePaths} from '@evidence/model-io'",
-    ],
   ])
     assert.throws(() => checkSource(file, source), undefined, source);
 });
+test('limits ACP filesystem access to named executable probes in the resolver', () => {
+  const probe = `
+    import { constants } from 'node:fs';
+    import { access, stat as inspect } from 'node:fs/promises';
+    async function isExecutable(command: string) {
+      await access(command, constants.X_OK);
+      return (await inspect(command)).isFile();
+    }
+  `;
+  checkSource(launchResolver, probe);
+  for (const file of [
+    root + 'ai/acp/localFiles.ts',
+    root + 'ai/acp/registry.ts',
+  ])
+    assert.throws(() => checkSource(file, probe), /direct filesystem access/);
+  checkSource(
+    root + 'mcp/clientRegistration.ts',
+    "import {realpath} from 'node:fs/promises'",
+  );
+});
+
+test('rejects ACP filesystem access outside the resolver allowlist', () => {
+  for (const source of [
+    "import {readFile} from 'node:fs/promises'",
+    "import {stat, writeFile as access} from 'node:fs/promises'",
+    "import {stat} from 'node:fs'",
+    "import {constants} from 'node:fs/promises'",
+    "import {stat} from 'fs/promises'",
+    "import {constants} from 'node:fs/private'",
+    "import * as fs from 'node:fs/promises'",
+    "import fs, {constants} from 'node:fs'",
+    "import {} from 'node:fs'",
+    "import 'node:fs/promises'",
+    "export {stat} from 'node:fs/promises'",
+    "export * as fs from 'node:fs'",
+    "type Probe = typeof import('node:fs')",
+    "import fs = require('node:fs/promises')",
+    "await import('node:fs/promises')",
+    'await import(moduleName)',
+    "require('fs/promises')",
+    "module.require('fs/promises')",
+    "process.getBuiltinModule('fs')",
+    "process['getBuiltinModule']('node:fs/promises')",
+    "import {createRequire} from 'node:module'",
+    "import {workspacePaths} from '@evidence/model-io'",
+    "import {writeFileAtomically} from '@evidence/model-io'",
+  ])
+    assert.throws(
+      () => checkSource(launchResolver, source),
+      /direct filesystem access|unauthorized member|unresolved dynamic module|use named imports/,
+      source,
+    );
+});
+
 test('inspects Native and Runtime modules in lazy source and dist chunks', () => {
   for (const path of [
     'desktop/native/src/ai/index.ts',

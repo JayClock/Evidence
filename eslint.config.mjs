@@ -59,6 +59,8 @@ export const nativeImport = {
 };
 const fsPattern = '^(?:node:)?fs(?:/|$)';
 const fsMessage = 'Route filesystem I/O through @evidence/model-io.';
+const acpProbeMessage =
+  'Use named imports of node:fs constants and node:fs/promises access or stat for ACP executable detection.';
 const enginePackages =
   'model-core|model-session|fulfillment|api|acceptance|acceptance-compiler|delivery-pipeline|sensors|model-io';
 const rendererSensorsPattern = '^@evidence/sensors(?:/|$)';
@@ -526,7 +528,6 @@ export default [
       'libs/evidence-agent/src/harness/piAcpHarnessAgent.ts',
       'libs/evidence-agent/src/harness/fixtures/**',
       'libs/desktop/native/src/mcp/clientRegistration.ts',
-      'libs/desktop/native/src/ai/acp/localFiles.ts',
     ],
     rules: {
       'no-restricted-imports': [
@@ -542,6 +543,59 @@ export default [
       'no-restricted-syntax': [
         'error',
         ...runtimeImportSyntax(fsPattern, fsMessage),
+      ],
+    },
+  },
+  {
+    basePath: import.meta.dirname,
+    files: ['libs/desktop/native/src/ai/acp/launchResolver.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            ...retiredJsonImports,
+            {
+              name: 'node:fs',
+              allowImportNames: ['constants'],
+              message: acpProbeMessage,
+            },
+            {
+              name: 'node:fs/promises',
+              allowImportNames: ['access', 'stat'],
+              message: acpProbeMessage,
+            },
+          ],
+          patterns: [
+            ...privateModelImports,
+            {
+              regex: `^(?!node:fs(?:/promises)?$)${fsPattern.slice(1)}`,
+              message: fsMessage,
+            },
+            { regex: '^(?:node:)?module$', message: acpProbeMessage },
+            {
+              regex: '^@evidence/model-io(?:/|$)',
+              message: 'Route model I/O through the CLI workspace session.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            ':matches(ImportDeclaration[specifiers.length=0], ExportNamedDeclaration, ExportAllDeclaration)[source.value=/^node:fs(?:\\/promises)?$/]',
+          message: acpProbeMessage,
+        },
+        {
+          selector:
+            ':matches(ImportExpression, TSImportEqualsDeclaration, Identifier[name=/^(?:require|getBuiltinModule)$/], Literal[value=/^(?:require|getBuiltinModule)$/])',
+          message: acpProbeMessage,
+        },
+        {
+          selector: `TSImportType Literal[value=/${fsPattern.replaceAll('/', '\\/')}/]`,
+          message: acpProbeMessage,
+        },
       ],
     },
   },

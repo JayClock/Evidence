@@ -29,7 +29,11 @@ const writers = new Set([
 const nativeRoot = 'libs/desktop/native/src/';
 const catalog = 'projects/projectCatalog.ts';
 const registration = 'mcp/clientRegistration.ts';
-const localFiles = 'ai/acp/localFiles.ts';
+const launchResolver = 'ai/acp/launchResolver.ts';
+const executableProbeImports = {
+  'node:fs': ['constants'],
+  'node:fs/promises': ['access', 'stat'],
+};
 const runtimeAccess = {
   'config/index.ts': ['createLocalConfig'],
   [catalog]: ['createStarterModels', 'isDraft'],
@@ -115,10 +119,15 @@ export function checkSource(file, source) {
       reject(file, 'relative import outside Native');
     if (
       native &&
-      /^(?:node:)?fs(?:[/]|$)/.test(name) &&
-      ![registration, localFiles].includes(native)
-    )
-      reject(file, 'direct filesystem access');
+      native !== registration &&
+      /^(?:node:)?fs(?:[/]|$)/.test(name)
+    ) {
+      if (native !== launchResolver || !ts.isImportDeclaration(node))
+        reject(file, 'direct filesystem access');
+      requireNames(executableProbeImports[specifier]);
+    }
+    if (native === launchResolver && /^(?:node:)?module$/.test(name))
+      reject(file, 'use named imports for ACP executable detection');
     if (name === '@evidence/runtime/native') {
       requireNames(runtimeAccess[native]);
       return;
@@ -146,7 +155,7 @@ export function checkSource(file, source) {
               'testAcpHandshake',
               'BuiltinPiLaunchConfig',
             ]
-          : native === 'ai/acp/launchResolver.ts'
+          : native === launchResolver
             ? ['AcpLaunchSpec']
             : [],
       );
@@ -191,6 +200,13 @@ export function checkSource(file, source) {
         reject(file, 'unresolved dynamic module');
       checkModule(arg.text, node);
     }
+    if (
+      native === launchResolver &&
+      (node.kind === ts.SyntaxKind.ImportKeyword ||
+        ((ts.isIdentifier(node) || ts.isStringLiteralLike(node)) &&
+          (node.text === 'require' || node.text === 'getBuiltinModule')))
+    )
+      reject(file, 'use named imports for ACP executable detection');
     if (!protocol) {
       if (
         (ts.isIdentifier(node) || ts.isStringLiteralLike(node)) &&
