@@ -113,6 +113,31 @@ it('does not substitute another occurrence or a positive intent for an invalid e
   });
 });
 
+it('disables ambiguous timeline references while keeping the other call to the same route', () => {
+  const analysis = flowReviewPreview();
+  const [purchase, late] = analysis.storyFlows;
+  const repeated = late!.steps.find(({ ref }) => ref === 'late#3')!;
+  show(null, false, {
+    ...analysis,
+    storyFlows: [
+      purchase!,
+      { ...late!, steps: [...late!.steps, { ...repeated, sequence: 5 }] },
+    ],
+  });
+  fireEvent.click(screen.getByRole('button', { name: '逾期退款' }));
+  const steps = within(
+    screen.getByRole('list', { name: '逾期退款的 API 步骤' }),
+  );
+  expect(steps.getByRole('button', { name: /^#3/ })).toBeEnabled();
+  for (const number of [4, 5]) {
+    expect(
+      steps.getByRole('button', {
+        name: new RegExp(`^#${number}.*步骤引用存在多个匹配项`),
+      }),
+    ).toBeDisabled();
+  }
+});
+
 it('hides entity navigation for a selected route without a focus callback', () => {
   const { inspector } = show('refund', false, flowReviewPreview(), false);
   expect(

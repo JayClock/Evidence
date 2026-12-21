@@ -1,5 +1,9 @@
-import type { ModelDiff } from '@evidence/model-core';
-import { KEY_DATA_SOURCE_LABELS } from '@evidence/schema';
+import {
+  indexStoryEntitySteps,
+  uniqueMatch,
+  type ModelDiff,
+} from '@evidence/model-core';
+import { groupDefinedBy, KEY_DATA_SOURCE_LABELS } from '@evidence/schema';
 import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
 
 interface Difference {
@@ -56,21 +60,18 @@ export function sessionChanges(
     { label: '业务规则', items: diff.rules },
     { label: '故事与流程', items: diff.stories },
   ];
+  const fieldsByEntity = indexStoryEntitySteps(
+    flows,
+    (step: DeliveryStoryFlow['steps'][number]) => step.workObjectRef,
+  );
+  const flowsById = groupDefinedBy(flows, ({ storyId }) => storyId);
   const fieldLocations = (entityId: string, fieldName: string) =>
-    flows.flatMap((flow) =>
-      flow.steps
-        .filter(
-          (step) =>
-            step.workObjectRef === entityId &&
-            (flow.journey || step.origin === 'local'),
-        )
-        .map((step) => ({
-          flowId: flow.storyId,
-          stepRef: step.ref,
-          fieldName,
-          label: flow.title + ' · 第 ' + step.sequence + ' 步 · ' + fieldName,
-        })),
-    );
+    (fieldsByEntity.get(entityId) ?? []).map(({ flow, step }) => ({
+      flowId: flow.storyId,
+      stepRef: step.ref,
+      fieldName,
+      label: flow.title + ' · 第 ' + step.sequence + ' 步 · ' + fieldName,
+    }));
   for (const { label, items } of groups) {
     for (const item of items) {
       if (item.changeType === 'unchanged') continue;
@@ -104,7 +105,7 @@ export function sessionChanges(
         }
       }
       if ('title' in item && item.target) {
-        const flow = flows.find((flow) => flow.storyId === item.id);
+        const flow = uniqueMatch(flowsById.get(item.id));
         if (flow) {
           if (item.changedStepIds.length) {
             const changed = new Set(item.changedStepIds);

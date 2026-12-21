@@ -9,7 +9,7 @@ import {
   flowStrokeDasharray,
 } from '@evidence/desktop-ui-kit';
 import type { DeliveryStoryStepBinding } from '@evidence/desktop-contracts/delivery';
-import type { FlowSegmentRole } from '@evidence/model-core';
+import { indexStorySteps, type FlowSegmentRole } from '@evidence/model-core';
 import { useEffect, useId, useRef } from 'react';
 import type {
   FlattenedBreachNode,
@@ -52,7 +52,8 @@ function SegmentLine({ role }: { role: FlowSegmentRole }) {
 
 function StorySteps({ nav }: { nav: Navigation }) {
   const { story, steps } = nav.result;
-  const actNumbers = new Map<string, number>();
+  const stepsByRef = indexStorySteps(story?.steps ?? steps);
+  const actNumbers = new Map<DeliveryStoryStepBinding, number>();
   if (story?.journey) {
     let act = 0;
     let previous: DeliveryStoryStepBinding | undefined;
@@ -63,7 +64,7 @@ function StorySteps({ nav }: { nav: Navigation }) {
         step.prerequisiteAlias !== previous.prerequisiteAlias
       )
         act += 1;
-      actNumbers.set(step.ref, act);
+      actNumbers.set(step, act);
       previous = step;
     }
   }
@@ -77,16 +78,16 @@ function StorySteps({ nav }: { nav: Navigation }) {
           step.routeId === null
             ? undefined
             : nav.tree.byRouteId.get(step.routeId)?.route;
-        const active = nav.selectedStep?.ref === step.ref;
-        const act = actNumbers.get(step.ref);
+        const ambiguous = (stepsByRef.get(step.ref)?.length ?? 0) > 1;
+        const active = !ambiguous && nav.selectedStep?.ref === step.ref;
+        const act = actNumbers.get(step);
         const previous = steps[index - 1];
         const startsAct =
-          act !== undefined &&
-          (!previous || act !== actNumbers.get(previous.ref));
+          act !== undefined && (!previous || act !== actNumbers.get(previous));
         const storyTitle =
           nav.tree.byStoryId.get(step.storyId)?.title ?? step.storyId;
         return (
-          <li key={step.ref}>
+          <li key={ambiguous ? JSON.stringify([step.ref, index]) : step.ref}>
             {startsAct && (
               <h3 className="mb-1.5 flex items-baseline gap-2 border-t border-border px-1 pt-2 text-xs">
                 <span className="shrink-0 tabular-nums text-muted-foreground">
@@ -101,6 +102,7 @@ function StorySteps({ nav }: { nav: Navigation }) {
             <button
               type="button"
               aria-current={active ? 'step' : undefined}
+              disabled={ambiguous}
               onClick={() => nav.onSelectStep(step)}
               className={cn(
                 'relative flex w-full min-w-0 flex-col items-start gap-1 overflow-hidden rounded-md border px-2.5 py-2 text-start focus-visible:outline-2 focus-visible:outline-primary',
@@ -120,7 +122,11 @@ function StorySteps({ nav }: { nav: Navigation }) {
                 {step.actorLabel} · {FLOW_SEGMENT_LABELS[step.role]}
                 {route && ` · ${step.expectedStatus}`}
               </span>
-              {route ? (
+              {ambiguous ? (
+                <span className="font-medium text-destructive">
+                  步骤引用存在多个匹配项
+                </span>
+              ) : route ? (
                 <code className="text-[11px]">
                   {route.method} {route.path}
                 </code>

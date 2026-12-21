@@ -1,3 +1,4 @@
+import { deliveryCaseSource as caseSource } from '@evidence/acceptance-compiler';
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import { canonicalStepRef } from '@evidence/schema';
 import {
@@ -35,7 +36,6 @@ import type {
 import type { FlowFilter } from '../../model/filterFlowSpine';
 import type { AcceptanceReceipts } from '../../model/acceptanceReceipts';
 import {
-  caseSource,
   type ContractBrowseMode,
   type ContractBrowseView,
   type DeliveryOpenTarget,

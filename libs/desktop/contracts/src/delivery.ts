@@ -1,7 +1,6 @@
 import type { ContractComparison } from '@evidence/acceptance';
 import type {
-  AcceptanceStep,
-  AcceptanceOccurrence,
+  DeliveryAcceptanceFlow,
   RouteNegativeCase,
   StoryReadinessReport,
 } from '@evidence/acceptance-compiler';
@@ -40,25 +39,6 @@ export type {
   DeliveryDomainContextMeta,
   DeliveryContractFlowMeta,
 } from '@evidence/api';
-
-export interface DeliveryAcceptanceFlow {
-  readonly id: string;
-  readonly steps: readonly (Pick<
-    AcceptanceStep,
-    | 'ref'
-    | 'status'
-    | 'navigation'
-    | 'inputs'
-    | 'assertions'
-    | 'captures'
-    | 'provenance'
-  > & {
-    readonly occurrence?: AcceptanceOccurrence;
-    readonly method: AcceptanceStep['route']['method'];
-    readonly parameters?: AcceptanceStep['parameters'];
-    readonly path: string;
-  })[];
-}
 
 export interface ReadRouteBinding {
   ref: string;

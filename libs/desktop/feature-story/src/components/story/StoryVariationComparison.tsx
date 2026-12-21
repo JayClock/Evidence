@@ -1,13 +1,14 @@
-import { useMemo, useState } from 'react';
 import {
+  projectVariationComparison,
   alignStoryVariations,
   variationExamples,
+  variationRouteBindings,
   type FlowScenarioTrace,
 } from '@evidence/model-core';
+import { useMemo, useState } from 'react';
 import type { CanvasAiIntent } from '@evidence/desktop-contracts/canvas';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import {
-  projectVariationComparison,
   type VariationComparisonRestoreState,
   type VariationComparisonVisitTarget,
 } from '../../model/variationComparison';
@@ -94,37 +95,11 @@ export function StoryVariationComparison({
     analysis?.revision === source.revision ? analysis : undefined;
   const rows = useMemo(() => {
     if (!base || !variant || !baseFlow || !variantFlow) return [];
-    const routes = new Map<
-      string,
-      LiveDeliveryPreview['candidateRoutes'][number] | null
-    >();
-    for (const route of currentAnalysis?.candidateRoutes ?? [])
-      routes.set(route.id, routes.has(route.id) ? null : route);
-    const bindings = (currentAnalysis?.storyFlows ?? [])
-      .filter(
-        ({ storyId }) =>
-          storyId === baseFlow.flowId || storyId === variantFlow.flowId,
-      )
-      .flatMap(({ storyId, steps }) =>
-        steps.flatMap(({ ref, routeId, bindingError }) => {
-          const route =
-            routeId && !bindingError ? routes.get(routeId) : undefined;
-          return route
-            ? [
-                {
-                  flowId: storyId,
-                  stepRef: ref,
-                  route: {
-                    id: route.id,
-                    method: route.method,
-                    path: route.path,
-                    operationId: route.operationId,
-                  },
-                },
-              ]
-            : [];
-        }),
-      );
+    const bindings = variationRouteBindings(
+      [baseFlow.flowId, variantFlow.flowId],
+      currentAnalysis?.storyFlows ?? [],
+      currentAnalysis?.candidateRoutes ?? [],
+    );
     return projectVariationComparison({
       rows: alignStoryVariations(base, variant),
       baseFlow,

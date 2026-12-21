@@ -1,3 +1,4 @@
+import { indexDeliveryOccurrences } from '@evidence/acceptance-compiler';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { chooseOption } from '@evidence/desktop-testing/select';
 import {
@@ -19,7 +20,6 @@ import {
   resolveAcceptanceTarget,
 } from '../../model/acceptanceCases';
 import {
-  contractCalls,
   contractRows,
   resolveContractTarget,
 } from '../../model/contractBrowser';
@@ -63,7 +63,21 @@ const compiled = (ref: string, path: string, status: number) => ({
 function acceptanceFixture(): LiveDeliveryPreview {
   const analysis = flowReviewPreview();
   const [purchase, refund] = analysis.storyFlows;
-  return {
+  const callStack = [
+    {
+      parentStoryId: 'purchase',
+      slotStepId: 'refund-slot',
+      roleEntityRef: 'role.buyer',
+    },
+  ];
+  const secondRefund = reviewAcceptanceStep(
+    analysis,
+    'late',
+    'late#3',
+    'refund',
+    202,
+  );
+  const positive = {
     ...analysis,
     storyFlows: [
       {
@@ -78,7 +92,12 @@ function acceptanceFixture(): LiveDeliveryPreview {
           },
         ],
       },
-      refund!,
+      {
+        ...refund!,
+        steps: refund!.steps.map((step) =>
+          step.ref === 'late#3' ? { ...step, callStack } : step,
+        ),
+      },
     ],
     acceptanceFlows: [
       {
@@ -102,13 +121,20 @@ function acceptanceFixture(): LiveDeliveryPreview {
             inputs: { days: 1 },
           },
           {
-            ...reviewAcceptanceStep(analysis, 'late', 'late#3', 'refund', 202),
+            ...secondRefund,
+            provenance: { ...secondRefund.provenance!, callStack },
             inputs: { days: 3 },
           },
         ],
       },
-      reviewNegativeAcceptanceFlow(analysis, authorCase),
-      reviewNegativeAcceptanceFlow(analysis, derivedCase),
+    ],
+  } satisfies LiveDeliveryPreview;
+  return {
+    ...positive,
+    acceptanceFlows: [
+      ...positive.acceptanceFlows,
+      reviewNegativeAcceptanceFlow(positive, authorCase),
+      reviewNegativeAcceptanceFlow(positive, derivedCase),
     ],
     preview: {
       ...analysis.preview,
@@ -353,7 +379,11 @@ it('resolves expanded rows and compiled occurrences without choosing by route, a
   const analysis = JSON.parse(
     JSON.stringify(acceptanceFixture()),
   ) as LiveDeliveryPreview;
-  const rows = contractRows(analysis, 'stories', contractCalls(analysis));
+  const rows = contractRows(
+    analysis,
+    'stories',
+    indexDeliveryOccurrences(analysis),
+  );
   expect(resolveContractTarget(rows, { routeId: 'refund' })).toEqual({
     status: 'ambiguous',
   });
@@ -432,6 +462,82 @@ it('resolves expanded rows and compiled occurrences without choosing by route, a
       target,
     ).target,
   ).toBeUndefined();
+});
+
+it('does not bind a wrong negative source occurrence in either browse or execution', () => {
+  const analysis = acceptanceFixture();
+  const changedCase = {
+    ...derivedCase,
+    sourceOccurrence: {
+      ...derivedCase.sourceOccurrence,
+      occurrenceId: 'late#1',
+    },
+  };
+  const tampered = {
+    ...analysis,
+    preview: {
+      ...analysis.preview,
+      negativeDefenses: { refund: [changedCase] },
+    },
+  };
+  const exact = contractRows(
+    analysis,
+    'negative',
+    indexDeliveryOccurrences(analysis),
+  ).find(({ target }) => target.caseId === derivedCase.id);
+  expect(exact?.call?.location).toMatchObject({
+    flowId: 'late',
+    stepKey: 'late#3',
+  });
+  const target = { routeId: 'refund', caseId: derivedCase.id };
+  const index = indexDeliveryOccurrences(tampered);
+  const row = resolveContractTarget(
+    contractRows(tampered, 'negative', index),
+    target,
+  );
+  expect(row.status).toBe('found');
+  expect(row.status === 'found' && row.row.call).toBeUndefined();
+  expect(resolveAcceptanceTarget(tampered, target)).toEqual({
+    unavailableReason: '反例缺少可验证的来源步骤。',
+  });
+});
+
+it.each([
+  {
+    author: 'the other occurrence of the same route',
+    provenance: { stepRef: '1' },
+  },
+  { author: 'a different call stack', provenance: { callStack: [] } },
+])('rejects a negative execution with $author', ({ provenance }) => {
+  const analysis = acceptanceFixture();
+  const selection = { routeId: 'refund', caseId: derivedCase.id };
+  const tampered: LiveDeliveryPreview = {
+    ...analysis,
+    acceptanceFlows: analysis.acceptanceFlows!.map((flow) =>
+      flow.id === derivedCase.id
+        ? {
+            ...flow,
+            steps: flow.steps.map((step) => ({
+              ...step,
+              provenance: { ...step.provenance!, ...provenance },
+            })),
+          }
+        : flow,
+    ),
+  };
+  const index = indexDeliveryOccurrences(tampered);
+  const row = resolveContractTarget(
+    contractRows(tampered, 'negative', index),
+    selection,
+  );
+  expect(row).toMatchObject({ status: 'found', row: { call: undefined } });
+  expect(
+    resolveAcceptanceTarget(
+      tampered,
+      selection,
+      acceptanceReceipts(snapshot([derivedCase.id])),
+    ),
+  ).toEqual({ unavailableReason: '反例缺少可验证的执行步骤。' });
 });
 
 it('checks the independent negative execution occurrence before resolving an intent or receipt', () => {

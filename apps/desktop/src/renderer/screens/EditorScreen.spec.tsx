@@ -1218,13 +1218,6 @@ describe('EditorScreen', () => {
         routeId,
         path: '/requests',
       },
-      sourceOccurrence: {
-        ...forbiddenRoleDefense.sourceOccurrence,
-        flowId: story.id,
-        occurrenceId: stepRef,
-        routeId,
-        path: '/requests',
-      },
       derivation: {
         ...forbiddenRoleDefense.derivation,
         sourceFlowId: story.id,
@@ -1316,14 +1309,17 @@ describe('EditorScreen', () => {
           ...api.agentMock.liveModel()!,
           ...input,
         });
-        compiledRequest = analysis.acceptanceFlows
+        const requestStep = analysis.acceptanceFlows
           .find(({ id }) => id === story.id)
           ?.steps.find(({ ref }) => ref === stepRef);
-        const path = compiledRequest?.path ?? '/requests';
+        if (!requestStep?.occurrence)
+          throw new Error('Missing compiled request');
+        compiledRequest = requestStep;
+        const { occurrence: sourceOccurrence, path } = requestStep;
         const previewDefense = {
           ...defense,
           occurrence: { ...defense.occurrence, path },
-          sourceOccurrence: { ...defense.sourceOccurrence, path },
+          sourceOccurrence,
         };
         return {
           success: true,

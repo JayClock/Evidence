@@ -7,12 +7,12 @@ import {
   CollapsibleTrigger,
 } from '@evidence/desktop-ui-kit';
 import {
-  termKey,
+  semanticTermKey as termKey,
   traceGlossaryImpact,
   type GlossaryField,
   type GlossaryImpact,
   type GlossaryProjection,
-} from './glossaryProjection';
+} from '@evidence/model-core';
 import {
   ReaderSection,
   TermLink,

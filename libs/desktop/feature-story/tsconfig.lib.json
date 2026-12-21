@@ -25,6 +25,9 @@
     },
     {
       "path": "../testing/tsconfig.lib.json"
+    },
+    {
+      "path": "../../evidence-acceptance-compiler/tsconfig.lib.json"
     }
   ],
   "exclude": [

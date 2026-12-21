@@ -25,10 +25,17 @@ import {
   ToggleGroupItem,
   cn,
 } from '@evidence/desktop-ui-kit';
-import type {
-  DiagnosticIndex,
-  DomainGraph,
-  FlowScenarioTrace,
+import {
+  type DiagnosticIndex,
+  type DomainGraph,
+  type FlowScenarioTrace,
+  indexGlossaryOccurrences,
+  indexGlossaryRoutes,
+  projectGlossary,
+  semanticTermKey as termKey,
+  type GlossaryProjection,
+  type GlossaryRouteIndex,
+  type GlossaryStoryIndex,
 } from '@evidence/model-core';
 import type { ReadStoryAST } from '@evidence/schema';
 import {
@@ -44,16 +51,7 @@ import {
   type LedgerEntityRow,
   type LedgerRoute,
 } from './entityLedgerProjection';
-import {
-  indexGlossaryOccurrences,
-  indexGlossaryRoutes,
-  projectGlossary,
-  searchGlossary,
-  termKey,
-  type GlossaryProjection,
-  type GlossaryRouteIndex,
-  type GlossaryStoryIndex,
-} from './glossaryProjection';
+import { searchGlossary } from './glossaryProjection';
 import type {
   GlossaryOccurrence,
   GlossaryQuestion,
@@ -150,7 +148,6 @@ export function ConceptGlossaryDialog(props: ConceptGlossaryDialogProps) {
   const getListRows = useMemo(() => {
     const getRows = lazyIndex(() =>
       projectObjectRows(
-        graph,
         diagnostics,
         getProjection().objects,
         getStories(),

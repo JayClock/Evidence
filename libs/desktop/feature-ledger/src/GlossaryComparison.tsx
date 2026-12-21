@@ -16,17 +16,18 @@ import {
   TableRow,
 } from '@evidence/desktop-ui-kit';
 import {
-  termKey,
+  semanticTermKey as termKey,
   type GlossaryObject,
   type GlossaryOccurrence,
   type GlossaryProjection,
-  type TermRef,
-} from './glossaryProjection';
+  type SemanticTerm as TermRef,
+} from '@evidence/model-core';
 import {
   GlossaryCategory,
   objectCaption,
   objectRef,
   questionForTerms,
+  termMeaning,
   ReaderSection,
   RelationshipList,
   TermButton,
@@ -87,7 +88,7 @@ export function GlossaryComparison({
     ? left.relationships.filter(({ entity }) => entity?.id === right.entity.id)
     : [];
   const question =
-    onAskAI && right ? questionForTerms(projection, [left, right]) : undefined;
+    onAskAI && right ? questionForTerms([left, right]) : undefined;
   const group = (label: string, objects: GlossaryObject[]) =>
     objects.length ? (
       <SelectGroup aria-label={label}>
@@ -119,14 +120,17 @@ export function GlossaryComparison({
     ['分类', (object) => <GlossaryCategory term={object} />],
     [
       '词义',
-      (object) => (
-        <>
-          {object.meaning ?? '暂无定义'}
-          {object.meaningSource === 'relationships' ? (
-            <span className="block text-muted-foreground">根据模型整理</span>
-          ) : null}
-        </>
-      ),
+      (object) => {
+        const meaning = termMeaning(object);
+        return (
+          <>
+            {meaning.text ?? '暂无定义'}
+            {meaning.source === 'relationships' ? (
+              <span className="block text-muted-foreground">根据模型整理</span>
+            ) : null}
+          </>
+        );
+      },
     ],
     [
       '业务边界',

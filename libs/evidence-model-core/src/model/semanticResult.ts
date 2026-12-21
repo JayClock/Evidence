@@ -7,6 +7,7 @@ import {
   readVersionedContract,
   type AttributeAST,
   type ContractSource,
+  type RuleAST,
 } from '@evidence/schema';
 import { z } from 'zod';
 import { modelSourcePaths } from '../adapters/modelSourceFiles.js';
@@ -264,6 +265,107 @@ export function readSemanticResult(input: unknown): SemanticResult {
   return result;
 }
 
+/** Resolve draft identities without interpreting labels or requiring a compiled snapshot. */
+export function semanticTermsOf(graph: DomainGraph) {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const { id } of graph.entities()) {
+    if (seen.has(id)) repeated.add(id);
+    seen.add(id);
+  }
+  const entity = (id: string) =>
+    repeated.has(id) ? undefined : graph.getEntity(id);
+  const attribute = (entityId: string, name: string) => {
+    if (repeated.has(entityId)) return undefined;
+    let result: AttributeAST | undefined;
+    for (const candidate of graph.attributesOf(entityId)) {
+      if (candidate.name !== name) continue;
+      if (result) return undefined;
+      result = candidate;
+    }
+    return result;
+  };
+  return {
+    entity,
+    attribute,
+    ambiguousEntity: (id: string) => repeated.has(id),
+  };
+}
+
+export function semanticRuleFields(
+  terms: ReturnType<typeof semanticTermsOf>,
+  rule: RuleAST,
+) {
+  const analysis = resolveRuleFieldReads({ attribute: terms.attribute }, rule);
+  const { target } = rule;
+  const output = target && terms.attribute(target.entityRef, target.attribute);
+  const writes =
+    rule.kind === 'derivation' &&
+    target &&
+    output?.derivedByRuleRef === rule.id &&
+    !output.source
+      ? [
+          {
+            kind: 'field' as const,
+            entityId: target.entityRef,
+            attribute: target.attribute,
+          },
+        ]
+      : [];
+  const coverage: SemanticMatch['coverage'] =
+    analysis.status === 'not-analyzed'
+      ? 'not-analyzed'
+      : analysis.unknownReads.length
+        ? 'partial'
+        : 'complete';
+  return {
+    reads: analysis.reads,
+    unknownReads: analysis.unknownReads,
+    writes,
+    coverage,
+  };
+}
+
+export function termEntityIds(
+  graph: DomainGraph,
+  terms: ReturnType<typeof semanticTermsOf>,
+  target: SemanticTerm,
+) {
+  if (target.kind === 'object')
+    return terms.entity(target.entityId) && [target.entityId];
+  if (target.kind === 'field')
+    return (
+      terms.attribute(target.entityId, target.attribute) && [target.entityId]
+    );
+  if (graph.hasDuplicateRule(target.ruleId)) return;
+  const rule = graph.getRule(target.ruleId);
+  if (!rule) return;
+  const refs = new Set<string>();
+  for (const binding of Object.values(rule.bindings)) {
+    if ('ref' in binding && terms.entity(binding.ref)) refs.add(binding.ref);
+  }
+  const output = rule.target;
+  if (output && terms.attribute(output.entityRef, output.attribute))
+    refs.add(output.entityRef);
+  return refs.size ? [...refs] : undefined;
+}
+
+export function semanticTermEntityIds(
+  graph: DomainGraph,
+  targets: readonly SemanticTerm[],
+) {
+  if (!targets.length) return;
+  const terms = semanticTermsOf(graph);
+  if (targets.length === 1) return termEntityIds(graph, terms, targets[0]!);
+  const ids = new Set<string>();
+  for (const target of targets) {
+    const refs = termEntityIds(graph, terms, target);
+    if (!refs) return;
+    for (const ref of refs) ids.add(ref);
+  }
+  return [...ids];
+}
+
 /** Indexed against a single model snapshot. Targets are structured identities, not labels. */
 export function semanticQueryOf(graph: DomainGraph, source?: ContractSource) {
   const { document } = graph;
@@ -283,16 +385,7 @@ export function semanticQueryOf(graph: DomainGraph, source?: ContractSource) {
     ...document.rules,
     ...document.relationships,
   ]);
-  const duplicated = (values: Iterable<string>) => {
-    const seen = new Set<string>();
-    const repeated = new Set<string>();
-    for (const value of values) {
-      if (seen.has(value)) repeated.add(value);
-      seen.add(value);
-    }
-    return repeated;
-  };
-  const duplicateEntities = duplicated(document.entities.map(({ id }) => id));
+  const terms = semanticTermsOf(graph);
   const locate = (id: string, pointer = '#') => ({
     file: paths.get(id)!,
     pointer,
@@ -322,7 +415,7 @@ export function semanticQueryOf(graph: DomainGraph, source?: ContractSource) {
     if (
       target.kind === 'rule'
         ? graph.hasDuplicateRule(target.ruleId)
-        : duplicateEntities.has(target.entityId)
+        : terms.ambiguousEntity(target.entityId)
     )
       return ambiguous();
     const base = {
@@ -338,58 +431,26 @@ export function semanticQueryOf(graph: DomainGraph, source?: ContractSource) {
     if (target.kind === 'rule') {
       const definition = graph.getRule(target.ruleId);
       if (!definition) return absent();
-      const uniqueAttribute = (entityId: string, attribute: string) => {
-        if (duplicateEntities.has(entityId)) return undefined;
-        const attributes = graph
-          .attributesOf(entityId)
-          .filter(({ name }) => name === attribute);
-        return attributes.length === 1 ? attributes[0] : undefined;
-      };
-      const analysis = resolveRuleFieldReads(
-        { attribute: uniqueAttribute },
+      const { reads, writes, unknownReads, coverage } = semanticRuleFields(
+        terms,
         definition,
       );
-      const output =
-        definition.target &&
-        uniqueAttribute(
-          definition.target.entityRef,
-          definition.target.attribute,
-        );
       const readEvidence = locate(definition.id, '#/expression');
-      const writes =
-        definition.kind === 'derivation' &&
-        definition.target &&
-        output?.derivedByRuleRef === definition.id &&
-        !output.source
-          ? [
-              {
-                kind: 'field' as const,
-                entityId: definition.target.entityRef,
-                attribute: definition.target.attribute,
-                evidence: locate(definition.id, '#/target'),
-              },
-            ]
-          : [];
       return finish({
         ...base,
-        reads: analysis.reads.map((input) => ({
-          ...input,
-          evidence: readEvidence,
+        reads: reads.map((input) => ({ ...input, evidence: readEvidence })),
+        unknownReads,
+        writes: writes.map((output) => ({
+          ...output,
+          evidence: locate(definition.id, '#/target'),
         })),
-        unknownReads: analysis.unknownReads,
-        writes,
-        coverage:
-          analysis.status === 'not-analyzed'
-            ? 'not-analyzed'
-            : analysis.unknownReads.length
-              ? 'partial'
-              : 'complete',
+        coverage,
         explanation:
           definition.description ?? definition.notes ?? definition.expression,
         location: locate(definition.id),
       });
     }
-    const entity = graph.getEntity(target.entityId);
+    const entity = terms.entity(target.entityId);
     if (!entity) return absent();
     if (target.kind === 'field') {
       const attributes = graph.attributesOf(entity.id);

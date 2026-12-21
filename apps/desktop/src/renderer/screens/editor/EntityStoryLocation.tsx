@@ -6,26 +6,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@evidence/desktop-ui-kit';
-import type { StoryLocation } from '@evidence/desktop-feature-story';
-import type { FlowScenarioTrace } from '@evidence/model-core';
+import {
+  storyEntityOccurrences,
+  storyLocationKey,
+  type FlowScenarioTrace,
+  type StoryStepLocation,
+} from '@evidence/model-core';
 
-export type EntityStoryTarget = Pick<StoryLocation, 'flowId' | 'stepKey'> & {
+export type EntityStoryTarget = Pick<
+  StoryStepLocation,
+  'flowId' | 'stepKey'
+> & {
   label: string;
 };
 
 export function indexEntityStoryTargets(flows: readonly FlowScenarioTrace[]) {
   const index = new Map<string, EntityStoryTarget[]>();
   for (const flow of flows) {
-    const facts = new Map(
-      [...flow.steps, ...flow.fixtures].map(({ ref, entityId }) => [
-        ref,
-        entityId,
-      ]),
-    );
-    const steps = flow.steps.filter(
-      (step) => flow.journey || step.origin === 'local',
-    );
-    steps.forEach((step, indexInStory) => {
+    for (const { step, ordinal, related } of storyEntityOccurrences(flow)) {
       const target = {
         flowId: flow.flowId,
         stepKey: step.ref,
@@ -33,26 +31,18 @@ export function indexEntityStoryTargets(flows: readonly FlowScenarioTrace[]) {
           flow.flowTitle,
           flow.source === 'structural' ? '仅预览' : undefined,
           step.instanceLabel ?? step.prerequisiteAlias,
-          `第 ${indexInStory + 1} 步 ${step.entityLabel}`,
+          `第 ${ordinal} 步 ${step.entityLabel}`,
         ]
           .filter(Boolean)
           .join(' · '),
       };
-      const ids = new Set([
-        step.entityId,
-        step.actorRef,
-        step.targetActorRef,
-        step.responsibleRoleRef,
-        step.contextRef,
-        ...step.basedOn.map((ref) => facts.get(ref)),
-      ]);
-      for (const id of ids) {
+      for (const id of new Set(related.map(([entityId]) => entityId))) {
         if (!id) continue;
         const targets = index.get(id) ?? [];
         targets.push(target);
         index.set(id, targets);
       }
-    });
+    }
   }
   return index;
 }
@@ -93,7 +83,7 @@ export function EntityStoryLocation({
         <DropdownMenuGroup>
           {targets.map((target) => (
             <DropdownMenuItem
-              key={JSON.stringify([target.flowId, target.stepKey])}
+              key={storyLocationKey(target.flowId, target.stepKey)}
               onSelect={() => onLocate(target)}
             >
               {target.label}

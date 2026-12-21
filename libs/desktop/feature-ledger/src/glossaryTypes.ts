@@ -1,6 +1,9 @@
-import type { TermRef } from './glossaryProjection';
+import type { SemanticTerm as TermRef } from '@evidence/model-core';
 
-export type { GlossaryOccurrence, TermRef } from './glossaryProjection';
+export type {
+  GlossaryOccurrence,
+  SemanticTerm as TermRef,
+} from '@evidence/model-core';
 
 export interface GlossaryQuestion {
   terms: TermRef[];

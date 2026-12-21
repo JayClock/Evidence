@@ -1,3 +1,4 @@
+import { type VariationComparisonRow as Row } from '@evidence/model-core';
 import type { StoryReviewRequest } from '@evidence/schema';
 import {
   Button,
@@ -17,7 +18,6 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type {
   VariationComparisonFilter,
   VariationComparisonRestoreState,
-  VariationComparisonRow as Row,
   VariationComparisonSelection,
   VariationComparisonSide,
   VariationComparisonVisitTarget,

@@ -7,6 +7,9 @@ import {
   createDomainGraph,
   type DiagnosticIndex,
   type FlowScenarioTrace,
+  indexGlossaryOccurrences,
+  indexGlossaryRoutes,
+  projectGlossary,
 } from '@evidence/model-core';
 
 import { serializeLedgerCsv } from './domainLedgerCsv';
@@ -16,11 +19,6 @@ import {
   projectObjectRows,
   type LedgerRoute,
 } from './entityLedgerProjection';
-import {
-  indexGlossaryOccurrences,
-  indexGlossaryRoutes,
-  projectGlossary,
-} from './glossaryProjection';
 
 const projectRows = (
   model: DomainModelDocument,
@@ -30,7 +28,6 @@ const projectRows = (
 ) => {
   const graph = createDomainGraph(model);
   return projectObjectRows(
-    graph,
     diagnostics,
     projectGlossary(graph).objects,
     indexGlossaryOccurrences(graph, flows),

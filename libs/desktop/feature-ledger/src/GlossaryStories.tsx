@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import { Badge, Button, cn, Empty, EmptyTitle } from '@evidence/desktop-ui-kit';
-import type { GlossaryOccurrence } from './glossaryProjection';
+import type { GlossaryOccurrence } from '@evidence/model-core';
 
 export const occurrenceKey = ({
   flowId,
@@ -16,14 +16,18 @@ export const sameStoryStep = (a: GlossaryOccurrence, b: GlossaryOccurrence) =>
 
 export function occurrenceTitle(occurrence: GlossaryOccurrence): string {
   return [
-    occurrence.flowTitle ?? occurrence.flowLabel ?? '故事',
+    occurrence.flowTitle ?? '故事',
     occurrence.actTitle,
     occurrence.instanceLabel,
     occurrence.prerequisiteAlias &&
     occurrence.prerequisiteAlias !== occurrence.instanceLabel
       ? occurrence.prerequisiteAlias
       : undefined,
-    occurrence.stepLabel ?? '关联步骤',
+    occurrence.ordinal === undefined
+      ? '关联步骤'
+      : [`第 ${occurrence.ordinal} 步`, occurrence.entityLabel]
+          .filter(Boolean)
+          .join(' '),
     occurrence.read ? '查阅' : undefined,
     occurrence.journey ? '旅程引用' : undefined,
     occurrence.preview ? '仅预览' : undefined,

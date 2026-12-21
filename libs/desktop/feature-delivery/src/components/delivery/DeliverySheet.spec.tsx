@@ -1003,16 +1003,16 @@ function previewWithRefundAcceptance() {
   assert(refund, 'Expected a projected refund route');
   const counterexample = preview.preview.negativeDefenses.refund?.[0];
   assert(counterexample, 'Expected a refund counterexample');
+  const sourceFlow = {
+    id: 'late',
+    steps: [reviewAcceptanceStep(preview, 'late', 'late#1', refund.id, 202)],
+  };
+  const analysis = { ...preview, acceptanceFlows: [sourceFlow] };
   return {
-    ...preview,
+    ...analysis,
     acceptanceFlows: [
-      {
-        id: 'late',
-        steps: [
-          reviewAcceptanceStep(preview, 'late', 'late#1', refund.id, 202),
-        ],
-      },
-      reviewNegativeAcceptanceFlow(preview, counterexample),
+      sourceFlow,
+      reviewNegativeAcceptanceFlow(analysis, counterexample),
     ],
   } satisfies LiveDeliveryPreview;
 }

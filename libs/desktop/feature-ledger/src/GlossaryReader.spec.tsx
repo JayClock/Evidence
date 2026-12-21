@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { createDomainGraph } from '@evidence/model-core';
+import {
+  createDomainGraph,
+  indexGlossaryRoutes,
+  projectGlossary,
+  semanticTermKey as termKey,
+  type GlossaryOccurrence,
+  type SemanticTerm as TermRef,
+} from '@evidence/model-core';
 import type { AttributeAST } from '@evidence/schema';
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import { assert, describe, expect, it, vi } from 'vitest';
 import { GlossaryReader, type GlossaryReaderProps } from './GlossaryReader';
-import {
-  indexGlossaryRoutes,
-  projectGlossary,
-  termKey,
-  type GlossaryOccurrence,
-  type TermRef,
-} from './glossaryProjection';
 
 const contract = '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a';
 const request = '9f790b4d-f91f-59f1-afa0-5408679f49dd';
@@ -331,7 +331,7 @@ describe('GlossaryReader', () => {
       flowId: 'order',
       flowTitle: '重复签约',
       stepKey: 'order.first',
-      stepLabel: '第 1 步',
+      ordinal: 1,
       instanceLabel: '首份订单',
       entityId: contract,
       attribute: 'quantity',
@@ -341,9 +341,8 @@ describe('GlossaryReader', () => {
     const second: GlossaryOccurrence = {
       ...base,
       stepKey: 'order.second',
-      stepLabel: '第 2 步',
+      ordinal: 2,
       instanceLabel: '补充订单',
-      routeId: 'route.confirmed',
       sample: { value: false, source: 'assertion' },
     };
     const journey: GlossaryOccurrence = {
@@ -377,7 +376,7 @@ describe('GlossaryReader', () => {
       occurrence: second,
       onViewStory,
       onViewContract,
-      canViewContract: ({ routeId }) => Boolean(routeId),
+      canViewContract: (occurrence) => occurrence.stepKey === second.stepKey,
       onChainDebug,
       canDebug: ({ flowId, stepKey }) =>
         (flowId !== 'journey' && stepKey !== base.stepKey) ||
@@ -521,7 +520,7 @@ describe('GlossaryReader', () => {
       entityId: contract,
       flowId: 'story.order',
       stepKey: 'story.order:second',
-      stepLabel: '第 2 步',
+      ordinal: 2,
       reason: 'receipt',
     };
     const earlier = {

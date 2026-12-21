@@ -7,18 +7,19 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDesktopFixture } from '@evidence/desktop-testing';
-import { createDomainGraph, type DiagnosticIndex } from '@evidence/model-core';
+import {
+  createDomainGraph,
+  type DiagnosticIndex,
+  indexGlossaryOccurrences,
+  indexGlossaryRoutes,
+  projectGlossary,
+} from '@evidence/model-core';
 
 import {
   filterEntityLedger,
   projectObjectRows,
   type LedgerRoute,
 } from './entityLedgerProjection';
-import {
-  indexGlossaryOccurrences,
-  indexGlossaryRoutes,
-  projectGlossary,
-} from './glossaryProjection';
 import { ObjectListView } from './ObjectListView';
 
 const contractId = '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a';
@@ -49,7 +50,6 @@ function projectRows(
   routes: readonly LedgerRoute[] = [],
 ) {
   return projectObjectRows(
-    graph,
     diagnostics,
     glossary.objects,
     stories,

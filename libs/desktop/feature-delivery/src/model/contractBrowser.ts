@@ -1,12 +1,14 @@
+import {
+  deliveryCaseSource as caseSource,
+  deliveryNegativeStoryCall,
+  type DeliveryOccurrenceIndex,
+  type DeliveryStoryCall as ContractCall,
+} from '@evidence/acceptance-compiler';
 import type {
   DeliveryReviewRoute,
-  DeliveryStoryFlow,
-  DeliveryStoryStepBinding,
   LiveDeliveryPreview,
   RouteNegativeCase,
 } from '@evidence/desktop-contracts/delivery';
-import { canonicalStepRef, groupDefinedBy } from '@evidence/schema';
-import type { StoryStepLocation } from '@evidence/model-core';
 
 export type ContractBrowseMode = 'stories' | 'routes' | 'negative';
 
@@ -32,44 +34,12 @@ export interface ContractBrowseView {
   prerequisitesCase?: string | undefined;
 }
 
-export interface ContractCall {
-  flow: DeliveryStoryFlow;
-  step: DeliveryStoryStepBinding;
-  location: StoryStepLocation;
-}
-
 export interface ContractRow {
   target: DeliveryOpenTarget;
   route?: DeliveryReviewRoute | undefined;
   call?: ContractCall | undefined;
   negative?: RouteNegativeCase | undefined;
   root?: true;
-}
-
-export function contractCalls(analysis: LiveDeliveryPreview): ContractCall[] {
-  const snapshot = {
-    modelId: analysis.preview.modelId,
-    modelDigest: analysis.modelDigest,
-  };
-  return analysis.storyFlows.flatMap((flow) =>
-    flow.steps.map((step) => ({
-      flow,
-      step,
-      location: {
-        snapshot,
-        flowId: flow.storyId,
-        stepKey: step.ref,
-        storyId: step.storyId,
-        authorStepRef: canonicalStepRef(step.storyId, step.stepId),
-        ...(flow.journey && { journeyId: flow.storyId }),
-        sourceKind: step.origin,
-      },
-    })),
-  );
-}
-
-export function caseSource(item: RouteNegativeCase) {
-  return item.origin === 'derived' ? item.derivation : item.counterexample;
 }
 
 /** Match within the current expanded table, preserving missing and duplicate rows. */
@@ -96,90 +66,46 @@ const callTarget = ({ location, step }: ContractCall): DeliveryOpenTarget => ({
   routeId: step.routeId,
 });
 
-export function contractExample(
-  route: DeliveryReviewRoute,
-  activeStepId: string | null,
-  authoredStepRef?: string,
-) {
-  const exact = route.examples.filter(
-    (example) => example.label === activeStepId,
-  );
-  if (exact.length) return exact.length === 1 ? exact[0] : undefined;
-  const authored =
-    authoredStepRef === undefined
-      ? []
-      : route.examples.filter(
-          (example) =>
-            canonicalStepRef(example.storyId, example.stepId) ===
-            authoredStepRef,
-        );
-  return authored.length === 1 ? authored[0] : undefined;
-}
-
 export function contractRows(
   analysis: LiveDeliveryPreview,
   mode: ContractBrowseMode,
-  calls: readonly ContractCall[],
+  index: DeliveryOccurrenceIndex,
 ): ContractRow[] {
-  const byRoute = new Map(
-    analysis.reviewRoutes.map((route) => [route.id, route]),
-  );
-  const routes = new Map(
-    analysis.candidateRoutes.map((route) => [route.id, route]),
-  );
   if (mode === 'stories')
     return [
-      ...calls.map((call) => ({
+      ...index.calls.map((call) => ({
         target: callTarget(call),
-        route:
-          byRoute.get(call.step.routeId ?? '') ??
-          routes.get(call.step.routeId ?? ''),
+        route: call.step.routeId
+          ? index.routes.get(call.step.routeId)
+          : undefined,
         call,
       })),
-      ...(analysis.readBindings ?? []).flatMap((binding) => {
-        const { storyId, stepId } = binding;
-        if (canonicalStepRef(storyId, stepId) !== binding.ref) return [];
-        const route =
-          byRoute.get(binding.routeId) ?? routes.get(binding.routeId);
-        return route
-          ? [
-              {
-                target: {
-                  storyId,
-                  stepRef: binding.ref,
-                  routeId: binding.routeId,
-                },
-                route,
-              },
-            ]
-          : [];
-      }),
+      ...index.readCalls().map(({ route, location }) => ({
+        target: {
+          storyId: location.flowId,
+          stepRef: location.stepKey,
+          routeId: route.id,
+        },
+        route,
+      })),
     ];
   if (mode === 'negative')
-    return Object.entries(analysis.preview.negativeDefenses).flatMap(
-      ([routeId, cases]) =>
-        (cases ?? []).map((negative) => {
-          const source = caseSource(negative);
-          const matches = calls.filter(
-            ({ location, step }) =>
-              location.flowId === source?.sourceFlowId &&
-              location.stepKey === source?.sourceStepRef &&
-              step.routeId === (negative.sourceOccurrence?.routeId ?? routeId),
-          );
-          const call = matches.length === 1 ? matches[0] : undefined;
-          return {
-            target: {
-              ...(call && callTarget(call)),
-              routeId,
-              caseId: negative.id,
-            },
-            route: byRoute.get(routeId) ?? routes.get(routeId),
-            call,
-            negative,
-          };
-        }),
+    return Object.entries(index.defenses).flatMap(([routeId, cases]) =>
+      (cases ?? []).map((negative) => {
+        const call = deliveryNegativeStoryCall(index, routeId, negative);
+        return {
+          target: {
+            ...(call && callTarget(call)),
+            routeId,
+            caseId: negative.id,
+          },
+          route: index.routes.get(routeId),
+          call,
+          negative,
+        };
+      }),
     );
-  const rows: ContractRow[] = [...byRoute.values()].map((route) => ({
+  const rows: ContractRow[] = analysis.reviewRoutes.map((route) => ({
     target: { routeId: route.id },
     route,
   }));
@@ -268,24 +194,16 @@ function matchesQuery(
 }
 
 export function visibleContractRows(
-  analysis: LiveDeliveryPreview,
   rows: readonly ContractRow[],
   view: ContractBrowseView,
-  calls: readonly ContractCall[],
+  index: DeliveryOccurrenceIndex,
 ) {
   const query = view.query?.trim().toLocaleLowerCase();
-  const callsByRoute = groupDefinedBy(
-    calls,
-    ({ step }) => step.routeId ?? undefined,
-  );
-  const candidatesByRoute = new Map(
-    analysis.candidateRoutes.map((route) => [route.id, route]),
-  );
   return rows.filter((row) => {
     const routeCalls =
       row.call || row.negative || !row.route
         ? []
-        : (callsByRoute.get(row.route.id) ?? []);
+        : (index.callsByRoute.get(row.route.id) ?? []);
     if (
       view.context &&
       view.context !==
@@ -310,7 +228,7 @@ export function visibleContractRows(
         row,
         routeCalls,
         query,
-        candidatesByRoute.get(row.target.routeId ?? ''),
+        index.candidates.get(row.target.routeId ?? ''),
       )
     );
   });

@@ -11,7 +11,11 @@ import {
   ScrollArea,
   cn,
 } from '@evidence/desktop-ui-kit';
-import { termKey, type GlossaryTerm, type TermRef } from './glossaryProjection';
+import {
+  semanticTermKey as termKey,
+  type GlossaryTerm,
+  type SemanticTerm as TermRef,
+} from '@evidence/model-core';
 import type { GlossaryCategory, ScrollPosition } from './useGlossarySession';
 
 type TermGroup = Exclude<GlossaryCategory, 'all' | 'recent'>;

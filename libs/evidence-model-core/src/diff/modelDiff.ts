@@ -1,5 +1,5 @@
 import {
-  compactCanonicalJson,
+  isRecord,
   type AggregateStory,
   type ReadStoryAST,
   type AttributeAST,
@@ -246,13 +246,31 @@ const STORY_FIELDS_BY_TYPE = {
   } satisfies Record<Exclude<keyof DomainJourneyAST, 'type' | 'id'>, true>),
 };
 
-const sameModelValue = (before: unknown, after: unknown): boolean =>
-  before === after ||
-  (before !== undefined &&
-    after !== undefined &&
-    // Equal JSON bytes already imply equal canonical JSON for model values.
-    (JSON.stringify(before) === JSON.stringify(after) ||
-      compactCanonicalJson(before) === compactCanonicalJson(after)));
+/** Compare JSON structure while treating undefined model members as omitted. */
+function sameModelValue(before: unknown, after: unknown): boolean {
+  if (before === after) return true;
+  if (Array.isArray(before) && Array.isArray(after)) {
+    if (before.length !== after.length) return false;
+    for (let index = 0; index < before.length; index++) {
+      if (!sameModelValue(before[index] ?? null, after[index] ?? null))
+        return false;
+    }
+    return true;
+  }
+  if (!isRecord(before) || !isRecord(after)) return false;
+  for (const key of Object.keys(before)) {
+    if (
+      !sameModelValue(
+        before[key],
+        Object.hasOwn(after, key) ? after[key] : undefined,
+      )
+    )
+      return false;
+  }
+  return Object.keys(after).every(
+    (key) => after[key] === undefined || Object.hasOwn(before, key),
+  );
+}
 
 const changedFields = (
   base: object | undefined,

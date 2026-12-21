@@ -163,3 +163,20 @@ export {
   type ImplementationContextMatch,
   type ImplementationTarget,
 } from './implementationSlices.js';
+
+export {
+  deliveryCaseSource,
+  deliveryCompilationGap,
+  deliveryNegativeStoryCall,
+  deliveryOccurrenceExample,
+  deliveryStoryNegativeCases,
+  indexDeliveryOccurrences,
+  resolveDeliveryOccurrence,
+  sameDeliveryOperation,
+  type DeliveryAcceptanceFlow,
+  type DeliveryOccurrenceGap,
+  type DeliveryOccurrenceIndex,
+  type DeliveryOccurrenceTarget,
+  type DeliveryStoryCall,
+  type DomainAcceptanceStep,
+} from './deliveryOccurrences.js';

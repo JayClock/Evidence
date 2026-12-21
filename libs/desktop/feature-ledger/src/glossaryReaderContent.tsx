@@ -1,13 +1,17 @@
 import type { ReactNode } from 'react';
 import { Badge, Button, CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
-import { entityKindLabel, type RuleAST } from '@evidence/schema';
 import {
-  termKey,
+  entityKindLabel,
+  type EntityAST,
+  type RuleAST,
+} from '@evidence/schema';
+import {
+  semanticTermKey as termKey,
   type GlossaryObject,
   type GlossaryProjection,
   type GlossaryTerm,
-  type TermRef,
-} from './glossaryProjection';
+  type SemanticTerm as TermRef,
+} from '@evidence/model-core';
 import type { GlossaryQuestion } from './glossaryTypes';
 
 export type OpenTerm = (term: TermRef) => void;
@@ -201,8 +205,34 @@ export function objectCaption(object: GlossaryObject) {
     .join(' · ');
 }
 
+function describeRelationship(
+  entity: EntityAST,
+  relationships: GlossaryObject['relationships'],
+) {
+  const example =
+    relationships.find(
+      ({ relation, entity }) => entity && relation.kind === 'plays_role',
+    ) ?? relationships.find(({ entity }) => entity);
+  if (!example?.entity) return;
+  const { relation, direction, entity: related } = example;
+  if (relation.kind === 'plays_role') {
+    return direction === 'outgoing'
+      ? `「${entity.label}」可在业务中扮演「${related.label}」角色。`
+      : `「${entity.label}」是由「${related.label}」扮演的业务角色。`;
+  }
+  const [source, target] =
+    direction === 'outgoing' ? [entity, related] : [related, entity];
+  return `「${source.label}」${relation.kind === 'signs' ? '签约创建' : '引用'}「${target.label}」（${relation.label}）。`;
+}
+
+export function termMeaning(term: GlossaryTerm) {
+  if (term.meaning || term.kind !== 'object')
+    return { text: term.meaning, source: term.meaningSource };
+  const text = describeRelationship(term.entity, term.relationships);
+  return { text, source: text ? ('relationships' as const) : undefined };
+}
+
 export function questionForTerms(
-  projection: GlossaryProjection,
   terms: readonly [GlossaryTerm] | readonly [GlossaryObject, GlossaryObject],
 ): GlossaryQuestion | undefined {
   const nodeIds = new Set<string>();
@@ -213,29 +243,8 @@ export function questionForTerms(
         ? `${term.entity.label} · ${term.label}`
         : term.label,
     );
-    if (term.kind !== 'rule') {
-      nodeIds.add(term.entity.id);
-      continue;
-    }
-    const candidates = Object.values(term.rule.bindings).flatMap((binding) =>
-      'ref' in binding ? [binding.ref] : [],
-    );
-    const target = term.rule.target;
-    if (
-      target &&
-      projection.byKey.has(
-        termKey({
-          kind: 'field',
-          entityId: target.entityRef,
-          attribute: target.attribute,
-        }),
-      )
-    ) {
-      candidates.push(target.entityRef);
-    }
-    for (const id of candidates) {
-      if (projection.byKey.has(termKey(objectRef(id)))) nodeIds.add(id);
-    }
+    if (!term.entityIds) return undefined;
+    for (const id of term.entityIds) nodeIds.add(id);
   }
   if (!nodeIds.size) return undefined;
 

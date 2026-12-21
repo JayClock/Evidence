@@ -12,10 +12,11 @@ import type {
   AcceptancePlanFlow,
   AcceptancePlanStep,
 } from './acceptancePlanSchema.js';
+import type { AcceptanceStepOrigin } from './types.js';
 
 export function sameAuthor(
-  left: AcceptancePlanStep['provenance'],
-  right: AcceptancePlanStep['provenance'],
+  left: AcceptanceStepOrigin,
+  right: AcceptanceStepOrigin,
 ): boolean {
   const { purpose: _left, ...source } = left;
   const { purpose: _right, ...target } = right;

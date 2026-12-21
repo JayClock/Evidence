@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { deliveryOccurrenceExample } from '@evidence/acceptance-compiler';
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import type {
   DeliveryReviewRoute,
@@ -22,7 +23,11 @@ import {
   type StoryScene,
 } from '@evidence/model-core';
 import { fieldFor } from '@evidence/fulfillment';
-import { ruleRejectionContract, type RuleAST } from '@evidence/schema';
+import {
+  canonicalStepRef,
+  ruleRejectionContract,
+  type RuleAST,
+} from '@evidence/schema';
 import { BookOpen, CodeXml, Play } from 'lucide-react';
 import {
   ContractFieldList,
@@ -146,11 +151,13 @@ export function StepEngineeringXRay({
   const output = isRead
     ? (route.responseFields ?? route.outputFields)
     : undefined;
-  const example = route?.examples.find(
-    ({ storyId, stepId, label }) =>
-      label === stepRef ||
-      (!scene.stepRef && storyId === scene.storyId && stepId === scene.stepId),
-  );
+  const example =
+    route &&
+    deliveryOccurrenceExample(
+      route,
+      stepRef,
+      scene.stepRef ? undefined : canonicalStepRef(scene.storyId, scene.stepId),
+    );
   const xray = scene.engineeringXRay;
   const stepEntity = graph?.getEntity(entityId);
   const request =

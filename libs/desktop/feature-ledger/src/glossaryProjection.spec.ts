@@ -3,9 +3,19 @@ import {
   createDomainGraph,
   parseModelSourceFiles,
   readSemanticTermKey,
+  semanticQueryOf,
+  semanticTermEntityIds,
   storyStepLocationSchema,
   resolveStoryTraces,
   type DomainGraph,
+  indexGlossaryDiagnostics,
+  indexGlossaryOccurrences,
+  indexGlossaryRoutes,
+  projectGlossary,
+  semanticTermKey as termKey,
+  traceGlossaryImpact,
+  type GlossaryProjection,
+  type SemanticTerm as TermRef,
 } from '@evidence/model-core';
 import { canonicalStepRef, type ReadStoryAST } from '@evidence/schema';
 import Papa from 'papaparse';
@@ -16,17 +26,7 @@ import {
   filterEntityLedger,
   projectObjectRows,
 } from './entityLedgerProjection';
-import {
-  indexGlossaryDiagnostics,
-  indexGlossaryOccurrences,
-  indexGlossaryRoutes,
-  projectGlossary,
-  searchGlossary,
-  termKey,
-  traceGlossaryImpact,
-  type GlossaryProjection,
-  type TermRef,
-} from './glossaryProjection';
+import { searchGlossary } from './glossaryProjection';
 
 const files = import.meta.glob<string>(
   '../../../../examples/commodity-rfp/.evidence/model/{model.json,**/*.json}',
@@ -109,7 +109,6 @@ describe('procurement business glossary', () => {
       ]),
     });
     const rows = projectObjectRows(
-      graph,
       null,
       glossary.objects,
       indexGlossaryOccurrences(graph, []),
@@ -191,6 +190,48 @@ describe('procurement business glossary', () => {
       ),
     ).toContainEqual(object(order));
     expect(searchGlossary(glossary, '不存在的搜索')).toEqual([]);
+  });
+
+  it('resolves draft term identity, field provenance and procurement amounts without route analysis or acceptance', () => {
+    const total = field(order, 'total_amount_minor');
+    const { objects, byKey } = projectGlossary(graph);
+    const identity = readSemanticTermKey(termKey(total));
+    expect(semanticTermEntityIds(graph, [identity])).toEqual([total.entityId]);
+    expect(byKey.get(termKey(identity))).toMatchObject({
+      sourceEvidence: { kind: 'derived', direction: 'write' },
+    });
+    const missing = { ...total, attribute: 'total_amount_minor_old' };
+    expect(semanticTermEntityIds(graph, [missing])).toBeUndefined();
+    const original = graph.getEntity(total.entityId)!;
+    const duplicate = createDomainGraph({
+      ...graph.document,
+      entities: [...graph.entities(), original],
+    });
+    expect(semanticTermEntityIds(duplicate, [total])).toBeUndefined();
+    expect(projectGlossary(duplicate).byKey.has(termKey(total))).toBe(false);
+    const traces = resolveStoryTraces(graph.document);
+    const index = indexGlossaryOccurrences(graph, traces);
+    expect(
+      index.byTerm
+        .get(termKey(total))
+        ?.filter(
+          ({ flowId }) =>
+            flowId === 'direct-order' || flowId === 'order-from-quotation',
+        )
+        .map(({ flowId, stepKey, sample }) => [flowId, stepKey, sample]),
+    ).toEqual([
+      ['direct-order', 'direct-order#sign', { source: 'preview', value: 4500 }],
+      [
+        'order-from-quotation',
+        'order-from-quotation#sign',
+        { source: 'preview', value: 15000 },
+      ],
+    ]);
+    expect(
+      projectObjectRows(null, objects, index).find(
+        ({ id }) => id === total.entityId,
+      ),
+    ).toMatchObject({ gate: 'unchecked' });
   });
 
   it('traces order quantity and price to payment without making a completion condition write delivery quantity', () => {
@@ -386,6 +427,90 @@ describe('procurement business glossary', () => {
       traceGlossaryImpact(projected, deliveredQuantity, 'upstream'),
     ).toEqual([]);
   });
+
+  it.each(['attribute', 'entity'] as const)(
+    'leaves delivered quantity unresolved when the provider %s is duplicated',
+    (duplicate) => {
+      const model = structuredClone(graph.document);
+      const quantity = field(order, 'quantity');
+      const delivered = field('confirmation.delivery', 'delivered_quantity');
+      const provider = model.entities.find(
+        ({ id }) => id === quantity.entityId,
+      )!;
+      const receiver = model.entities.find(
+        ({ id }) => id === delivered.entityId,
+      )!;
+      const declaration = {
+        kind: 'reference',
+        entityRef: quantity.entityId,
+        attribute: quantity.attribute,
+      } as const;
+      const attribute = receiver.attributes!.find(
+        ({ name }) => name === delivered.attribute,
+      )!;
+      attribute.source = declaration;
+      attribute.keyData = true;
+      const verified = projectGlossary(createDomainGraph(model));
+      expect(traceGlossaryImpact(verified, delivered, 'upstream')).toEqual([
+        expect.objectContaining({ from: quantity, kind: 'reference' }),
+      ]);
+
+      if (duplicate === 'entity') {
+        model.entities.push(structuredClone(provider));
+      } else {
+        provider.attributes!.push({
+          ...provider.attributes!.find(
+            ({ name }) => name === quantity.attribute,
+          )!,
+          label: '重复数量',
+        });
+      }
+      const draft = createDomainGraph(model);
+      const projected = projectGlossary(draft);
+      expect(projected.byKey.get(termKey(delivered))).toMatchObject({
+        fieldSource: 'unresolved',
+        sourceEvidence: { kind: 'unresolved', declaration },
+        keyData: { decisionOwed: true, providers: [] },
+      });
+      expect(semanticQueryOf(draft)(delivered).data).toMatchObject({
+        status: 'found',
+        fieldSource: { kind: 'unresolved', declaration },
+      });
+      expect(traceGlossaryImpact(projected, delivered, 'upstream')).toEqual([]);
+      expect(traceGlossaryImpact(projected, quantity, 'downstream')).toEqual(
+        [],
+      );
+    },
+  );
+
+  it.each(['operation', 'output'] as const)(
+    'does not verify a capability provider with a repeated %s',
+    (duplicate) => {
+      const model = structuredClone(graph.document);
+      const number = field(invoice, 'invoice_number');
+      const issuer = model.entities.find(
+        ({ key }) => key === 'role.tax-invoicing',
+      );
+      if (issuer?.category !== 'role')
+        throw Error('Missing tax invoicing role');
+      const operation = issuer.capabilities!.find(
+        ({ name }) => name === 'issue_electronic_invoice',
+      )!;
+      if (duplicate === 'operation') {
+        issuer.capabilities!.push(structuredClone(operation));
+      } else {
+        operation.outputs.push({
+          ...operation.outputs.find(({ name }) => name === 'invoice_number')!,
+        });
+      }
+      const projected = projectGlossary(createDomainGraph(model));
+      expect(projected.byKey.get(termKey(number))).toMatchObject({
+        fieldSource: 'unresolved',
+        capability: undefined,
+      });
+      expect(traceGlossaryImpact(projected, number, 'upstream')).toEqual([]);
+    },
+  );
 
   it('terminates cyclic derivations and never fabricates a write when declarations differ', () => {
     const total = field(order, 'total_amount_minor');
@@ -585,7 +710,7 @@ describe('procurement business glossary', () => {
         ?.find(({ stepKey }) => stepKey === sign.ref),
     ).toMatchObject({ entityId: sign.entityId, reason: 'actor' });
     expect(index.byTerm.get(quantity)?.some(({ read }) => read)).toBe(false);
-    const rows = projectObjectRows(graph, null, glossary.objects, index);
+    const rows = projectObjectRows(null, glossary.objects, index);
     expect(
       filterEntityLedger(rows, 'all', entity('role.supplier').label).map(
         ({ id }) => id,
@@ -602,13 +727,12 @@ describe('procurement business glossary', () => {
     expect(indexGlossaryRoutes(undefined)).toBeUndefined();
     expect(indexGlossaryRoutes([])?.get(id)).toBeUndefined();
     expect(
-      projectObjectRows(graph, null, glossary.objects, noStories).find(
+      projectObjectRows(null, glossary.objects, noStories).find(
         (row) => row.id === id,
       ),
     ).toMatchObject({ routes: undefined, gate: 'unchecked' });
     expect(
       projectObjectRows(
-        graph,
         new Map(),
         glossary.objects,
         noStories,

@@ -1,5 +1,6 @@
 import {
   isAttributeSourceReference,
+  isCapabilityRole,
   validateAttributeSource,
   type DomainModelDocument,
   type RelationshipAST,
@@ -8,9 +9,25 @@ import type { ModelAdvisory } from '../validation/lintRules.js';
 
 const pathOf = (ref: string, attribute: string) => `${ref}#${attribute}`;
 
+function hasRepeatedName(
+  items: readonly { name: string }[] | undefined,
+  name: string,
+): boolean {
+  if (!items) return false;
+  const first = items.findIndex((item) => item.name === name);
+  return (
+    first !== -1 && items.findLastIndex((item) => item.name === name) !== first
+  );
+}
+
 /** Unverified source declarations must not resolve lineage. */
 export const inspectAttributeSources = (model: DomainModelDocument) => {
-  const entities = new Map(model.entities.map((entity) => [entity.id, entity]));
+  const entities = new Map<string, DomainModelDocument['entities'][number]>();
+  const repeatedEntities = new Set<string>();
+  for (const entity of model.entities) {
+    if (entities.has(entity.id)) repeatedEntities.add(entity.id);
+    entities.set(entity.id, entity);
+  }
   let outgoing: Map<string, RelationshipAST[]> | undefined;
   const outgoingOf = (ref: string) =>
     (outgoing ??= Map.groupBy(
@@ -33,6 +50,40 @@ export const inspectAttributeSources = (model: DomainModelDocument) => {
       // Syntax errors are reported by document validation, not lineage analysis.
       if (source === null || typeof source !== 'object') continue;
       const path = pathOf(entity.id, attribute.name);
+      if (source.kind === 'reference') {
+        const provider = entities.get(source.entityRef);
+        if (
+          repeatedEntities.has(source.entityRef) ||
+          hasRepeatedName(provider?.attributes, source.attribute)
+        ) {
+          warn(
+            path,
+            entity.id,
+            `Source attribute '${pathOf(source.entityRef, source.attribute)}' is ambiguous.`,
+          );
+          continue;
+        }
+      } else if (source.kind === 'capability-output') {
+        const role = entities.get(source.roleRef);
+        const operations = isCapabilityRole(role)
+          ? role.capabilities
+          : undefined;
+        if (
+          repeatedEntities.has(source.roleRef) ||
+          hasRepeatedName(operations, source.operation) ||
+          hasRepeatedName(
+            operations?.find(({ name }) => name === source.operation)?.outputs,
+            source.output,
+          )
+        ) {
+          warn(
+            path,
+            entity.id,
+            `Capability output '${source.roleRef}.${source.operation}.${source.output}' is ambiguous.`,
+          );
+          continue;
+        }
+      }
       const outgoing =
         source.kind === 'capability-output' ? outgoingOf(entity.id) : undefined;
       const issue = validateAttributeSource(

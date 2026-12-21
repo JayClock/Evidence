@@ -699,6 +699,9 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.15
         version: 6.43.15
+      '@evidence/acceptance-compiler':
+        specifier: workspace:*
+        version: link:../../evidence-acceptance-compiler
       '@evidence/cel':
         specifier: workspace:*
         version: link:../../evidence-cel

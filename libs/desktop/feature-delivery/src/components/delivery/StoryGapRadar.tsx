@@ -1,4 +1,10 @@
 import {
+  deliveryCaseSource as caseSource,
+  deliveryOccurrenceExample as contractExample,
+  indexDeliveryOccurrences,
+  type DeliveryStoryCall as ContractCall,
+} from '@evidence/acceptance-compiler';
+import {
   useLayoutEffect,
   useMemo,
   useRef,
@@ -8,6 +14,7 @@ import {
 import { rootEntries } from '@evidence/api/delivery';
 import {
   auditUnpairedRequests,
+  uniqueMatch,
   formatBusinessQuantity,
   receiptCalculation,
   receiptFieldValue,
@@ -32,16 +39,12 @@ import {
 } from '@evidence/desktop-ui-kit';
 import { buildFlowReviewTree } from '../../model/buildFlowReviewTree';
 import {
-  caseSource,
-  contractCalls,
-  contractExample,
   contractRows,
   matchesContractTarget,
   resolveContractTarget,
   visibleContractRows,
   type ContractBrowseMode,
   type ContractBrowseView,
-  type ContractCall,
   type ContractRow,
   type DeliveryOpenTarget,
 } from '../../model/contractBrowser';
@@ -377,12 +380,12 @@ export function StoryGapRadar({
     document: DomainModelDocument;
   }>();
   const tree = useMemo(() => buildFlowReviewTree(analysis), [analysis]);
-  const calls = useMemo(() => contractCalls(analysis), [analysis]);
+  const occurrences = indexDeliveryOccurrences(analysis);
   const rows = useMemo(
-    () => contractRows(analysis, mode, calls),
-    [analysis, mode, calls],
+    () => contractRows(analysis, mode, occurrences),
+    [analysis, mode, occurrences],
   );
-  const visible = visibleContractRows(analysis, rows, view, calls);
+  const visible = visibleContractRows(rows, view, occurrences);
   const groups = storyGroups(document);
   const names = new Map(
     analysis.storyFlows.map(({ storyId, title }) => [storyId, title]),
@@ -442,7 +445,7 @@ export function StoryGapRadar({
   const routeMode = mode === 'routes';
   const node = route && tree.byRouteId.get(route.id);
   const routeCalls = route
-    ? calls.filter(({ step }) => step.routeId === route.id)
+    ? (occurrences.callsByRoute.get(route.id) ?? [])
     : [];
   const chosenCalls =
     routeMode && selected?.routeId === route?.id
@@ -533,20 +536,22 @@ export function StoryGapRadar({
   const source = negative && caseSource(negative);
   const activeStory =
     call?.flow.storyId ?? source?.sourceFlowId ?? view.storyId;
-  const compiled = analysis.acceptanceFlows?.find(
-    ({ id }) => id === activeStory,
-  );
+  const compiled = activeStory
+    ? uniqueMatch(occurrences.compiled.get(activeStory))
+    : undefined;
   const canViewAcceptance =
     !!activeStory && (negative ? !!call : !!compiled || !!call) && !invalid;
   const readiness =
     call &&
-    analysis.storyReadiness
-      ?.find(({ storyId }) => storyId === call.flow.storyId)
-      ?.steps.find(
-        ({ stepKey, stepSequence }) =>
-          stepKey === call.location.stepKey &&
-          stepSequence === call.step.sequence,
-      );
+    uniqueMatch(
+      occurrences.readiness
+        .get(call.flow.storyId)
+        ?.get(call.location.stepKey)
+        ?.filter(
+          ({ stepId, stepSequence }) =>
+            stepId === call.step.stepId && stepSequence === call.step.sequence,
+        ),
+    );
   const routeAvailability =
     current &&
     route &&
@@ -626,7 +631,7 @@ export function StoryGapRadar({
     const next = { ...view, ...patch, requested: false, focus: false };
     const retained =
       listTarget &&
-      visibleContractRows(analysis, rows, next, calls).some((row) =>
+      visibleContractRows(rows, next, occurrences).some((row) =>
         matchesContractTarget(row, listTarget),
       );
     onView({ ...next, selection: retained ? selected : undefined });
@@ -646,9 +651,7 @@ export function StoryGapRadar({
     ];
   const allowedRoles =
     route &&
-    (analysis.candidateRoutes
-      .find(({ id }) => id === route.id)
-      ?.allowedRoleLabels.join(' / ') ||
+    (occurrences.candidates.get(route.id)?.allowedRoleLabels.join(' / ') ||
       (route.method === 'GET' && route.requiresAuth === false
         ? '公开查阅'
         : '内部接口'));

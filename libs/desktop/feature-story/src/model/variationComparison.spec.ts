@@ -10,8 +10,8 @@ import {
   projectModelStories,
   type DocumentCardField,
   type StoryScene,
+  projectVariationComparison,
 } from '@evidence/model-core';
-import { projectVariationComparison } from './variationComparison';
 
 const document = createDesktopStoryFixture();
 const baseFlow = storyFlow('base');

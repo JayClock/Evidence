@@ -15,7 +15,18 @@ import {
   TableHeader,
   TableRow,
 } from '@evidence/desktop-ui-kit';
-import type { DiagnosticIndex } from '@evidence/model-core';
+import {
+  type DiagnosticIndex,
+  indexGlossaryDiagnostics,
+  semanticTermKey as termKey,
+  type GlossaryField,
+  type GlossaryObject,
+  type GlossaryOccurrence,
+  type GlossaryProjection,
+  type GlossaryRoute,
+  type GlossaryRule,
+  type SemanticTerm as TermRef,
+} from '@evidence/model-core';
 import {
   entityKindLabel,
   KEY_DATA_SOURCE_LABELS,
@@ -34,6 +45,7 @@ import {
   GlossaryCategory,
   objectRef,
   questionForTerms,
+  termMeaning,
   ReaderSection,
   RelationshipList,
   ruleKindLabels,
@@ -42,17 +54,6 @@ import {
   TermLinks,
   type OpenTerm,
 } from './glossaryReaderContent';
-import {
-  indexGlossaryDiagnostics,
-  termKey,
-  type GlossaryField,
-  type GlossaryObject,
-  type GlossaryOccurrence,
-  type GlossaryProjection,
-  type GlossaryRoute,
-  type GlossaryRule,
-  type TermRef,
-} from './glossaryProjection';
 import type { GlossaryQuestion } from './glossaryTypes';
 
 export interface GlossaryReaderProps extends GlossaryStoryActions {
@@ -641,7 +642,8 @@ export function GlossaryReader({
   const storyCount =
     occurrenceCounts?.get(key) ?? storyOccurrenceCount(examples);
   const entity = entry.kind === 'rule' ? undefined : entry.entity;
-  const question = onAskAI ? questionForTerms(projection, [entry]) : undefined;
+  const meaning = termMeaning(entry);
+  const question = onAskAI ? questionForTerms([entry]) : undefined;
   const readingProps = { projection, engineering, onOpenTerm: openTerm };
   return (
     <article className="flex min-w-0 flex-col gap-4 p-4 text-control leading-relaxed text-secondary-foreground sm:p-5">
@@ -675,11 +677,11 @@ export function GlossaryReader({
         </h2>
         <div className="flex flex-col gap-1">
           <p className="whitespace-pre-wrap wrap-anywhere text-control-md text-foreground">
-            {entry.meaning ?? '暂无定义'}
+            {meaning.text ?? '暂无定义'}
           </p>
-          {entry.meaningSource ? (
+          {meaning.source ? (
             <p className="text-control-xs text-muted-foreground">
-              {entry.meaningSource === 'model' ? '模型定义' : '根据模型整理'}
+              {meaning.source === 'model' ? '模型定义' : '根据模型整理'}
             </p>
           ) : null}
         </div>

@@ -1,3 +1,4 @@
+import type { DomainAcceptanceStep } from '@evidence/acceptance-compiler';
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import {
@@ -14,7 +15,6 @@ import {
   acceptanceCasesOf,
   type AcceptanceCaseFilter,
   type AcceptanceCaseSelection,
-  type DomainAcceptanceStep,
 } from '../../model/acceptanceCases';
 import type { AcceptanceReceipts } from '../../model/acceptanceReceipts';
 import { NegativeCaseEvidence } from './RouteNegativeChecks';

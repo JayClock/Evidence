@@ -1,8 +1,10 @@
-import type { DomainGraph } from '@evidence/model-core';
-import type {
-  GlossaryQuestion,
-  TermRef,
-} from '@evidence/desktop-feature-ledger';
+import {
+  semanticTermEntityIds,
+  semanticTermKey,
+  type DomainGraph,
+  type SemanticTerm as TermRef,
+} from '@evidence/model-core';
+import type { GlossaryQuestion } from '@evidence/desktop-feature-ledger';
 import { toast } from '@evidence/desktop-ui-kit';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { EditorSessionState } from '../../state/useEditorSession';
@@ -49,55 +51,20 @@ export interface GlossaryQuestions {
     | undefined;
 }
 
-const termKey = (term: TermRef) => {
-  switch (term.kind) {
-    case 'object':
-      return [term.kind, term.entityId];
-    case 'field':
-      return [term.kind, term.entityId, term.attribute];
-    case 'rule':
-      return [term.kind, term.ruleId];
-  }
-};
-
 function resolveFocus(
   graph: DomainGraph,
   terms: readonly TermRef[],
   suppliedIds: readonly string[],
 ): QuestionFocus | undefined {
-  if (!terms.length) return;
-  const nodeIds = new Set<string>();
-  for (const term of terms) {
-    if (term.kind !== 'rule') {
-      if (!graph.getEntity(term.entityId)) return;
-      if (
-        term.kind === 'field' &&
-        !graph.attribute(term.entityId, term.attribute)
-      )
-        return;
-      nodeIds.add(term.entityId);
-      continue;
-    }
-    const rule = graph.getRule(term.ruleId);
-    if (!rule) return;
-    const refs = new Set<string>();
-    for (const binding of Object.values(rule.bindings)) {
-      if ('ref' in binding && graph.getEntity(binding.ref))
-        refs.add(binding.ref);
-    }
-    const target = rule.target;
-    if (target && graph.attribute(target.entityRef, target.attribute))
-      refs.add(target.entityRef);
-    if (!refs.size) return;
-    for (const ref of refs) nodeIds.add(ref);
-  }
+  const nodeIds = semanticTermEntityIds(graph, terms);
+  if (!nodeIds) return;
   const supplied = new Set(suppliedIds);
   if (
-    supplied.size !== nodeIds.size ||
-    ![...nodeIds].every((id) => supplied.has(id))
+    supplied.size !== nodeIds.length ||
+    !nodeIds.every((id) => supplied.has(id))
   )
     return;
-  return { kind: 'entities', nodeIds: [...nodeIds], readOnly: true };
+  return { kind: 'entities', nodeIds, readOnly: true };
 }
 
 function questionPrefix(
@@ -213,7 +180,10 @@ export function useGlossaryQuestion({
         session,
         persistenceId,
         revision: persistenceRevision,
-        scope: JSON.stringify(['glossary', question.terms.map(termKey)]),
+        scope: JSON.stringify([
+          'glossary',
+          question.terms.map((term) => JSON.parse(semanticTermKey(term))),
+        ]),
         focus,
         sources,
         draft: { text: question.prompt },

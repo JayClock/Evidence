@@ -1,12 +1,12 @@
-import type { DiagnosticIndex, DomainGraph } from '@evidence/model-core';
-import type { EntityCategory } from '@evidence/schema';
 import {
+  type DiagnosticIndex,
   indexGlossaryDiagnostics,
   type GlossaryObject,
   type GlossaryRoute,
   type GlossaryRouteIndex,
   type GlossaryStoryIndex,
-} from './glossaryProjection';
+} from '@evidence/model-core';
+import type { EntityCategory } from '@evidence/schema';
 
 export type LedgerCategory = 'all' | 'evidence' | 'bound_route';
 export type LedgerGate = 'unchecked' | 'clear' | 'info' | 'warn' | 'block';
@@ -49,7 +49,6 @@ export const LEDGER_CATEGORY_LABELS: Record<
 
 /** An absent index is not a clean scan. A present index describes one revision. */
 export const projectObjectRows = (
-  graph: DomainGraph,
   diagnostics: DiagnosticIndex | null,
   objects: readonly GlossaryObject[],
   stories: GlossaryStoryIndex,
@@ -57,14 +56,15 @@ export const projectObjectRows = (
   diagnosticsComplete = true,
 ): SearchableLedgerRow[] => {
   const rows: SearchableLedgerRow[] = [];
-  for (const { entity, context, fields, searchTerms } of objects) {
+  for (const {
+    entity,
+    context,
+    fields,
+    searchTerms,
+    declaredRoles,
+    invariants,
+  } of objects) {
     if (entity.category === 'context') continue;
-    const roleRefs =
-      entity.category === 'evidence'
-        ? (entity.roleRefs ??
-          (entity.responsibleRoleRef ? [entity.responsibleRoleRef] : []))
-        : [];
-    const roles = roleRefs.map((id) => graph.getEntity(id));
     const row: LedgerEntityRow = {
       id: entity.id,
       name: entity.name,
@@ -72,7 +72,7 @@ export const projectObjectRows = (
       category: entity.category,
       contextId: entity.contextRef ?? null,
       contextLabel: context?.label ?? null,
-      responsible: roles.flatMap((role) => role?.label ?? []).join('、'),
+      responsible: declaredRoles.map(({ label }) => label).join('、'),
       routes: routesByEntity && [
         ...new Set(
           routesByEntity
@@ -83,10 +83,7 @@ export const projectObjectRows = (
       derivedCount: fields.filter(({ attribute }) => attribute.derivedByRuleRef)
         .length,
       fieldCount: fields.length,
-      invariants: graph
-        .rulesReferencing(entity.id)
-        .filter((rule) => rule.kind === 'invariant')
-        .map(({ id, label, expression }) => ({ id, label, expression })),
+      invariants,
       gate: indexGlossaryDiagnostics(
         diagnostics,
         entity.id,

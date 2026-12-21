@@ -3,10 +3,11 @@ import {
   type StoryComparisonSource,
 } from '../../state/useStoryComparison';
 import { useMemo, type ReactNode } from 'react';
-import type {
-  DeliveryReviewRoute,
-  LiveDeliveryPreview,
-} from '@evidence/desktop-contracts/delivery';
+import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import {
+  deliveryStoryNegativeCases,
+  indexDeliveryOccurrences,
+} from '@evidence/acceptance-compiler';
 import type {
   CanvasAiIntent,
   CanvasQuickMutatorActions,
@@ -40,8 +41,6 @@ import {
   rehearsalPrefixPrompt,
   rehearsalRangeOf,
 } from '@evidence/model-core';
-
-type RouteBinding = { route: DeliveryReviewRoute; selectedForExport: boolean };
 
 export const StoryReviewStage = ({
   source,
@@ -220,40 +219,8 @@ export const StoryReviewStage = ({
   engineeringIssues?: readonly SensorIssue[];
 }) => {
   const { document } = source;
-  const routesByStep = useMemo(() => {
-    const candidates = new Map<string, RouteBinding>(
-      analysis?.candidateRoutes.map((route) => [
-        route.id,
-        { route, selectedForExport: false },
-      ]),
-    );
-    for (const route of analysis?.reviewRoutes ?? []) {
-      candidates.set(route.id, { route, selectedForExport: true });
-    }
-    const steps =
-      analysis?.storyFlows.find(({ storyId }) => storyId === selectedFlowId)
-        ?.steps ?? [];
-    const structural = new Map<string, RouteBinding | undefined>();
-    for (const candidate of candidates.values()) {
-      const { method, entityRef } = candidate.route;
-      if (method !== 'GET') {
-        // Structural traces do not declare an operation. Never guess between writes.
-        structural.set(
-          entityRef,
-          structural.has(entityRef) ? undefined : candidate,
-        );
-      }
-    }
-    return {
-      bound: new Map(
-        steps.map(({ ref, routeId }) => [
-          ref,
-          routeId ? candidates.get(routeId) : undefined,
-        ]),
-      ),
-      structural,
-    };
-  }, [analysis, selectedFlowId]);
+  const occurrences =
+    analysis && engineering ? indexDeliveryOccurrences(analysis) : undefined;
   const projectedAssumptions = story.projection?.assumptions;
   const assumptions = useMemo(() => {
     const byId = new Map(document.assumptions?.map((item) => [item.id, item]));
@@ -434,27 +401,30 @@ export const StoryReviewStage = ({
       exampleProgress={exampleProgress}
       hasDeliverySummary
       renderEngineering={(scene, navigation) => {
-        const ref = scene.stepRef ?? `${scene.storyId}#${scene.stepId}`;
-        const structural =
-          story.projection?.source === 'structural'
-            ? routesByStep.structural.get(scene.activity.workObject.entityId)
-            : undefined;
-        const binding = routesByStep.bound.get(ref) ?? structural;
-        const negativeCases =
-          binding &&
-          analysis?.preview.negativeDefenses[binding.route.id]?.filter(
-            (item) => {
-              const source =
-                item.origin === 'derived'
-                  ? item.derivation
-                  : item.counterexample;
-              return (
-                source.sourceFlowId === selectedFlowId &&
-                source.sourceStepRef === ref
-              );
-            },
-          );
         const entityRef = scene.activity.workObject.entityId;
+        const call =
+          selectedFlowId && scene.stepRef
+            ? occurrences?.storyCall(selectedFlowId, scene.stepRef)
+            : undefined;
+        const matched =
+          call &&
+          call.step.storyId === scene.storyId &&
+          call.step.stepId === scene.stepId &&
+          call.step.origin === scene.origin &&
+          call.step.prerequisiteAlias === scene.prerequisiteAlias &&
+          call.step.sequence === scene.stepIndex &&
+          call.step.workObjectRef === entityRef
+            ? call
+            : undefined;
+        const binding = matched?.step.routeId
+          ? occurrences?.routeBinding(matched.step.routeId)
+          : story.projection?.source === 'structural'
+            ? occurrences?.structuralWriteBinding(entityRef)
+            : undefined;
+        const negativeCases =
+          matched && occurrences
+            ? deliveryStoryNegativeCases(occurrences, matched)
+            : undefined;
         const issues = engineeringIssues ?? analysis?.issues;
         return (
           <StepEngineeringXRay

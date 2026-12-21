@@ -13,6 +13,7 @@ import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 import { projectModelStories } from '@evidence/model-core';
 import { EditorScreen } from './EditorScreen';
 import { loadStoryLensScenario } from '../../../tests/fixtures/storyLensCutover';
+import { repeatedStoryDelivery } from '../../../tests/fixtures/repeatedStoryDelivery';
 import {
   closeWorkbenchDialog,
   createReadyChainStoryFixture,
@@ -656,6 +657,59 @@ describe('EditorScreen stage navigation', () => {
     expect(invoke).not.toHaveBeenCalled();
     expect(api.calls.persistence).toHaveLength(0);
   });
+
+  it.each(['none', 'source', 'author', 'duplicate'] as const)(
+    'resolves the engineering case only for the exact repeated occurrence (%s)',
+    async (alteration) => {
+      const { document, analysis } = repeatedStoryDelivery(alteration);
+      const api = readyProject(document);
+      vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+        async ({ revision }) => ({
+          success: true,
+          analysis: { ...analysis, revision },
+        }),
+      );
+      const invoke = vi.spyOn(api.chainDebug, 'invoke');
+      render(<EditorScreen rootPath="/models/procurement" />);
+      const story = within(
+        await screen.findByRole('region', { name: '业务故事' }),
+      );
+      fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
+      for (const [activity, stepRef] of [
+        ['首次发起', 'late#1'],
+        ['再次发起', 'late#3'],
+      ] as const) {
+        const summary = await story.findByRole('button', {
+          name: new RegExp(`${activity}《交付请求》$`),
+        });
+        const step = within(
+          summary.closest(`[data-story-step-key="${stepRef}"]`)! as HTMLElement,
+        );
+        if (summary.getAttribute('aria-expanded') !== 'true')
+          fireEvent.click(summary);
+        const xray = within(
+          await step.findByRole('region', { name: '工程契约 X 光' }),
+        );
+        const request = xray.getByRole('button', { name: '请求与响应' });
+        if (alteration === 'duplicate' && stepRef === 'late#3') {
+          expect(request).toBeDisabled();
+        } else {
+          await waitFor(() => expect(request).toBeEnabled());
+        }
+        fireEvent.mouseDown(xray.getByRole('tab', { name: '权限与履约' }), {
+          button: 0,
+        });
+        const negative = { name: '禁止其他角色发起 · HTTP 403' };
+        if (alteration === 'none' && stepRef === 'late#3') {
+          expect(await xray.findByRole('button', negative)).toBeVisible();
+        } else {
+          expect(xray.queryByRole('button', negative)).toBeNull();
+        }
+      }
+      expect(invoke).not.toHaveBeenCalled();
+      expect(api.calls.persistence).toHaveLength(0);
+    },
+  );
 
   it('looks up a contract field and returns to the exact selected route example and filter', async () => {
     const { document } = await loadStoryLensScenario('normal');

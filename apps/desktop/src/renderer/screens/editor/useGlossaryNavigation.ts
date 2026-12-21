@@ -15,7 +15,12 @@ import type {
   TermRef,
 } from '@evidence/desktop-feature-ledger';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
-import { canonicalStepRef, groupDefinedBy } from '@evidence/schema';
+import {
+  indexStoryFlowSteps,
+  matchesStoryLocation,
+  storyStepLocation,
+  uniqueMatch,
+} from '@evidence/model-core';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorPlayback } from './useEditorPlayback';
@@ -25,16 +30,13 @@ import type {
   ToolReturn,
 } from './useToolReturn';
 
-type Location = Pick<
-  GlossaryOccurrence,
-  | 'flowId'
-  | 'stepKey'
-  | 'snapshot'
-  | 'storyId'
-  | 'authorStepRef'
-  | 'journeyId'
-  | 'sourceKind'
->;
+type Location = Pick<GlossaryOccurrence, 'flowId' | 'stepKey'> &
+  Partial<
+    Pick<
+      GlossaryOccurrence,
+      'snapshot' | 'storyId' | 'authorStepRef' | 'journeyId' | 'sourceKind'
+    >
+  >;
 type Comparison = Extract<GlossaryOrigin, { kind: 'comparison' }>;
 type Capture = Exclude<GlossaryOrigin, Comparison>;
 
@@ -233,41 +235,26 @@ export function useGlossaryNavigation({
       }
     }, surfaces.handoffModal);
   };
-  // Scope a route to the visible instance. A shared path is never a step identity.
   const bindings = useMemo(() => {
     if (!glossaryOpen || !analysis) return;
-    return groupDefinedBy(analysis.storyFlows, ({ storyId }) => storyId);
+    return indexStoryFlowSteps(analysis.storyFlows, ({ storyId }) => storyId);
   }, [glossaryOpen, analysis]);
-  const binding = ({
-    flowId,
-    stepKey,
-    snapshot,
-    storyId,
-    authorStepRef,
-    journeyId,
-    sourceKind,
-  }: Location) => {
-    if (
-      snapshot &&
-      (snapshot.modelId !== state.document.manifest.id ||
-        snapshot.modelDigest !== analysis?.modelDigest)
-    )
-      return undefined;
-    const flows = bindings?.get(flowId);
-    const flow = flows?.length === 1 ? flows[0] : undefined;
-    const steps = flow?.steps.filter((step) => step.ref === stepKey);
-    const step = steps?.length === 1 ? steps[0] : undefined;
-    if (
-      !step?.routeId ||
-      step.bindingError ||
-      (storyId && storyId !== step.storyId) ||
-      (authorStepRef &&
-        authorStepRef !== canonicalStepRef(step.storyId, step.stepId)) ||
-      (journeyId && (!flow?.journey || journeyId !== flowId)) ||
-      (sourceKind && sourceKind !== step.origin)
-    )
-      return undefined;
-    return step;
+  const binding = (location: Location) => {
+    if (!analysis) return;
+    const { flowId, stepKey } = location;
+    const flow = uniqueMatch(bindings?.byFlow.get(flowId));
+    const step = uniqueMatch(bindings?.byStep.get(flowId)?.get(stepKey));
+    if (!flow || !step?.routeId || step.bindingError) return;
+    const current = storyStepLocation(
+      {
+        modelId: state.document.manifest.id,
+        modelDigest: analysis.modelDigest,
+      },
+      flowId,
+      step,
+      flow.journey,
+    );
+    return matchesStoryLocation(current, location) ? step : undefined;
   };
   const hasAttribute = (entityId: string, attribute: string) =>
     !!state.graph.attribute(entityId, attribute);

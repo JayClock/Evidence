@@ -60,7 +60,7 @@ it('uses read step bindings and projected visible fields, with a read-only gap f
       readBindings={[
         {
           ref: 'read-contract#item',
-          storyId: 'story-contract',
+          storyId: story.id,
           stepId: 'item',
           routeId: 'bound',
           contextRef: 'sales',

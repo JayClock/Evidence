@@ -5,6 +5,7 @@ import type {
   LiveDeliveryPreview,
 } from '@evidence/desktop-contracts/delivery';
 import type { DeliveryPreview } from '@evidence/desktop-contracts/projects';
+import { uniqueMatch } from '@evidence/model-core';
 
 type Network = LiveDeliveryPreview['preview']['network'];
 type NetworkEdge = Network['edges'][number];
@@ -198,28 +199,44 @@ export function reviewNegativeAcceptanceFlow(
   const { id, occurrence, sourceOccurrence, status } = defense;
   if (!occurrence || !sourceOccurrence)
     throw new Error(`Missing fixture occurrence for ${id}`);
-  const source = reviewAcceptanceStep(
-    analysis,
-    sourceOccurrence.flowId,
-    sourceOccurrence.occurrenceId,
-    sourceOccurrence.routeId,
-    200,
+  const sourceFlow = uniqueMatch(
+    analysis.acceptanceFlows?.filter(
+      ({ id }) => id === sourceOccurrence.flowId,
+    ),
   );
-  if (!source.provenance) throw new Error(`Missing fixture source for ${id}`);
+  const source = uniqueMatch(
+    sourceFlow?.steps.filter(
+      ({ ref }) => ref === sourceOccurrence.occurrenceId,
+    ),
+  );
+  if (
+    !source?.provenance ||
+    source.provenance.purpose !== undefined ||
+    source.occurrence?.flowId !== sourceOccurrence.flowId ||
+    source.occurrence.occurrenceId !== sourceOccurrence.occurrenceId ||
+    source.occurrence.caseId !== undefined ||
+    source.occurrence.routeId !== sourceOccurrence.routeId ||
+    source.occurrence.method !== sourceOccurrence.method ||
+    source.occurrence.path !== sourceOccurrence.path ||
+    source.method !== sourceOccurrence.method ||
+    source.path !== sourceOccurrence.path
+  )
+    throw new Error(`Missing compiled fixture source for ${id}`);
+  const { occurrenceId: ref, method, path } = occurrence;
   return {
     id,
     steps: [
       {
-        ...reviewAcceptanceStep(
-          analysis,
-          id,
-          occurrence.occurrenceId,
-          occurrence.routeId,
-          status,
-        ),
-        method: occurrence.method,
-        occurrence: { ...occurrence },
+        ref,
+        method,
+        path,
+        status,
+        occurrence,
         provenance: { ...source.provenance, purpose: 'negative' as const },
+        navigation: { kind: 'entry' as const, path },
+        inputs: {},
+        assertions: {},
+        captures: {},
       },
     ],
   };

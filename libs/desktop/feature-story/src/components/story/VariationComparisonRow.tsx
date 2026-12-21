@@ -1,3 +1,8 @@
+import type {
+  VariationComparisonField,
+  VariationComparisonRow as Row,
+  DocumentCardField,
+} from '@evidence/model-core';
 import {
   Button,
   Card,
@@ -7,10 +12,7 @@ import {
   cn,
 } from '@evidence/desktop-ui-kit';
 import { BookOpen, ChevronDown } from 'lucide-react';
-import type { DocumentCardField } from '@evidence/model-core';
 import type {
-  VariationComparisonField,
-  VariationComparisonRow as Row,
   VariationComparisonSelection,
   VariationComparisonSide,
 } from '../../model/variationComparison';

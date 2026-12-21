@@ -182,6 +182,7 @@ export {
   semanticQueryOf,
   semanticResultSchema,
   semanticTermKey,
+  semanticTermEntityIds,
   semanticTermSchema,
   type SemanticResult,
   type SemanticMatch,
@@ -244,3 +245,42 @@ export {
   type VariationAlignmentRow,
 } from './projection/variationAlignment.js';
 export { auditUnpairedRequests } from './validation/lintRules.js';
+
+export {
+  projectGlossary,
+  traceGlossaryImpact,
+  type GlossaryField,
+  type GlossaryImpact,
+  type GlossaryObject,
+  type GlossaryProjection,
+  type GlossaryRule,
+  type GlossaryTerm,
+} from './model/glossaryTerms.js';
+export {
+  indexGlossaryDiagnostics,
+  indexGlossaryOccurrences,
+  indexGlossaryRoutes,
+  type GlossaryOccurrence,
+  type GlossaryRoute,
+  type GlossaryRouteIndex,
+  type GlossaryStoryIndex,
+} from './trace/glossaryOccurrences.js';
+export {
+  indexStoryEntitySteps,
+  indexStoryFlowSteps,
+  indexStorySteps,
+  matchesStoryLocation,
+  readStoryRoute,
+  storyEntityOccurrences,
+  storyLocationKey,
+  storyStepLocation,
+  uniqueMatch,
+} from './trace/storyLocations.js';
+
+export {
+  projectVariationComparison,
+  variationRouteBindings,
+  type VariationComparisonClass,
+  type VariationComparisonField,
+  type VariationComparisonRow,
+} from './projection/variationComparison.js';

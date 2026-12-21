@@ -3,9 +3,15 @@ import type {
   ReadRouteBinding,
 } from '@evidence/desktop-contracts/delivery';
 import { Button, Card } from '@evidence/desktop-ui-kit';
-import type { DomainGraph } from '@evidence/model-core';
+import {
+  indexStorySteps,
+  readStoryRoute,
+  uniqueMatch,
+  type DomainGraph,
+} from '@evidence/model-core';
 import {
   canonicalStepRef,
+  groupDefinedBy,
   type ReadStoryAST,
   type ReadStoryStep,
 } from '@evidence/schema';
@@ -36,10 +42,12 @@ export function ReadStoryPermissionsView({
     routeId: string;
   }) => void;
 }) {
-  const bindings = new Map(
-    readBindings?.map((binding) => [binding.ref, binding]),
-  );
-  const routesById = new Map(routes?.map((route) => [route.id, route]));
+  const bindings = indexStorySteps(readBindings ?? []);
+  const routesById = new Map<string, DeliveryReviewRoute>();
+  for (const [id, matches] of groupDefinedBy(routes ?? [], ({ id }) => id)) {
+    const route = uniqueMatch(matches);
+    if (route) routesById.set(id, route);
+  }
   const label = (ref: string) => graph.getEntity(ref)?.label ?? ref;
 
   return (
@@ -50,11 +58,15 @@ export function ReadStoryPermissionsView({
       <h2 className="font-semibold">{story.title}</h2>
       {story.steps.map((step) => {
         const stepRef = canonicalStepRef(story.id, step.id);
-        const binding = bindings.get(stepRef);
-        const route = binding && routesById.get(binding.routeId);
+        const binding = uniqueMatch(bindings.get(stepRef));
+        const route =
+          binding &&
+          binding.storyId === story.id &&
+          binding.stepId === step.id &&
+          readStoryRoute(binding, routesById);
         const available =
           binding &&
-          route?.method === 'GET' &&
+          route &&
           route.entityRef === step.targetEntityRef &&
           route.contextRef === binding.contextRef;
         const fields = available

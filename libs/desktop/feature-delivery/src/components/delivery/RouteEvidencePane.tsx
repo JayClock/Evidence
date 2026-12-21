@@ -1,4 +1,4 @@
-import { contractExample } from '../../model/contractBrowser';
+import { deliveryOccurrenceExample as contractExample } from '@evidence/acceptance-compiler';
 import { useId, useState } from 'react';
 import {
   Tabs,

@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { GlossaryOccurrence, TermRef } from './glossaryTypes';
-import { termKey } from './glossaryProjection';
+import { semanticTermKey as termKey } from '@evidence/model-core';
 
 export type GlossaryView = 'dictionary' | 'list';
 export type GlossaryCategory =
