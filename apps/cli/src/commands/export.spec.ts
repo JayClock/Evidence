@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { readAcceptanceSuite } from '@evidence/acceptance';
 import {
   initializeWorkspace,
@@ -88,6 +88,11 @@ it('exports validated contracts and native acceptance together, deterministicall
 });
 it('selects individual artifacts without stale mixed generations', async () => {
   expect(await dispatch(['export', '--openapi'], context())).toBe(0);
+  const index = path.join(paths.evidence, 'INDEX.md');
+  expect(readFileSync(index, 'utf8')).toContain('.evidence/stories/story.md');
+  expect(readFileSync(index, 'utf8')).not.toContain(
+    '.evidence/acceptance/index/manifest.json',
+  );
   expect(readdirSync(paths.release).sort()).toEqual([
     'components',
     'delivery-status.json',
@@ -100,6 +105,15 @@ it('selects individual artifacts without stale mixed generations', async () => {
     await dispatch(['export', '--tests', '--format', 'bruno'], context()),
   ).toBe(1);
   expect(await dispatch(['export', '--tests'], context())).toBe(0);
+  expect(readFileSync(index, 'utf8')).toContain(
+    'This export did not publish those contract files.',
+  );
+  expect(readFileSync(index, 'utf8')).not.toContain(
+    '.evidence/delivery/release/openapi.json',
+  );
+  expect(await dispatch(['export', '--verify'], context())).toBe(1);
+  expect(await dispatch(['export'], context())).toBe(0);
+  expect(await dispatch(['export', '--verify'], context())).toBe(0);
   expect(readdirSync(paths.acceptance).sort()).toEqual([
     '00-smoke',
     '10-happy-path',
@@ -142,6 +156,11 @@ it('exports and verifies HAL contracts, acceptance and the generated workflow to
     ),
   ).toContain('export --verify');
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
+  expect(await dispatch(['export', '--tests', '--verify'], context())).toBe(0);
+  expect(await dispatch(['export', '--openapi', '--verify'], context())).toBe(
+    0,
+  );
+  expect(await dispatch(['export', '--verify'], context())).toBe(0);
   expect(
     await dispatch(['export', '--hypermedia', 'hal-forms'], context()),
   ).toBe(1);
@@ -186,6 +205,60 @@ it('verifies exact artifacts without writes and diagnoses missing, changed and o
   rmSync(file);
   symlinkSync(path.join(root, 'missing'), file);
   expect(await dispatch([...args, '--verify'], ctx)).toBe(1);
+});
+
+it('verifies current default files one by one without repairing them or requesting HTTP', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  try {
+    // Exercise a missing config and an existing config with unrelated settings.
+    rmSync(paths.config, { force: true });
+    expect(await dispatch(['export'], context())).toBe(0);
+    await writeWorkspaceConfig(root, { acceptance: { timeoutMs: 5000 } });
+    expect(await dispatch(['export', '--verify'], context())).toBe(0);
+    const files = [
+      '.evidence/delivery/release/topology.json',
+      '.evidence/delivery/release/interaction-map.json',
+      '.evidence/delivery/release/delivery-status.json',
+      '.evidence/stories/story.md',
+      '.evidence/stories/journeys.md',
+      '.evidence/acceptance/evidence-acceptance.json',
+      '.evidence/acceptance/evidence-output-digests.json',
+      '.evidence/acceptance/bruno.json',
+      '.evidence/acceptance/collection.bru',
+      '.evidence/acceptance/environments/test.bru',
+      '.evidence/acceptance/index/manifest.json',
+      '.evidence/acceptance/index/triage.json',
+      '.github/workflows/evidence-contract-gate.yml',
+      '.github/workflows/evidence-acceptance.yml',
+      '.github/workflows/evidence-contract-fuzz.yml',
+      '.evidence/INDEX.md',
+      'AGENTS.md',
+    ];
+    for (const name of files) {
+      const file = path.join(root, name);
+      const original = readFileSync(file);
+      rmSync(file);
+      const errors: string[] = [];
+      expect(
+        await dispatch(['export', '--verify'], {
+          ...context(),
+          stderr: (message) => errors.push(message),
+        }),
+        name,
+      ).toBe(1);
+      expect(errors.join('\n')).toContain(`MISSING: ${name}`);
+      expect(existsSync(file), name).toBe(false);
+      writeFileSync(file, original);
+    }
+    expect(
+      existsSync(path.join(root, '.evidence/delivery/implementation')),
+    ).toBe(false);
+    expect(existsSync(path.join(root, '.evidence/delivery/docs'))).toBe(false);
+    expect(existsSync(paths.reports)).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  } finally {
+    fetch.mockRestore();
+  }
 });
 
 it('requires regenerating legacy Bruno exports and removes their retired artifacts', async () => {
@@ -236,6 +309,21 @@ it('merges both agent files, preserving surrounding bytes and verifying only the
   );
   writeFileSync(claude, 'Claude guide');
   expect(await dispatch(args, context())).toBe(0);
+  const index = path.join(paths.evidence, 'INDEX.md');
+  const indexBytes = readFileSync(index);
+  writeFileSync(
+    index,
+    Buffer.concat([indexBytes, Buffer.from('\nTampered navigation.')]),
+  );
+  const navigationErrors: string[] = [];
+  expect(
+    await dispatch([...args, '--verify'], {
+      ...context(),
+      stderr: (message) => navigationErrors.push(message),
+    }),
+  ).toBe(1);
+  expect(navigationErrors.at(-1)).toContain('MODIFIED: .evidence/INDEX.md');
+  writeFileSync(index, indexBytes);
   const merged = readFileSync(agents);
   expect(merged.subarray(0, prefix.length)).toEqual(prefix);
   expect(merged.subarray(-suffix.length)).toEqual(suffix);
@@ -255,6 +343,16 @@ it('merges both agent files, preserving surrounding bytes and verifying only the
   const ctx = { ...context(), stderr: (msg: string) => errors.push(msg) };
   expect(await dispatch([...args, '--verify'], ctx)).toBe(1);
   expect(errors.at(-1)).toContain('MODIFIED: CLAUDE.md (Evidence section)');
+  writeFileSync(
+    agents,
+    Buffer.concat([
+      merged.subarray(0, prefix.length),
+      Buffer.from(`${start}\r\nChanged\r\n${end}`),
+      merged.subarray(-suffix.length),
+    ]),
+  );
+  expect(await dispatch([...args, '--verify'], ctx)).toBe(1);
+  expect(errors.at(-1)).toContain('MODIFIED: AGENTS.md (Evidence section)');
   rmSync(agents);
   expect(await dispatch([...args, '--verify'], ctx)).toBe(1);
   expect(errors.at(-1)).toContain('MISSING: AGENTS.md (Evidence section)');

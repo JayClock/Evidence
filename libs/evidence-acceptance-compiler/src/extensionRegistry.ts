@@ -457,6 +457,14 @@ function checkVerification(
     throw new Error(
       `EXTENSION_AUTHORIZATION: ${descriptor.id} requires authorization for the selected target`,
     );
+  const missing = plan.data.tasks.find(
+    ({ required, applicability }) =>
+      required && applicability === 'missing-input',
+  );
+  if (missing)
+    throw new Error(
+      `EXTENSION_REQUIRED_INPUT: ${missing.taskId}: ${missing.reason}`,
+    );
   const assignments = coverageRequirements(obligations);
   for (const { id, ownerId, stateGroup } of obligations)
     if (

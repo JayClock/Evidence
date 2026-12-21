@@ -181,9 +181,12 @@ it('checks acceptance input identity and preparation failures on both event boun
       ).success,
     ).toBe(false);
   }
-  expect(
-    event.safeParse(wire('failed', { code: 'ACCEPTANCE_INPUT_STALE' })).success,
-  ).toBe(true);
+  for (const code of ['ACCEPTANCE_INPUT_STALE', 'ACCEPTANCE_INPUT_MISSING']) {
+    const failed = wire('failed', { code });
+    expect(event.parse(failed)).toEqual(failed);
+    delete failed.params.taskId;
+    expect(event.safeParse(failed).success).toBe(false);
+  }
   expect(
     event.safeParse(wire('failed', { code: 'ACCEPTANCE_INPUT_UNKNOWN' }))
       .success,

@@ -21,6 +21,7 @@ import {
   readWorkspaceFile,
 } from '@evidence/model-io';
 import { compactCanonicalJson, digestBytes } from '@evidence/schema';
+import type { AcceptanceInputCode } from '@evidence/protocol';
 import type { StubContract } from '@evidence/acceptance/runner';
 import type { AcceptanceSnapshot } from '@evidence/acceptance-compiler';
 import { deliverySource } from './delivery.js';
@@ -39,12 +40,13 @@ const messages = {
     'Delivery does not match the model. Review changes, run evidence export and retry.',
   ACCEPTANCE_INPUT_CHANGED:
     'Inputs changed while preparing acceptance. Wait for delivery to finish and retry.',
+  ACCEPTANCE_INPUT_MISSING: 'Required acceptance execution input is missing.',
   ACCEPTANCE_INPUT_INVALID:
     'Cannot validate acceptance inputs. Check the model, settings and local contract references.',
-};
+} satisfies Record<AcceptanceInputCode, string>;
 export class AcceptanceInputError extends Error {
   constructor(
-    readonly code: keyof typeof messages,
+    readonly code: AcceptanceInputCode,
     detail?: string,
   ) {
     super(code + ': ' + (detail ?? messages[code]));
@@ -121,6 +123,7 @@ async function sample(root: string, current: boolean) {
     files,
     manifest,
     effectiveConfig,
+    configuredTarget: config.acceptance?.targetHost,
     async verify() {
       if (!(await guard()) || artifacts(workspace, current).stamp !== stamp)
         changed();
@@ -235,7 +238,23 @@ export async function acceptanceInputs(
       active();
       const source = await sample(root, true);
       if (binding && binding.sourceDigest !== source.sourceDigest) changed();
-      const baseRoot = baselineRoot && openWorkspace(baselineRoot).root;
+      let baseRoot: string | undefined;
+      if (baselineRoot) {
+        try {
+          baseRoot = openWorkspace(baselineRoot).root;
+        } catch (error) {
+          if (
+            (error as NodeJS.ErrnoException).code === 'ENOENT' ||
+            (error instanceof Error &&
+              error.message.startsWith('WORKSPACE_NOT_INITIALIZED:'))
+          )
+            throw new AcceptanceInputError(
+              'ACCEPTANCE_INPUT_MISSING',
+              'The required baseline workspace has no model.',
+            );
+          throw error;
+        }
+      }
       const base = baseRoot
         ? baseRoot === source.workspace.root
           ? source
@@ -250,6 +269,7 @@ export async function acceptanceInputs(
     return {
       workspace: source.workspace,
       acceptance: source.effectiveConfig.acceptance,
+      configuredTarget: source.configuredTarget,
       current,
       baseline,
       async verify() {

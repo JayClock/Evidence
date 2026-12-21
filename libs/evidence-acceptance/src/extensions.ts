@@ -2,11 +2,16 @@ import {
   acceptancePlanDigest,
   createExtensionRegistry,
   readCompiledAcceptancePlan,
+  requireDefaultProduct,
   validateAcceptancePlan,
   type AcceptancePlan,
   type AcceptancePlanSource,
   type CompiledAcceptancePlan,
   type ImplementationContextInput,
+  type ExtensionDescriptor,
+  type ExtensionConformance,
+  type Projector,
+  type Validator,
 } from '@evidence/acceptance-compiler';
 import {
   assembleImplementationArtifacts,
@@ -28,7 +33,13 @@ import { acceptanceExtensionConformance } from './extensionConformance.js';
 
 // The Playwright adapter receives the host's prepared observation callback.
 // Composing or inspecting extensions never imports the HTTP engine.
-export const acceptanceExtensionRegistry = createExtensionRegistry({
+interface AcceptanceExtensions {
+  projectors: readonly Projector<never, unknown>[];
+  validators: readonly Validator<never>[];
+  conformance: readonly ExtensionConformance[];
+}
+
+const registrations: AcceptanceExtensions = {
   projectors: [
     implementationSliceProjector,
     brunoProjector,
@@ -36,8 +47,65 @@ export const acceptanceExtensionRegistry = createExtensionRegistry({
   ],
   validators: [implementationAssetsValidator, nativeAcceptanceValidator],
   conformance: acceptanceExtensionConformance,
-});
+};
 
+function requireDefaultExtensions(descriptors: readonly ExtensionDescriptor[]) {
+  const byId = new Map(
+    descriptors.map((descriptor) => [descriptor.id, descriptor]),
+  );
+  for (const product of [
+    requireDefaultProduct(
+      'export',
+      'bruno.collection',
+      brunoPlanProjector.descriptor.id,
+    ),
+    requireDefaultProduct(
+      'verify',
+      'verify.acceptance',
+      nativeAcceptanceValidator.descriptor.id,
+    ),
+  ]) {
+    const { extension, implementation, output } = product;
+    const descriptor = byId.get(implementation.id);
+    if (!descriptor)
+      throw new Error(
+        `DEFAULT_PRODUCT_REGISTRATION: ${product.id} requires ${implementation.id}`,
+      );
+    if (
+      !extension ||
+      descriptor.implementationVersion !== implementation.version ||
+      descriptor.kind !== extension.kind ||
+      descriptor.input.kind !== extension.input.kind ||
+      !descriptor.input.versions.includes(extension.input.version) ||
+      descriptor.output.kind !== output.kind ||
+      descriptor.output.version !== output.version ||
+      descriptor.requiresAuthorization !== extension.authorized ||
+      extension.capabilities.some(
+        (capability) => !descriptor.capabilities.includes(capability),
+      ) ||
+      extension.outputPaths.some(
+        (path) => !descriptor.outputPaths.includes(path),
+      ) ||
+      extension.dependencies.some((id) => !descriptor.dependencies.includes(id))
+    )
+      throw new Error(
+        `DEFAULT_PRODUCT_DESCRIPTOR: ${product.id} disagrees with ${implementation.id}`,
+      );
+  }
+}
+
+export function composeAcceptanceExtensions({
+  projectors,
+  validators,
+  conformance,
+}: AcceptanceExtensions = registrations) {
+  requireDefaultExtensions(
+    [...projectors, ...validators].map(({ descriptor }) => descriptor),
+  );
+  return createExtensionRegistry({ projectors, validators, conformance });
+}
+
+export const acceptanceExtensionRegistry = composeAcceptanceExtensions();
 export const registeredExtensions = acceptanceExtensionRegistry.descriptors;
 
 function brunoOptions(
@@ -85,7 +153,7 @@ export function renderBrunoPlan(
       ? readCompiledAcceptancePlan(input).plan
       : validateAcceptancePlan(input, expectedSource);
   return acceptanceExtensionRegistry.projectSync<BrunoPlanOutput>(
-    'bruno.plan',
+    brunoPlanProjector.descriptor.id,
     { input, delivery, expectedSource },
     brunoOptions(plan, ['bruno.collection']),
   ).output;

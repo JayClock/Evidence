@@ -5,6 +5,7 @@ import {
   workflowMarker,
 } from '@evidence/model-io';
 import { stringify } from 'yaml';
+import { bindDefaultProduct } from '@evidence/acceptance-compiler';
 
 type Scalar = string | number | boolean;
 type Step = {
@@ -182,15 +183,17 @@ const tiers = (fallback: string) => [
   'fi',
 ];
 
+export interface WorkflowRenderOptions {
+  agentsMd?: boolean;
+  workspaceDelivery?: Pick<Partial<WorkspaceDeliveryConfig>, 'agentsMd'>;
+  concurrency?: number;
+}
+
 export function renderGithubWorkflows({
   agentsMd,
   workspaceDelivery,
   concurrency = DEFAULT_WORKSPACE_CONFIG.acceptance.concurrency,
-}: {
-  agentsMd?: boolean;
-  workspaceDelivery?: Pick<Partial<WorkspaceDeliveryConfig>, 'agentsMd'>;
-  concurrency?: number;
-} = {}): Record<string, string> {
+}: WorkflowRenderOptions = {}): Record<string, string> {
   const configuredAgentsMd = workspaceDelivery?.agentsMd;
   const exportFlags = [
     ...(agentsMd !== undefined &&
@@ -474,6 +477,11 @@ export function renderGithubWorkflows({
   return {
     'evidence-contract-gate.yml': serialize(gate),
     'evidence-acceptance.yml': serialize(acceptance),
-    'evidence-contract-fuzz.yml': serialize(fuzz),
+    'evidence-contract-fuzz.yml': bindDefaultProduct(
+      'verify',
+      'verify.contract-fuzz',
+      'github.schemathesis',
+      serialize,
+    )(fuzz),
   };
 }

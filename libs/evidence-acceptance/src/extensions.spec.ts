@@ -1,0 +1,88 @@
+import { expect, it } from 'vitest';
+import { composeAcceptanceExtensions } from './extensions.js';
+import { acceptanceExtensionConformance } from './extensionConformance.js';
+import {
+  implementationAssetsValidator,
+  implementationSliceProjector,
+} from './implementationArtifacts.js';
+import {
+  brunoPlanProjector,
+  brunoProjector,
+} from './renderers/bruno/brunoToolBinding.js';
+import { nativeAcceptanceValidator } from './runner/acceptanceValidationReport.js';
+
+const registrations = {
+  projectors: [
+    implementationSliceProjector,
+    brunoProjector,
+    brunoPlanProjector,
+  ],
+  validators: [implementationAssetsValidator, nativeAcceptanceValidator],
+  conformance: acceptanceExtensionConformance,
+};
+
+it('composes the incumbent Bruno projector and formal validator in production', () => {
+  expect(composeAcceptanceExtensions().descriptors.map(({ id }) => id)).toEqual(
+    [
+      'implementation-slices',
+      'bruno',
+      'bruno.plan',
+      'implementation-assets',
+      'acceptance.playwright',
+    ],
+  );
+});
+
+it.each([
+  ['bruno.plan', 'bruno.collection'],
+  ['acceptance.playwright', 'verify.acceptance'],
+])('fails on dropping the required %s registration', (removed, product) => {
+  expect(() =>
+    composeAcceptanceExtensions({
+      ...registrations,
+      projectors: registrations.projectors.filter(
+        ({ descriptor }) => descriptor.id !== removed,
+      ),
+      validators: registrations.validators.filter(
+        ({ descriptor }) => descriptor.id !== removed,
+      ),
+    }),
+  ).toThrow(`DEFAULT_PRODUCT_REGISTRATION: ${product} requires ${removed}`);
+});
+
+it('fails if the Bruno registration drops its declared output directory', () => {
+  expect(() =>
+    composeAcceptanceExtensions({
+      ...registrations,
+      projectors: [
+        implementationSliceProjector,
+        brunoProjector,
+        {
+          ...brunoPlanProjector,
+          descriptor: { ...brunoPlanProjector.descriptor, outputPaths: [] },
+        },
+      ],
+    }),
+  ).toThrow('DEFAULT_PRODUCT_DESCRIPTOR: bruno.collection');
+});
+
+it('fails if the formal validator drops a required capability', () => {
+  expect(() =>
+    composeAcceptanceExtensions({
+      ...registrations,
+      validators: [
+        implementationAssetsValidator,
+        {
+          ...nativeAcceptanceValidator,
+          descriptor: {
+            ...nativeAcceptanceValidator.descriptor,
+            capabilities:
+              nativeAcceptanceValidator.descriptor.capabilities.filter(
+                (item) => item !== 'response.poll',
+              ),
+          },
+        },
+      ],
+    }),
+  ).toThrow('DEFAULT_PRODUCT_DESCRIPTOR: verify.acceptance');
+});

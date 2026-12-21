@@ -90,6 +90,9 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
     }),
   );
   const previous = await readFile(manifest);
+  expect((await deliverWorkspace(root, { verify: true })).differences).toEqual(
+    [],
+  );
   expect(
     await readFile(path.join(workspace.acceptance, 'collection.bru'), 'utf8'),
   ).not.toBe('');

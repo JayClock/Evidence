@@ -24,6 +24,12 @@ export {
 export * from './acceptance.js';
 export * from './acceptanceReport.js';
 export * from './markdownReporter.js';
+export {
+  renderAcceptanceReport,
+  renderAcceptanceReportFiles,
+  requireAcceptanceReportFormats,
+  type AcceptanceReportFormat,
+} from './acceptanceReportFormats.js';
 export * from './host.js';
 export * from './starterModels.js';
 export * from './agentRuntimeService.js';

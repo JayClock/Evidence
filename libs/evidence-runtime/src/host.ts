@@ -671,7 +671,7 @@ export function createRuntimeHost(
         const digest = await requireSaved();
         const { plan, differences } = await planAndDeliver(
           root,
-          { openapi: true, tests: true, verify: true },
+          { verify: true },
           () => editor.state().revision === revision,
           digest,
           entry.owner?.publication,
@@ -777,11 +777,7 @@ export function createRuntimeHost(
         const { confirmRemoval } = request.params;
         const { plan } = await planAndDeliver(
           root,
-          {
-            openapi: true,
-            tests: true,
-            removal: confirmRemoval ? { confirm: confirmRemoval } : undefined,
-          },
+          { removal: confirmRemoval ? { confirm: confirmRemoval } : undefined },
           () => editor.state().revision === revision,
           digest,
           entry.owner?.publication,

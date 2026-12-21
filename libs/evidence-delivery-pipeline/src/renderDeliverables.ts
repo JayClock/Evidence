@@ -27,6 +27,7 @@ import {
 } from '@evidence/api';
 import { bindOpenApiOperations } from '@evidence/api/delivery';
 import {
+  bindDefaultProduct,
   compileAcceptancePlan,
   buildImplementationContext,
   projectAcceptanceTests,
@@ -43,6 +44,30 @@ import {
   renderAgentsEntryBlock,
   renderWorkspaceIndex,
 } from './workspaceIndex.js';
+
+const registeredReleaseFiles = bindDefaultProduct(
+  'export',
+  'openapi.split',
+  'api.releaseFilesOf',
+  bindDefaultProduct(
+    'export',
+    'api.relationships',
+    'api.releaseFilesOf',
+    releaseFilesOf,
+  ),
+);
+const registeredStoryReports = bindDefaultProduct(
+  'export',
+  'story.reports',
+  'pipeline.renderStoryReports',
+  renderStoryReports,
+);
+const renderDeliveryStatus = bindDefaultProduct(
+  'export',
+  'delivery.status',
+  'pipeline.renderDeliverables',
+  prettyCanonicalJson,
+);
 
 function validatedDelivery(delivery: EvidenceApiSnapshot) {
   if (hasErrors(delivery.diagnostics))
@@ -200,10 +225,10 @@ export async function renderDeliverables(
   const releaseFiles = options.openapi
     ? Object.fromEntries(
         [
-          ...releaseFilesOf(delivery, split),
+          ...registeredReleaseFiles(delivery, split),
           {
             path: 'delivery-status.json',
-            content: prettyCanonicalJson({
+            content: renderDeliveryStatus({
               status: 'synced',
               modelId: delivery.modelId,
               modelDigest: delivery.digests.model,
@@ -241,9 +266,16 @@ export async function renderDeliverables(
   return {
     files,
     releaseFiles,
+    requiredReleaseFiles: options.openapi
+      ? split.files.map(({ path }) => path)
+      : [],
+    acceptanceInput: compiledAcceptance && {
+      compiled: compiledAcceptance,
+      routes: delivery.routes,
+    },
     pendingAssumptions,
     storyFiles: options.openapi
-      ? renderStoryReports(
+      ? registeredStoryReports(
           model,
           delivery,
           projectModelStories(model, {
@@ -255,9 +287,9 @@ export async function renderDeliverables(
       : undefined,
     workspaceIndex: {
       path: indexPaths.workspaceIndexFile,
-      content: renderWorkspaceIndex(!!model.domainStories?.length),
+      content: renderWorkspaceIndex(!!model.domainStories?.length, options),
     },
-    agentsEntryBlock: renderAgentsEntryBlock(),
+    agentsEntryBlock: renderAgentsEntryBlock(options),
     contexts: delivery.contexts,
     warnings,
     endpointCount:

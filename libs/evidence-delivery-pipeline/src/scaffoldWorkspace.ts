@@ -4,7 +4,7 @@ import {
   initializeWorkspace,
   writeManagedFiles,
 } from '@evidence/model-io';
-import { renderGithubWorkflows } from './githubWorkflows.js';
+import { renderDefaultWorkflows } from './defaultDeliveryProducts.js';
 
 /** Preflight workflow ownership before claiming a new workspace. */
 export async function scaffoldWorkspace(
@@ -12,7 +12,7 @@ export async function scaffoldWorkspace(
   document: DomainModelDocument,
   { githubWorkflows = true }: { githubWorkflows?: boolean } = {},
 ) {
-  const workflows = githubWorkflows ? renderGithubWorkflows() : undefined;
+  const workflows = githubWorkflows ? renderDefaultWorkflows() : undefined;
   if (workflows) checkManagedFiles(rootPath, workflows, { forWrite: true });
   const workspace = await initializeWorkspace(rootPath, document, {
     ...(!githubWorkflows && { delivery: { githubWorkflows: false } }),

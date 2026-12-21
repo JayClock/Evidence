@@ -9,27 +9,18 @@ import {
 } from '@evidence/schema';
 import { digestOf } from '@evidence/model-core';
 import { acceptanceTiers } from './types.js';
+import {
+  requireDefaultProduct,
+  resolveDefaultProducts,
+  verificationStages,
+  verificationTaskIds,
+  type DefaultProduct,
+} from './defaultProducts.js';
 
 const id = z.string().min(1);
 const url = z.url({ protocol: /^https?$/ });
-const taskTypes = [
-  'model-check',
-  'managed-artifacts',
-  'api-compatibility',
-  'acceptance',
-  'contract-fuzz',
-  'implementation-assets',
-  'report',
-] as const;
-const stage = z.enum([
-  'contract',
-  'acceptance',
-  'regression',
-  'dod',
-  'contract-fuzz',
-  'implementation-assets',
-]);
-type Stage = z.infer<typeof stage>;
+const stage = z.enum(verificationStages);
+type VerificationStage = (typeof verificationStages)[number];
 export const verificationSourceSchema = z.union([
   contractSourceSchema,
   z.strictObject({
@@ -53,22 +44,81 @@ const scope = z.strictObject({
   selectionDigest: digest,
 });
 const task = z.strictObject({
-  taskId: z.enum(taskTypes),
-  requires: z.array(z.enum(taskTypes)),
-  inputs: z.array(z.enum(['candidate', 'baseline', 'target'])),
+  taskId: z.enum(verificationTaskIds),
+  requires: z.array(z.enum(verificationTaskIds)),
+  inputs: z.array(z.enum(['candidate', 'baseline', 'target', 'identity'])),
   applicability: z.enum(['applicable', 'not-applicable', 'missing-input']),
   reason: id.optional(),
   required: z.boolean(),
   obligations: z.array(id),
 });
-const registry = {
-  contract: ['model-check', 'managed-artifacts', 'api-compatibility', 'report'],
-  acceptance: ['acceptance', 'report'],
-  regression: ['acceptance', 'report'],
-  dod: ['acceptance', 'report'],
-  'contract-fuzz': ['contract-fuzz', 'report'],
-  'implementation-assets': ['implementation-assets', 'report'],
-} as const satisfies Record<Stage, readonly z.infer<typeof task>['taskId'][]>;
+const verificationProducts = resolveDefaultProducts('verify');
+
+// The executable stages known by the current CLI, runner and workflow.
+const currentVerification = {
+  'model-check': { implementation: 'cli.check', stages: ['contract'] },
+  'managed-artifacts': {
+    implementation: 'pipeline.verifyWorkspaceDeliverables',
+    stages: ['contract'],
+  },
+  'api-compatibility': {
+    implementation: 'cli.diff.oasdiff',
+    stages: ['contract'],
+  },
+  acceptance: {
+    implementation: 'acceptance.playwright',
+    stages: ['acceptance', 'regression', 'dod'],
+  },
+  'contract-fuzz': {
+    implementation: 'github.schemathesis',
+    stages: ['contract-fuzz'],
+  },
+} as const satisfies Partial<
+  Record<
+    z.infer<typeof task>['taskId'],
+    {
+      implementation: string;
+      stages: readonly VerificationStage[];
+    }
+  >
+>;
+
+export function requireVerificationProducts(
+  stage: VerificationStage,
+  products: readonly Extract<
+    DefaultProduct,
+    { phase: 'verify' }
+  >[] = verificationProducts,
+) {
+  const selected = products.filter(
+    (product): product is Extract<DefaultProduct, { phase: 'verify' }> =>
+      product.phase === 'verify' && product.stages.includes(stage),
+  );
+  const current = selected.filter(
+    ({ availability }) => availability === 'current',
+  );
+  const expected = Object.entries(currentVerification).filter(
+    ([, registration]) =>
+      (registration.stages as readonly string[]).includes(stage),
+  );
+  for (const [task, { implementation, stages }] of expected) {
+    const product = requireDefaultProduct(
+      'verify',
+      `verify.${task}`,
+      implementation,
+      products,
+    );
+    if (product.task !== task || !equalJsonData(product.stages, stages))
+      throw new Error(
+        `DEFAULT_PRODUCT_REGISTRATION: verify.${task} has a mismatched task or stage`,
+      );
+  }
+  if (current.length !== expected.length)
+    throw new Error(
+      `DEFAULT_PRODUCT_REGISTRATION: unexpected current verifier for ${stage}`,
+    );
+  return selected;
+}
 export const verificationPlanSchema = z.strictObject({
   kind: z.literal('VerificationPlan'),
   schemaVersion: z.literal(1),
@@ -117,6 +167,7 @@ export interface VerificationAuthority {
   candidate: VerificationPlan['data']['candidate'];
   baseline?: VerificationPlan['data']['baseline'];
   acceptanceObligations?: readonly string[];
+  executionIdentity?: 'available' | 'missing';
 }
 
 export function readVerificationPlan(
@@ -211,7 +262,7 @@ export function readVerificationPlan(
     )
   )
     fail('ORDER', 'dependency must precede its consumer');
-  const expected = tasksOf(data, authority.acceptanceObligations ?? []);
+  const expected = tasksOf(data, authority);
   if (!equalJsonData(data.tasks, expected))
     fail(
       'TASK',
@@ -224,87 +275,70 @@ export function readVerificationPlan(
 
 function tasksOf(
   data: Omit<VerificationPlan['data'], 'tasks' | 'output'>,
-  acceptanceObligations: readonly string[],
+  { acceptanceObligations = [], executionIdentity }: VerificationAuthority,
 ): VerificationTask[] {
-  const baseline = data.baseline
-    ? 'applicable'
-    : data.baselineRequired
-      ? 'missing-input'
-      : 'not-applicable';
-  const target = data.target ? 'applicable' : 'missing-input';
-  const execution =
-    data.baselineRequired && !data.baseline ? 'missing-input' : target;
-  const active = { applicability: 'applicable', required: true } as const;
-  const byType = {
-    'model-check': {
-      ...active,
-      requires: [],
-      inputs: ['candidate'],
-      obligations: ['strict-model-check'],
-    },
-    'managed-artifacts': {
-      ...active,
-      requires: ['model-check'],
-      inputs: ['candidate'],
-      obligations: ['managed-artifacts-current'],
-    },
-    'api-compatibility': {
-      required: baseline !== 'not-applicable',
-      applicability: baseline,
-      requires: ['managed-artifacts'],
-      inputs: ['candidate', 'baseline'],
-      obligations: ['api-compatible'],
-      ...(!data.baseline && {
-        reason: data.baselineRequired
+  const selected = requireVerificationProducts(data.stage);
+  const tasks = new Map<string, VerificationTask['taskId']>();
+  return selected.map((product) => {
+    const { id, task: taskId, applicability } = product;
+    const requires =
+      taskId === 'report'
+        ? [...tasks.values()]
+        : product.requires.map((dependency) => {
+            const task = tasks.get(dependency);
+            if (!task)
+              throw new Error(
+                `DEFAULT_PRODUCT_DEPENDENCY: ${id} requires ${dependency}`,
+              );
+            return task;
+          });
+    // The report is a terminal consumer even when an observation is missing.
+    tasks.set(id, taskId);
+    const inputs: VerificationTask['inputs'] = ['candidate'];
+    let status: VerificationTask['applicability'] = 'applicable';
+    let reason: string | undefined;
+    if (
+      applicability === 'baseline-policy' ||
+      (applicability === 'acceptance-selection' &&
+        (data.baseline || data.baselineRequired))
+    ) {
+      inputs.push('baseline');
+      if (!data.baseline) {
+        status = data.baselineRequired ? 'missing-input' : 'not-applicable';
+        reason = data.baselineRequired
           ? 'Required baseline is missing'
-          : 'First release has no baseline',
-      }),
-    },
-    acceptance: {
-      ...active,
-      applicability: execution,
-      requires: [],
-      inputs: [
-        'candidate',
-        ...(data.baseline || data.baselineRequired
-          ? ['baseline' as const]
-          : []),
-        'target',
-      ],
-      obligations: [...acceptanceObligations],
-      ...(execution === 'missing-input' && {
-        reason:
-          data.baselineRequired && !data.baseline
-            ? 'Required baseline is missing'
-            : 'Authorized target is missing',
-      }),
-    },
-    'contract-fuzz': {
-      ...active,
-      applicability: target,
-      requires: [],
-      inputs: ['candidate', 'target'],
-      obligations: ['contract-fuzz'],
-      ...(!data.target && { reason: 'Authorized target is missing' }),
-    },
-    'implementation-assets': {
-      ...active,
-      requires: [],
-      inputs: ['candidate'],
-      obligations: ['implementation-assets-current'],
-    },
-    report: {
-      ...active,
-      required: false,
-      requires: registry[data.stage].filter((kind) => kind !== 'report'),
-      inputs: ['candidate'],
-      obligations: [],
-    },
-  } satisfies Record<
-    VerificationTask['taskId'],
-    Omit<VerificationTask, 'taskId'>
-  >;
-  return registry[data.stage].map((taskId) => ({ taskId, ...byType[taskId] }));
+          : 'First release has no baseline';
+      }
+    }
+    if (product.authorization === 'explicit-execution') {
+      inputs.push('target');
+      if (!data.target && !reason) reason = 'Authorized target is missing';
+      if (applicability === 'acceptance-selection' && executionIdentity) {
+        inputs.push('identity');
+        if (executionIdentity === 'missing' && !reason)
+          reason = 'Required execution identity is missing';
+      }
+      if (reason) status = 'missing-input';
+    }
+    const obligations = {
+      'model-check': ['strict-model-check'],
+      'managed-artifacts': ['managed-artifacts-current'],
+      'api-compatibility': ['api-compatible'],
+      acceptance: acceptanceObligations,
+      'contract-fuzz': ['contract-fuzz'],
+      'implementation-assets': ['implementation-assets-current'],
+      report: [],
+    }[taskId];
+    return {
+      taskId,
+      requires,
+      inputs,
+      required: taskId !== 'report' && status !== 'not-applicable',
+      applicability: status,
+      obligations: [...obligations],
+      ...(reason && { reason }),
+    };
+  });
 }
 
 export function buildVerificationPlan(
@@ -326,7 +360,7 @@ export function buildVerificationPlan(
       data: {
         ...input,
         output: 'ValidationReport',
-        tasks: tasksOf(input, authority.acceptanceObligations ?? []),
+        tasks: tasksOf(input, authority),
       },
     },
     authority,

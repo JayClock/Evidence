@@ -10,6 +10,7 @@ import {
 import { link, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import writeFileAtomic from 'write-file-atomic';
+import { digestBytes } from '@evidence/schema';
 
 import { outputPathSegments } from './outputPaths.js';
 import { verifyDirectoryOutput } from '../directoryDiff.js';
@@ -70,48 +71,58 @@ type DirectoryOutput = {
 };
 
 interface Stage {
-  directory: string;
+  destination: string;
+  kind: 'directory' | 'file';
+  work: string;
   stage: string;
   backup?: string;
   published?: boolean;
 }
 
-function beginStage(directory: string): Stage {
-  const parent = path.dirname(directory);
+function beginStage(destination: string, kind: Stage['kind']): Stage {
+  const parent = path.dirname(destination);
   mkdirSync(parent, { recursive: true });
+  const work = mkdtempSync(
+    path.join(parent, `.${path.basename(destination)}.stage-`),
+  );
   return {
-    directory,
-    stage: mkdtempSync(
-      path.join(parent, `.${path.basename(directory)}.stage-`),
-    ),
+    destination,
+    kind,
+    work,
+    stage: kind === 'directory' ? work : path.join(work, 'content'),
   };
 }
 
 /** Keep the actual swap synchronous. Independent renames may be observed by
  * other processes, but a failed rename rolls back all prior swaps. */
-function swapDirectories(staged: Stage[]) {
+function swapOutputs(staged: Stage[]) {
   try {
     for (const entry of staged) {
-      const { directory, stage } = entry;
-      const previous = lstatSync(directory, { throwIfNoEntry: false });
+      const { destination, kind, stage, work } = entry;
+      const previous = lstatSync(destination, { throwIfNoEntry: false });
       if (previous) {
-        if (!previous.isDirectory())
+        if (kind === 'directory' ? !previous.isDirectory() : !previous.isFile())
           throw new Error(
-            `DELIVERY_UNSAFE_OUTPUT: ${directory} is not a directory`,
+            `DELIVERY_UNSAFE_OUTPUT: ${destination} is not a ${kind}`,
           );
-        const backup = `${stage}.backup`;
-        renameSync(directory, backup);
+        const backup = `${work}.backup`;
+        renameSync(destination, backup);
         entry.backup = backup;
       }
-      renameSync(stage, directory);
+      renameSync(stage, destination);
       entry.published = true;
     }
   } catch (error) {
     const failures: unknown[] = [];
-    for (const { directory, stage, published, backup } of staged.toReversed()) {
+    for (const {
+      destination,
+      stage,
+      published,
+      backup,
+    } of staged.toReversed()) {
       try {
-        if (published) renameSync(directory, stage);
-        if (backup) renameSync(backup, directory);
+        if (published) renameSync(destination, stage);
+        if (backup) renameSync(backup, destination);
       } catch (rollbackError) {
         failures.push(rollbackError);
       }
@@ -119,7 +130,7 @@ function swapDirectories(staged: Stage[]) {
     if (failures.length)
       throw new AggregateError(
         [error, ...failures],
-        'Could not restore all previous delivery trees',
+        'Could not restore all previous delivery outputs',
       );
     throw error;
   }
@@ -131,14 +142,14 @@ export function writeDirectorySetAtomically(
   const staged: Stage[] = [];
   try {
     for (const { directory, files } of outputs) {
-      const entry = beginStage(directory);
+      const entry = beginStage(directory, 'directory');
       staged.push(entry);
       for (const [name, content] of Object.entries(files).sort(([a], [b]) =>
         a.localeCompare(b),
       ))
         writeFileDurably(entry.stage, name, content);
     }
-    swapDirectories(staged);
+    swapOutputs(staged);
     for (const { backup } of staged)
       if (backup) rmSync(backup, { recursive: true, force: true });
   } finally {
@@ -149,18 +160,25 @@ export function writeDirectorySetAtomically(
 
 /** Flush private siblings off the event loop. The caller rechecks ownership
  * and generation inside its publication lock before invoking swap once. */
-export async function withStagedDirectories(
-  outputs: readonly DirectoryOutput[],
+export async function withStagedOutputs(
+  {
+    directories = [],
+    files = [],
+  }: {
+    directories?: readonly DirectoryOutput[];
+    files?: readonly { file: string; content: string | Buffer }[];
+  },
   publish: (swap: () => void) => Promise<boolean>,
 ): Promise<boolean> {
   const staged: Stage[] = [];
-  const linked = new Map<Stage, DirectoryOutput['files']>();
+  const checks: (() => boolean)[] = [];
   let swapped = false,
     active = true;
   try {
-    for (const { directory, files, unchanged } of outputs) {
-      const entry = beginStage(directory);
+    for (const { directory, files, unchanged } of directories) {
+      const entry = beginStage(directory, 'directory');
       staged.push(entry);
+      checks.push(() => verifyDirectoryOutput(entry.stage, files).synchronized);
       const entries = Object.entries(files);
       // Limit outstanding writes per tree and settle the entire batch before
       // cleanup, including failures. Never leave writers racing recursive rm.
@@ -175,7 +193,6 @@ export async function withStagedDirectories(
               // Never write through a link, even if a concurrent edit occurs.
               try {
                 await link(path.join(directory, ...segments), file);
-                linked.set(entry, files);
                 return;
               } catch (error) {
                 if (
@@ -199,23 +216,33 @@ export async function withStagedDirectories(
           if (item.status === 'rejected') throw item.reason;
       }
     }
+    for (const { file, content } of files) {
+      const entry = beginStage(file, 'file');
+      staged.push(entry);
+      const expected = { content: digestBytes(content) };
+      await writeFile(entry.stage, content, { flag: 'wx', flush: true });
+      checks.push(
+        () =>
+          verifyDirectoryOutput(entry.work, expected, { encode: digestBytes })
+            .synchronized,
+      );
+    }
     return await publish(() => {
       if (!active || swapped) throw Error('DELIVERY_STAGE_CLOSED');
       active = false;
-      // A matching path could have been replaced after inspection and then
-      // restored. Recheck the staged bytes themselves before any rename.
-      for (const [entry, files] of linked)
-        if (!verifyDirectoryOutput(entry.stage, files).synchronized)
-          throw Error('DELIVERY_OUTPUT_CHANGED: staged files changed');
-      swapDirectories(staged);
+      // Both linked and freshly written files must still match the plan.
+      if (checks.some((check) => !check()))
+        throw Error('DELIVERY_OUTPUT_CHANGED: staged files changed');
+      swapOutputs(staged);
       swapped = true;
     });
   } finally {
     active = false;
     for (const item of staged) {
+      await rm(item.work, { recursive: true, force: true });
       // Never remove a backup left behind by an unsuccessful rollback.
-      const obsolete = swapped ? item.backup : item.stage;
-      if (obsolete) await rm(obsolete, { recursive: true, force: true });
+      if (swapped && item.backup)
+        await rm(item.backup, { recursive: true, force: true });
     }
   }
 }

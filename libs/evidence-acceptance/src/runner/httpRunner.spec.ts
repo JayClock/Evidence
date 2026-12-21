@@ -389,6 +389,12 @@ it.each([403, 404] as const)(
           }),
         ).rejects.toThrow('different subject');
         expect(seen).toEqual([]);
+        await expect(
+          runAcceptanceSuite({ ...options, authProfiles: { primary } }),
+        ).rejects.toThrow(
+          "Missing foreign auth profile for role 'buyer' (token).",
+        );
+        expect(seen).toEqual([]);
         const report = await runAcceptanceSuite({
           ...options,
           authProfiles: { primary, foreign: { [role]: { token: 'user-b' } } },
@@ -996,145 +1002,224 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
   );
 });
 
-it('polls HAL and reads the named result after confirmation', async () => {
-  const mediaType = HAL_MEDIA_TYPE;
-  const steps = [
-    request({
-      status: 202,
-      captures: { job: '$.id' },
-      asyncPoll: {
-        maxAttempts: 3,
-        intervalMs: 1,
-        requiredLinkRels: ['self'],
-        results: [
+it.each(['header', 'bearer'] as const)(
+  'polls HAL and reads the named result with %s auth after confirmation',
+  async (scheme) => {
+    const mediaType = HAL_MEDIA_TYPE;
+    const bearer = scheme === 'bearer';
+    const confirmationContext = 'approval';
+    const steps = [
+      request({
+        status: 202,
+        contextRef: 'upstream',
+        actingRoleRef: 'role.requester',
+        captures: { job: '$.id' },
+        asyncPoll: {
+          omitAuth: bearer ? true : undefined,
+          maxAttempts: 3,
+          intervalMs: 1,
+          requiredLinkRels: ['self'],
+          results: [
+            {
+              name: 'approval',
+              afterStepRef: 'approve',
+              parameters: {},
+              readerRoleRef: 'role.approver',
+            },
+          ],
+        },
+      }),
+      request({
+        ref: 'approve',
+        status: 201,
+        contextRef: confirmationContext,
+        actingRoleRef: 'role.writer',
+        route: { method: 'POST', path: '/unused/{id}' },
+        navigation: {
+          kind: 'follow-hal',
+          fromStepRef: 'receipt',
+          rel: 'ev:confirm-approval',
+        },
+        parameters: { id: 'job' },
+        dependencies: ['receipt'],
+        assertions: { '$.answer': 'confirmed' },
+      }),
+    ];
+    const hits: string[] = [];
+    const credentials: (string | undefined)[] = [];
+    let confirmed = false,
+      pending = true,
+      omitResult = false,
+      wrongMediaType = false;
+    await fixture(
+      {
+        modelId: 'smoke',
+        execution: { ...execution, auth: { ...execution.auth, scheme } },
+        stages,
+        flows: [
           {
-            name: 'approval',
-            afterStepRef: 'approve',
-            parameters: {},
-            readerRoleRef: 'role.approver',
+            id: 'flow',
+            origin: 'authored',
+            tier: 'happy',
+            storyKind: 'primary',
+            domainSeeds: [],
+            steps,
           },
         ],
       },
-    }),
-    request({
-      ref: 'approve',
-      status: 201,
-      route: { method: 'POST', path: '/unused/{id}' },
-      navigation: {
-        kind: 'follow-hal',
-        fromStepRef: 'receipt',
-        rel: 'ev:confirm-approval',
-      },
-      parameters: { id: 'job' },
-      dependencies: ['receipt'],
-      assertions: { '$.answer': 'confirmed' },
-    }),
-  ];
-  const hits: string[] = [];
-  let confirmed = false,
-    pending = true,
-    omitResult = false,
-    wrongMediaType = false;
-  await fixture(
-    {
-      modelId: 'smoke',
-      execution,
-      stages,
-      flows: [
-        {
-          id: 'flow',
-          origin: 'authored',
-          tier: 'happy',
-          storyKind: 'primary',
-          domainSeeds: [],
-          steps,
-        },
-      ],
-    },
-    (req, res) => {
-      const url = req.url!;
-      hits.push(`${req.method} ${url}`);
-      if (req.headers.accept !== `${mediaType}, application/problem+json`) {
-        res.writeHead(406).end();
-        return;
-      }
-      res.setHeader(
-        'Content-Type',
-        wrongMediaType ? 'application/json' : mediaType,
-      );
-      if (url === '/receipts')
-        res.writeHead(202, { location: '/queue/job' }).end(
-          JSON.stringify({
-            id: 'job',
-            _links: {
-              ...hal,
-              'ev:confirm-approval': {
-                href: '/approve/{id}',
-                templated: true,
+      (req, res) => {
+        const url = req.url!;
+        hits.push(`${req.method} ${url}`);
+        credentials.push(req.headers.authorization);
+        if (req.headers.accept !== `${mediaType}, application/problem+json`) {
+          res.writeHead(406).end();
+          return;
+        }
+        res.setHeader(
+          'Content-Type',
+          wrongMediaType ? 'application/json' : mediaType,
+        );
+        if (url === '/receipts')
+          res.writeHead(202, { location: '/queue/job' }).end(
+            JSON.stringify({
+              id: 'job',
+              _links: {
+                ...hal,
+                'ev:confirm-approval': {
+                  href: '/approve/{id}',
+                  templated: true,
+                },
               },
-            },
-          }),
-        );
-      else if (url === '/approve/job' && req.method === 'POST') {
-        confirmed = true;
-        res
-          .writeHead(201, { location: '/approvals/a' })
-          .end(JSON.stringify({ answer: 'confirmed', _links: hal }));
-      } else if (url === '/queue/job') {
-        const visible = confirmed && !pending && !omitResult;
-        if (confirmed) pending = false;
-        res.end(
-          JSON.stringify({
-            _links: {
-              ...hal,
-              'ev:result': [
-                { href: '/other', name: 'another-provider' },
-                ...(visible
-                  ? [{ href: '../approvals/a', name: 'approval' }]
-                  : []),
-              ],
-            },
-          }),
-        );
-      } else if (
-        url === '/approvals/a' &&
-        req.headers['x-evidence-role'] === 'role.approver'
-      )
-        res.end(JSON.stringify({ answer: 'confirmed', _links: hal }));
-      else res.writeHead(404).end();
-    },
-    async (options) => {
-      const green = await runAcceptanceSuite(options);
-      expect(green.passed, JSON.stringify(green)).toBe(true);
-      expect(hits).toEqual([
-        'POST /receipts',
-        'GET /queue/job',
-        'POST /approve/job',
-        'GET /queue/job',
-        'GET /queue/job',
-        'GET /approvals/a',
-      ]);
-      confirmed = false;
-      omitResult = true;
-      const red = await runAcceptanceSuite(options);
-      expect(red.steps[1]!.assertions).toContainEqual({
-        path: 'poll._links.ev:result[approval].href',
-        actual: false,
-        expected: true,
-        passed: false,
-        initiatingOccurrenceId: 'receipt',
-      });
-      wrongMediaType = true;
-      const wrongType = await runAcceptanceSuite(options);
-      expect(wrongType.steps[0]?.assertions).toContainEqual({
-        path: 'content-type',
-        expected: mediaType,
-        actual: 'application/json',
-        passed: false,
-      });
-    },
-  );
-});
+            }),
+          );
+        else if (url === '/approve/job' && req.method === 'POST') {
+          confirmed = true;
+          res
+            .writeHead(201, { location: '/approvals/a' })
+            .end(JSON.stringify({ answer: 'confirmed', _links: hal }));
+        } else if (url === '/queue/job') {
+          const visible = confirmed && !pending && !omitResult;
+          if (confirmed) pending = false;
+          res.end(
+            JSON.stringify({
+              _links: {
+                ...hal,
+                'ev:result': [
+                  { href: '/other', name: 'another-provider' },
+                  ...(visible
+                    ? [{ href: '../approvals/a', name: 'approval' }]
+                    : []),
+                ],
+              },
+            }),
+          );
+        } else if (
+          url === '/approvals/a' &&
+          (bearer
+            ? req.headers.authorization === 'Bearer reader-fixture'
+            : req.headers['x-evidence-role'] === 'role.approver')
+        )
+          res.end(JSON.stringify({ answer: 'confirmed', _links: hal }));
+        else res.writeHead(404).end();
+      },
+      async (options) => {
+        const writer = { 'role.writer': { token: 'writer-fixture' } };
+        const requester = { 'role.requester': { token: 'poller-fixture' } };
+        const reader = { 'role.approver': { token: 'reader-fixture' } };
+        if (bearer) {
+          const preflight = vi.fn(async () => undefined);
+          await expect(
+            runAcceptanceSuite({
+              ...options,
+              preflight,
+              authProfiles: { primary: { ...writer, ...reader } },
+            }),
+          ).rejects.toThrow(
+            "Missing primary auth profile for role 'role.requester' (token).",
+          );
+          for (const scope of [undefined, confirmationContext]) {
+            await expect(
+              prepareAcceptanceSuite({
+                ...options,
+                preflight,
+                scope,
+                authProfiles: {
+                  primary: scope ? writer : { ...writer, ...requester },
+                },
+              }),
+            ).rejects.toThrow(
+              "Missing primary auth profile for role 'role.approver' (token).",
+            );
+          }
+          await expect(
+            prepareAcceptanceSuite({
+              ...options,
+              preflight,
+              scope: confirmationContext,
+              authProfiles: { primary: { ...writer, ...reader } },
+            }),
+          ).rejects.toThrow('Cannot load the stub contract');
+          await expect(
+            prepareAcceptanceSuite({
+              ...options,
+              preflight,
+              scope: confirmationContext,
+              stubMap: { upstream: options.targetUrl },
+              authProfiles: { primary: { ...writer, ...reader } },
+            }),
+          ).rejects.toThrow(
+            "Missing primary auth profile for role 'role.requester' (token).",
+          );
+          expect(preflight).not.toHaveBeenCalled();
+          expect(hits).toEqual([]);
+        }
+        const authenticated = {
+          ...options,
+          authProfiles: bearer
+            ? { primary: { ...writer, ...requester, ...reader } }
+            : undefined,
+        };
+        const green = await runAcceptanceSuite(authenticated);
+        expect(green.passed, JSON.stringify(green)).toBe(true);
+        expect(hits).toEqual([
+          'POST /receipts',
+          'GET /queue/job',
+          'POST /approve/job',
+          'GET /queue/job',
+          'GET /queue/job',
+          'GET /approvals/a',
+        ]);
+        if (bearer)
+          expect(credentials).toEqual([
+            `Bearer ${requester['role.requester'].token}`,
+            undefined,
+            `Bearer ${writer['role.writer'].token}`,
+            undefined,
+            undefined,
+            'Bearer reader-fixture',
+          ]);
+        confirmed = false;
+        omitResult = true;
+        const red = await runAcceptanceSuite(authenticated);
+        expect(red.steps[1]!.assertions).toContainEqual({
+          path: 'poll._links.ev:result[approval].href',
+          actual: false,
+          expected: true,
+          passed: false,
+          initiatingOccurrenceId: 'receipt',
+        });
+        wrongMediaType = true;
+        const wrongType = await runAcceptanceSuite(authenticated);
+        expect(wrongType.steps[0]?.assertions).toContainEqual({
+          path: 'content-type',
+          expected: mediaType,
+          actual: 'application/json',
+          passed: false,
+        });
+      },
+    );
+  },
+);
 
 it('follows a named HAL result across contract-backed dependency stubs', async () => {
   const model = addExternalPayment(createAcceptanceModel());

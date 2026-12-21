@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest';
-import { markdownReport, junitReport } from '@evidence/runtime';
 import {
-  trafficLightReport,
+  renderAcceptanceReport,
   type AcceptanceReport,
-} from './trafficLightReporter.js';
+} from '@evidence/runtime';
 it('escapes report data and preserves pending failures and drift in machine reports', () => {
   const report: AcceptanceReport = {
     passed: false,
@@ -61,9 +60,9 @@ it('escapes report data and preserves pending failures and drift in machine repo
       },
     ],
   };
-  const markdown = markdownReport(report);
+  const markdown = renderAcceptanceReport(report, 'markdown');
   expect(markdown).toContain('Input: unrecorded');
-  expect(junitReport(report)).toContain(
+  expect(renderAcceptanceReport(report, 'junit')).toContain(
     'name="evidence.input" value="unrecorded"',
   );
   expect(markdown).toContain('PENDING — WIP');
@@ -71,12 +70,14 @@ it('escapes report data and preserves pending failures and drift in machine repo
   expect(markdown).toContain('- [ ]');
   expect(markdown).toContain('| happy | 0 | 0 | 1 | 1 |');
   expect(markdown).toContain('SKIPPED (upstream failed: &lt;flow&#124;&gt;)');
-  expect(junitReport(report)).toContain('failures="1"');
-  expect(junitReport(report)).toContain('name="&quot;step&quot;"');
-  expect(junitReport(report)).toContain(
+  expect(renderAcceptanceReport(report, 'junit')).toContain('failures="1"');
+  expect(renderAcceptanceReport(report, 'junit')).toContain(
+    'name="&quot;step&quot;"',
+  );
+  expect(renderAcceptanceReport(report, 'junit')).toContain(
     '<skipped message="upstream failed: &lt;flow|&gt;"/>',
   );
-  const terminal = trafficLightReport(report, { color: false, verbose: false });
+  const terminal = renderAcceptanceReport(report, 'terminal');
   expect(terminal).toContain('Input: unrecorded');
   expect(terminal).toContain('DRIFT: missing_required /amount');
   expect(terminal).toContain('PENDING (DoD WIP; not passed)');
@@ -119,19 +120,25 @@ it('shows an unchanged gate as not run in every text format', () => {
       },
     ],
   };
-  const terminal = trafficLightReport(report, { color: false, verbose: false });
+  const terminal = renderAcceptanceReport(report, 'terminal');
   expect(terminal).not.toContain('Completion:');
   expect(terminal).toContain(
     '  SKIPPED state.deadline_expired ([journey](https://example.test)|<flow> / story#`confirm`\\u000anext): Clock & **off**\\u000d\\u000a\\u001b[31m',
   );
   expect(terminal).not.toContain('\u001b');
-  const markdown = markdownReport(report);
+  const markdown = renderAcceptanceReport(report, 'markdown');
   expect(markdown).toContain(
     '- SKIPPED state.deadline_expired (\\[journey\\](https://example.test)&#124;&lt;flow&gt; / story#\\`confirm\\` next): Clock &amp; \\*\\*off\\*\\*  \\[31m',
   );
-  for (const text of [terminal, markdown, junitReport(report)]) {
+  for (const text of [
+    terminal,
+    markdown,
+    renderAcceptanceReport(report, 'junit'),
+  ]) {
     expect(text).toContain('NOT RUN');
     expect(text).toContain('No changes');
   }
-  expect(junitReport(report)).toContain('value="No changes &lt;today&gt;"');
+  expect(renderAcceptanceReport(report, 'junit')).toContain(
+    'value="No changes &lt;today&gt;"',
+  );
 });

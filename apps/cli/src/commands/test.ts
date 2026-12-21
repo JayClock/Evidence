@@ -2,17 +2,12 @@ import path from 'node:path';
 import { readRegularFile } from '@evidence/model-io';
 import { parseAuthProfiles, validateAsOf } from '@evidence/acceptance/runner';
 import { getWorkspace } from '../model.js';
-import {
-  acceptWorkspace,
-  markdownReport,
-  junitReport,
-} from '@evidence/runtime';
+import { acceptWorkspace, renderAcceptanceReport } from '@evidence/runtime';
 import {
   stringOption,
   type CommandContext,
   type CommandOptions,
 } from '../context.js';
-import { trafficLightReport } from '../ui/trafficLightReporter.js';
 
 function readCredentialFile(file: string): string {
   const bytes = readRegularFile(file);
@@ -105,15 +100,13 @@ export async function testCommand(
   });
   context.stdout(
     values.json
-      ? JSON.stringify(report)
-      : format === 'markdown'
-        ? markdownReport(report)
-        : format === 'junit'
-          ? junitReport(report)
-          : trafficLightReport(report, {
-              color: context.color,
-              verbose: values.verbose === true,
-            }),
+      ? renderAcceptanceReport(report, 'json')
+      : format === 'markdown' || format === 'junit'
+        ? renderAcceptanceReport(report, format)
+        : renderAcceptanceReport(report, 'terminal', {
+            color: context.color,
+            verbose: values.verbose === true,
+          }),
   );
   return report.suites[0].validation.data.disposition.allowContinue ? 0 : 1;
 }

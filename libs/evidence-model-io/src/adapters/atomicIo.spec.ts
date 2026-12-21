@@ -1,5 +1,6 @@
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -14,7 +15,7 @@ import { expect, it } from 'vitest';
 import {
   writeDirectoryAtomically,
   writeDirectorySetAtomically,
-  withStagedDirectories,
+  withStagedOutputs,
   writeFileAtomically,
 } from './atomicIo.js';
 
@@ -127,7 +128,7 @@ it('preserves matching files across a swap and rejects a modified staged inode',
       unchanged: new Set(['nested/file']),
     };
     await expect(
-      withStagedDirectories([output], async (swap) => {
+      withStagedOutputs({ directories: [output] }, async (swap) => {
         const stage = readdirSync(root).find((name) =>
           name.startsWith('.release.stage-'),
         )!;
@@ -141,7 +142,7 @@ it('preserves matching files across a swap and rejects a modified staged inode',
     ).rejects.toThrow('DELIVERY_OUTPUT_CHANGED');
     expect(readFileSync(other, 'utf8')).toBe('before');
     expect(readFileSync(same, 'utf8')).toBe('stable');
-    await withStagedDirectories([output], async (swap) => {
+    await withStagedOutputs({ directories: [output] }, async (swap) => {
       swap();
       return true;
     });
@@ -149,6 +150,74 @@ it('preserves matching files across a swap and rejects a modified staged inode',
     expect(statSync(same).nlink).toBe(1);
     expect(readFileSync(other, 'utf8')).toBe('after');
     expect(readdirSync(root)).toEqual(['release']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('rejects modified standalone staged files before the first rename', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'evidence-standalone-stage-'));
+  try {
+    const file = path.join(root, 'AGENTS.md');
+    writeFileSync(file, 'previous');
+    await expect(
+      withStagedOutputs(
+        { files: [{ file, content: 'replacement' }] },
+        async (swap) => {
+          const stage = readdirSync(root).find((name) =>
+            name.startsWith('.AGENTS.md.stage-'),
+          )!;
+          writeFileSync(path.join(root, stage, 'content'), 'tampered');
+          swap();
+          return true;
+        },
+      ),
+    ).rejects.toThrow('DELIVERY_OUTPUT_CHANGED');
+    expect(readFileSync(file, 'utf8')).toBe('previous');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('restores a release directory and managed file when a later file swap fails', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'evidence-mixed-outputs-'));
+  try {
+    const release = path.join(root, 'release');
+    const agents = path.join(root, 'AGENTS.md');
+    const workflow = path.join(root, 'workflow.yml');
+    writeDirectoryAtomically(release, { 'openapi.json': 'previous API' });
+    writeFileSync(agents, 'previous notes');
+    mkdirSync(workflow);
+    writeFileSync(path.join(workflow, 'user-data'), 'user-owned');
+    await expect(
+      withStagedOutputs(
+        {
+          directories: [
+            { directory: release, files: { 'openapi.json': 'new API' } },
+          ],
+          files: [
+            { file: agents, content: 'new notes' },
+            { file: workflow, content: 'new workflow' },
+          ],
+        },
+        async (swap) => {
+          swap();
+          return true;
+        },
+      ),
+    ).rejects.toThrow('DELIVERY_UNSAFE_OUTPUT');
+    expect(readFileSync(path.join(release, 'openapi.json'), 'utf8')).toBe(
+      'previous API',
+    );
+    expect(readFileSync(agents, 'utf8')).toBe('previous notes');
+    expect(readFileSync(path.join(workflow, 'user-data'), 'utf8')).toBe(
+      'user-owned',
+    );
+    expect(readdirSync(root).sort()).toEqual([
+      'AGENTS.md',
+      'release',
+      'workflow.yml',
+    ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -166,14 +235,16 @@ it('settles all pending writes before cleanup and rolls back an interrupted asyn
       ['suite.json', 'DELIVERY_UNSAFE_OUTPUT'],
     ] as const) {
       await expect(
-        withStagedDirectories(
-          [
-            { directory: release, files: { 'openapi.json': 'candidate' } },
-            {
-              directory: acceptance,
-              files: { [name]: 'suite', 'nested/index.json': 'index' },
-            },
-          ],
+        withStagedOutputs(
+          {
+            directories: [
+              { directory: release, files: { 'openapi.json': 'candidate' } },
+              {
+                directory: acceptance,
+                files: { [name]: 'suite', 'nested/index.json': 'index' },
+              },
+            ],
+          },
           async (swap) => {
             swap();
             return true;

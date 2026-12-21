@@ -12,6 +12,7 @@ import {
 } from './syncDeliverables.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import type { renderDeliverables } from './renderDeliverables.js';
+import type { renderGithubWorkflows } from './githubWorkflows.js';
 
 type Workspace = ReturnType<typeof workspacePaths>;
 type Inputs = ReturnType<typeof readWorkspaceDeliverableInputs>;
@@ -54,6 +55,7 @@ export type WorkspaceDeliverySync =
 
 export type WorkspacePipelineTools = {
   render?: typeof renderDeliverables;
+  renderWorkflows?: typeof renderGithubWorkflows;
 };
 
 const message = (error: unknown) =>
@@ -90,36 +92,12 @@ export async function syncWorkspacePipeline({
     try {
       plan = await planWorkspaceDeliverables(workspace, document, {
         inputs,
-        openapi: true,
-        tests: !!(
-          document.stories.length ||
-          document.readStories.length ||
-          document.domainStories?.length
-        ),
         clearAcceptance: true,
         rulePaths,
         render: tools.render,
+        renderWorkflows: tools.renderWorkflows,
       });
     } catch (error) {
-      // A structurally invalid model must not replace either generated tree.
-      try {
-        const workflows = await planWorkspaceDeliverables(workspace, document, {
-          inputs,
-          openapi: false,
-          tests: false,
-          workflows: 'missing-only',
-        });
-        if (workflows.workflows)
-          await commitWorkspaceDeliverables(workspace, workflows, {
-            beforeCommit: guard,
-            publish,
-          });
-      } catch (workflowError) {
-        return {
-          kind: 'failed',
-          error: `${message(error)}；${message(workflowError)}`,
-        };
-      }
       return { kind: 'blocked', error: message(error) };
     }
     try {

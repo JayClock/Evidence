@@ -45,11 +45,13 @@ export async function exportCommand(
       );
     return watchDelivery(workspace.root, context);
   }
-  const openapi = !githubOnly && (values.openapi === true || !values.tests);
-  const tests = !githubOnly && (values.tests === true || !values.openapi);
   const { plan, differences } = await deliverWorkspace(workspace.root, {
-    openapi,
-    tests,
+    ...(githubOnly
+      ? { openapi: false, tests: false }
+      : {
+          ...(values.openapi === true && { openapi: true }),
+          ...(values.tests === true && { tests: true }),
+        }),
     verify,
     removal: confirm ? { confirm } : sunset ? { sunset } : undefined,
     overrides: {

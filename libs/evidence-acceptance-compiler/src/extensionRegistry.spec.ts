@@ -215,6 +215,66 @@ const validationOptions: ExtensionValidationOptions = {
   },
 };
 
+it('rejects a missing required input before invoking a validator', async () => {
+  const blockedPlan = buildVerificationPlan(
+    {
+      stage: 'dod',
+      candidate,
+      baselineRequired: false,
+      target,
+      scope: { selectionDigest: digestOf('blocked selection') },
+      policy: { allowPending: false, strictDrift: true, concurrency: 1 },
+    },
+    {
+      candidate,
+      authorizedTargets: new Set([target]),
+      acceptanceObligations: ['fixture/receipt/status'],
+      executionIdentity: 'missing',
+    },
+  );
+  const observed = vi.fn();
+  const registered = validator('fixture-validator');
+  const validate = registered.validate;
+  registered.validate = (value, context, options) => {
+    observed();
+    return validate(value, context, options);
+  };
+  const registry = createExtensionRegistry({
+    projectors: [],
+    validators: [registered],
+  });
+  const digest = verificationPlanDigest(blockedPlan);
+  await expect(
+    registry.validate(
+      'fixture-validator',
+      {},
+      {
+        input: { ...input, digest },
+        provenance: {
+          sourceDigest: candidate.source.modelDigest,
+          modelId: candidate.source.modelId,
+          planDigest: digest,
+          sourceKind: candidate.source.kind,
+        },
+        authorization: { allowed: true, scope: target },
+        verification: {
+          plan: blockedPlan,
+          runId: 'blocked-run',
+          obligations: [
+            {
+              id: 'fixture/receipt/status',
+              ownerId: 'fixture-validator',
+              stateGroup: 'fixture-validator.state',
+              requires: ['fixture.validate'],
+            },
+          ],
+        },
+      },
+    ),
+  ).rejects.toThrow('EXTENSION_REQUIRED_INPUT: acceptance');
+  expect(observed).not.toHaveBeenCalled();
+});
+
 describe('static extension registry', () => {
   it('accepts a replacement projector and validator without compiler changes', async () => {
     const registry = createExtensionRegistry({

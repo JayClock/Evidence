@@ -342,7 +342,8 @@
             "enum": [
               "candidate",
               "baseline",
-              "target"
+              "target",
+              "identity"
             ]
           }
         },

@@ -162,7 +162,7 @@ function createCli(context: CommandContext): CAC {
     .ignoreOptionDefaultValue()
     .option(
       '--target <url>',
-      'Backend service base URL (defaults to acceptance.targetHost)',
+      'Backend service base URL (required unless acceptance.targetHost is configured)',
     )
     .option(
       '--auth-profiles <json-or-file>',

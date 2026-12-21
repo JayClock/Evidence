@@ -195,6 +195,15 @@ it('rejects the previous suite before a swap and runs only fresh inputs after de
   await t.published(next);
   expect(t.requests).toEqual([]);
   expect(t.records(next, 'check')).toEqual([]);
+  const profiles = process.env.EVIDENCE_ACCEPTANCE_AUTH_PROFILES;
+  vi.stubEnv('EVIDENCE_ACCEPTANCE_AUTH_PROFILES', undefined);
+  await t.run(next, 'missing-identity');
+  await expect(t.terminal(next, 'missing-identity')).resolves.toMatchObject({
+    type: 'failed',
+    data: { code: 'ACCEPTANCE_INPUT_MISSING' },
+  });
+  expect(t.requests).toEqual([]);
+  vi.stubEnv('EVIDENCE_ACCEPTANCE_AUTH_PROFILES', profiles);
   await t.run(next, 'check');
   await t.completed(next, 'check', changed);
   expect(t.records(t.a, 'check')).toHaveLength(1);

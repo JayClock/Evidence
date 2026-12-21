@@ -6,6 +6,8 @@ import {
   acceptancePlanDigest,
   buildAcceptancePlan,
   buildVerificationPlan,
+  defaultProductInventory,
+  generateDefaultProductInventorySchema,
   generateValidationReportSchema,
   generateVerificationPlanSchema,
   readValidationReport,
@@ -86,6 +88,23 @@ beforeAll(async () => {
     { kind: 'workspace' },
     example.deliveryPolicy,
   );
+});
+
+it('round-trips the bundled default product inventory through the published schema', () => {
+  const wire = readFileSync(
+    new URL(
+      '../../../evidence-acceptance-compiler/schemas/default-product-inventory.v1.json',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  const inventory = roundTrip(
+    'evidence-acceptance-compiler',
+    'default-product-inventory',
+    defaultProductInventory,
+    generateDefaultProductInventorySchema(),
+  );
+  expect(wire).toBe(prettyCanonicalJson(inventory));
 });
 
 it('round-trips the real FM check, evaluation, semantic query, API and Bruno results', () => {

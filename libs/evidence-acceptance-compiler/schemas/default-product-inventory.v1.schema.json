@@ -1,0 +1,439 @@
+{
+  "$id": "https://jayclock.dev/evidence/default-product-inventory/v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "DefaultProductInventory"
+    },
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "withoutConfig": {
+      "type": "string",
+      "const": "all-applicable"
+    },
+    "selection": {
+      "type": "object",
+      "properties": {
+        "openapi": {
+          "type": "string",
+          "const": "default-unless-tests-only"
+        },
+        "tests": {
+          "type": "string",
+          "const": "default-unless-openapi-only"
+        },
+        "github": {
+          "type": "string",
+          "const": "default-unless-disabled"
+        },
+        "navigation": {
+          "type": "string",
+          "const": "selected-model-outputs"
+        },
+        "agents": {
+          "type": "string",
+          "const": "default-with-navigation-unless-disabled"
+        },
+        "autoSyncWithoutStories": {
+          "type": "string",
+          "const": "retire-owned-acceptance-assets"
+        }
+      },
+      "required": [
+        "openapi",
+        "tests",
+        "github",
+        "navigation",
+        "agents",
+        "autoSyncWithoutStories"
+      ],
+      "additionalProperties": false
+    },
+    "products": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    }
+  },
+  "required": [
+    "kind",
+    "schemaVersion",
+    "withoutConfig",
+    "selection",
+    "products"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "implementation": {
+              "$ref": "#/$defs/__schema2"
+            },
+            "cutover": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "availability": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "inputs": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "output": {
+              "$ref": "#/$defs/__schema6"
+            },
+            "resources": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "requires": {
+              "$ref": "#/$defs/__schema8"
+            },
+            "extension": {
+              "$ref": "#/$defs/__schema9"
+            },
+            "phase": {
+              "type": "string",
+              "const": "export"
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "openapi",
+                "tests",
+                "navigation",
+                "agents",
+                "github"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "implementation",
+            "cutover",
+            "availability",
+            "inputs",
+            "output",
+            "resources",
+            "requires",
+            "phase",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "implementation": {
+              "$ref": "#/$defs/__schema2"
+            },
+            "cutover": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "availability": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "inputs": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "output": {
+              "$ref": "#/$defs/__schema6"
+            },
+            "resources": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "requires": {
+              "$ref": "#/$defs/__schema8"
+            },
+            "extension": {
+              "$ref": "#/$defs/__schema9"
+            },
+            "phase": {
+              "type": "string",
+              "const": "verify"
+            },
+            "stages": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema10"
+              }
+            },
+            "task": {
+              "type": "string",
+              "enum": [
+                "model-check",
+                "managed-artifacts",
+                "api-compatibility",
+                "acceptance",
+                "contract-fuzz",
+                "implementation-assets",
+                "report"
+              ]
+            },
+            "applicability": {
+              "type": "string",
+              "enum": [
+                "always",
+                "baseline-policy",
+                "authorized-target",
+                "acceptance-selection"
+              ]
+            },
+            "authorization": {
+              "type": "string",
+              "enum": [
+                "local-read",
+                "explicit-execution"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "implementation",
+            "cutover",
+            "availability",
+            "inputs",
+            "output",
+            "resources",
+            "requires",
+            "phase",
+            "stages",
+            "task",
+            "applicability",
+            "authorization"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "implementation": {
+              "$ref": "#/$defs/__schema2"
+            },
+            "cutover": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "availability": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "inputs": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "output": {
+              "$ref": "#/$defs/__schema6"
+            },
+            "resources": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "requires": {
+              "$ref": "#/$defs/__schema8"
+            },
+            "extension": {
+              "$ref": "#/$defs/__schema9"
+            },
+            "phase": {
+              "type": "string",
+              "const": "report"
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "json",
+                "markdown",
+                "junit",
+                "terminal",
+                "sarif"
+              ]
+            },
+            "applicability": {
+              "type": "string",
+              "enum": [
+                "acceptance-result",
+                "verification-result",
+                "located-static-findings"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "implementation",
+            "cutover",
+            "availability",
+            "inputs",
+            "output",
+            "resources",
+            "requires",
+            "phase",
+            "format",
+            "applicability"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema1": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema2": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "version": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "__schema3": {
+      "type": "string",
+      "enum": [
+        "K2.1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "T1"
+      ]
+    },
+    "__schema4": {
+      "type": "string",
+      "enum": [
+        "current",
+        "planned"
+      ]
+    },
+    "__schema5": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema6"
+      }
+    },
+    "__schema6": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "version": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "kind",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "__schema7": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "$ref": "#/$defs/__schema1"
+          },
+          "when": {
+            "type": "string",
+            "enum": [
+              "always",
+              "from-input",
+              "existing-file"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "when"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema8": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema1"
+      }
+    },
+    "__schema9": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "projector",
+            "validator"
+          ]
+        },
+        "input": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema1"
+          }
+        },
+        "outputPaths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema1"
+          }
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema1"
+          }
+        },
+        "authorized": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "input",
+        "capabilities",
+        "outputPaths",
+        "dependencies",
+        "authorized"
+      ],
+      "additionalProperties": false
+    },
+    "__schema10": {
+      "type": "string",
+      "enum": [
+        "contract",
+        "acceptance",
+        "regression",
+        "dod",
+        "contract-fuzz",
+        "implementation-assets"
+      ]
+    }
+  }
+}

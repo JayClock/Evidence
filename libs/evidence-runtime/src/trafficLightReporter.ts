@@ -2,8 +2,7 @@ import {
   acceptanceSource,
   summarizeTiers,
   type AcceptanceReport,
-} from '@evidence/runtime';
-export type { AcceptanceReport } from '@evidence/runtime';
+} from './acceptanceReport.js';
 import type { StepExecutionResult } from '@evidence/acceptance/runner';
 const display = (value: unknown): string =>
   JSON.stringify(value) ?? 'undefined';
@@ -13,9 +12,14 @@ const terminalText = (value: string): string =>
     (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
   );
 
+export interface TerminalReportOptions {
+  color: boolean;
+  verbose: boolean;
+}
+
 export function trafficLightReport(
   report: AcceptanceReport,
-  options: { color: boolean; verbose: boolean },
+  options: TerminalReportOptions,
 ): string {
   const paint = (code: number, value: string) =>
     options.color ? `\u001b[${code}m${value}\u001b[0m` : value;

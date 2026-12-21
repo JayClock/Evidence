@@ -4,30 +4,40 @@ import type { AddressInfo } from 'node:net';
 import { expect, it, vi } from 'vitest';
 import {
   acceptanceTiers,
+  createExtensionRegistry,
   type SuiteProjection,
 } from '@evidence/acceptance-compiler';
 import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
+import { acceptanceExtensionConformance } from '../extensionConformance.js';
+import { nativeAcceptanceValidator } from './acceptanceValidationReport.js';
 import { prepareAcceptanceSuite, runAcceptanceSuite } from '../index.js';
 
-vi.mock(import('./acceptanceValidationReport.js'), async (original) => {
-  const module = await original();
-  const { nativeAcceptanceValidator } = module;
+vi.mock(import('../extensions.js'), async (original) => {
+  const extensions = await original();
   const { descriptor } = nativeAcceptanceValidator;
-  return {
-    ...module,
-    nativeAcceptanceValidator: {
-      ...nativeAcceptanceValidator,
-      descriptor: {
-        ...descriptor,
-        capabilities: descriptor.capabilities.filter(
-          (id) => id !== 'response.json.equal',
-        ),
-        capabilityEvidence: descriptor.capabilityEvidence.filter(
-          ({ capability }) => capability !== 'response.json.equal',
-        ),
+  // The production inventory rejects a reduced validator at composition. Use a
+  // separate registry here to exercise the runner's capability failure report.
+  const acceptanceExtensionRegistry = createExtensionRegistry({
+    projectors: [],
+    validators: [
+      {
+        ...nativeAcceptanceValidator,
+        descriptor: {
+          ...descriptor,
+          capabilities: descriptor.capabilities.filter(
+            (id) => id !== 'response.json.equal',
+          ),
+          capabilityEvidence: descriptor.capabilityEvidence.filter(
+            ({ capability }) => capability !== 'response.json.equal',
+          ),
+        },
       },
-    },
-  };
+    ],
+    conformance: acceptanceExtensionConformance.filter(
+      ({ extensionId }) => extensionId === descriptor.id,
+    ),
+  });
+  return { ...extensions, acceptanceExtensionRegistry };
 });
 
 vi.mock(import('./playwright/runSuite.js'), () => {

@@ -42,6 +42,7 @@ export {
 } from './acceptancePlan.js';
 export { openApiResponseDigests } from './openApiResponses.js';
 export * from './verificationPlan.js';
+export * from './defaultProducts.js';
 export {
   checkExtensionCapabilities,
   createExtensionRegistry,

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { checkWorkspacePath, writeWorkspaceFile } from '@evidence/model-io';
 import {
   authProfilesEnv,
+  MissingAuthProfileError,
   parseAuthProfiles,
   prepareCompiledAcceptancePlan,
   validateTargetUrl,
@@ -18,7 +19,10 @@ import {
 } from './acceptanceInputs.js';
 import { withWorkspaceLease } from './lease.js';
 import type { AcceptanceReport } from './acceptanceReport.js';
-import { markdownReport, junitReport } from './markdownReporter.js';
+import {
+  renderAcceptanceReportFiles,
+  requireAcceptanceReportFormats,
+} from './acceptanceReportFormats.js';
 async function healthProbe(
   target: string,
   timeoutMs: number,
@@ -74,6 +78,7 @@ export function acceptWorkspace(root: string, input: AcceptanceInput) {
 async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
   const { gate, asOf, scope, signal } = input;
   signal?.throwIfAborted();
+  requireAcceptanceReportFormats();
   const tiers = input.tiers?.map((value) => {
     const tier = acceptanceTiers.find((tier) => tier === value);
     if (!tier)
@@ -95,7 +100,13 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
     signal,
   );
   const { workspace, acceptance, current, baseline } = inputs;
-  const targetUrl = validateTargetUrl(input.targetUrl ?? acceptance.targetHost);
+  const target = input.targetUrl ?? inputs.configuredTarget;
+  if (target === undefined)
+    throw new AcceptanceInputError(
+      'ACCEPTANCE_INPUT_MISSING',
+      'Pass --target or configure acceptance.targetHost.',
+    );
+  const targetUrl = validateTargetUrl(target);
   const timeoutMs = input.timeoutMs ?? acceptance.timeoutMs;
   if (
     !Number.isSafeInteger(timeoutMs) ||
@@ -140,10 +151,12 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
     });
   const prepared = await prepare().catch((error: unknown) => {
     signal?.throwIfAborted();
+    if (error instanceof MissingAuthProfileError)
+      throw new AcceptanceInputError('ACCEPTANCE_INPUT_MISSING', error.message);
     // Keep actionable selection and auth diagnostics, never echo parser or validator inputs.
     const detail =
       error instanceof Error &&
-      /^(No acceptance |Missing (primary|foreign) auth profile|Foreign auth profile|Invalid auth profiles|Cannot load the stub contract|--as-of|--stub-map|Concurrency must)/.test(
+      /^(No acceptance |Foreign auth profile|Invalid auth profiles|Cannot load the stub contract|--as-of|--stub-map|Concurrency must)/.test(
         error.message,
       )
         ? error.message
@@ -171,25 +184,21 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
     pending: conclusion === 'failed' && disposition.allowContinue,
   } satisfies AcceptanceReport;
   if (input.writeReports) {
-    const content = {
-      json: JSON.stringify(report, null, 2) + '\n',
-      md: markdownReport(report) + '\n',
-      xml: junitReport(report) + '\n',
-    };
+    const files = renderAcceptanceReportFiles(report);
     const directory = workspace.reports;
     const name = gate ?? 'acceptance';
-    for (const extension of ['json', 'md', 'xml'])
+    for (const { extension } of files)
       checkWorkspacePath(
         workspace.root,
         path.join(directory, `${name}.${extension}`),
         'file',
       );
     await Promise.all(
-      Object.entries(content).map(([extension, bytes]) =>
+      files.map(({ extension, content }) =>
         writeWorkspaceFile(
           workspace.root,
           path.join(directory, `${name}.${extension}`),
-          bytes,
+          content,
         ),
       ),
     );

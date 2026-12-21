@@ -14,7 +14,6 @@ import {
   initializeWorkspace,
   readModelRoot,
   workspacePaths,
-  writeWorkspaceConfig,
 } from '@evidence/model-io';
 import { createEmptyDomainModel, type Assumption } from '@evidence/schema';
 import { parseSuite, readPublishedImplementation } from '@evidence/acceptance';
@@ -22,6 +21,7 @@ import { readImplementationContext } from '@evidence/acceptance-compiler';
 import {
   projectDeliverables,
   projectWorkspaceImplementation,
+  renderDeliverables,
 } from './renderDeliverables.js';
 import {
   commitWorkspaceDeliverables,
@@ -94,6 +94,50 @@ it('represents an empty selected implementation scope explicitly', async () => {
     ),
   ).toBe(false);
 });
+
+it('rejects a renderer that omits an indexed dynamic acceptance card', async () => {
+  const { document } = await readFixture();
+  const render = async (...args: Parameters<typeof renderDeliverables>) => {
+    const rendered = await renderDeliverables(...args);
+    const missing = Object.keys(rendered.files).find((file) =>
+      file.startsWith('index/slices/'),
+    );
+    if (missing) delete rendered.files[missing];
+    return rendered;
+  };
+  await expect(
+    planWorkspaceDeliverables(workspace, document, {
+      openapi: true,
+      tests: true,
+      render,
+    }),
+  ).rejects.toThrow(
+    'DEFAULT_PRODUCT_OUTPUT: required or invalid .evidence/acceptance/index',
+  );
+});
+
+it.each([false, true])(
+  'requires independent acceptance input for a tests-only plan with verify=%s',
+  async (verify) => {
+    const { document } = await readFixture();
+    await expect(
+      planWorkspaceDeliverables(workspace, document, {
+        openapi: false,
+        tests: true,
+        verify,
+        async render(...args) {
+          return {
+            ...(await renderDeliverables(...args)),
+            acceptanceInput: undefined,
+          };
+        },
+      }),
+    ).rejects.toThrow(
+      'DEFAULT_PRODUCT_INPUT: required acceptance verification input',
+    );
+    expect(await readdir(workspace.root)).toEqual([]);
+  },
+);
 
 it('checks revision currency before writing any artifacts', async () => {
   const { document } = await readFixture();
@@ -332,30 +376,80 @@ it('replaces a complete generated suite, but preserves edits and blocks the corr
   expect(await readdir(workspace.acceptance)).toEqual([]);
 });
 
-it('bootstraps only missing workflows, preserving a file created after planning', async () => {
-  await writeWorkspaceConfig(workspace.root, {
-    delivery: { githubWorkflows: true },
+it('blocks a newly appearing CLAUDE.md during publication', async () => {
+  const { document } = await readFixture();
+  const plan = await planWorkspaceDeliverables(workspace, document, {
+    openapi: true,
+    tests: true,
   });
+  await commitWorkspaceDeliverables(workspace, plan);
+  const next = await planWorkspaceDeliverables(workspace, document, {
+    openapi: true,
+    tests: true,
+  });
+  await expect(
+    commitWorkspaceDeliverables(workspace, next, {
+      async publish(commit) {
+        await writeFile(
+          path.join(workspace.root, 'CLAUDE.md'),
+          '<!-- EVIDENCE:START -->\ncorrupted\n<!-- EVIDENCE:END -->',
+        );
+        return commit();
+      },
+    }),
+  ).rejects.toThrow(
+    'DELIVERY_OUTPUT_CHANGED: CLAUDE.md changed during staging',
+  );
+  expect(
+    await readFile(path.join(workspace.root, 'CLAUDE.md'), 'utf8'),
+  ).toContain('corrupted');
+});
+
+it('keeps the previous trees when owner notes change during staging', async () => {
+  const { document } = await readFixture();
+  const prior = await planWorkspaceDeliverables(workspace, document, {});
+  await commitWorkspaceDeliverables(workspace, prior);
+  const release = path.join(workspace.release, 'openapi.json');
+  const agents = path.join(workspace.root, 'AGENTS.md');
+  const originalRelease = await readFile(release);
+  const updatedAgents = Buffer.concat([
+    await readFile(agents),
+    Buffer.from('\nOwner edit.\n'),
+  ]);
+  const draft = structuredClone(document);
+  draft.manifest.name = 'Next release';
+  const next = await planWorkspaceDeliverables(workspace, draft, {});
+  await expect(
+    commitWorkspaceDeliverables(workspace, next, {
+      async publish(commit) {
+        await writeFile(agents, updatedAgents);
+        return commit();
+      },
+    }),
+  ).rejects.toThrow('DELIVERY_OUTPUT_CHANGED: AGENTS.md');
+  expect(await readFile(agents)).toEqual(updatedAgents);
+  expect(await readFile(release)).toEqual(originalRelease);
+});
+
+it('blocks the whole workflow publication if an unmanaged workflow appears after planning', async () => {
   const plan = await planWorkspaceDeliverables(
     workspace,
     createEmptyDomainModel(),
     {
       openapi: false,
       tests: false,
-      workflows: 'missing-only',
     },
   );
   const gate = path.join(workspace.workflows, 'evidence-contract-gate.yml');
   await mkdir(workspace.workflows, { recursive: true });
   await writeFile(gate, 'user workflow');
-  expect(await commitWorkspaceDeliverables(workspace, plan)).toBe(true);
+  await expect(commitWorkspaceDeliverables(workspace, plan)).rejects.toThrow(
+    'WORKFLOW_NOT_MANAGED',
+  );
   expect(await readFile(gate, 'utf8')).toBe('user workflow');
-  expect(
-    await readFile(
-      path.join(workspace.workflows, 'evidence-acceptance.yml'),
-      'utf8',
-    ),
-  ).toBe(plan.workflows?.['evidence-acceptance.yml']);
+  expect(await readdir(workspace.workflows)).toEqual([
+    'evidence-contract-gate.yml',
+  ]);
 });
 
 it('does not turn static prerequisites into implicit journeys', async () => {

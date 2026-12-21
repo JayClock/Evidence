@@ -1,4 +1,5 @@
 import {
+  bindDefaultProduct,
   type AcceptancePlan,
   type AcceptancePlanSource,
   type CompiledAcceptancePlan,
@@ -135,7 +136,14 @@ export function renderCompiledAcceptancePlan(
   return renderPlan(input, indexContext);
 }
 
-function renderPlan(
+const renderLegacyIndex = bindDefaultProduct(
+  'export',
+  'implementation.legacy-index',
+  'acceptance.renderBrunoContractIndex',
+  renderBrunoContractIndex,
+);
+
+function assemblePlanFiles(
   input: AcceptancePlan | CompiledAcceptancePlan,
   indexContext: BrunoIndexContext | undefined,
   expectedSource?: AcceptancePlanSource,
@@ -148,7 +156,14 @@ function renderPlan(
   const brunoFiles = result.data.files;
   return {
     ...brunoFiles,
-    ...renderBrunoContractIndex(projection, indexContext, brunoFiles, layout),
+    ...renderLegacyIndex(projection, indexContext, brunoFiles, layout),
     [suiteManifest]: `${manifestJson(canonicalNativeSuite(suite))}\n`,
   };
 }
+
+const renderPlan = bindDefaultProduct(
+  'export',
+  'acceptance.indexed-suite',
+  'acceptance.renderCompiledAcceptancePlan',
+  assemblePlanFiles,
+);

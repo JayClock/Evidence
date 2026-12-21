@@ -277,7 +277,9 @@ export const acceptanceInputCode = z.enum([
   'ACCEPTANCE_INPUT_STALE',
   'ACCEPTANCE_INPUT_INVALID',
   'ACCEPTANCE_INPUT_CHANGED',
+  'ACCEPTANCE_INPUT_MISSING',
 ]);
+export type AcceptanceInputCode = z.infer<typeof acceptanceInputCode>;
 export const event = z
   .strictObject({
     jsonrpc: rpc,

@@ -1,0 +1,1233 @@
+{
+  "kind": "DefaultProductInventory",
+  "products": [
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "openapi.split",
+      "implementation": {
+        "id": "api.releaseFilesOf",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "SplitOpenAPI",
+        "version": "3.1"
+      },
+      "phase": "export",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/delivery/release/openapi.json",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/delivery/release/paths/*.json",
+          "when": "from-input"
+        },
+        {
+          "path": ".evidence/delivery/release/components/schemas/*.json",
+          "when": "from-input"
+        },
+        {
+          "path": ".evidence/delivery/release/components/examples/*.json",
+          "when": "from-input"
+        }
+      ],
+      "scope": "openapi"
+    },
+    {
+      "availability": "planned",
+      "cutover": "P2",
+      "id": "openapi.single",
+      "implementation": {
+        "id": "api.openApiProjector",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "OpenAPI",
+        "version": "3.1"
+      },
+      "phase": "export",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/delivery/release/openapi.json",
+          "when": "always"
+        }
+      ],
+      "scope": "openapi"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "api.relationships",
+      "implementation": {
+        "id": "api.releaseFilesOf",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "BusinessRelationships",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/delivery/release/topology.json",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/delivery/release/interaction-map.json",
+          "when": "always"
+        }
+      ],
+      "scope": "openapi"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "delivery.status",
+      "implementation": {
+        "id": "pipeline.renderDeliverables",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "FMSnapshot",
+          "version": "1"
+        },
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "DeliveryStatus",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/delivery/release/delivery-status.json",
+          "when": "always"
+        }
+      ],
+      "scope": "openapi"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "story.reports",
+      "implementation": {
+        "id": "pipeline.renderStoryReports",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "FMSnapshot",
+          "version": "1"
+        },
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "StoryReports",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/stories/story.md",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/stories/journeys.md",
+          "when": "always"
+        }
+      ],
+      "scope": "openapi"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "acceptance.indexed-suite",
+      "implementation": {
+        "id": "acceptance.renderCompiledAcceptancePlan",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "AcceptancePlan",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "IndexedAcceptanceSuite",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/acceptance/evidence-acceptance.json",
+          "when": "always"
+        }
+      ],
+      "scope": "tests"
+    },
+    {
+      "availability": "planned",
+      "cutover": "P2",
+      "id": "acceptance.plan",
+      "implementation": {
+        "id": "acceptance.acceptancePlanProjector",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "AcceptancePlan",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "AcceptancePlan",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/acceptance/evidence-acceptance.json",
+          "when": "always"
+        }
+      ],
+      "scope": "tests"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "extension": {
+        "authorized": true,
+        "capabilities": [
+          "bruno.collection"
+        ],
+        "dependencies": [],
+        "input": {
+          "kind": "AcceptancePlan",
+          "version": "1"
+        },
+        "kind": "projector",
+        "outputPaths": [
+          "acceptance"
+        ]
+      },
+      "id": "bruno.collection",
+      "implementation": {
+        "id": "bruno.plan",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "AcceptancePlan",
+          "version": "1"
+        },
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "BrunoPlan",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/acceptance/bruno.json",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/acceptance/collection.bru",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/acceptance/environments/test.bru",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/acceptance/<tier>/<flow>/*.bru",
+          "when": "from-input"
+        }
+      ],
+      "scope": "tests"
+    },
+    {
+      "availability": "planned",
+      "cutover": "P4",
+      "id": "bruno.handoff",
+      "implementation": {
+        "id": "bruno",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "AcceptancePlan",
+          "version": "1"
+        },
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "ProjectionResult",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [
+        "acceptance.plan"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/acceptance/bruno.json",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/acceptance/collection.bru",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/acceptance/environments/test.bru",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/acceptance/<tier>/<flow>/*.bru",
+          "when": "from-input"
+        }
+      ],
+      "scope": "tests"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "implementation.legacy-index",
+      "implementation": {
+        "id": "acceptance.renderBrunoContractIndex",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "AcceptancePlan",
+          "version": "1"
+        },
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "BrunoContractIndex",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [
+        "bruno.collection"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/acceptance/index/manifest.json",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/acceptance/index/triage.json",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/acceptance/index/slices/*.json",
+          "when": "from-input"
+        }
+      ],
+      "scope": "tests"
+    },
+    {
+      "availability": "planned",
+      "cutover": "P3",
+      "id": "implementation.slices",
+      "implementation": {
+        "id": "implementation-slices",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "FMSnapshot",
+          "version": "1"
+        },
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        },
+        {
+          "kind": "AcceptancePlan",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "ImplementationSliceManifest",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [
+        "acceptance.plan"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/delivery/implementation/manifest.json",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/delivery/implementation/slices/*.json",
+          "when": "from-input"
+        }
+      ],
+      "scope": "tests"
+    },
+    {
+      "availability": "planned",
+      "cutover": "P3",
+      "id": "implementation.shared",
+      "implementation": {
+        "id": "implementation-slices",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "FMSnapshot",
+          "version": "1"
+        },
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        },
+        {
+          "kind": "AcceptancePlan",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "ImplementationSharedAssets",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [
+        "implementation.slices"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/delivery/implementation/protocol.json",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/delivery/implementation/domain-resources.json",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/delivery/implementation/triage.json",
+          "when": "always"
+        }
+      ],
+      "scope": "tests"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "acceptance.digests",
+      "implementation": {
+        "id": "pipeline.withAcceptanceDigests",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "IndexedAcceptanceSuite",
+          "version": "1"
+        },
+        {
+          "kind": "BrunoPlan",
+          "version": "1"
+        },
+        {
+          "kind": "BrunoContractIndex",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "OutputDigests",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [
+        "acceptance.indexed-suite",
+        "bruno.collection",
+        "implementation.legacy-index"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/acceptance/evidence-output-digests.json",
+          "when": "always"
+        }
+      ],
+      "scope": "tests"
+    },
+    {
+      "availability": "planned",
+      "cutover": "P4",
+      "id": "acceptance.plan-digests",
+      "implementation": {
+        "id": "pipeline.withAcceptanceDigests",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "AcceptancePlan",
+          "version": "1"
+        },
+        {
+          "kind": "ProjectionResult",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "OutputDigests",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [
+        "acceptance.plan",
+        "bruno.handoff"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/acceptance/evidence-output-digests.json",
+          "when": "always"
+        }
+      ],
+      "scope": "tests"
+    },
+    {
+      "availability": "planned",
+      "cutover": "P5",
+      "id": "documentation.offline",
+      "implementation": {
+        "id": "pipeline.documentationProjector",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        },
+        {
+          "kind": "OpenAPI",
+          "version": "3.1"
+        }
+      ],
+      "output": {
+        "kind": "OfflineDocumentation",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [
+        "openapi.single"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/delivery/docs/index.html",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/delivery/docs/<local-assets>",
+          "when": "from-input"
+        }
+      ],
+      "scope": "openapi"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "github.workflows",
+      "implementation": {
+        "id": "pipeline.renderGithubWorkflows",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "WorkspacePolicy",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "GeneratedGitHubWorkflows",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".github/workflows/evidence-contract-gate.yml",
+          "when": "always"
+        },
+        {
+          "path": ".github/workflows/evidence-acceptance.yml",
+          "when": "always"
+        },
+        {
+          "path": ".github/workflows/evidence-contract-fuzz.yml",
+          "when": "always"
+        }
+      ],
+      "scope": "github"
+    },
+    {
+      "availability": "planned",
+      "cutover": "T1",
+      "id": "github.native-workflows",
+      "implementation": {
+        "id": "pipeline.githubActionsProjector",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "VerificationPlan",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "NativeGitHubWorkflows",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".github/workflows/evidence-contract-gate.yml",
+          "when": "always"
+        },
+        {
+          "path": ".github/workflows/evidence-acceptance.yml",
+          "when": "always"
+        },
+        {
+          "path": ".github/workflows/evidence-contract-fuzz.yml",
+          "when": "always"
+        }
+      ],
+      "scope": "github"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "workspace.index",
+      "implementation": {
+        "id": "pipeline.renderWorkspaceIndex",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "FMSnapshot",
+          "version": "1"
+        },
+        {
+          "kind": "DeliveryScope",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "WorkspaceIndex",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/INDEX.md",
+          "when": "always"
+        }
+      ],
+      "scope": "navigation"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "workspace.agents",
+      "implementation": {
+        "id": "pipeline.renderAgentsEntryBlock",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "WorkspaceIndex",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "ManagedAgentEntries",
+        "version": "1"
+      },
+      "phase": "export",
+      "requires": [
+        "workspace.index"
+      ],
+      "resources": [
+        {
+          "path": "AGENTS.md",
+          "when": "always"
+        },
+        {
+          "path": "CLAUDE.md",
+          "when": "existing-file"
+        }
+      ],
+      "scope": "agents"
+    },
+    {
+      "applicability": "always",
+      "authorization": "local-read",
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "verify.model-check",
+      "implementation": {
+        "id": "cli.check",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "FMSnapshot",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "ModelDiagnostics",
+        "version": "1"
+      },
+      "phase": "verify",
+      "requires": [],
+      "resources": [],
+      "stages": [
+        "contract"
+      ],
+      "task": "model-check"
+    },
+    {
+      "applicability": "always",
+      "authorization": "local-read",
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "verify.managed-artifacts",
+      "implementation": {
+        "id": "pipeline.verifyWorkspaceDeliverables",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "FMSnapshot",
+          "version": "1"
+        },
+        {
+          "kind": "PublishedAssets",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "DeliverableDifferences",
+        "version": "1"
+      },
+      "phase": "verify",
+      "requires": [
+        "verify.model-check"
+      ],
+      "resources": [],
+      "stages": [
+        "contract"
+      ],
+      "task": "managed-artifacts"
+    },
+    {
+      "applicability": "baseline-policy",
+      "authorization": "local-read",
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "verify.api-compatibility",
+      "implementation": {
+        "id": "cli.diff.oasdiff",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        },
+        {
+          "kind": "BaselineApiContract",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "ApiCompatibilityFindings",
+        "version": "1"
+      },
+      "phase": "verify",
+      "requires": [
+        "verify.managed-artifacts"
+      ],
+      "resources": [],
+      "stages": [
+        "contract"
+      ],
+      "task": "api-compatibility"
+    },
+    {
+      "applicability": "acceptance-selection",
+      "authorization": "explicit-execution",
+      "availability": "current",
+      "cutover": "K2.1",
+      "extension": {
+        "authorized": true,
+        "capabilities": [
+          "response.status",
+          "response.json.equal",
+          "response.hypermedia",
+          "response.problem",
+          "response.schema",
+          "response.location",
+          "response.identity",
+          "response.allow",
+          "response.etag",
+          "request.if-match",
+          "request.conditional-get",
+          "request.idempotency",
+          "request.concurrent",
+          "response.poll"
+        ],
+        "dependencies": [],
+        "input": {
+          "kind": "NativeAcceptanceObservation",
+          "version": "1"
+        },
+        "kind": "validator",
+        "outputPaths": []
+      },
+      "id": "verify.acceptance",
+      "implementation": {
+        "id": "acceptance.playwright",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "AcceptancePlan",
+          "version": "1"
+        },
+        {
+          "kind": "AuthorizedTarget",
+          "version": "1"
+        },
+        {
+          "kind": "ExecutionIdentity",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "ValidationReport",
+        "version": "1"
+      },
+      "phase": "verify",
+      "requires": [],
+      "resources": [],
+      "stages": [
+        "acceptance",
+        "regression",
+        "dod"
+      ],
+      "task": "acceptance"
+    },
+    {
+      "applicability": "authorized-target",
+      "authorization": "explicit-execution",
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "verify.contract-fuzz",
+      "implementation": {
+        "id": "github.schemathesis",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        },
+        {
+          "kind": "AuthorizedTarget",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "SchemathesisReport",
+        "version": "1"
+      },
+      "phase": "verify",
+      "requires": [],
+      "resources": [],
+      "stages": [
+        "contract-fuzz"
+      ],
+      "task": "contract-fuzz"
+    },
+    {
+      "applicability": "always",
+      "authorization": "local-read",
+      "availability": "planned",
+      "cutover": "P3",
+      "id": "verify.implementation-assets",
+      "implementation": {
+        "id": "implementation-assets",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "FMSnapshot",
+          "version": "1"
+        },
+        {
+          "kind": "ApiContract",
+          "version": "1"
+        },
+        {
+          "kind": "AcceptancePlan",
+          "version": "1"
+        },
+        {
+          "kind": "ImplementationSliceManifest",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "ValidationReport",
+        "version": "1"
+      },
+      "phase": "verify",
+      "requires": [],
+      "resources": [],
+      "stages": [
+        "implementation-assets"
+      ],
+      "task": "implementation-assets"
+    },
+    {
+      "applicability": "always",
+      "authorization": "local-read",
+      "availability": "planned",
+      "cutover": "T1",
+      "id": "verify.report",
+      "implementation": {
+        "id": "verification.report",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "VerificationObservations",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "ValidationReport",
+        "version": "1"
+      },
+      "phase": "verify",
+      "requires": [],
+      "resources": [],
+      "stages": [
+        "contract",
+        "acceptance",
+        "regression",
+        "dod",
+        "contract-fuzz",
+        "implementation-assets"
+      ],
+      "task": "report"
+    },
+    {
+      "applicability": "acceptance-result",
+      "availability": "current",
+      "cutover": "K2.1",
+      "format": "json",
+      "id": "report.json",
+      "implementation": {
+        "id": "runtime.acceptanceReportJson",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "AcceptanceReport",
+          "version": "1"
+        },
+        {
+          "kind": "ValidationReport",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "JSON",
+        "version": "1"
+      },
+      "phase": "report",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/reports/<stage>.json",
+          "when": "from-input"
+        }
+      ]
+    },
+    {
+      "applicability": "acceptance-result",
+      "availability": "current",
+      "cutover": "K2.1",
+      "format": "markdown",
+      "id": "report.markdown",
+      "implementation": {
+        "id": "runtime.markdownReport",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "AcceptanceReport",
+          "version": "1"
+        },
+        {
+          "kind": "ValidationReport",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "Markdown",
+        "version": "1"
+      },
+      "phase": "report",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/reports/<stage>.md",
+          "when": "from-input"
+        }
+      ]
+    },
+    {
+      "applicability": "acceptance-result",
+      "availability": "current",
+      "cutover": "K2.1",
+      "format": "junit",
+      "id": "report.junit",
+      "implementation": {
+        "id": "runtime.junitReport",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "AcceptanceReport",
+          "version": "1"
+        },
+        {
+          "kind": "ValidationReport",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "JUnitXML",
+        "version": "1"
+      },
+      "phase": "report",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/reports/<stage>.xml",
+          "when": "from-input"
+        }
+      ]
+    },
+    {
+      "applicability": "acceptance-result",
+      "availability": "current",
+      "cutover": "K2.1",
+      "format": "terminal",
+      "id": "report.terminal",
+      "implementation": {
+        "id": "runtime.trafficLightReport",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "AcceptanceReport",
+          "version": "1"
+        },
+        {
+          "kind": "ValidationReport",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "TerminalText",
+        "version": "1"
+      },
+      "phase": "report",
+      "requires": [],
+      "resources": []
+    },
+    {
+      "applicability": "verification-result",
+      "availability": "planned",
+      "cutover": "T1",
+      "format": "json",
+      "id": "report.verification.json",
+      "implementation": {
+        "id": "verification.json",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "ValidationReport",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "JSON",
+        "version": "1"
+      },
+      "phase": "report",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/reports/<stage>.json",
+          "when": "from-input"
+        }
+      ]
+    },
+    {
+      "applicability": "verification-result",
+      "availability": "planned",
+      "cutover": "T1",
+      "format": "markdown",
+      "id": "report.verification.markdown",
+      "implementation": {
+        "id": "verification.markdown",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "ValidationReport",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "Markdown",
+        "version": "1"
+      },
+      "phase": "report",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/reports/<stage>.md",
+          "when": "from-input"
+        }
+      ]
+    },
+    {
+      "applicability": "verification-result",
+      "availability": "planned",
+      "cutover": "T1",
+      "format": "junit",
+      "id": "report.verification.junit",
+      "implementation": {
+        "id": "verification.junit",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "ValidationReport",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "JUnitXML",
+        "version": "1"
+      },
+      "phase": "report",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/reports/<stage>.xml",
+          "when": "from-input"
+        }
+      ]
+    },
+    {
+      "applicability": "located-static-findings",
+      "availability": "planned",
+      "cutover": "T1",
+      "format": "sarif",
+      "id": "report.verification.sarif",
+      "implementation": {
+        "id": "verification.sarif",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "ValidationReport",
+          "version": "1"
+        }
+      ],
+      "output": {
+        "kind": "SARIF",
+        "version": "2.1.0"
+      },
+      "phase": "report",
+      "requires": [],
+      "resources": [
+        {
+          "path": ".evidence/reports/<stage>.sarif",
+          "when": "from-input"
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "selection": {
+    "agents": "default-with-navigation-unless-disabled",
+    "autoSyncWithoutStories": "retire-owned-acceptance-assets",
+    "github": "default-unless-disabled",
+    "navigation": "selected-model-outputs",
+    "openapi": "default-unless-tests-only",
+    "tests": "default-unless-openapi-only"
+  },
+  "withoutConfig": "all-applicable"
+}

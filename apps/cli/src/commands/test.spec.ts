@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
+import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
 
 import path from 'node:path';
 import { tmpdir } from 'node:os';
@@ -298,6 +299,157 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+it('runs a header-auth regression baseline without credentials even when the candidate uses bearer auth', async () => {
+  const candidate = path.join(root, 'candidate');
+  await cp(path.join(root, '.evidence'), path.join(candidate, '.evidence'), {
+    recursive: true,
+  });
+  await writeWorkspaceConfig(candidate, {
+    delivery: { auth: { scheme: 'bearer' } },
+  });
+  await deliverWorkspace(candidate, { openapi: false, tests: true });
+  vi.stubEnv('EVIDENCE_ACCEPTANCE_AUTH_PROFILES', undefined);
+  const requests: Array<
+    [string | undefined, string | string[] | undefined, string | undefined]
+  > = [];
+  const server = createServer((req, res) => {
+    requests.push([
+      req.method,
+      req.headers['x-evidence-actor'],
+      req.headers.authorization,
+    ]);
+    if (req.method === 'HEAD') {
+      res.writeHead(404).end();
+      return;
+    }
+    const href = '/procurements/one';
+    res.writeHead(201, {
+      'content-type': 'application/hal+json',
+      location: href,
+    });
+    res.end(
+      JSON.stringify({
+        total_minor_units: 500,
+        quantity: 5,
+        signed_at: '2026-03-31T10:00:00Z',
+        _links: {
+          self: { href },
+          curies: [
+            {
+              name: 'ev',
+              href: DEFAULT_WORKSPACE_CONFIG.delivery.hypermedia
+                .curieHrefTemplate,
+              templated: true,
+            },
+          ],
+        },
+      }),
+    );
+  });
+  server.listen(0, '127.0.0.1');
+  try {
+    await once(server, 'listening');
+    const target = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const output: string[] = [];
+    const context = {
+      cwd: candidate,
+      stdout: (text: string) => output.push(text),
+      stderr: () => undefined,
+      color: false,
+    };
+    const args = ['test', '--target', target, '--tier', 'smoke', '--json'];
+    expect(
+      await dispatch(
+        [...args, '--gate', 'regression', '--baseline-workspace', root],
+        context,
+      ),
+    ).toBe(0);
+    expect(JSON.parse(output.pop()!)).toMatchObject({
+      passed: true,
+      input: { executedSide: 'baseline' },
+      suites: [{ validation: { data: { executedSide: 'baseline' } } }],
+    });
+    expect(requests.splice(0)).toEqual([
+      ['HEAD', undefined, undefined],
+      ['POST', 'primary', undefined],
+    ]);
+    expect(
+      await dispatch(
+        [...args, '--gate', 'regression', '--baseline-workspace', candidate],
+        { ...context, cwd: root },
+      ),
+    ).toBe(1);
+    expect(JSON.parse(output.pop()!).error).toMatch(
+      /^ACCEPTANCE_INPUT_MISSING: Missing primary auth profile for role '.+' \(token\)\./,
+    );
+    expect(requests).toEqual([]);
+  } finally {
+    vi.unstubAllEnvs();
+    await server[Symbol.asyncDispose]();
+  }
+});
+
+it('blocks a missing target, baseline, or required identity before sending HTTP or writing reports', async () => {
+  let requests = 0;
+  const server = createServer((_request, response) => {
+    requests++;
+    response.writeHead(503).end();
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const target = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const output: string[] = [];
+    const context = {
+      cwd: root,
+      stdout: (message: string) => output.push(message),
+      stderr: () => undefined,
+      color: false,
+    };
+    const args = ['test', '--json', '--tier', 'smoke', '--write-reports'];
+    expect(await dispatch(args, context)).toBe(1);
+    expect(JSON.parse(output.pop()!).error).toContain(
+      'ACCEPTANCE_INPUT_MISSING: Pass --target',
+    );
+    await writeWorkspaceConfig(root, {
+      delivery: { auth: { scheme: 'bearer' } },
+      acceptance: { targetHost: target },
+    });
+    await deliverWorkspace(root, { tests: true });
+    expect(
+      await dispatch(
+        [...args, '--gate', 'dod', '--baseline-workspace', 'missing-model'],
+        context,
+      ),
+    ).toBe(1);
+    expect(JSON.parse(output.pop()!).error).toContain(
+      'ACCEPTANCE_INPUT_MISSING: The required baseline',
+    );
+    vi.stubEnv('EVIDENCE_ACCEPTANCE_AUTH_PROFILES', undefined);
+    expect(await dispatch(args, context)).toBe(1);
+    const missing = JSON.parse(output.pop()!).error;
+    expect(missing).toMatch(
+      /^ACCEPTANCE_INPUT_MISSING: Missing primary auth profile for role '.+' \(token\)\./,
+    );
+    expect(
+      await dispatch([...args, '--auth-profiles', '{"primary":{}}'], context),
+    ).toBe(1);
+    expect(JSON.parse(output.pop()!).error).toBe(missing);
+    vi.stubEnv('EVIDENCE_ACCEPTANCE_AUTH_PROFILES', '{"primary":{}}');
+    expect(await dispatch(args, context)).toBe(1);
+    expect(JSON.parse(output.pop()!).error).toBe(missing);
+    expect(requests).toBe(0);
+    await expect(
+      readFile(path.join(root, '.evidence/reports/acceptance.json')),
+    ).rejects.toMatchObject({ code: 'ENOENT' });
+  } finally {
+    vi.unstubAllEnvs();
+    const closed = once(server, 'close');
+    server.close();
+    await closed;
   }
 });
 

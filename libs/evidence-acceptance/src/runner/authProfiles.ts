@@ -31,6 +31,14 @@ export function parseAuthProfiles(
   }
 }
 
+export class MissingAuthProfileError extends Error {
+  constructor(slot: keyof AuthProfiles, role: string, headerAuth: boolean) {
+    super(
+      `Missing ${slot} auth profile for role '${role}' (${headerAuth ? 'actor' : 'token'}).`,
+    );
+  }
+}
+
 export function authHeaders(
   step: SuiteStep,
   policy: SuiteProjection['execution'],
@@ -53,9 +61,7 @@ export function authHeaders(
       acceptance.ownership.mode === 'strict' ||
       slot === 'foreign')
   )
-    throw new Error(
-      `Missing ${slot} auth profile for role '${step.actingRoleRef}' (${headerAuth ? 'actor' : 'token'}).`,
-    );
+    throw new MissingAuthProfileError(slot, step.actingRoleRef, headerAuth);
   if (slot === 'foreign') {
     const primary = profiles?.primary;
     const other =
@@ -63,7 +69,13 @@ export function authHeaders(
         ? primary[step.actingRoleRef]
         : undefined;
     const primaryCredential = headerAuth ? other?.actor : other?.token;
-    if (!primaryCredential || primaryCredential === credential)
+    if (!primaryCredential)
+      throw new MissingAuthProfileError(
+        'primary',
+        step.actingRoleRef,
+        headerAuth,
+      );
+    if (primaryCredential === credential)
       throw new Error(
         `Foreign auth profile must identify a different subject for role '${step.actingRoleRef}'.`,
       );

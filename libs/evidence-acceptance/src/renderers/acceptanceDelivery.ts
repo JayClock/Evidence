@@ -1,0 +1,93 @@
+import { z } from 'zod';
+import type { DeliveryRoute } from '@evidence/api';
+import {
+  readCompiledAcceptancePlan,
+  type CompiledAcceptancePlan,
+} from '@evidence/acceptance-compiler';
+import { brunoProjectionOf } from './bruno/brunoProjection.js';
+import { brunoStages, layoutBrunoFlows } from './bruno/brunoRenderer.js';
+import { indexPaths } from './bruno/contractIndexProtocol.js';
+
+const manifest = z.object({
+  slices: z.array(
+    z.object({
+      sliceKey: z.string().regex(/^[^/\\]+$/),
+      file: z.string(),
+      method: z.string(),
+      path: z.string(),
+    }),
+  ),
+});
+const card = z.object({ sliceKey: z.string() });
+const operation = ({ method, path }: { method: string; path: string }) =>
+  `${method} ${path}`;
+
+/** Derive Bruno requests from the executable suite and card files from the legacy index. */
+export function assertAcceptanceDelivery(
+  compiled: CompiledAcceptancePlan,
+  routes: readonly DeliveryRoute[],
+  files: Readonly<Record<string, string>>,
+): void {
+  function invalid(file: string): never {
+    throw new Error(
+      `DEFAULT_PRODUCT_OUTPUT: required or invalid ${indexPaths.acceptanceDir}/${file}`,
+    );
+  }
+  function content(file: string): string {
+    if (!Object.hasOwn(files, file) || !files[file]) invalid(file);
+    return files[file]!;
+  }
+  function json(file: string): unknown {
+    try {
+      return JSON.parse(content(file));
+    } catch {
+      return invalid(file);
+    }
+  }
+
+  const { suite } = readCompiledAcceptancePlan(compiled);
+  const projection = brunoProjectionOf(suite);
+  const routeKeys = new Set(routes.map(operation));
+  const expectedSlices = new Set(
+    routes.filter(({ domainWrite }) => domainWrite).map(operation),
+  );
+  for (const flow of projection.flows) {
+    if (flow.origin !== 'authored') continue;
+    for (const step of flow.steps) {
+      const key = operation(step.route);
+      if (
+        !step.expectedAllow &&
+        (step.route.method !== 'GET' ||
+          (step.ref.startsWith(`${flow.id}#`) && routeKeys.has(key)))
+      )
+        expectedSlices.add(key);
+    }
+  }
+  for (const { tier } of projection.stages)
+    content(`${brunoStages[tier].folder}/folder.bru`);
+  for (const { folder, requestPaths } of layoutBrunoFlows(projection.flows)) {
+    content(`${folder}/folder.bru`);
+    for (const request of requestPaths) content(request);
+  }
+
+  const indexFile = 'index/manifest.json';
+  const index = manifest.safeParse(json(indexFile));
+  if (!index.success) return invalid(indexFile);
+  const cards = new Set<string>();
+  for (const slice of index.data.slices) {
+    const { sliceKey, file } = slice;
+    const relative = `index/slices/${sliceKey}.json`;
+    if (
+      file !== `${indexPaths.acceptanceDir}/${relative}` ||
+      cards.has(relative) ||
+      !expectedSlices.delete(operation(slice))
+    )
+      invalid(indexFile);
+    const parsed = card.safeParse(json(relative));
+    if (!parsed.success || parsed.data.sliceKey !== sliceKey) invalid(relative);
+    cards.add(relative);
+  }
+  if (expectedSlices.size) invalid(indexFile);
+  for (const file in files)
+    if (file.startsWith('index/slices/') && !cards.has(file)) invalid(file);
+}

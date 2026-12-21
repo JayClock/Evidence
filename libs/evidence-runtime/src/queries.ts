@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { bindDefaultProduct } from '@evidence/acceptance-compiler';
 import {
   analyzeTraceability,
   buildFmCheckReport,
@@ -30,18 +31,23 @@ export function inspectModel(root: string, model: DomainModelDocument) {
     rules: model.rules.length,
   };
 }
-export function checkModel(model: DomainModelDocument, scopeRefs?: string[]) {
-  scopeRefs?.forEach((ref) => EntityIdSchema.parse(ref));
-  const { report } = buildFmCheckReport({
-    model,
-    ...(scopeRefs ? { scopeRefs } : {}),
-  });
-  return {
-    report,
-    modelCheck: modelCheckOf(report, model.manifest.id),
-    pendingAssumptions: pendingAssumptionsOf(model),
-  };
-}
+export const checkModel = bindDefaultProduct(
+  'verify',
+  'verify.model-check',
+  'cli.check',
+  function checkModel(model: DomainModelDocument, scopeRefs?: string[]) {
+    scopeRefs?.forEach((ref) => EntityIdSchema.parse(ref));
+    const { report } = buildFmCheckReport({
+      model,
+      ...(scopeRefs ? { scopeRefs } : {}),
+    });
+    return {
+      report,
+      modelCheck: modelCheckOf(report, model.manifest.id),
+      pendingAssumptions: pendingAssumptionsOf(model),
+    };
+  },
+);
 export function projectModel(
   model: DomainModelDocument,
   command: 'compile' | 'lineage',

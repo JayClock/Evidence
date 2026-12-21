@@ -44,6 +44,7 @@ import {
 } from './acceptanceValidationReport.js';
 export {
   authProfilesEnv,
+  MissingAuthProfileError,
   parseAuthProfiles,
   type AuthProfiles,
 } from './authProfiles.js';
@@ -493,6 +494,7 @@ async function prepareVerification(
       acceptanceObligations: obligations.map(
         ({ obligationId }) => obligationId,
       ),
+      executionIdentity: 'available',
     },
   );
   const digest = verificationPlanDigest(verificationPlan);
@@ -668,6 +670,45 @@ function prepareSuiteSelection(options: AcceptanceRunOptions) {
   );
   freezeContractData(projection.flows);
   const selectedFlowCount = projection.flows.length;
+  if (
+    selectedFlowCount &&
+    asOf !== undefined &&
+    projection.execution.acceptance.clockHeader === null
+  )
+    throw new Error('--as-of requires acceptance.clockHeader.');
+
+  const profiles =
+    options.authProfiles && structuredClone(options.authProfiles);
+  const external = new Set<string>();
+  // Preflight every real request using the policy of the selected execution side.
+  for (const { steps } of projection.flows) {
+    for (const step of steps) {
+      const { asyncPoll: poll, contextRef } = step;
+      if (scope && contextRef !== scope && !stubMap.has(contextRef))
+        external.add(contextRef);
+      else authHeaders(step, projection.execution, profiles);
+      // A poll can omit the initiating credentials. Its named result can use a different role and target.
+      for (const result of poll?.results ?? []) {
+        const confirmation = steps.find(
+          ({ ref }) => ref === result.afterStepRef,
+        )!;
+        if (
+          !scope ||
+          confirmation.contextRef === scope ||
+          stubMap.has(confirmation.contextRef)
+        )
+          authHeaders(
+            {
+              ...confirmation,
+              actingRoleRef: result.readerRoleRef,
+              omitAuth: result.omitAuth,
+            },
+            projection.execution,
+            profiles,
+          );
+      }
+    }
+  }
   const summary = {
     suitePath,
     targetUrl,
@@ -738,52 +779,6 @@ function prepareSuiteSelection(options: AcceptanceRunOptions) {
           ? 'No acceptance flows in the selected tiers.'
           : 'No incremental flows; baseline and current acceptance requirements are identical.';
         return async () => ({ ...emptyReport, emptyReason });
-      }
-      if (
-        asOf !== undefined &&
-        projection.execution.acceptance.clockHeader === null
-      )
-        throw new Error('--as-of requires acceptance.clockHeader.');
-      const profiles =
-        options.authProfiles && structuredClone(options.authProfiles);
-      for (const flow of projection.flows) {
-        for (const step of flow.steps) {
-          if (
-            scope &&
-            step.contextRef !== scope &&
-            !stubMap.has(step.contextRef)
-          )
-            continue;
-          authHeaders(step, projection.execution, profiles);
-          for (const result of step.asyncPoll?.results ?? []) {
-            const confirmation = flow.steps.find(
-              ({ ref }) => ref === result.afterStepRef,
-            )!;
-            if (
-              !scope ||
-              confirmation.contextRef === scope ||
-              stubMap.has(confirmation.contextRef)
-            )
-              authHeaders(
-                {
-                  ...confirmation,
-                  actingRoleRef: result.readerRoleRef,
-                  omitAuth: result.omitAuth,
-                },
-                projection.execution,
-                profiles,
-              );
-          }
-        }
-      }
-      const external = new Set<string>();
-      if (scope) {
-        for (const flow of projection.flows) {
-          for (const step of flow.steps) {
-            const id = step.contextRef;
-            if (id !== scope && !stubMap.has(id)) external.add(id);
-          }
-        }
       }
       const { stubSource, openApi } = side;
       if (

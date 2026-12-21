@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, it, vi } from 'vitest';
 
 import { readAcceptanceSuite } from '@evidence/acceptance';
@@ -13,13 +14,17 @@ import { createEmptyDomainModel } from '@evidence/schema';
 import {
   initializeWorkspace,
   readStableModelRoot,
+  readModelRoot,
   writeWorkspaceConfig,
 } from '@evidence/model-io';
 import { renderDeliverables } from './renderDeliverables.js';
+import { renderGithubWorkflows } from './githubWorkflows.js';
+import { verifyWorkspaceDeliverables } from './syncDeliverables.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import {
   createWorkspaceRevisionGuard,
   syncWorkspacePipeline,
+  type WorkspacePipelineTools,
 } from './syncWorkspacePipeline.js';
 
 it('drops an in-flight delivery plan when workspace settings change before publication', async () => {
@@ -120,6 +125,9 @@ it('preserves the prior OpenAPI and acceptance together when a branch has a stru
       }),
     });
 
+    // A failed render must not bootstrap workflows, even with an explicit opt-in.
+    await writeWorkspaceConfig(root, { delivery: { githubWorkflows: true } });
+    await rm(workspace.workflows, { recursive: true });
     const draft = structuredClone(document);
     const request = draft.entities.find(
       ({ id }) => id === story.steps[1]!.workObjectRef,
@@ -146,7 +154,141 @@ it('preserves the prior OpenAPI and acceptance together when a branch has a stru
     );
     expect(await readFile(suite, 'utf8')).toBe(priorSuite);
     expect(await readFile(openapi, 'utf8')).toBe(published);
+    await expect(
+      readFile(path.join(workspace.workflows, 'evidence-contract-gate.yml')),
+    ).rejects.toMatchObject({ code: 'ENOENT' });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+const fixturePath = new URL(
+  '../../evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
+  import.meta.url,
+);
+
+it('refuses every missing staged resource before touching the previous delivery', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'evidence-default-assets-'));
+  try {
+    const { document } = await readModelRoot(fileURLToPath(fixturePath));
+    const workspace = await initializeWorkspace(root, document);
+    const inputs = readWorkspaceDeliverableInputs(workspace);
+    const sync = (model: typeof document, tools?: WorkspacePipelineTools) =>
+      syncWorkspacePipeline({
+        workspace,
+        document: model,
+        inputs,
+        guard: async () => true,
+        tools,
+      });
+    const initial = await sync(document);
+    if (initial?.kind !== 'synced')
+      throw Error(`Default delivery failed: ${initial?.error}`);
+    expect(initial.plan.products.map(({ id }) => id)).toEqual([
+      'openapi.split',
+      'api.relationships',
+      'delivery.status',
+      'story.reports',
+      'acceptance.indexed-suite',
+      'bruno.collection',
+      'implementation.legacy-index',
+      'acceptance.digests',
+      'github.workflows',
+      'workspace.index',
+      'workspace.agents',
+    ]);
+    const assets = [
+      ['releaseFiles', 'openapi.json'],
+      ['releaseFiles', 'topology.json'],
+      ['releaseFiles', 'interaction-map.json'],
+      ['releaseFiles', 'delivery-status.json'],
+      ['storyFiles', 'story.md'],
+      ['storyFiles', 'journeys.md'],
+      ['files', 'evidence-acceptance.json'],
+      ['files', 'bruno.json'],
+      ['files', 'collection.bru'],
+      ['files', 'environments/test.bru'],
+      ['files', '00-smoke/flow-001/folder.bru'],
+      ['files', 'index/manifest.json'],
+      ['files', 'index/triage.json'],
+      [
+        'files',
+        Object.keys(initial.plan.acceptanceFiles!).find((key) =>
+          key.startsWith('index/slices/'),
+        )!,
+      ],
+      [
+        'releaseFiles',
+        Object.keys(initial.plan.releaseFiles!).find((key) =>
+          key.startsWith('paths/'),
+        )!,
+      ],
+    ] as const;
+    const previous = await readFile(
+      path.join(workspace.release, 'openapi.json'),
+    );
+    const draft = structuredClone(document);
+    draft.manifest.name = 'Unpublished successor';
+    const missingInput = await sync(draft, {
+      async render(...args) {
+        const rendered = await renderDeliverables(...args);
+        const card = Object.keys(rendered.files).find((file) =>
+          file.startsWith('index/slices/'),
+        );
+        if (!card) throw Error('Procurement fixture has no indexed card');
+        delete rendered.files[card];
+        return { ...rendered, acceptanceInput: undefined };
+      },
+    });
+    expect(missingInput).toEqual({
+      kind: 'blocked',
+      error: expect.stringContaining(
+        'DEFAULT_PRODUCT_INPUT: required acceptance verification input',
+      ),
+    });
+    expect(verifyWorkspaceDeliverables(workspace, initial.plan)).toEqual([]);
+    for (const [group, file] of assets) {
+      const result = await sync(draft, {
+        async render(...args) {
+          const rendered = await renderDeliverables(...args);
+          const files: Record<string, string> = rendered[group]!;
+          expect(files[file]).toBeDefined();
+          delete files[file];
+          return rendered;
+        },
+      });
+      expect(result, file).toEqual({
+        kind: 'blocked',
+        error: expect.stringContaining(file),
+      });
+      expect(
+        await readFile(path.join(workspace.release, 'openapi.json')),
+      ).toEqual(previous);
+    }
+    for (const name of [
+      'evidence-contract-gate.yml',
+      'evidence-acceptance.yml',
+      'evidence-contract-fuzz.yml',
+    ]) {
+      const workflow = path.join(workspace.workflows, name);
+      const bytes = await readFile(workflow);
+      const result = await sync(draft, {
+        renderWorkflows(options) {
+          const files = renderGithubWorkflows(options);
+          delete files[name];
+          return files;
+        },
+      });
+      expect(result, name).toEqual({
+        kind: 'blocked',
+        error: expect.stringContaining(name),
+      });
+      expect(await readFile(workflow)).toEqual(bytes);
+      expect(
+        await readFile(path.join(workspace.release, 'openapi.json')),
+      ).toEqual(previous);
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}, 30_000);

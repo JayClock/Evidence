@@ -9,7 +9,7 @@
 export {
   writeDirectoryAtomically,
   writeDirectorySetAtomically,
-  withStagedDirectories,
+  withStagedOutputs,
   writeFileAtomically,
 } from './adapters/atomicIo.js';
 export {
