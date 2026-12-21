@@ -23,7 +23,7 @@ covers:
 - `--version`：按 `evidence/<版本号>` 格式打印当前安装的 CLI 版本。
 
 > [!NOTE]
-> 所有命令成功时返回退出码 `0`，失败（或加 `--json` 时的校验未通过）返回 `1`。
+> 命令成功时返回 `0`，错误或门禁阻断时返回 `1`。`test` 和 `verify` 按验证策略决定能否继续，允许的零执行或 DoD pending 也可返回 `0`。验收结果以报告为准。
 
 ## 命令总览
 
@@ -33,6 +33,7 @@ covers:
 | `check`                | `--scope <id>`（可重复）、`--json`、`--strict`                          | 内存中运行静态模型一致性与指定上下文责任范围检查。                      |
 | `story`                | `--flow <id>`、`--format markdown\|json\|text`、`--export`、`--compact` | 离线投影故事时间线、旁白与跨合同 `plays_role` 标注。                    |
 | `test`                 | 详见 [`test`](#test)                                                    | 对运行中的服务执行已发布的验收计划。                                    |
+| `verify <stage>`       | 详见 [`verify`](#verify)                                                | 运行正式验证并写出适用的报告。                                          |
 | `export`               | 详见 [`export`](#export)                                                | 生成或逐字节校验发布契约、离线文档、实现卡和验收产物。                  |
 | `context <capability>` | 详见 [`context`](#context)                                              | 从已保存的模型查询单项能力。                                            |
 | `impact`               | `--baseline-workspace <dir>`                                            | 比较两个已保存模型的实现范围与复测范围。                                |
@@ -143,7 +144,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 | `--github` / `--no-github` / `--github-only` | 启用或跳过受管工作流。`--github-only` 仅生成或校验工作流。                                                    |
 | `--watch`                                    | 持续自动同步唯一一套 OpenAPI 与完整验收产物，使用工作区设置；不可与其他导出范围、配置覆盖或 `--verify` 组合。 |
 
-完整导出会生成自包含 OpenAPI、离线 Scalar 文档、`AcceptancePlan` v1、Bruno 集合和能力卡。`--openapi` 发布契约、故事报告及 Scalar 文档；`--tests` 导出计划、Bruno 和实现卡，OpenAPI 与 Scalar 由发布范围负责。从 `.evidence/INDEX.md` 查阅入口。文件归属检查和旧工作区升级见[迁移已有工作区](./workspace-layout#迁移已有工作区)。
+完整导出会生成自包含 OpenAPI、离线 Scalar 文档、`AcceptancePlan` v1、Bruno 集合和能力卡，并默认生成三个受管 GitHub Actions 工作流。`--openapi` 发布契约、故事报告及 Scalar 文档。`--tests` 导出计划、Bruno 和实现卡，OpenAPI 与 Scalar 由发布范围负责。从 `.evidence/INDEX.md` 查阅入口。文件归属检查和旧工作区升级见[迁移已有工作区](./workspace-layout#迁移已有工作区)。
 
 导出会在需要时创建 `AGENTS.md`，仅当 `CLAUDE.md` 已存在时同步其中的区块。`--verify` 只比较这两个文件中的受管区块；`--no-agents-md` 不影响对 `.evidence/INDEX.md` 的校验。
 
@@ -155,7 +156,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 CLI 在首次请求前[核对完整输入](../how-to/ci-gates)。`--allow-drift` 只放宽响应漂移检查。只执行过 `export --tests` 且发布目录为空或不存在时，报告记为 `manifest` 清单校验。残缺的发布目录会导致校验失败。
 
-JSON 报告的 `input` 包含版本 `version`（1）、`current`、可选的 `baseline`、实际执行侧 `executedSide` 和选择摘要 `selectionDigest`。每一侧分别记录模型、配置和验收计划的 SHA-256 摘要。`published` 模式另含契约摘要。旧报告缺少 `input` 表示未记录身份。空选择成功时实际执行了零条流程。
+JSON 报告的 `input` 包含版本 `version`（1）、`current`、可选的 `baseline`、实际执行侧 `executedSide` 和选择摘要 `selectionDigest`。每一侧分别记录模型、配置和验收计划的 SHA-256 摘要。`published` 模式另含契约摘要。旧报告缺少 `input` 表示未记录身份。允许空选择时执行了零条流程，报告保留原因，`passed` 为 `false`。
 
 ```sh
 TEST_URL=http://127.0.0.1:8080
@@ -183,6 +184,22 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 | `--verbose` / `--json`                   | 输出每步请求/断言失败明细，或输出结构化 JSON 报告。                                                         |
 | `--report <format>`                      | 标准输出报告格式：`markdown` 或 `junit`（与 `--json` 互斥）。                                               |
 | `--write-reports`                        | 同时将 JSON、Markdown 与 JUnit XML 写入 `.evidence/reports/`。                                              |
+
+---
+
+## `verify`
+
+```sh
+evidence verify contract --workspace "$MODEL_DIR" --baseline-workspace "$BASE_DIR" --require-baseline
+evidence verify acceptance --workspace "$MODEL_DIR" --target "$TEST_URL"
+evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL"
+```
+
+- `contract` 运行严格模型检查、受管产物核验，并在提供有效基线时运行原生 `oasdiff`。`--require-baseline` 要求已发布基线。`--agents-md` 或 `--no-agents-md` 可沿用导出时的 Agent 区块选项。
+- `acceptance` 要求显式 `--target`，支持 `test` 的用例选择、基线、凭据和执行选项。`--baseline-workspace` 需和 `--gate dod` 或 `--gate regression` 一起使用。CLI 负责适用的冒烟和派生阶段前置。使用 `test --verbose` 可查看本地执行的详细终端诊断。
+- `contract-fuzz` 要求显式 `--target`、已发布的自包含 OpenAPI 和 `PATH` 中的 Schemathesis 4.35.0 `st`。支持 `--mode negative|all`（默认 `negative`）、`--max-examples <n>`（默认每操作 25 个）和 `--seed <n>`。认证从 `EVIDENCE_FUZZ_AUTH_HEADER` 读取完整的 Authorization 头。
+
+取得验证结果后，默认写出 `.evidence/reports/<stage>.json` 和 `.md`，适用时还写 `.xml`（JUnit）与 `.sarif`（可定位的静态发现）。验收门禁用 `dod` 或 `regression` 作报告文件名。`--write-reports` 仍可传入。终端默认输出可读详情，`--json` 和 `--report <markdown|junit|sarif>` 互斥。所有格式使用同一报告结论。在 `validation.data` 下检查 `conclusion`、`coverage.executed` 和 `disposition.allowContinue`，区分实际通过、允许的零执行、DoD pending 与阻断结果。详见 [CI 门禁](../how-to/ci-gates)。
 
 ---
 

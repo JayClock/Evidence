@@ -30,6 +30,8 @@ Conflating static schema validation, story replay, and runtime service verificat
 - **`evidence export --verify`**: Recomputes OpenAPI 3.1 contracts, acceptance manifests, and managed workflows in memory and checks byte-for-byte parity with committed files.
 - **`evidence diff <base> <target>`**: Runs pinned native `oasdiff` across two workspaces or OpenAPI specs to flag breaking changes before merge.
 
+In CI, `evidence verify contract` runs strict model checks, managed-artifact verification, and applicable API compatibility checks. Use `evidence verify acceptance --target <url>` for runtime acceptance. Verification reports capture the executed scope and the verdict. See [CI gates](../how-to/ci-gates).
+
 ## Diagnostic Triage Rule
 
 1. **`story` passes, `test` fails** → Your model expectations are clear; inspect the first failing HTTP step's status code, response body, or dirty test ledger state in the target service.

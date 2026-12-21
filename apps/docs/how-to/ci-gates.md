@@ -11,8 +11,9 @@ nxTargets:
 covers:
   - apps/cli/src/commands/export.ts
   - apps/cli/src/commands/test.ts
-  - apps/cli/src/commands/diff.ts
-  - libs/evidence-delivery-pipeline/src/githubWorkflows.ts
+  - apps/cli/src/commands/verify.ts
+  - libs/evidence-delivery-pipeline/src/githubActionsProjector.ts
+  - libs/evidence-delivery-pipeline/github-actions/*.yml
 ---
 
 # 接入 CI 契约与双门禁 HTTP 验收
@@ -31,35 +32,31 @@ Evidence 支持将建模产物和自动化门禁直接托管进业务仓库的 G
 evidence export --workspace "$MODEL_DIR"
 ```
 
-将以下目录随模型改动一并审阅并提交到业务仓库：
+将以下文件随模型改动一并审阅并提交到业务仓库。
 
-- `.evidence/model/`：领域模型源文件；
-- `.evidence/delivery/`：自包含 OpenAPI、业务拓扑、实现卡与离线 Scalar 文档。
-- `.evidence/acceptance/`：AcceptancePlan v1 和已映射的 Bruno 集合。
-- `.github/workflows/evidence-*.yml`：受管 CI 工作流（仅刷新工作流可加 `--github-only`）。
+- `.evidence/model/` 存放领域模型源文件。
+- `.evidence/delivery/` 存放自包含 OpenAPI、业务拓扑、实现卡与离线 Scalar 文档。
+- `.evidence/acceptance/` 存放 AcceptancePlan v1 和已映射的 Bruno 集合。
+- `.github/workflows/evidence-*.yml` 存放完整导出默认生成的三个 GitHub Actions 工作流。GitHub 根据提交后的工作流事件调度。只刷新 YAML 时用 `evidence export --workspace "$MODEL_DIR" --github-only`，加 `--verify` 可只读校验。
+
+### 升级工具链与工作流
+
+用支持三个 `verify` 入口的同一版本生成 YAML 并在 CI 执行。设置业务仓库变量 `EVIDENCE_CLI_VERSION` 为确切 npm 版本，三个工作流都会安装此版本并缓存 npm 下载。省略版本时从源码构建。显式设置 `EVIDENCE_FRAMEWORK_REF` 时优先构建该 Git 引用，即使同时设有 npm 版本。源码仓库默认是 `JayClock/Evidence`，默认引用是 `main`，可用 `EVIDENCE_FRAMEWORK_REPOSITORY` 指定其他仓库。
+
+如果只有工作流模板变化，运行 `export --github-only`。发布格式或模型也有变化时，运行完整 `export`，再运行 `export --verify`。受管 YAML 带有内容摘要。可识别的原版旧工作流可以直接重生成。出现 `WORKFLOW_NOT_MANAGED` 时，将自定义或改动过的文件移出受管路径并备份后再生成。审阅变更，随匹配的工具链设置提交。
+
+三个模板均声明 `contents: read`，检出时设置 `persist-credentials: false`。复用工作流的调用方需允许读取业务仓库，并显式传入用到的 secrets。Fork PR 通常拿不到仓库 secrets。需要凭据的验收可由受信任的部署工作流调用，或在受控分支手动运行。报告作为 Actions artifacts 上传，SARIF 也走同一上传路径，无需授予 `security-events: write`。
+
+旧工作流的 `model-and-sync` 和 `contract-diff` 已合并为 `contract`。如果分支保护或仓库规则集要求旧检查通过，请在升级时将两项必需检查替换为新工作流的 `contract`。否则 PR 会一直等待旧检查。
 
 ### 静态契约门禁（`evidence-contract-gate.yml`）
 
-受管工作流在每次 `push` 与 Pull Request 上自动执行：
+工作流在 push 和 PR 上运行 `evidence verify contract`，依次检查严格模型规则（含待确认假设）及受管产物的一致性。PR 另外检出 `pull_request.base.sha` 并作为基线，有有效发布时通过 CLI 的原生 `oasdiff` 比较自包含 OpenAPI。push 不传基线。PR 基准提交没有 `.evidence/` 或目录为空时，API 兼容检查记为首次发布不适用。已有 Evidence 内容却缺少发布契约、必需基线缺失或仍为旧拆分格式时，门禁阻断。旧格式应在独立工作区从对应的已发布模型版本重建基线。
 
-1. `evidence check --strict`（静态一致性检查，并要求待确认假设清零）；
-2. `evidence export --verify --strict`（逐字节核对产物，并检查待确认假设）；
-3. PR 阶段通过原生 `oasdiff` 比较自包含 OpenAPI 发布文件。
-
-待确认假设不妨碍本地生成 OpenAPI 或运行 Bruno。卡口检查前，在桌面审核台确认当前口径，或通过主对话把新口径落实到模型。
-
-基线仍用拆分 OpenAPI 时，保留旧发布物，在独立工作区中用已保存的基线模型重新导出，再用 `evidence diff` 比较两份自包含发布契约。
-
-::: tip 固定工具链版本
-推荐把业务仓库变量 `EVIDENCE_CLI_VERSION` 设置为生成产物时使用的确切 npm 版本，不要填 `latest` 或版本范围。升级到新版契约门禁前，先确认固定的 CLI 版本支持 `--strict`。契约检查与验收工作流会安装这一版本、缓存 npm 下载，并跳过框架源码构建。
-
-未设置该变量时，保留原有源码模式。若显式设置 `EVIDENCE_FRAMEWORK_REF`（分支、tag 或提交），即使同时固定了 npm 版本，也会优先从源码构建。`EVIDENCE_FRAMEWORK_REPOSITORY` 可指定源码仓库，默认为 `JayClock/Evidence`。升级存量工作流时，先运行 `evidence export --github-only` 并提交生成文件。
-:::
-
-本地对比基线与目标版本的接口差异（仅源码模式需先运行 `pnpm api:setup`）：
+在本地用同一入口检查和比较指定版本，设 `$BASE_DIR` 为基线工作区路径。已有发布时用 `--require-baseline` 要求有效基线。仅从源码直接运行原生兼容检查时需先执行 `pnpm api:setup`。
 
 ```sh
-evidence diff "$BASE_DIR" "$MODEL_DIR" --format markdown
+evidence verify contract --workspace "$MODEL_DIR" --baseline-workspace "$BASE_DIR" --require-baseline
 ```
 
 ## 第二步：部署后运行 Regression / DoD 双门禁
@@ -67,18 +64,20 @@ evidence diff "$BASE_DIR" "$MODEL_DIR" --format markdown
 将服务部署到可重置状态的测试环境（地址记为 `$TEST_URL`）后，对比基线工作区 `$BASE_DIR` 与当前工作区 `$MODEL_DIR`：
 
 ```sh
-pnpm evidence test --workspace "$MODEL_DIR" --gate regression --baseline-workspace "$BASE_DIR" --target "$TEST_URL"
-pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BASE_DIR" --target "$TEST_URL"
+evidence verify acceptance --workspace "$MODEL_DIR" --gate regression --baseline-workspace "$BASE_DIR" --target "$TEST_URL"
+evidence verify acceptance --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BASE_DIR" --target "$TEST_URL"
 ```
+
+`verify acceptance` 要求显式传入 `--target`。本地调试仍可用 `evidence test`，省略目标时可读取工作区的 `acceptance.targetHost`。在其他 CI 平台也可以直接调用上面的 CLI 入口。
 
 | 门禁                            | 运行的用例范围                                                                                            | 典型用途                                            |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | **`regression`**                | 运行基线工作区中的已有故事流程。                                                                          | 确保历史业务闭环没有被新代码破坏。                  |
 | **`dod`（Definition of Done）** | 运行新增、指纹发生变化或带有 `dod` 标签的流程。同层内优先执行发生变化的流程，并保留已选中祖先的先后顺序。 | 验证部署是否满足新增需求。报告保留 `pending` 结果。 |
 
-两道门禁都会先核对当前完整交付与已保存模型。有基线时，回归门禁使用基线断言、契约和 Stub，DoD 执行当前侧的选中流程。两者都连接本次指定的测试目标。若执行侧没有所需的依赖契约，请显式提供 Stub 地址。
+两道门禁都会在首次请求前核对实际使用的模型、设置、验收清单和已发布契约。有基线时，回归门禁使用基线断言、契约和 Stub，DoD 执行当前侧的选中流程。两者都连接本次指定的测试目标。若执行侧没有所需的依赖契约，请显式提供 Stub 地址。
 
-先处理输入错误，再判断业务结果。以下错误发生时，健康探测和 HTTP 步骤均未发出，已有报告保持原样。
+以下输入错误会阻止健康探测和 HTTP 步骤。正式验证在能够建立验证计划时记录阻断结果。
 
 - `ACCEPTANCE_INPUT_STALE` 表示清单缺失、已发布契约不完整或交付内容过期。核对修改后显式执行 `pnpm evidence export --workspace "$MODEL_DIR"`。
 - `ACCEPTANCE_INPUT_CHANGED` 表示准备期间输入发生变化。等待保存和交付完成，再发起新任务。
@@ -89,9 +88,9 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BA
 > [!WARNING]
 > 若省略 `--baseline-workspace`，两种门禁都会改为按模型中的同名标签（`regression` / `dod`）筛选流程。另外，不同分支故事常常共用前置单据 ID，在两轮运行之间务必重置测试服务的账本数据。
 
-生成的 `evidence-acceptance.yml` 支持手动调度，也可由部署工作流调用。传入 `target_url` 以及可选的 `scope`、`stub_map`、`gate`、`tier`、`bail`、`baseline_ref` 和 `concurrency`。`bail` 可传 `true` 或 `false` 覆盖清单中的阶段策略。
+`evidence-acceptance.yml` 在 PR 上默认以 PR 基准提交运行 DoD，目标取仓库变量 `EVIDENCE_ACCEPTANCE_TARGET_URL`。未配置目标时，验收未执行，缺失输入阻断门禁。DoD 选择和冒烟前置由 CLI 处理。有增量用例时先执行适用的冒烟前置，无变化的 DoD 可记录零执行。
 
-设置仓库变量 `EVIDENCE_ACCEPTANCE_TARGET_URL` 后，PR 门禁先用 `--bail` 运行冒烟，再以 PR 基准提交运行 DoD。对聚合部署执行全量回归时，流水线依次完成编写的用例、派生负例，随后调用 `evidence-contract-fuzz.yml`。指定 `tier` 可缩小 HTTP 验收范围，DoD 仍会先跑冒烟。
+手动调度或从部署工作流复用时，传入必填的 `target_url` 和可选的 `scope`、`stub_map`、`gate`、`tier`、`bail`、`baseline_ref`、`concurrency`。提供 `baseline_ref` 时同时选择 `dod` 或 `regression`。`bail` 可传 `true` 或 `false` 覆盖阶段策略，`concurrency` 的默认值来自生成工作流时的验收配置。非 PR 调用只有在 CLI 报告 `contractFuzz: true` 时才继续调用 `evidence-contract-fuzz.yml`。全范围验收或 regression 实际通过才符合该条件，DoD、指定 scope 或 tier、零执行和 pending 均不会触发。
 
 ## 第三步：分服务验收、Stub 映射与 CI 报告
 
@@ -103,23 +102,28 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BA
   }
   ```
   ```sh
-  pnpm evidence test --workspace "$MODEL_DIR" --scope 3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6 --stub-map ./stubs.json --target "$TEST_URL"
+  evidence verify acceptance --workspace "$MODEL_DIR" --scope 3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6 --stub-map ./stubs.json --target "$TEST_URL"
   ```
 - **放宽选项**：默认情况下，响应契约漂移（状态码、媒体类型、响应头或响应体 Schema）会导致门禁失败。可按需传入 `--allow-drift`（将漂移降为报告提醒），或在 `dod` 门禁传入 `--allow-pending`（容许尚在开发中的断言保持 pending，但执行异常或严格漂移依然阻断）。
 - **认证主体配置**：当接口启用 Bearer、API Key 或严格归属权校验时，通过工作流 secret `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` 或本地 `--auth-profiles /path/to/local.json` 提供 `primary` 与 `foreign` 主体凭据；不要把密钥提交进模型或命令行字面量。
-- **报告导出**：添加 `--report junit` 在标准输出生成 JUnit XML，或加 `--write-reports` 将 JSON、Markdown 与 JUnit 三份报告一并写入 `.evidence/reports/`。
+
+`verify` 取得验证结果后，默认将 JSON、Markdown 和适用的 JUnit XML 写入 `.evidence/reports/`，有可定位的静态发现时额外写入 SARIF。各格式沿用同一判定。HTTP 失败保留脱敏的请求与断言上下文，SARIF 记录可定位到文件的静态发现。报告在 `formats` 中说明 JUnit 或 SARIF 不适用的原因。`--json` 或 `--report markdown|junit|sarif` 只选择一种标准输出格式。使用本地 `test` 时仍可加 `--write-reports` 写盘。
+
+在 JSON 的 `validation.data` 下查看 `conclusion`、`coverage.executed` 和 `disposition.allowContinue`。验收执行后可用 `acceptance.input` 下的 `current`、`baseline`、`executedSide` 与 `selectionDigest` 核对输入版本、实际执行侧和范围。`passed` 表示本次适用的必需检查实际通过。合法的空阶段或 DoD pending 可以返回 `0`，报告会保留零执行原因或原始失败，验收的 `passed` 为 `false`。显式指定的范围或过滤条件未命中会报错，缺失必需输入或证据会阻断。生成的工作流清除旧报告，验证失败后仍尝试上传本次报告，找不到任何报告文件时上传步骤失败。
 
 在源码仓库可运行 `pnpm example:order-evolution:accept` 体验回归与增量双门禁，或运行 `pnpm example:freight-dispatch:accept-scoped` 体验自定义 HTTP 桩。入口见[工程工作流专题](/guide/examples#工程工作流专题)。
 
 ## OpenAPI 契约模糊测试
 
-使用 Schemathesis 直接对已授权的测试部署验证发布契约。
+`verify contract-fuzz` 使用工作区发布的自包含 OpenAPI 对已授权的测试部署检查响应契约。直接运行时需将 Schemathesis 4.35.0 的 `st` 加入 `PATH`。
 
 ```sh
-uvx schemathesis run "$MODEL_DIR/.evidence/delivery/release/openapi.json" --url "$TEST_URL" --mode negative --seed 42
+evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL" --mode negative --seed 42
 ```
 
-始终使用单点 OpenAPI 入口；用 `--mode all` 同时验证合法输入。受管 `evidence-contract-fuzz.yml` 通过 `schemathesis/action@v3` 支持手动调度或部署后复用，参数包括 `target_url` 及可选的 `max_examples`、`seed`、`mode`，并上传 JSON 与 JUnit 报告。认证凭据请通过 `EVIDENCE_FUZZ_AUTH_HEADER` secret 传入完整的 `Authorization: Bearer …`。
+`evidence-contract-fuzz.yml` 支持手动调度和部署后复用，使用 Python 3.12 安装同一版本的 Schemathesis，再调用同一个 CLI 入口并上传报告。需要提供 `target_url`，可选 `max_examples`（默认每操作 25 个）、`seed` 和 `mode`（默认 `negative`，`all` 也包含合法输入）。凭据通过 `EVIDENCE_FUZZ_AUTH_HEADER` secret 传入完整的 `Authorization: Bearer …`，本地从环境变量读取。模板也接收可选的 `auth_header` 输入，secret 优先。缺少有效的工具结果、运行不完整或发现契约失败都会阻断。
+
+执行器返回有效报告时，`.evidence/reports/schemathesis.json` 保留原生摘要，`schemathesis.xml` 保留逐操作的 JUnit 结果。两份报告经脱敏后随工作流上传。
 
 ## 衔接前后端编码：从 OpenAPI 3.1 到端到端验证闭环
 

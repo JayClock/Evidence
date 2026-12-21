@@ -34,8 +34,8 @@ CLI 与桌面安装包继续使用工程发布版本。`openapi`、OpenAPI 的 `
 - **8 份正式 JSON Schema**：随 `libs/evidence-schema/schemas/*.schema.json` 发布，与 `DomainModelDocumentSchema` 保持字段级同步。
 - **零私有扩展 OpenAPI 3.1 投影**：`.evidence/delivery/release/openapi.json` 严格遵循标准 OpenAPI 3.1（`info.version` 固定为 `0.0.0`），不包含任何 `x-evidence-*` 私有扩展字段，超媒体链接固定使用标准 HAL。
 - **CLI 退出码契约**（[`apps/cli/src/router.ts`](https://github.com/JayClock/Evidence/blob/main/apps/cli/src/router.ts)）：
-  - `0`：命令成功执行（含 `--help`、`--version`，以及 `evidence test --gate dod --allow-pending` 下无执行报错或严格漂移的待完成状态）。
-  - `1`：参数/输入错误、静态检查失败、`evidence export --verify` 字节不一致、`evidence diff` 检出破坏性接口变更，或黑盒 HTTP 验收失败。
+  - `0` 表示命令成功或验证策略允许继续。`test` 与 `verify acceptance` 允许的零执行或符合条件的 DoD pending 也返回 `0`。实际业务结论以报告为准。
+  - `1` 表示参数或输入错误、静态检查失败、产物不一致、破坏性接口变更，或其他阻断验证的结果。
 - **确定性导出与摘要**：`prettyCanonicalJson` / `compactCanonicalJson` 与路径排序 `SHA-256` 模型摘要保证相同模型在不同机器上逐字节可复现。
 
 ### 2.2 演进中能力（Evolving Surfaces）
@@ -68,7 +68,7 @@ pnpm nx test evidence-schema
 pnpm examples:verify
 ```
 
-- **若 `evidence export --verify` 报错**：说明当前工具链版本或模型变更影响了导出产物，重新运行 `pnpm evidence export --workspace <dir>` 刷新 `.evidence/delivery/release/`、`.evidence/acceptance/` 与受管工作流，并审阅 Git Diff。
+- `evidence export --verify` 若报告缺失或差异，请用匹配的 CLI 重新导出并审阅 Git diff。如果只需刷新模板，用 `evidence export --github-only`。CI 的 CLI 需支持 `verify contract`、`verify acceptance` 和 `verify contract-fuzz`。详见 [CI 工作流升级](../how-to/ci-gates)。
 - 若发布会移除接口，请运行 `evidence diff --review-removals` 核对清单，再设置废弃期限或确认下线。
 
 ## 延伸阅读

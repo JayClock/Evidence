@@ -48,7 +48,7 @@ Common causes:
 
 1. **Model changed without re-exporting**: Run `pnpm evidence export --workspace <dir>` and review the Git diff.
 2. **Hypermedia mismatch**. Run `evidence export` to refresh delivery and acceptance files. Verify that successful backend representations use `application/hal+json` and actions are described by `_links` and OpenAPI operations.
-3. **Workflow settings mismatch**. Check `delivery.githubWorkflows`. If you supplied `--no-github` or `--github-only` during export, use the same flag when verifying.
+3. **Managed workflows are out of sync**. Check `delivery.githubWorkflows` and use the same export scope for verification. If only the YAML is stale, run `evidence export --github-only`. For `WORKFLOW_NOT_MANAGED`, back up and move the edited workflow before regenerating. See the [CI workflow upgrade guide](./ci-gates).
 
 ### 5. `pnpm examples:verify` reports `Stale story report`
 

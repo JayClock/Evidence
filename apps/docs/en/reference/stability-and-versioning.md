@@ -34,8 +34,8 @@ These contracts face downstream code generation, third-party OpenAPI tooling, an
 - **8 Published JSON Schemas**: shipped under `libs/evidence-schema/schemas/*.schema.json` and kept field-for-field aligned with `DomainModelDocumentSchema`.
 - **Extension-Free OpenAPI 3.1**: `.evidence/delivery/release/openapi.json` emits pure OpenAPI 3.1 (`info.version` is `0.0.0`) with zero `x-evidence-*` vendor extensions, paired with standard HAL hypermedia.
 - **CLI Exit Codes** ([`apps/cli/src/router.ts`](https://github.com/JayClock/Evidence/blob/main/apps/cli/src/router.ts)):
-  - `0`: command succeeded (including `--help`, `--version`, and `evidence test --gate dod --allow-pending` when no execution errors or strict schema drift occurred).
-  - `1`: invalid arguments/inputs, static check errors, byte mismatch on `evidence export --verify`, breaking API changes reported by `evidence diff`, or failed black-box HTTP acceptance.
+  - `0` means the command succeeded or the verification policy permits continuation. For `test` and `verify acceptance`, that includes allowed zero execution and eligible pending DoD results. Read the report for the business verdict.
+  - `1` means an argument or input error, failed static check, artifact mismatch, breaking API change, or other blocking verification outcome.
 - **Deterministic Outputs & Digests**: `prettyCanonicalJson` / `compactCanonicalJson` and path-sorted `SHA-256` model digests ensure byte-identical exports across machines.
 
 ### 2.2 Evolving Surfaces
@@ -68,7 +68,7 @@ pnpm nx test evidence-schema
 pnpm examples:verify
 ```
 
-- **If `evidence export --verify` fails**: the upgraded projector or model edit changed generated deliverables—run `pnpm evidence export --workspace <dir>` to refresh `.evidence/delivery/release/`, `.evidence/acceptance/`, and managed workflows, then review the Git diff.
+- If `evidence export --verify` reports missing files or differences, export again with the matching CLI and review the Git diff. Use `evidence export --github-only` to refresh workflow templates alone. The CI CLI must support `verify contract`, `verify acceptance`, and `verify contract-fuzz`. See the [CI workflow upgrade guide](../how-to/ci-gates).
 - Review removed operations with `evidence diff --review-removals` and choose a sunset date or confirm their removal before deployment.
 
 ## Related Reading

@@ -14,7 +14,8 @@ covers:
   - libs/evidence-delivery-pipeline/src/renderDeliverables.ts
   - libs/evidence-delivery-pipeline/src/syncWorkspacePipeline.ts
   - libs/evidence-delivery-pipeline/src/syncDeliverables.ts
-  - libs/evidence-delivery-pipeline/src/githubWorkflows.ts
+  - libs/evidence-delivery-pipeline/src/githubActionsProjector.ts
+  - libs/evidence-delivery-pipeline/github-actions/*.yml
 ---
 
 # `evidence-delivery-pipeline`
@@ -24,7 +25,7 @@ covers:
 - `renderDeliverables(model, options)` 校验契约并返回自包含 OpenAPI、离线 Scalar 文档、按选定范围生成的AcceptancePlan v1、Bruno 交付物与实现卡，以及工作区导航内容，不直接落盘。
 - `planWorkspaceDeliverables` 解析生效配置并准备交付计划；`verifyWorkspaceDeliverables` 比较计划与现有文件字节；`commitWorkspaceDeliverables` 通过模型 I/O 提交产物。
 - `syncWorkspacePipeline` 使用 `createWorkspaceRevisionGuard` 防止旧修订的 OpenAPI 或验收产物覆盖新修订；`compileWorkspaceAcceptanceBaseline(effectiveConfig, model)` 对内存基线采用相同的契约校验。
-- `scaffoldWorkspace` 初始化工作区；`renderGithubWorkflows`、`renderWorkspaceIndex` 和 `renderAgentsEntryBlock` 生成受管 CI 与导航内容。
+- `scaffoldWorkspace` 初始化工作区。`githubActionsProjector` 从随包附带的原生 YAML 模板生成受管 GitHub Actions 工作流。模板调用 `evidence verify` 执行门禁。`renderWorkspaceIndex` 和 `renderAgentsEntryBlock` 生成导航内容。
 
 CLI 使用 `pnpm evidence export` 发布或 `pnpm evidence export --watch` 与桌面保持相同的全量自动同步行为，使用 `pnpm evidence export --verify` 检查漂移。浏览器应直接使用编译器，或通过 IPC 调用桌面服务。
 

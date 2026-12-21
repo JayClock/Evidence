@@ -44,7 +44,7 @@ my-business-project/
 │   │   └── bruno.json / *.bru           # Bruno 集合和生成的 README.md
 │   ├── stories/                        # 生成的 story.md 与 journeys.md
 │   ├── derived/                        # compile / lineage 生成的快照与溯源图
-│   ├── reports/                        # test --write-reports 写出的测试报告
+│   ├── reports/                        # verify 与 test --write-reports 写出的运行报告
 │   └── cache/                          # 本地缓存与内置会话日志（应由 .gitignore 忽略）
 └── .github/workflows/
     ├── evidence-contract-gate.yml      # 受管静态检查与 oasdiff 门禁
@@ -57,6 +57,8 @@ my-business-project/
 升级前备份当前模型、发布版本与本地编辑过的文件。若 `.evidence/config.json` 还含有退役的 `delivery.bruno` 或 `delivery.hypermediaFormat`，先移除这些字段。关闭桌面工作区或停止监听，执行完整的 `evidence export`，再运行 `evidence export --verify`。若文件归属检查阻止导出，先审阅冲突文件，将其移到受管目录之外的备份位置再重试，保留用户改动。若发布基线仍采用拆分 OpenAPI，先在独立工作区用该版本保存的模型重建基线，再运行 `evidence diff`。
 
 将读者改为直接读取自包含的 `release/openapi.json`、`.evidence/acceptance/evidence-acceptance.json` 中的 `AcceptancePlan` v1（`data.flows[].steps` 和 `data.execution`），以及 `.evidence/delivery/implementation/` 下的 `ImplementationManifest` v2。从 `.evidence/INDEX.md` 查阅当前入口。导出范围见 [CLI 参考](./cli#export)，选卡与 Bruno 交接见 [AI 编码工作流](../how-to/ai-coding-workflow)。
+
+只升级工作流时，运行 `evidence export --github-only` 并审阅 YAML。受管文件按生成内容摘要检查归属，可识别且未经编辑的旧工作流也可升级。遇到 `WORKFLOW_NOT_MANAGED` 时，先备份并移开改动过的文件。部署前同步升级 CI 使用的 CLI 版本。详见 [CI 门禁](../how-to/ci-gates)。
 
 ## 共享设置
 
@@ -85,7 +87,7 @@ CLI 显式参数优先于共享设置。配置中的未知字段会导致校验�
 
 将 `delivery.agentsMd` 设为 `false` 可关闭 CLI 对根目录 Agent 文件中 Evidence 区块的同步和校验；仍会生成工作区索引。
 
-关闭 GitHub Actions 工作流会停止该类文件的同步与校验；GitHub 会继续识别已提交的工作流。桌面端及 `evidence export --watch` 在已保存模型通过校验后刷新发布契约和全部验收产物。模型校验阻断或验收目录存在外部修改时保留上一版契约与验收套件。待确认假设只记入 `release/delivery-status.json`，不会截断编译；CI 可用 `--strict` 检查。
+关闭 GitHub Actions 工作流会停止该类文件的同步与校验；GitHub 会继续识别已提交的工作流。桌面端及 `evidence export --watch` 在已保存模型通过校验后刷新发布契约和全部验收产物。模型校验阻断或验收目录存在外部修改时保留上一版契约与验收套件。待确认假设只记入 `release/delivery-status.json`，不会截断编译。CI 通过 `evidence verify contract` 严格检查。
 
 ## Git 提交与忽略边界
 

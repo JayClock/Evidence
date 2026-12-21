@@ -78,9 +78,9 @@ import { withBase } from 'vitepress'
    - `--scope` 内未用 `--stub-map` 映射的依赖由 OpenAPIBackend 有状态桩接管。
 2. **Regression / DoD 双门禁**
    - **`regression`** 执行基线流程；**`dod`** 选择新增、线协议指纹变化或标记 `dod` 的流程。指纹包含解析后的响应 Schema。
-3. **契约兼容性与模糊测试**
-   - 本地 CLI 与桌面继续使用 `pnpm api:setup` 安装的 `oasdiff 1.38.0`。生成的 CI 使用官方 oasdiff breaking Action。
-   - 受管 fuzz 工作流使用官方 Schemathesis Action，针对业务项目的测试部署运行；框架仓库不运行示例 fuzz。
+3. **验证计划、兼容性与模糊测试**
+   - `VerificationPlan` 记录适用的任务、输入和前置条件。`evidence verify contract` 检查模型及受管产物，并通过原生 `oasdiff` 对比有效的发布基线。`evidence verify acceptance --target <url>` 执行 HTTP 计划。
+   - `evidence verify contract-fuzz` 调用固定版本的 Schemathesis 检查业务项目的测试部署。生成的 GitHub Actions YAML 负责触发、检出和报告上传，门禁判定由 CLI 执行。框架仓库的文档 CI 使用本地参考后端验证教程。
 
 ---
 

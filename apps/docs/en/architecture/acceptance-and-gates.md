@@ -78,9 +78,9 @@ Three packages take a validated model and its projected contract from in-memory 
    - Scoped dependencies use stateful OpenAPIBackend stubs unless addressed through `--stub-map`.
 2. **Regression & DoD gates**
    - **`regression`** runs the baseline flows. **`dod`** runs new or changed flows and flows tagged `dod`, using wire fingerprints that include resolved response schemas.
-3. **Contract compatibility and fuzzing**
-   - Local CLI and desktop comparison use native `oasdiff 1.38.0` from `pnpm api:setup`. Generated CI uses the oasdiff breaking-change Action.
-   - The managed fuzz workflow uses the official Schemathesis Action against a business project’s test deployment. The framework repository does not fuzz its examples.
+3. **Verification plans, compatibility, and fuzzing**
+   - `VerificationPlan` records applicable tasks, inputs, and prerequisites. `evidence verify contract` checks the model and managed artifacts and compares a valid published baseline with native `oasdiff`. `evidence verify acceptance --target <url>` executes the HTTP plan.
+   - `evidence verify contract-fuzz` invokes pinned Schemathesis against the business project's test deployment. Generated GitHub Actions YAML handles triggers, checkout, and report uploads. The CLI evaluates the gates. The framework repository's docs CI uses local reference services for tutorial checks.
 
 ---
 

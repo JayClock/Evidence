@@ -136,6 +136,8 @@ Deliverables synchronized (exact byte comparison; no files written).
 
 After editing a model, run `pnpm evidence export --workspace examples/commodity-rfp` to regenerate deliverables and inspect the Git diff, or `pnpm evidence story --workspace examples/commodity-rfp --export` to refresh `.evidence/stories/story.md`.
 
+A full export generates three managed GitHub Actions workflows by default. Use `evidence export --github-only` to refresh them alone. They call `evidence verify contract`, `evidence verify acceptance --target <url>`, and `evidence verify contract-fuzz --target <url>`, which write verification results to `.evidence/reports/` by default. See the [CI gates guide](https://jayclock.github.io/Evidence/en/how-to/ci-gates) for toolchain upgrades and setup.
+
 ### Run Black-Box HTTP Acceptance
 
 `examples/commodity-rfp` ships with a zero-dependency Node.js reference backend so you can run the full HTTP acceptance suite locally in under a minute:

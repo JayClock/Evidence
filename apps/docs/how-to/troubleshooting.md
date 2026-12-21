@@ -48,7 +48,7 @@ pnpm api:setup
 
 1. **修改了模型却未重新导出**：运行 `pnpm evidence export --workspace <dir>` 刷新 `.evidence/delivery/` 与 `.evidence/acceptance/` 并检查 Git 差异。
 2. **超媒体契约不一致**：重新运行 `evidence export` 刷新交付与验收文件，确认后端成功响应使用 `application/hal+json`，动作由 `_links` 和 OpenAPI 操作描述。
-3. **受管工作流配置不一致**：核对 `delivery.githubWorkflows`。如果此次导出使用 `--no-github` 或 `--github-only`，校验时沿用相同参数。
+3. **受管工作流未同步**。核对 `delivery.githubWorkflows` 并在校验时沿用导出范围。只有 YAML 过期时，运行 `evidence export --github-only`。遇到 `WORKFLOW_NOT_MANAGED` 时先备份并移开改动过的工作流，再重新生成。详见 [CI 工作流升级](./ci-gates)。
 
 ### 5. `pnpm examples:verify` 提示 `Stale story report`
 

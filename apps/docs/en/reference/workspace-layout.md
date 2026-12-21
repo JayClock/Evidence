@@ -44,7 +44,7 @@ my-business-project/
 │   │   └── bruno.json / *.bru          # Bruno collection and generated README.md
 │   ├── stories/                        # Generated story.md and journeys.md
 │   ├── derived/                        # Snapshots & lineage from `compile` / `lineage`
-│   ├── reports/                        # Test reports written by `test --write-reports`
+│   ├── reports/                        # Run reports from verify and test --write-reports
 │   └── cache/                          # Local cache & built-in session logs (gitignored)
 └── .github/workflows/
     ├── evidence-contract-gate.yml      # Managed static check & oasdiff gate
@@ -57,6 +57,8 @@ my-business-project/
 Keep a backup of the current model, release and any locally edited files before upgrading. Remove retired `delivery.bruno` and `delivery.hypermediaFormat` entries from `.evidence/config.json` if present. Close the desktop workspace or stop the watcher before running a full `evidence export`, then `evidence export --verify`. If ownership checks block export, review and move the conflicting files to a backup outside the managed directories before retrying. Keep any user-authored changes. When a release baseline still uses split OpenAPI, regenerate that version from its saved model in a separate workspace before using `evidence diff`.
 
 Update consumers to read the self-contained `release/openapi.json`, the `AcceptancePlan` v1 at `.evidence/acceptance/evidence-acceptance.json` (`data.flows[].steps` and `data.execution`), and the `ImplementationManifest` v2 under `.evidence/delivery/implementation/`. Begin with `.evidence/INDEX.md` for current navigation. Use the [CLI reference](./cli#export) for scope and [AI coding workflow](../how-to/ai-coding-workflow) for card selection and Bruno handoff.
+
+For a workflow-only upgrade, run `evidence export --github-only` and review the YAML. Ownership checks use generated content digests and recognize supported, unedited legacy workflows. If export reports `WORKFLOW_NOT_MANAGED`, back up and move the edited file first. Upgrade the CLI version used by CI at the same time. See the [CI gates guide](../how-to/ci-gates).
 
 ## Shared settings
 
@@ -85,7 +87,7 @@ Explicit CLI flags override shared settings. Unknown configuration fields fail v
 
 Set `delivery.agentsMd` to `false` to disable synchronization and verification of the root agent sections in the CLI. The workspace index is still generated.
 
-Turning off GitHub workflows stops updating and verifying those files; GitHub continues to recognize any committed workflow. Desktop and `evidence export --watch` refresh release contracts and all acceptance artifacts from valid saved models. Model validation failures or external edits to the acceptance tree preserve the last valid contract and suite. Pending assumptions are recorded in `release/delivery-status.json` and do not cut off compilation. CI can require zero pending assumptions with `--strict`.
+Turning off GitHub workflows stops updating and verifying those files. GitHub continues to recognize committed workflows. Desktop and `evidence export --watch` refresh release contracts and all acceptance artifacts from valid saved models. Model validation failures or external edits to the acceptance tree preserve the last valid contract and suite. Compilation records pending assumptions in `release/delivery-status.json` and continues. CI requires zero pending assumptions with `evidence verify contract`.
 
 ## What to Commit vs. Ignore
 

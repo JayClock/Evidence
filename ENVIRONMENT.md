@@ -83,8 +83,10 @@ Desktop saves and `export --watch` synchronize the draft, release and acceptance
 trees from valid saved inputs. They preserve previous releases when blocked and
 refuse to overwrite externally modified acceptance artifacts.
 `export --verify` compares generated files byte for byte. Use `--github-only` to
-refresh just the workflows or `--no-github` to skip them. The reusable acceptance workflow can be
-called after deployment with `target_url`, and optionally `scope`, `gate`, and `concurrency`.
+refresh just the workflows or `--no-github` to skip them. Keep the CLI and templates
+on matching versions. Move edited workflows aside before regenerating them.
+The reusable acceptance workflow takes `target_url` and optional `scope`, `stub_map`,
+`gate`, `baseline_ref`, `tier`, `bail` and `concurrency` inputs.
 
 ### Configure workspace delivery and acceptance
 
@@ -125,9 +127,13 @@ on `PATH`. `EVIDENCE_OASDIFF_BIN` takes precedence to select an explicitly insta
 matching binary. Missing/incompatible tools fail closed with full diagnostics;
 comparison never downloads a binary.
 
-The generated CI workflows use the official oasdiff and Schemathesis Actions.
-The managed `evidence-contract-fuzz.yml` workflow checks a business project's test
-deployment and uploads a JSON summary and JUnit XML.
+The generated workflows call `evidence verify contract`, `evidence verify acceptance`
+and `evidence verify contract-fuzz`. The last two require an explicit test target.
+The contract gate runs the same pinned oasdiff as the CLI. The fuzz workflow installs
+Schemathesis 4.35.0 (`st`) with Python 3.12. Verification writes JSON and Markdown
+under `.evidence/reports/`, plus JUnit when applicable and SARIF for located static
+findings. Check `validation.data.conclusion` and `coverage.executed` in the validation
+data before treating a zero exit code as actual passage.
 
 ## Fixtures and pins
 

@@ -23,7 +23,7 @@ After [installing the CLI from npm](../guide/installation), run `evidence --help
 - `--version`: Print the installed CLI version as `evidence/<version>`.
 
 > [!NOTE]
-> Every command exits with code `0` on success and `1` on validation, sync, or acceptance failures.
+> Commands exit `0` on success and `1` on error or a blocking gate result. `test` and `verify` follow the verification policy, so permitted zero execution or pending DoD can also exit `0`. Read the report for the acceptance verdict.
 
 ## Command Summary
 
@@ -33,6 +33,7 @@ After [installing the CLI from npm](../guide/installation), run `evidence --help
 | `check`                | `--scope <id>` (repeatable), `--json`, `--strict`                       | Run in-memory static model consistency and scoped responsibility checks.                        |
 | `story`                | `--flow <id>`, `--format markdown\|json\|text`, `--export`, `--compact` | Project declared stories, narration, and `plays_role` metadata offline.                         |
 | `test`                 | See [`test`](#test)                                                     | Execute the published acceptance plan against `--target`.                                       |
+| `verify <stage>`       | See [`verify`](#verify)                                                 | Run formal verification and write applicable reports.                                           |
 | `export`               | See [`export`](#export)                                                 | Generate or byte-verify the published contract, offline reference, cards and acceptance assets. |
 | `context <capability>` | See [`context`](#context)                                               | Query one capability against the saved model.                                                   |
 | `impact`               | `--baseline-workspace <dir>`                                            | Compare implementation and regression scope across saved models.                                |
@@ -143,7 +144,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 | `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                                                                                        |
 | `--watch`                                    | Continuously sync the single OpenAPI contract and all acceptance artifacts using workspace settings; cannot combine with output selections, configuration overrides, or `--verify`. |
 
-A full export publishes the self-contained OpenAPI contract, offline Scalar reference, `AcceptancePlan` v1, Bruno collection and capability cards. `--openapi` includes the release, story reports and Scalar reference. `--tests` includes the plan, Bruno and implementation cards without publishing OpenAPI or Scalar. Start at `.evidence/INDEX.md` and see [workspace migration](./workspace-layout#migrate-an-existing-workspace) for file ownership checks and older workspaces.
+A full export publishes the self-contained OpenAPI contract, offline Scalar reference, `AcceptancePlan` v1, Bruno collection and capability cards. By default it also generates the three managed GitHub Actions workflows. `--openapi` includes the release, story reports and Scalar reference. `--tests` includes the plan, Bruno and implementation cards without publishing OpenAPI or Scalar. Start at `.evidence/INDEX.md` and see [workspace migration](./workspace-layout#migrate-an-existing-workspace) for file ownership checks and older workspaces.
 
 The export creates `AGENTS.md` if needed and syncs `CLAUDE.md` only when it already exists. `--verify` compares only the managed sections in these files; it still checks all of `.evidence/INDEX.md` with `--no-agents-md`.
 
@@ -155,7 +156,7 @@ Acceptance uses HTTP requests only and does not require Playwright browsers.
 
 Before the first request the CLI [checks the complete inputs](../how-to/ci-gates). `--allow-drift` only relaxes response checks. With `export --tests` and an absent or empty release directory, the report records `manifest` validation. A partial release fails validation.
 
-JSON reports include `input.version` (1), `current`, an optional `baseline`, `executedSide` and `selectionDigest`. Each side identifies the model, configuration and acceptance plan by SHA-256 digest. The `published` mode also includes a contract digest. Older reports without `input` have no recorded identity. A successful empty selection ran zero flows.
+JSON reports include `input.version` (1), `current`, an optional `baseline`, `executedSide` and `selectionDigest`. Each side identifies the model, configuration and acceptance plan by SHA-256 digest. The `published` mode also includes a contract digest. Older reports without `input` have no recorded identity. A permitted empty selection runs zero flows, records the reason, and reports `passed: false`.
 
 ```sh
 TEST_URL=http://127.0.0.1:8080
@@ -183,6 +184,22 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 | `--verbose` / `--json`                   | Print detailed step diagnostics or machine-readable JSON output.                                                                                        |
 | `--report <format>`                      | Stdout report format: `markdown` or `junit` (mutually exclusive with `--json`).                                                                         |
 | `--write-reports`                        | Write JSON, Markdown, and JUnit XML reports into `.evidence/reports/`.                                                                                  |
+
+---
+
+## `verify`
+
+```sh
+evidence verify contract --workspace "$MODEL_DIR" --baseline-workspace "$BASE_DIR" --require-baseline
+evidence verify acceptance --workspace "$MODEL_DIR" --target "$TEST_URL"
+evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL"
+```
+
+- `contract` runs strict model checks, verifies managed artifacts, and runs native `oasdiff` when a valid baseline is supplied. `--require-baseline` requires a published baseline. Use `--agents-md` or `--no-agents-md` to match the export's agent entry setting.
+- `acceptance` requires an explicit `--target` and supports the `test` selection, baseline, credential, and execution options. Use `--baseline-workspace` with `--gate dod` or `--gate regression`. The CLI handles applicable prerequisites for smoke and derived stages. For detailed terminal diagnostics in local development, use `test --verbose`.
+- `contract-fuzz` requires an explicit `--target`, a published self-contained OpenAPI contract, and the Schemathesis 4.35.0 `st` executable on `PATH`. It accepts `--mode negative|all` (default `negative`), `--max-examples <n>` (default 25 per operation), and `--seed <n>`. Set `EVIDENCE_FUZZ_AUTH_HEADER` to the full Authorization header for authenticated requests.
+
+When a command produces a verification result, it writes `.evidence/reports/<stage>.json` and `.md`, plus `.xml` (JUnit) and `.sarif` (located static findings) where applicable. Acceptance gates use `dod` or `regression` as the report basename. `--write-reports` is still accepted. Stdout shows human-readable details by default. `--json` and `--report <markdown|junit|sarif>` are mutually exclusive. Every format uses the same conclusion. Under `validation.data`, check `conclusion`, `coverage.executed`, and `disposition.allowContinue` to distinguish an actual pass, permitted zero execution, pending DoD, or a blocking result. See the [CI gates guide](../how-to/ci-gates).
 
 ---
 

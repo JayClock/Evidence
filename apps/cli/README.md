@@ -71,6 +71,32 @@ only affects the service response. Inspect `input.executedSide` and
 `input.selectionDigest` alongside the business verdict. Check the service for
 side effects before retrying an interrupted request.
 
+## Run verification gates
+
+```sh
+evidence verify contract --baseline-workspace "$BASE_DIR" --require-baseline
+evidence verify acceptance --target "$TEST_URL"
+evidence verify contract-fuzz --target "$TEST_URL"
+```
+
+`verify contract` runs strict model and managed-artifact checks, then compares
+published OpenAPI with native oasdiff when a baseline is available. Set `BASE_DIR`
+to the checkout of the baseline publication when the comparison is required.
+`verify acceptance` requires an explicit target URL for the test deployment.
+`verify contract-fuzz` uses that deployment's URL, the workspace's published
+OpenAPI, and Schemathesis 4.35.0 (`st` on `PATH`).
+
+`verify` saves JSON, Markdown, applicable JUnit XML and SARIF for located static
+findings in `.evidence/reports/`. Use `--json` or `--report markdown|junit|sarif`
+for a single stdout format. An allowed zero-execution result or pending DoD can
+exit `0`. Read the report conclusion and executed count for the business result.
+
+A full export generates the three GitHub Actions workflows by default. Refresh
+only the YAML with `evidence export --github-only`. Review the regenerated files
+and keep the CI toolchain version aligned with the exporter. See the
+[CI gates guide](https://jayclock.github.io/Evidence/en/how-to/ci-gates) for
+workflow inputs, permissions, and upgrades.
+
 ## Local services
 
 - `evidence app-server --stdio` uses JSON-RPC 2.0 over standard input and output. Precede each UTF-8 JSON message with `Content-Length: <byte count>\r\n\r\n`. Headers are limited to 1 KiB and each message to 4 MiB. Send `initialize` with `{"version":{"major":2,"minor":0}}` within five seconds. Incompatible frames and handshake versions report `PROTOCOL_VERSION_MISMATCH`. Pair Desktop with its bundled CLI.

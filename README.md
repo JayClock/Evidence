@@ -134,7 +134,9 @@ PASSED: static model checks (not HTTP acceptance)
 Deliverables synchronized (exact byte comparison; no files written).
 ```
 
-修改模型后，运行 `pnpm evidence export --workspace examples/commodity-rfp` 生成最新交付物并用 Git 审阅差异；查看或刷新故事报告可用 `pnpm evidence story --workspace examples/commodity-rfp --export`。
+修改模型后，运行 `pnpm evidence export --workspace examples/commodity-rfp` 重新生成交付物并审阅 Git 差异。查看或刷新故事报告可用 `pnpm evidence story --workspace examples/commodity-rfp --export`。
+
+完整导出默认生成三个受管 GitHub Actions 工作流。只更新工作流时用 `evidence export --github-only`。工作流分别调用 `evidence verify contract`、`evidence verify acceptance --target <url>` 和 `evidence verify contract-fuzz --target <url>`，验证结果默认写入 `.evidence/reports/`。工具链升级及 CI 接入见 [CI 门禁](https://jayclock.github.io/Evidence/how-to/ci-gates)。
 
 ### 运行 HTTP 黑盒验收
 

@@ -32,6 +32,8 @@ import { withBase } from 'vitepress'
 - **`evidence export --verify`**：在内存中重新投影 OpenAPI 3.1、HTTP 验收清单和受管工作流，并与工作区已提交文件做逐字节比对，防止「改了模型却忘了重新导出」。
 - **`evidence diff <base> <target>`**：调用固定版本的原生 `oasdiff` 比较两个工作区或 OpenAPI 文件，在合并前拦截破坏性的接口变更。
 
+CI 可用 `evidence verify contract` 统一运行严格模型检查、受管产物核验和适用的 API 兼容检查。运行时验收使用 `evidence verify acceptance --target <url>`。正式验证生成报告，记录实际执行范围和判定。详见 [CI 门禁](../how-to/ci-gates)。
+
 ## 排错定位法则
 
 1. **`story` 正常，但 `test` 失败** → 模型与期待是对的，问题在后端服务实现或测试账本未重置。从第一条失败步骤的状态码、请求/响应体和金额断言排查。
