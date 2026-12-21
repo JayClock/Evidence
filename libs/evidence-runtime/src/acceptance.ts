@@ -6,6 +6,7 @@ import path from 'node:path';
 import { checkWorkspacePath, writeWorkspaceFile } from '@evidence/model-io';
 import {
   authProfilesEnv,
+  BlockedAcceptance,
   MissingAuthProfileError,
   parseAuthProfiles,
   prepareAcceptancePlan,
@@ -55,6 +56,8 @@ export interface AcceptanceInput
     | 'asOf'
     | 'timeoutMs'
     | 'gate'
+    | 'gatePrerequisites'
+    | 'requireExplicitTarget'
     | 'filter'
     | 'tags'
     | 'bail'
@@ -72,10 +75,21 @@ export interface AcceptanceInput
   writeReports?: boolean;
 }
 export function acceptWorkspace(root: string, input: AcceptanceInput) {
-  const run = () => runWorkspaceAcceptance(root, input);
+  const run = async () => {
+    const inputs = await acceptanceInputs(
+      root,
+      input.baselineRoot,
+      input.binding,
+      input.signal,
+    );
+    return (await prepareWorkspaceAcceptance(inputs, input)).execute();
+  };
   return input.writeReports ? withWorkspaceLease([root], run) : run();
 }
-async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
+export async function prepareWorkspaceAcceptance(
+  inputs: Awaited<ReturnType<typeof acceptanceInputs>>,
+  input: AcceptanceInput,
+) {
   const { gate, asOf, scope, signal } = input;
   signal?.throwIfAborted();
   requireAcceptanceReportFormats();
@@ -93,27 +107,25 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
       );
     return rule;
   });
-  const inputs = await acceptanceInputs(
-    root,
-    input.baselineRoot,
-    input.binding,
-    signal,
-  );
   const { workspace, acceptance, current, baseline } = inputs;
-  const target = input.targetUrl ?? inputs.configuredTarget;
-  if (target === undefined)
+  const target = input.requireExplicitTarget
+    ? input.targetUrl
+    : (input.targetUrl ?? inputs.configuredTarget);
+  if (!input.requireExplicitTarget && target === undefined)
     throw new AcceptanceInputError(
       'ACCEPTANCE_INPUT_MISSING',
       'Pass --target or configure acceptance.targetHost.',
     );
-  const targetUrl = validateTargetUrl(target);
+  const targetUrl =
+    target === undefined ? undefined : validateTargetUrl(target);
   const timeoutMs = input.timeoutMs ?? acceptance.timeoutMs;
   if (
     !Number.isSafeInteger(timeoutMs) ||
     timeoutMs <= 0 ||
     timeoutMs > 2147483647
   )
-    throw Error(
+    throw new AcceptanceInputError(
+      'ACCEPTANCE_INPUT_INVALID',
       '--timeout must be a positive integer <= 2147483647 milliseconds',
     );
   if (input.baselineRoot && !gate)
@@ -127,6 +139,9 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
     prepareAcceptancePlan({
       asOf,
       gate,
+      gatePrerequisites: input.gatePrerequisites,
+      requireExplicitTarget: input.requireExplicitTarget,
+      baselineRequired: !!input.baselineRoot,
       scope,
       signal,
       allowPending,
@@ -145,12 +160,14 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
       baseline,
       strictDrift,
       concurrency: input.concurrency ?? acceptance.concurrency,
-      preflight: scope
-        ? undefined
-        : () => healthProbe(targetUrl, timeoutMs, signal),
+      preflight:
+        scope || !targetUrl
+          ? undefined
+          : () => healthProbe(targetUrl, timeoutMs, signal),
     });
   const prepared = await prepare().catch((error: unknown) => {
     signal?.throwIfAborted();
+    if (error instanceof BlockedAcceptance) throw error;
     if (error instanceof MissingAuthProfileError)
       throw new AcceptanceInputError('ACCEPTANCE_INPUT_MISSING', error.message);
     // Keep actionable selection and auth diagnostics, never echo parser or validator inputs.
@@ -163,45 +180,50 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
         : undefined;
     throw new AcceptanceInputError('ACCEPTANCE_INPUT_INVALID', detail);
   });
-  await inputs.verify();
-  const suite = await prepared.execute();
-  signal?.throwIfAborted();
-  const { conclusion, disposition } = suite.validation.data;
-  const report = {
-    input: {
-      version: 1,
-      current: current.identity,
-      ...(baseline && { baseline: baseline.identity }),
-      executedSide: gate === 'regression' && baseline ? 'baseline' : 'current',
-      selectionDigest: prepared.selectionDigest,
-    },
-    passed: conclusion === 'passed',
-    targetUrl,
-    ...(asOf === undefined ? {} : { asOf }),
-    totalDurationMs: suite.totalDurationMs,
-    suites: [suite] as const,
-    ...(gate ? { gate } : {}),
-    pending: conclusion === 'failed' && disposition.allowContinue,
-  } satisfies AcceptanceReport;
-  if (input.writeReports) {
-    const files = renderAcceptanceReportFiles(report);
-    const directory = workspace.reports;
-    const name = gate ?? 'acceptance';
-    for (const { extension } of files)
-      checkWorkspacePath(
-        workspace.root,
-        path.join(directory, `${name}.${extension}`),
-        'file',
-      );
-    await Promise.all(
-      files.map(({ extension, content }) =>
-        writeWorkspaceFile(
+  return { plan: prepared.verificationPlan, execute };
+
+  async function execute() {
+    await inputs.verify();
+    const suite = await prepared.execute();
+    signal?.throwIfAborted();
+    const { conclusion, disposition } = suite.validation.data;
+    const report = {
+      input: {
+        version: 1,
+        current: current.identity,
+        ...(baseline && { baseline: baseline.identity }),
+        executedSide:
+          gate === 'regression' && baseline ? 'baseline' : 'current',
+        selectionDigest: prepared.selectionDigest,
+      },
+      passed: conclusion === 'passed',
+      targetUrl: suite.targetUrl,
+      ...(asOf === undefined ? {} : { asOf }),
+      totalDurationMs: suite.totalDurationMs,
+      suites: [suite] as const,
+      ...(gate ? { gate } : {}),
+      pending: conclusion === 'failed' && disposition.allowContinue,
+    } satisfies AcceptanceReport;
+    if (input.writeReports) {
+      const files = renderAcceptanceReportFiles(report);
+      const directory = workspace.reports;
+      const name = gate ?? 'acceptance';
+      for (const { extension } of files)
+        checkWorkspacePath(
           workspace.root,
           path.join(directory, `${name}.${extension}`),
-          content,
+          'file',
+        );
+      await Promise.all(
+        files.map(({ extension, content }) =>
+          writeWorkspaceFile(
+            workspace.root,
+            path.join(directory, `${name}.${extension}`),
+            content,
+          ),
         ),
-      ),
-    );
+      );
+    }
+    return report;
   }
-  return report;
 }

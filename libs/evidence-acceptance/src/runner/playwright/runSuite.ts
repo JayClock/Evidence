@@ -7,6 +7,7 @@ import {
 import { createSuiteDrift } from '../suiteDrift.js';
 import { executeFlow } from './flowSteps.js';
 import { planRun, type PlaywrightRunOptions } from './protocol.js';
+import { failedPrerequisite } from '../acceptanceValidationReport.js';
 
 function skipped(
   flow: SuiteFlow,
@@ -52,6 +53,7 @@ export async function preparePlaywrightSuite(
       : controller.signal;
 
     let bailReason: string | undefined;
+    let authoredFailure: string | undefined;
     const reports = new Map<number, StepExecutionResult[]>();
     const completed = projection.flows.map(() =>
       Promise.withResolvers<string | undefined>(),
@@ -93,6 +95,14 @@ export async function preparePlaywrightSuite(
 
     for (const { tier, workers, bail } of stages) {
       if (signal.aborted) break;
+      if (
+        tier === 'derived_negative' &&
+        authoredFailure &&
+        options.requireAuthored
+      ) {
+        bailReason = `authored acceptance failed: ${authoredFailure}`;
+        break;
+      }
       const entries = byTier.get(tier) ?? [];
       let cursor = 0;
       const work = async () => {
@@ -138,8 +148,18 @@ export async function preparePlaywrightSuite(
             }
             if (signal.aborted) return;
             reports.set(index, steps);
-            if (steps.some(({ passed, skipped }) => !passed && !skipped)) {
+            const prerequisite =
+              (options.requireSmoke && tier === 'smoke') ||
+              (options.requireAuthored && tier !== 'derived_negative');
+            if (
+              steps.some(
+                (step) =>
+                  !step.skipped &&
+                  (prerequisite ? failedPrerequisite(step) : !step.passed),
+              )
+            ) {
               failure = flow.id;
+              if (tier !== 'derived_negative') authoredFailure ??= flow.id;
               if (bail) {
                 bailReason = `stage ${tier} failed: ${flow.id}`;
                 controller.abort();

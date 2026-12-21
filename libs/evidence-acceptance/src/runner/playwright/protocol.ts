@@ -6,6 +6,8 @@ export interface PlaywrightRunOptions
   extends Omit<HttpRunOptions, 'inspectDrift' | 'execution'> {
   concurrency: number;
   bail?: boolean;
+  requireSmoke?: boolean;
+  requireAuthored?: boolean;
   openApi?: object;
   stubContract?: StubContract;
   parents?: ReadonlyMap<string, string | undefined>;
@@ -39,7 +41,10 @@ export function planRun(
       ? [
           {
             tier: stage.tier,
-            bail: bail ?? stage.bailOnFailure,
+            bail:
+              options.requireSmoke && stage.tier === 'smoke'
+                ? true
+                : (bail ?? stage.bailOnFailure),
             workers: stage.maxConcurrency,
           },
         ]

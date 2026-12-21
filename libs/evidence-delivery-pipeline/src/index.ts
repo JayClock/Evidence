@@ -31,7 +31,7 @@ export {
   createScalarDocumentationProjector,
   type DocumentationProjector,
 } from './documentationProjector.js';
-export { renderGithubWorkflows } from './githubWorkflows.js';
+export { githubActionsProjector } from './githubActionsProjector.js';
 export {
   renderWorkspaceIndex,
   renderAgentsEntryBlock,

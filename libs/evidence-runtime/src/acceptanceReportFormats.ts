@@ -60,8 +60,9 @@ export function requireAcceptanceReportFormats(
       );
   }
   if (
-    inventory.filter(({ availability }) => availability === 'current')
-      .length !== Object.keys(formats).length
+    inventory.filter(
+      ({ applicability }) => applicability === 'acceptance-result',
+    ).length !== Object.keys(formats).length
   )
     throw new Error(
       'DEFAULT_PRODUCT_REGISTRATION: unexpected current report renderer',

@@ -8,7 +8,12 @@ import {
   type ValidationItem,
   type VerificationPlan,
 } from '@evidence/acceptance-compiler';
-import type { AcceptanceRunReport } from './index.js';
+import type { AcceptanceRunReport, StepExecutionResult } from './index.js';
+
+// Advisory drift can leave a transport step green while its schema obligation failed.
+export function failedPrerequisite(step: StepExecutionResult) {
+  return !step.passed || step.assertions.some((assertion) => !assertion.passed);
+}
 
 export const playwrightValidatorId = 'acceptance.playwright';
 export const playwrightStateGroup = 'acceptance-runtime';
@@ -212,6 +217,12 @@ export function acceptanceValidationReport(
   const strictDrift =
     plan.data.policy.strictDrift &&
     report.steps.some(({ driftIssues }) => driftIssues?.length);
+  const prerequisiteFailed =
+    plan.data.policy.gatePrerequisites &&
+    plan.data.stage === 'dod' &&
+    report.steps.some(
+      (step) => step.tier === 'smoke' && failedPrerequisite(step),
+    );
   const allPassed =
     items.length > 0 &&
     items.every(({ observation }) => observation === 'passed');
@@ -221,6 +232,7 @@ export function acceptanceValidationReport(
     !executionError &&
     !strictDrift &&
     !unaccountedFailure &&
+    !prerequisiteFailed &&
     (allPassed ||
       (!items.length && report.steps.length === 0) ||
       (plan.data.policy.allowPending &&

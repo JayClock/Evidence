@@ -1,15 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { cac, type CAC } from 'cac';
+import { cac, type CAC, type Command } from 'cac';
 import {
   stringOption,
   type CommandContext,
   type CommandOptions,
 } from './context.js';
-import {
-  impactCommand,
-  implementationContextCommand,
-} from './commands/context.js';
 
 // Both tsc and the release bundle emit this module one level below the manifest.
 const { version, hostBundle } = createRequire(import.meta.url)(
@@ -145,12 +141,18 @@ function createCli(context: CommandContext): CAC {
       'Interpret the capability argument as an obligation ID',
     )
     .action(async (capability: string, options: CommandOptions) =>
-      implementationContextCommand(capability, options, context),
+      (await import('./commands/context.js')).implementationContextCommand(
+        capability,
+        options,
+        context,
+      ),
     );
   cli
     .command('impact', 'Compare implementation slices from two saved models')
     .option('--baseline-workspace <dir>', 'Workspace with the earlier model')
-    .action((options: CommandOptions) => impactCommand(options, context));
+    .action(async (options: CommandOptions) =>
+      (await import('./commands/context.js')).impactCommand(options, context),
+    );
   cli
     .command('check', 'Static model consistency and scope checks')
     .option('--scope <id>', 'Context responsibility scope (repeatable)', {
@@ -182,59 +184,89 @@ function createCli(context: CommandContext): CAC {
         action,
       ),
     );
-  cli
-    .command(
+  const acceptanceOptions = (command: Command) =>
+    command
+      .ignoreOptionDefaultValue()
+      .option(
+        '--target <url>',
+        command.name === 'verify'
+          ? 'Explicit backend URL for acceptance and contract-fuzz'
+          : 'Backend service base URL (required unless acceptance.targetHost is configured)',
+      )
+      .option(
+        '--auth-profiles <json-or-file>',
+        'Role credentials by subject slot; prefer a file or EVIDENCE_ACCEPTANCE_AUTH_PROFILES',
+      )
+      .option('--as-of <utc>', 'Business timestamp')
+      .option('--timeout <ms>', 'Request timeout', { default: '5000' })
+      .option('--json', 'Machine-readable report')
+      .option('--gate <gate>', 'regression | dod')
+      .option(
+        '--baseline-workspace <dir>',
+        'Baseline Evidence workspace for the gate',
+      )
+      .option('--filter <pattern>', 'Filter acceptance flows')
+      .option('--tag <label>', 'Filter tags (repeatable)', { type: [] })
+      .option('--tier <tier>', 'Filter acceptance tiers (repeatable)', {
+        type: [],
+      })
+      .option('--rule <rule>', 'Filter derivation rules (repeatable)', {
+        type: [],
+      })
+      .option(
+        '--bail, --no-bail',
+        'Override whether a failed stage stops later stages',
+      )
+      .option('--scope <id>', 'Test one business context against the target')
+      .option(
+        '--stub-map <json-or-file>',
+        'Business context IDs mapped to HTTP stub URLs',
+      )
+      .option('--concurrency <n>', 'Maximum parallel flows', { default: '4' })
+      .option(
+        '--allow-drift, --no-allow-drift',
+        'Report response drift as a warning. Input checks still apply',
+      )
+      .option(
+        '--allow-pending, --no-allow-pending',
+        'Allow pending DoD results (never turn failures green)',
+      )
+      .option('--write-reports', 'Write reports to .evidence/reports');
+  acceptanceOptions(
+    cli.command(
       'test',
       'Validate saved inputs before HTTP acceptance. Review stale files and run evidence export',
-    )
-    .ignoreOptionDefaultValue()
-    .option(
-      '--target <url>',
-      'Backend service base URL (required unless acceptance.targetHost is configured)',
-    )
-    .option(
-      '--auth-profiles <json-or-file>',
-      'Role credentials by subject slot; prefer a file or EVIDENCE_ACCEPTANCE_AUTH_PROFILES',
-    )
-    .option('--as-of <utc>', 'Business timestamp')
-    .option('--timeout <ms>', 'Request timeout', { default: '5000' })
+    ),
+  )
     .option('--verbose', 'Detailed failures')
-    .option('--json', 'Machine-readable report')
-    .option('--gate <gate>', 'regression | dod')
-    .option(
-      '--baseline-workspace <dir>',
-      'Baseline Evidence workspace for the gate',
-    )
-    .option('--filter <pattern>', 'Filter acceptance flows')
-    .option('--tag <label>', 'Filter tags (repeatable)', { type: [] })
-    .option('--tier <tier>', 'Filter acceptance tiers (repeatable)', {
-      type: [],
-    })
-    .option('--rule <rule>', 'Filter derivation rules (repeatable)', {
-      type: [],
-    })
-    .option(
-      '--bail, --no-bail',
-      'Override whether a failed stage stops later stages',
-    )
-    .option('--scope <id>', 'Test one business context against the target')
-    .option(
-      '--stub-map <json-or-file>',
-      'Business context IDs mapped to HTTP stub URLs',
-    )
-    .option('--concurrency <n>', 'Maximum parallel flows', { default: '4' })
-    .option(
-      '--allow-drift, --no-allow-drift',
-      'Report response drift as a warning. Input checks still apply',
-    )
-    .option(
-      '--allow-pending, --no-allow-pending',
-      'Allow pending DoD results (never turn failures green)',
-    )
     .option('--report <format>', 'markdown | junit')
-    .option('--write-reports', 'Write reports to .evidence/reports')
     .action(async (options: CommandOptions) =>
       (await import('./commands/test.js')).testCommand(options, context),
+    );
+  acceptanceOptions(
+    cli.command(
+      'verify <stage>',
+      'Run contract, acceptance or contract-fuzz and write applicable reports',
+    ),
+  )
+    .option('--mode <mode>', 'Contract fuzz input mode: negative | all')
+    .option('--max-examples <n>', 'Contract fuzz examples per operation')
+    .option('--seed <n>', 'Contract fuzz reproduction seed')
+    .option('--report <format>', 'markdown | junit | sarif')
+    .option(
+      '--agents-md, --no-agents-md',
+      'Match the exported agent entry setting',
+    )
+    .option(
+      '--require-baseline',
+      'Block contract verification without a published baseline',
+    )
+    .action(async (stage: string, options: CommandOptions) =>
+      (await import('./commands/verify.js')).verifyCommand(
+        stage,
+        options,
+        context,
+      ),
     );
   cli
     .command('export', 'Export OpenAPI 3.1 and HTTP acceptance suites')

@@ -1,8 +1,13 @@
 import { openWorkspace, readStableModelRoot } from '@evidence/model-io';
 import type { ValidationReport } from '@evidence/acceptance-compiler';
 import {
+  compareImplementationImpact,
+  type ImplementationImpactResult,
+} from '@evidence/acceptance';
+import {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,
+  projectWorkspaceImplementation,
   verifyWorkspaceDeliverables,
   verifyWorkspaceImplementation,
   createWorkspaceRevisionGuard,
@@ -31,6 +36,36 @@ export async function deliverySource(root: string) {
     sourcePaths,
   };
 }
+async function implementationManifestFromSource(root: string) {
+  const { workspace, document, sourcePaths } = await deliverySource(root);
+  const { effectiveConfig } = readWorkspaceDeliverableInputs(workspace);
+  const projection = await projectWorkspaceImplementation(document, {
+    effectiveConfig,
+    sourcePaths,
+    publication: true,
+  });
+  if (projection.kind !== 'publication')
+    throw new Error('Expected an implementation manifest');
+  return projection.artifacts.manifest;
+}
+
+export async function implementationImpact(
+  root: string,
+  baseline?: string,
+): Promise<ImplementationImpactResult> {
+  if (!baseline)
+    return {
+      status: 'unknown',
+      reason: 'A baseline workspace is required.',
+    };
+  const current = await implementationManifestFromSource(root);
+  const previous =
+    baseline === root
+      ? current
+      : await implementationManifestFromSource(baseline);
+  return compareImplementationImpact(previous, current);
+}
+
 export type DeliveryOptions = Pick<
   Parameters<typeof planWorkspaceDeliverables>[2],
   'openapi' | 'tests' | 'verify' | 'removal' | 'overrides'

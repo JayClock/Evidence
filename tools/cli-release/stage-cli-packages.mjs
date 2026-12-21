@@ -1,4 +1,4 @@
-import { buildManifest, deployHost, scalarFiles } from './host-bundle.mjs';
+import { buildManifest, deployHost, deliveryFiles } from './host-bundle.mjs';
 import { createHash } from 'node:crypto';
 import { createRequire, isBuiltin } from 'node:module';
 import {
@@ -144,7 +144,7 @@ await manifest(cliDir, {
   description: 'Model-driven contracts and black-box HTTP acceptance',
   type: 'module',
   bin: { evidence: './dist/cli.js' },
-  files: ['dist/', ...scalarFiles],
+  files: ['dist/', ...deliveryFiles],
   dependencies,
   optionalDependencies: Object.fromEntries(
     Object.keys(archives).map((platform) => [
@@ -194,7 +194,7 @@ if (host) {
     'package.json',
     'README.md',
     'LICENSE',
-    ...scalarFiles,
+    ...deliveryFiles,
     ...(await readdir(dist))
       .filter((file) => file !== 'starter-models')
       .map((file) => 'dist/' + file),

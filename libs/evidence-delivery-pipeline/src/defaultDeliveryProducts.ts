@@ -5,8 +5,10 @@ import {
   type ExportProduct,
 } from '@evidence/acceptance-compiler';
 import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
-import { renderGithubWorkflows } from './githubWorkflows.js';
-import type { WorkflowRenderOptions } from './githubWorkflows.js';
+import {
+  githubActionsProjector,
+  type WorkflowRenderOptions,
+} from './githubActionsProjector.js';
 
 type Files = Readonly<Record<string, string>>;
 
@@ -49,9 +51,9 @@ export function resolveExportProducts({
 
 const renderRegisteredWorkflows = bindDefaultProduct(
   'export',
-  'github.workflows',
-  'pipeline.renderGithubWorkflows',
-  renderGithubWorkflows,
+  'github.native-workflows',
+  'pipeline.githubActionsProjector',
+  githubActionsProjector,
 );
 
 export function renderDefaultWorkflows(

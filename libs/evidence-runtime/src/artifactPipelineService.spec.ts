@@ -313,7 +313,10 @@ it('syncs the single-file release and workflow defaults using the same settings 
   expect(await readFile(bruno, 'utf8')).toBe(previousBruno);
   const gate = path.join(workspace.workflows, 'evidence-contract-gate.yml');
   const workflow = await readFile(gate, 'utf8');
-  expect(workflow).toContain('evidence export --verify');
+  expect(workflow).toContain('evidence verify contract');
+  expect((await deliverWorkspace(root, { verify: true })).differences).toEqual(
+    [],
+  );
   expect(
     await readFile(
       path.join(workspace.workflows, 'evidence-acceptance.yml'),

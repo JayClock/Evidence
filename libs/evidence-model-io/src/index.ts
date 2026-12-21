@@ -61,6 +61,7 @@ export {
 } from './directoryDiff.js';
 export {
   workflowMarker,
+  managedWorkflow,
   checkManagedFiles,
   writeManagedFiles,
 } from './managedWorkflows.js';

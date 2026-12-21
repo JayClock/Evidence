@@ -456,42 +456,6 @@
     },
     {
       "availability": "current",
-      "cutover": "K2.1",
-      "id": "github.workflows",
-      "implementation": {
-        "id": "pipeline.renderGithubWorkflows",
-        "version": "1"
-      },
-      "inputs": [
-        {
-          "kind": "WorkspacePolicy",
-          "version": "1"
-        }
-      ],
-      "output": {
-        "kind": "GeneratedGitHubWorkflows",
-        "version": "1"
-      },
-      "phase": "export",
-      "requires": [],
-      "resources": [
-        {
-          "path": ".github/workflows/evidence-contract-gate.yml",
-          "when": "always"
-        },
-        {
-          "path": ".github/workflows/evidence-acceptance.yml",
-          "when": "always"
-        },
-        {
-          "path": ".github/workflows/evidence-contract-fuzz.yml",
-          "when": "always"
-        }
-      ],
-      "scope": "github"
-    },
-    {
-      "availability": "planned",
       "cutover": "T1",
       "id": "github.native-workflows",
       "implementation": {
@@ -759,7 +723,7 @@
       "cutover": "K2.1",
       "id": "verify.contract-fuzz",
       "implementation": {
-        "id": "github.schemathesis",
+        "id": "cli.schemathesis",
         "version": "1"
       },
       "inputs": [
@@ -843,7 +807,7 @@
     {
       "applicability": "always",
       "authorization": "local-read",
-      "availability": "planned",
+      "availability": "current",
       "cutover": "T1",
       "id": "verify.report",
       "implementation": {
@@ -1002,7 +966,7 @@
     },
     {
       "applicability": "verification-result",
-      "availability": "planned",
+      "availability": "current",
       "cutover": "T1",
       "format": "json",
       "id": "report.verification.json",
@@ -1031,7 +995,7 @@
     },
     {
       "applicability": "verification-result",
-      "availability": "planned",
+      "availability": "current",
       "cutover": "T1",
       "format": "markdown",
       "id": "report.verification.markdown",
@@ -1060,7 +1024,7 @@
     },
     {
       "applicability": "verification-result",
-      "availability": "planned",
+      "availability": "current",
       "cutover": "T1",
       "format": "junit",
       "id": "report.verification.junit",
@@ -1089,7 +1053,7 @@
     },
     {
       "applicability": "located-static-findings",
-      "availability": "planned",
+      "availability": "current",
       "cutover": "T1",
       "format": "sarif",
       "id": "report.verification.sarif",

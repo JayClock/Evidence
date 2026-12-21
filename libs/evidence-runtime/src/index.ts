@@ -14,6 +14,8 @@ export * from './preview.js';
 export { planAndDeliver } from './delivery.js';
 export {
   deliverWorkspace,
+  implementationImpact,
+  queryWorkspaceImplementation,
   reviewRemovals,
   watchWorkspaceDelivery,
   type DeliveryOptions,
@@ -21,7 +23,11 @@ export {
   type WatchWorkspaceDeliveryOptions,
   type WatchWorkspaceDeliveryResult,
 } from './workspaceDelivery.js';
-export * from './acceptance.js';
+export { acceptWorkspace, type AcceptanceInput } from './acceptance.js';
+export { verifyContract } from './verificationContract.js';
+export * from './verificationFuzz.js';
+export * from './verificationReports.js';
+export * from './verificationAcceptance.js';
 export * from './acceptanceReport.js';
 export * from './markdownReporter.js';
 export {

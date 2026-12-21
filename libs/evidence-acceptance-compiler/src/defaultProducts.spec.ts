@@ -45,7 +45,6 @@ const expected = {
   'implementation.shared': 'P3',
   'acceptance.plan-digests': 'P4',
   'documentation.offline': 'P5',
-  'github.workflows': 'K2.1',
   'github.native-workflows': 'T1',
   'workspace.index': 'K2.1',
   'workspace.agents': 'K2.1',
@@ -79,9 +78,7 @@ it('freezes the independently maintained product inventory at its cutover bounda
     Object.entries(expected),
   );
   for (const product of products) {
-    expect(product.availability, product.id).toBe(
-      product.cutover === 'T1' ? 'planned' : 'current',
-    );
+    expect(product.availability, product.id).toBe('current');
     for (const dependency of product.requires) {
       expect(
         products.some(({ id }) => id === dependency),

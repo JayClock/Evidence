@@ -1,12 +1,4 @@
 import path from 'node:path';
-import {
-  compareImplementationImpact,
-  type ImplementationImpactResult,
-} from '@evidence/acceptance';
-import {
-  projectWorkspaceImplementation,
-  readWorkspaceDeliverableInputs,
-} from '@evidence/delivery-pipeline';
 import { bindDefaultProduct } from '@evidence/acceptance-compiler';
 import {
   analyzeTraceability,
@@ -28,42 +20,6 @@ import {
   modelDigestOf,
 } from '@evidence/model-io';
 import { withWorkspaceLease } from './lease.js';
-export { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
-
-async function implementationManifestFromSource(rootPath: string) {
-  const { document, sourcePaths } = await readWorkspaceSnapshot(
-    rootPath,
-    'FM_INVALID:\n',
-  );
-  const { effectiveConfig } = readWorkspaceDeliverableInputs(
-    openWorkspace(rootPath),
-  );
-  const projection = await projectWorkspaceImplementation(document, {
-    effectiveConfig,
-    sourcePaths,
-    publication: true,
-  });
-  if (projection.kind !== 'publication')
-    throw new Error('Expected an implementation manifest');
-  return projection.artifacts.manifest;
-}
-
-export async function implementationImpact(
-  root: string,
-  baseline?: string,
-): Promise<ImplementationImpactResult> {
-  if (!baseline)
-    return {
-      status: 'unknown',
-      reason: 'A baseline workspace is required.',
-    };
-  const current = await implementationManifestFromSource(root);
-  const previous =
-    baseline === root
-      ? current
-      : await implementationManifestFromSource(baseline);
-  return compareImplementationImpact(previous, current);
-}
 
 export function inspectModel(root: string, model: DomainModelDocument) {
   return {

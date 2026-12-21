@@ -31,12 +31,8 @@ import { startChainDebug } from './chainDebugService.js';
 import { planAndDeliver, reviewRemovals } from './delivery.js';
 import { openEditor, EditorError, type WorkspaceEditor } from './editor.js';
 import { previewDelivery } from './preview.js';
-import {
-  checkModel,
-  inspectModel,
-  projectModel,
-  queryWorkspaceImplementation,
-} from './queries.js';
+import { checkModel, inspectModel, projectModel } from './queries.js';
+import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
 import { runJourney, simulateStory } from './simulation.js';
 import { loadStorySnapshot, previewStoryStep } from './storyService.js';
 import { createStarterModels } from './starterModels.js';

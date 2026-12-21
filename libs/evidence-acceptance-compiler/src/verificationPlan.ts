@@ -36,6 +36,13 @@ const revision = z.strictObject({
 });
 const scope = z.strictObject({
   contextRef: id.optional(),
+  fuzz: z
+    .strictObject({
+      mode: z.enum(['negative', 'all']),
+      maxExamples: z.int().positive(),
+      seed: z.int().nonnegative().optional(),
+    })
+    .optional(),
   tiers: z.array(z.enum(acceptanceTiers)).optional(),
   filter: id.optional(),
   tags: z.array(id).optional(),
@@ -51,6 +58,7 @@ const task = z.strictObject({
   reason: id.optional(),
   required: z.boolean(),
   obligations: z.array(id),
+  capability: z.literal('openapi.contract-fuzz').optional(),
 });
 const verificationProducts = resolveDefaultProducts('verify');
 
@@ -70,13 +78,14 @@ const currentVerification = {
     stages: ['acceptance', 'regression', 'dod'],
   },
   'contract-fuzz': {
-    implementation: 'github.schemathesis',
+    implementation: 'cli.schemathesis',
     stages: ['contract-fuzz'],
   },
   'implementation-assets': {
     implementation: 'implementation-assets',
     stages: ['implementation-assets'],
   },
+  report: { implementation: 'verification.report', stages: verificationStages },
 } as const satisfies Partial<
   Record<
     z.infer<typeof task>['taskId'],
@@ -139,6 +148,7 @@ export const verificationPlanSchema = z.strictObject({
       allowPending: z.boolean(),
       strictDrift: z.boolean(),
       bail: z.boolean().optional(),
+      gatePrerequisites: z.literal(true).optional(),
       concurrency: z.int().positive(),
     }),
     tasks: z.array(task).min(1),
@@ -225,6 +235,8 @@ export function readVerificationPlan(
   }
   if (data.delegatedTargets && (!data.target || !data.scope.contextRef))
     fail('TARGET', 'delegated targets require a scoped primary target');
+  if (data.scope.fuzz && data.stage !== 'contract-fuzz')
+    fail('POLICY', 'Fuzz options require contract-fuzz');
   if (data.policy.allowPending && data.stage !== 'dod')
     fail('POLICY', 'pending handling is only applicable to DoD');
   const byId = new Map(data.tasks.map((task) => [task.taskId, task]));
@@ -340,6 +352,9 @@ function tasksOf(
       required: taskId !== 'report' && status !== 'not-applicable',
       applicability: status,
       obligations: [...obligations],
+      ...(taskId === 'contract-fuzz' && {
+        capability: 'openapi.contract-fuzz' as const,
+      }),
       ...(reason && { reason }),
     };
   });

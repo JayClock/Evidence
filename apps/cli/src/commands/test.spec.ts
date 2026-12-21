@@ -263,6 +263,28 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
       skipped: 0,
       total: 1,
     });
+    expect(
+      await dispatch(
+        [
+          'verify',
+          'acceptance',
+          '--gate',
+          'dod',
+          '--target',
+          target,
+          '--allow-pending',
+          '--allow-drift',
+          '--tier',
+          'smoke',
+          '--json',
+        ],
+        context,
+      ),
+    ).toBe(1);
+    expect(JSON.parse(output.pop()!).validation.data).toMatchObject({
+      conclusion: 'failed',
+      disposition: { allowContinue: false },
+    });
     const beforeEmptyTier = requests;
     const emptyTier = [...base, '--tier', 'rule_counterexample'];
     expect(await dispatch(emptyTier, context)).toBe(0);
@@ -297,6 +319,81 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
     expect(emptyJUnit).toContain('name="evidence.status" value="NOT RUN"');
     expect(emptyJUnit).toContain('name="evidence.executedSteps" value="0"');
     expect(requests).toBe(beforeEmptyTier);
+    const verify = ['verify', 'acceptance', '--json', '--target', target];
+    expect(
+      await dispatch([...verify, '--tier', 'rule_counterexample'], context),
+    ).toBe(0);
+    const zero = JSON.parse(output.pop()!);
+    expect(zero.validation.data).toMatchObject({
+      conclusion: 'incomplete',
+      coverage: { executed: 0 },
+      disposition: { allowContinue: true },
+    });
+    expect(zero.acceptance.passed).toBe(false);
+    expect(
+      JSON.parse(
+        await readFile(
+          path.join(root, '.evidence/reports/acceptance.json'),
+          'utf8',
+        ),
+      ),
+    ).toEqual(zero);
+    expect(
+      await dispatch([...verify, '--filter', 'does-not-exist'], context),
+    ).toBe(1);
+    expect(
+      JSON.parse(output.pop()!).validation.data.disposition.allowContinue,
+    ).toBe(false);
+    const baselineDod = [...verify, '--gate', 'dod', '--baseline-workspace'];
+    expect(
+      await dispatch(
+        [...baselineDod, root, '--filter', 'does-not-exist'],
+        context,
+      ),
+    ).toBe(1);
+    const unmatched = JSON.parse(output.pop()!);
+    expect(unmatched.plan.data.baseline).toBeDefined();
+    expect(
+      await dispatch(
+        [
+          ...verify,
+          '--gate',
+          'regression',
+          '--baseline-workspace',
+          root,
+          '--timeout',
+          '0',
+        ],
+        context,
+      ),
+    ).toBe(1);
+    const invalidTimeout = JSON.parse(output.pop()!);
+    expect(invalidTimeout.plan.data.baseline).toEqual(
+      unmatched.plan.data.baseline,
+    );
+    expect(invalidTimeout.validation.data).toMatchObject({
+      executedSide: 'baseline',
+      conclusion: 'error',
+      disposition: { reason: expect.stringContaining('--timeout') },
+    });
+    expect(unmatched.validation.data).toMatchObject({
+      conclusion: 'error',
+      scope: { filter: 'does-not-exist' },
+    });
+    expect(
+      await dispatch([...baselineDod, path.join(root, 'absent')], context),
+    ).toBe(1);
+    const absent = JSON.parse(output.pop()!);
+    expect(absent.validation.data.coverage.required).toBeGreaterThan(0);
+    expect(absent.validation.data.disposition.allowContinue).toBe(false);
+    expect(requests).toBe(beforeEmptyTier);
+    amount = 500;
+    extra = false;
+    expect(
+      await dispatch([...baselineDod, root, '--tier', 'smoke'], context),
+    ).toBe(0);
+    expect(JSON.parse(output.pop()!).validation.data.conclusion).toBe('passed');
+    extra = true;
     await writeWorkspaceConfig(root, {
       delivery: { auth: { scheme: 'header' } },
       acceptance: {
@@ -316,6 +413,24 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
     amount = 501;
     expect(await dispatch(args, context)).toBe(1);
     expect(await dispatch([...args, '--gate', 'dod'], context)).toBe(0);
+    const dod = [
+      ...verify,
+      '--gate',
+      'dod',
+      '--tier',
+      'smoke',
+      '--allow-pending',
+    ];
+    expect(await dispatch(dod, context)).toBe(1);
+    expect(JSON.parse(output.pop()!).validation.data).toMatchObject({
+      conclusion: 'failed',
+      disposition: { allowContinue: false },
+    });
+    expect(await dispatch([...dod, '--filter', 'flow'], context)).toBe(0);
+    expect(JSON.parse(output.pop()!).acceptance).toMatchObject({
+      passed: false,
+      pending: true,
+    });
     expect(
       await dispatch([...args, '--gate', 'dod', '--no-allow-pending'], context),
     ).toBe(1);
@@ -515,6 +630,26 @@ it('blocks a missing target, baseline, or required identity before sending HTTP 
     await expect(
       readFile(path.join(root, '.evidence/reports/acceptance.json')),
     ).rejects.toMatchObject({ code: 'ENOENT' });
+    for (const options of [[], ['--target', target]]) {
+      expect(
+        await dispatch(
+          ['verify', 'acceptance', '--tier', 'smoke', '--json', ...options],
+          context,
+        ),
+      ).toBe(1);
+      const blocked = JSON.parse(output.pop()!);
+      expect(blocked.plan.data.tasks[0]).toMatchObject({
+        required: true,
+        applicability: 'missing-input',
+      });
+      expect(blocked.validation.data.coverage.required).toBeGreaterThan(0);
+      expect(blocked.validation.data).toMatchObject({
+        conclusion: 'incomplete',
+        coverage: { executed: 0 },
+        disposition: { allowContinue: false },
+      });
+    }
+    expect(requests).toBe(0);
   } finally {
     vi.unstubAllEnvs();
     const closed = once(server, 'close');

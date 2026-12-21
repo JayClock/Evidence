@@ -167,7 +167,7 @@ function deliver<Id extends string>(
     phase: 'export',
     scope,
     implementation: { id: owner, version: implementationVersion },
-    availability: cutover === 'T1' ? 'planned' : 'current',
+    availability: 'current',
     cutover,
     inputs,
     output,
@@ -194,8 +194,7 @@ function verify(
     task,
     stages,
     implementation: { id: owner, version: '1' },
-    availability:
-      cutover === 'K2.1' || cutover === 'P3' ? 'current' : 'planned',
+    availability: 'current',
     cutover,
     inputs,
     output,
@@ -224,7 +223,7 @@ function formatReport(
     phase: 'report',
     format,
     implementation: { id: owner, version: '1' },
-    availability: cutover === 'K2.1' ? 'current' : 'planned',
+    availability: 'current',
     cutover,
     inputs:
       applicability === 'acceptance-result'
@@ -413,14 +412,6 @@ export const defaultProductInventory = freezeContractData({
       'P5',
     ),
     deliver(
-      'github.workflows',
-      'github',
-      'pipeline.renderGithubWorkflows',
-      [v('WorkspacePolicy')],
-      v('GeneratedGitHubWorkflows'),
-      workflows,
-    ),
-    deliver(
       'github.native-workflows',
       'github',
       'pipeline.githubActionsProjector',
@@ -513,7 +504,7 @@ export const defaultProductInventory = freezeContractData({
     verify(
       'contract-fuzz',
       ['contract-fuzz'],
-      'github.schemathesis',
+      'cli.schemathesis',
       [api, v('AuthorizedTarget')],
       'authorized-target',
       [],

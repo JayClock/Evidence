@@ -3,8 +3,8 @@ import { implementationQuerySchema } from '@evidence/schema';
 import {
   implementationImpact,
   queryWorkspaceImplementation,
-  readWorkspaceSnapshot,
-} from '@evidence/runtime/queries';
+} from '@evidence/runtime/delivery';
+import { readWorkspaceSnapshot } from '@evidence/runtime/queries';
 import {
   stringOption,
   type CommandContext,

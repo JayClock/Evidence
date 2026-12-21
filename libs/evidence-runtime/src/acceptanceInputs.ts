@@ -185,6 +185,7 @@ export async function acceptanceInputs(
   baselineRoot?: string,
   binding?: AcceptanceBinding,
   signal?: AbortSignal,
+  retainMissingBaseline = false,
 ) {
   const read = <T>(collect: (generation: number) => Promise<T>) =>
     binding?.publication ? binding.publication.read(collect) : collect(0);
@@ -206,12 +207,13 @@ export async function acceptanceInputs(
             (error as NodeJS.ErrnoException).code === 'ENOENT' ||
             (error instanceof Error &&
               error.message.startsWith('WORKSPACE_NOT_INITIALIZED:'))
-          )
-            throw new AcceptanceInputError(
-              'ACCEPTANCE_INPUT_MISSING',
-              'The required baseline workspace has no model.',
-            );
-          throw error;
+          ) {
+            if (!retainMissingBaseline)
+              throw new AcceptanceInputError(
+                'ACCEPTANCE_INPUT_MISSING',
+                'The required baseline workspace has no model.',
+              );
+          } else throw error;
         }
       }
       const base = baseRoot

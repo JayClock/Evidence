@@ -19,7 +19,7 @@ import {
   writeWorkspaceConfig,
 } from '@evidence/model-io';
 import { renderDeliverables } from './renderDeliverables.js';
-import { renderGithubWorkflows } from './githubWorkflows.js';
+import { githubActionsProjector } from './githubActionsProjector.js';
 import {
   planWorkspaceDeliverables,
   verifyWorkspaceDeliverables,
@@ -239,7 +239,7 @@ it('refuses every missing staged resource before touching the previous delivery'
       'implementation.shared',
       'acceptance.plan-digests',
       'documentation.offline',
-      'github.workflows',
+      'github.native-workflows',
       'workspace.index',
       'workspace.agents',
     ]);
@@ -323,7 +323,7 @@ it('refuses every missing staged resource before touching the previous delivery'
       const bytes = await readFile(workflow);
       const result = await sync(draft, {
         renderWorkflows(options) {
-          const files = renderGithubWorkflows(options);
+          const files = githubActionsProjector(options);
           delete files[name];
           return files;
         },

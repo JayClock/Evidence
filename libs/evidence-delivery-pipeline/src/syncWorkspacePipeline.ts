@@ -12,7 +12,7 @@ import {
 } from './syncDeliverables.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import type { renderDeliverables } from './renderDeliverables.js';
-import type { renderGithubWorkflows } from './githubWorkflows.js';
+import type { githubActionsProjector } from './githubActionsProjector.js';
 import type { DocumentationProjector } from './documentationProjector.js';
 
 type Workspace = ReturnType<typeof workspacePaths>;
@@ -57,7 +57,7 @@ export type WorkspaceDeliverySync =
 export type WorkspacePipelineTools = {
   render?: typeof renderDeliverables;
   documentationProjector?: DocumentationProjector;
-  renderWorkflows?: typeof renderGithubWorkflows;
+  renderWorkflows?: typeof githubActionsProjector;
 };
 
 const message = (error: unknown) =>

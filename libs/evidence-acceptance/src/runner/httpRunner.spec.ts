@@ -280,6 +280,25 @@ it('rejects duplicate stages and invalid suite references before preflight or an
           }),
         ).rejects.toThrow(error);
       }
+      await expect(
+        runAcceptanceSuite({
+          ...options,
+          current: {
+            suite: {
+              ...suite,
+              flows: suite.flows.map((flow) => ({
+                ...flow,
+                tier: 'smoke' as const,
+                tags: [],
+              })),
+            },
+          },
+          gate: 'dod',
+          tiers: ['smoke'],
+          gatePrerequisites: true,
+          preflight,
+        }),
+      ).rejects.toThrow('gates without baseline require explicit gate tags');
       expect(preflight).not.toHaveBeenCalled();
       expect(requests).not.toHaveBeenCalled();
 
@@ -772,7 +791,7 @@ it('runs baseline flows and skips an unchanged DoD', async () => {
           preflight,
         }),
       ).toMatchObject({
-        passed: true,
+        passed: false,
         selectedFlowCount: 0,
         steps: [],
         emptyReason: expect.any(String),

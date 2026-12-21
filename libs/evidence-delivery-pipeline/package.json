@@ -36,13 +36,13 @@
     "@evidence/model-core": "workspace:*",
     "@evidence/model-io": "workspace:*",
     "@evidence/schema": "workspace:*",
-    "tslib": "^2.3.0",
-    "yaml": "2.9.1"
+    "tslib": "^2.3.0"
   },
   "description": "编排工作区的 API 发布、验收套件及 CI 产物",
   "devDependencies": {
     "@evidence/canvas-interaction": "workspace:*",
     "@evidence/cel": "workspace:*",
-    "@evidence/model-session": "workspace:*"
+    "@evidence/model-session": "workspace:*",
+    "yaml": "2.9.1"
   }
 }

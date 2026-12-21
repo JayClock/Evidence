@@ -170,7 +170,7 @@ it('detects a missing capability card and rebuilds the implementation tree from 
     conclusion: 'failed',
     findings: expect.arrayContaining([
       expect.objectContaining({
-        file: bruno,
+        file: `${WORKSPACE_RELATIVE_PATHS.acceptanceDir}/${bruno}`,
         code: 'IMPLEMENTATION_ASSET_MISSING',
       }),
     ]),

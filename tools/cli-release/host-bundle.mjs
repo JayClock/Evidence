@@ -17,8 +17,13 @@ const scalarDigests = new Map(
     digest,
   ]),
 );
-export const scalarFiles = [...scalarDigests.keys()];
-const hostFiles = ['dist/cli.js', ...templates, ...scalarFiles];
+export const workflowFiles = [
+  'github-actions/evidence-contract-gate.yml',
+  'github-actions/evidence-acceptance.yml',
+  'github-actions/evidence-contract-fuzz.yml',
+];
+export const deliveryFiles = [...scalarDigests.keys(), ...workflowFiles];
+const hostFiles = ['dist/cli.js', ...templates, ...deliveryFiles];
 
 async function resourceDigest(dir, file) {
   const digest = createHash('sha256')
@@ -36,7 +41,7 @@ export async function buildManifest(dir, version, protocol) {
       path.join(root, 'apps/desktop/starter-models', path.basename(file)),
       path.join(dir, file),
     );
-  for (const file of scalarFiles)
+  for (const file of deliveryFiles)
     await cp(
       path.join(root, 'libs/evidence-delivery-pipeline', file),
       path.join(dir, file),

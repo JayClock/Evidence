@@ -2,7 +2,11 @@ import path from 'node:path';
 import { readRegularFile } from '@evidence/model-io';
 import { parseAuthProfiles, validateAsOf } from '@evidence/acceptance/runner';
 import { getWorkspace } from '../model.js';
-import { acceptWorkspace, renderAcceptanceReport } from '@evidence/runtime';
+import {
+  acceptWorkspace,
+  renderAcceptanceReport,
+  type AcceptanceInput,
+} from '@evidence/runtime';
 import {
   stringOption,
   type CommandContext,
@@ -15,10 +19,10 @@ function readCredentialFile(file: string): string {
   return bytes.toString('utf8');
 }
 
-export async function testCommand(
+export function acceptanceOptions(
   values: CommandOptions,
   context: CommandContext,
-): Promise<number> {
+): AcceptanceInput {
   const gate = stringOption(values.gate);
   if (gate !== undefined && gate !== 'regression' && gate !== 'dod')
     throw new Error('--gate must be regression or dod');
@@ -27,15 +31,9 @@ export async function testCommand(
   const baselinePath = stringOption(values.baselineWorkspace);
   if (baselinePath && !gate)
     throw new Error('--baseline-workspace requires --gate');
-  const format = stringOption(values.report);
-  if (format && !['markdown', 'junit'].includes(format))
-    throw new Error('--report must be markdown or junit');
-  if (format && values.json)
-    throw new Error('--report and --json are mutually exclusive');
   const target = stringOption(values.target);
   const clock = stringOption(values.asOf);
   const asOf = clock === undefined ? undefined : validateAsOf(clock);
-  const workspace = getWorkspace(context, values);
   const profiles = stringOption(values.authProfiles);
   const authProfiles =
     profiles === undefined
@@ -73,7 +71,7 @@ export async function testCommand(
       '--stub-map must be a JSON object mapping business context IDs to HTTP URLs',
     );
   const parallel = stringOption(values.concurrency);
-  const report = await acceptWorkspace(workspace.root, {
+  return {
     targetUrl: target,
     authProfiles,
     asOf,
@@ -97,7 +95,23 @@ export async function testCommand(
         ? values.allowPending
         : undefined,
     writeReports: values.writeReports === true,
-  });
+  };
+}
+
+export async function testCommand(
+  values: CommandOptions,
+  context: CommandContext,
+): Promise<number> {
+  const format = stringOption(values.report);
+  if (format && !['markdown', 'junit'].includes(format))
+    throw new Error('--report must be markdown or junit');
+  if (format && values.json)
+    throw new Error('--report and --json are mutually exclusive');
+  const input = acceptanceOptions(values, context);
+  const report = await acceptWorkspace(
+    getWorkspace(context, values).root,
+    input,
+  );
   context.stdout(
     values.json
       ? renderAcceptanceReport(report, 'json')

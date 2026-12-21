@@ -3,3 +3,7 @@
 
 # Preserve the npm distribution and license bytes on every checkout.
 /libs/evidence-delivery-pipeline/scalar/* -text -whitespace
+
+# Templates and published workflows share a byte-level ownership digest.
+/libs/evidence-delivery-pipeline/github-actions/*.yml text eol=lf
+**/.github/workflows/evidence-*.yml text eol=lf

@@ -34,7 +34,11 @@ import { acceptanceExtensionRegistry } from '../extensions.js';
 import { sliceFlow } from './flowIsolation.js';
 import type { StubContract } from './stubs/stubContract.js';
 import { webUrl } from './webUrl.js';
-import { authHeaders, type AuthProfiles } from './authProfiles.js';
+import {
+  authHeaders,
+  MissingAuthProfileError,
+  type AuthProfiles,
+} from './authProfiles.js';
 import {
   missingAcceptanceCapabilities,
   playwrightStateGroup,
@@ -53,6 +57,7 @@ export type { DriftIssue } from './driftInspector.js';
 export interface AcceptanceRunOptions extends Omit<SuiteSelection, 'baseline'> {
   readonly current: AcceptanceSide;
   readonly baseline?: AcceptanceSide;
+  readonly baselineRequired?: boolean;
   readonly signal?: AbortSignal;
   readonly strictDrift?: boolean;
   /** Permit eligible DoD failures to continue without changing the verdict. */
@@ -65,6 +70,10 @@ export interface AcceptanceRunOptions extends Omit<SuiteSelection, 'baseline'> {
   readonly asOf?: string;
   readonly timeoutMs?: number;
   readonly concurrency?: number;
+  /** Require smoke before DoD and successful authored flows before derived checks. */
+  readonly gatePrerequisites?: boolean;
+  /** Verification must not fall back to a saved deployment for an omitted target. */
+  readonly requireExplicitTarget?: boolean;
   /** Override the suite's stage bail policies. */
   readonly bail?: boolean;
   readonly scope?: string;
@@ -160,6 +169,16 @@ export interface AcceptanceSide {
   readonly openApi?: object;
   readonly stubSource?: Omit<StubContract, 'contextIds'>;
 }
+export class BlockedAcceptance extends Error {
+  constructor(
+    readonly plan: VerificationPlan,
+    reason: string,
+    readonly invalid = false,
+  ) {
+    super(reason);
+  }
+}
+
 export interface PreparedAcceptance {
   readonly selectionDigest: string;
   execute(): Promise<AcceptanceRunReport>;
@@ -298,25 +317,27 @@ async function preparePlan(
   );
 }
 
+export function acceptanceRevision({ plan, openApi }: AcceptancePlanSide) {
+  const planDigest = acceptancePlanDigest(plan);
+  return {
+    planDigest,
+    revision: {
+      source: plan.source,
+      inputDigest: digestOf({
+        planDigest,
+        ...(openApi
+          ? { contractMode: 'published', contractDigest: digestOf(openApi) }
+          : { contractMode: 'manifest' }),
+      }),
+    },
+  };
+}
+
 function verificationRevision(
   { suite, openApi }: AcceptanceSide,
   plan?: AcceptancePlan,
 ): { revision: VerificationPlan['data']['candidate']; planDigest: string } {
-  if (plan) {
-    const planDigest = acceptancePlanDigest(plan);
-    return {
-      planDigest,
-      revision: {
-        source: plan.source,
-        inputDigest: digestOf({
-          planDigest,
-          ...(openApi
-            ? { contractMode: 'published', contractDigest: digestOf(openApi) }
-            : { contractMode: 'manifest' }),
-        }),
-      },
-    };
-  }
+  if (plan) return acceptanceRevision({ plan, openApi });
   const artifactDigest = digestOf(suite);
   const inputDigest = openApi
     ? digestOf({ artifactDigest, openApi })
@@ -448,11 +469,12 @@ async function prepareVerification(
       stage: gate ?? 'acceptance',
       candidate,
       ...(baseline && { baseline }),
-      baselineRequired: false,
-      target: targetUrl,
-      ...(delegatedTargets.size && {
-        delegatedTargets: Object.fromEntries(delegatedTargets),
-      }),
+      baselineRequired: !!baseline || !!options.baselineRequired,
+      ...(targetUrl && { target: targetUrl }),
+      ...(targetUrl &&
+        delegatedTargets.size && {
+          delegatedTargets: Object.fromEntries(delegatedTargets),
+        }),
       scope: {
         selectionDigest: `sha256:${selectionDigest}`,
         ...(scope && { contextRef: scope }),
@@ -469,19 +491,41 @@ async function prepareVerification(
             options.current.suite.execution.acceptance.allowPending),
         strictDrift,
         concurrency,
+        ...(options.gatePrerequisites && { gatePrerequisites: true }),
         ...(bail !== undefined && { bail }),
       },
     },
     {
       candidate,
       baseline,
-      authorizedTargets: new Set([targetUrl, ...delegatedTargets.values()]),
+      authorizedTargets: new Set(
+        targetUrl ? [targetUrl, ...delegatedTargets.values()] : [],
+      ),
       acceptanceObligations: obligations.map(
         ({ obligationId }) => obligationId,
       ),
-      executionIdentity: 'available',
+      executionIdentity: selected.missingIdentity ? 'missing' : 'available',
     },
   );
+  if (options.baselineRequired && !baseline)
+    throw new BlockedAcceptance(
+      verificationPlan,
+      'The required baseline workspace has no model.',
+    );
+  if (selected.selectionError)
+    throw new BlockedAcceptance(
+      verificationPlan,
+      selected.selectionError,
+      true,
+    );
+  if (!targetUrl || selected.missingIdentity) {
+    throw new BlockedAcceptance(
+      verificationPlan,
+      !targetUrl
+        ? 'Authorized target is missing. Pass --target. No HTTP requests were sent.'
+        : selected.missingIdentity!.message,
+    );
+  }
   const digest = verificationPlanDigest(verificationPlan);
   const source = verificationPlan.source;
   const runId = crypto.randomUUID();
@@ -599,9 +643,10 @@ function prepareSuiteSelection(options: AcceptanceRunOptions) {
   const { suitePath, signal, preflight } = options;
   const current = options.current.suite;
   const { acceptance } = current.execution;
-  const targetUrl = validateTargetUrl(
-    options.targetUrl ?? acceptance.targetHost,
-  );
+  const targetUrl =
+    options.requireExplicitTarget && !options.targetUrl
+      ? undefined
+      : validateTargetUrl(options.targetUrl ?? acceptance.targetHost);
   const asOf =
     options.asOf === undefined ? undefined : validateAsOf(options.asOf);
   const timeoutMs = options.timeoutMs ?? acceptance.timeoutMs;
@@ -642,21 +687,44 @@ function prepareSuiteSelection(options: AcceptanceRunOptions) {
   const currentSlice = slice(current);
   const baseline = options.baseline && slice(options.baseline.suite);
   const regression = options.gate === 'regression' && !!baseline;
-  if (scope && !(regression ? baseline : currentSlice).flows.length)
-    throw new Error(`No acceptance steps for scope '${scope}'`);
+  const emptyScope =
+    scope && !(regression ? baseline : currentSlice).flows.length;
   const side = regression ? options.baseline! : options.current;
   const lineage = side.suite.flows;
   const parents = new Map(
     lineage.map(({ id, parentFlowId }) => [id, parentFlowId]),
   );
-  const projection = selectAcceptanceFlows(
-    currentSlice,
-    {
-      ...options,
-      baseline,
-    },
-    parents,
-  );
+  const requireSmoke = options.gatePrerequisites && options.gate === 'dod';
+  let projection: SuiteProjection;
+  let selectionError: string | undefined;
+  try {
+    if (emptyScope) throw new Error(`No acceptance steps for scope '${scope}'`);
+    projection = selectAcceptanceFlows(
+      currentSlice,
+      {
+        ...options,
+        baseline,
+        gate: options.baselineRequired && !baseline ? undefined : options.gate,
+      },
+      parents,
+    );
+  } catch (error) {
+    if (
+      !options.requireExplicitTarget ||
+      !(error instanceof Error) ||
+      !error.message.startsWith('No acceptance ')
+    )
+      throw error;
+    selectionError = error.message;
+    projection = { ...(regression ? baseline : currentSlice), flows: [] };
+  }
+  if (requireSmoke && projection.flows.some((flow) => flow.tier !== 'smoke')) {
+    const smoke = selectAcceptanceFlows(currentSlice, { tiers: ['smoke'] });
+    projection.flows = [
+      ...smoke.flows,
+      ...projection.flows.filter((flow) => flow.tier !== 'smoke'),
+    ];
+  }
   freezeContractData(projection.flows);
   const selectedFlowCount = projection.flows.length;
   if (
@@ -669,13 +737,26 @@ function prepareSuiteSelection(options: AcceptanceRunOptions) {
   const profiles =
     options.authProfiles && structuredClone(options.authProfiles);
   const external = new Set<string>();
+  let missingIdentity: MissingAuthProfileError | undefined;
+  const checkIdentity = (step: Parameters<typeof authHeaders>[0]) => {
+    try {
+      authHeaders(step, projection.execution, profiles);
+    } catch (error) {
+      if (
+        !options.requireExplicitTarget ||
+        !(error instanceof MissingAuthProfileError)
+      )
+        throw error;
+      missingIdentity ??= error;
+    }
+  };
   // Preflight every real request using the policy of the selected execution side.
   for (const { steps } of projection.flows) {
     for (const step of steps) {
       const { asyncPoll: poll, contextRef } = step;
       if (scope && contextRef !== scope && !stubMap.has(contextRef))
         external.add(contextRef);
-      else authHeaders(step, projection.execution, profiles);
+      else checkIdentity(step);
       // A poll can omit the initiating credentials. Its named result can use a different role and target.
       for (const result of poll?.results ?? []) {
         const confirmation = steps.find(
@@ -686,21 +767,17 @@ function prepareSuiteSelection(options: AcceptanceRunOptions) {
           confirmation.contextRef === scope ||
           stubMap.has(confirmation.contextRef)
         )
-          authHeaders(
-            {
-              ...confirmation,
-              actingRoleRef: result.readerRoleRef,
-              omitAuth: result.omitAuth,
-            },
-            projection.execution,
-            profiles,
-          );
+          checkIdentity({
+            ...confirmation,
+            actingRoleRef: result.readerRoleRef,
+            omitAuth: result.omitAuth,
+          });
       }
     }
   }
   const summary = {
     suitePath,
-    targetUrl,
+    targetUrl: targetUrl ?? '',
     selectedFlowCount,
     ...(projection.skippedDerivations?.length && {
       skippedDerivations: projection.skippedDerivations,
@@ -737,23 +814,29 @@ function prepareSuiteSelection(options: AcceptanceRunOptions) {
       timeoutMs,
       concurrency,
       strictDrift,
+      ...(options.gatePrerequisites && { gatePrerequisites: true }),
       stages: projection.stages.map((stage) => ({
         ...stage,
-        bailOnFailure: options.bail ?? stage.bailOnFailure,
+        bailOnFailure:
+          requireSmoke && stage.tier === 'smoke'
+            ? true
+            : (options.bail ?? stage.bailOnFailure),
       })),
     }),
   );
   const prepared = {
     selectionDigest,
     flows: projection.flows,
-    targetUrl,
+    targetUrl: targetUrl ?? '',
+    missingIdentity,
+    selectionError,
     delegatedTargets: new Map(stubMap),
     strictDrift,
     concurrency,
   };
   const emptyReport = {
     ...summary,
-    passed: true,
+    passed: false,
     totalDurationMs: 0,
     steps: [],
     tiers,
@@ -795,10 +878,15 @@ function prepareSuiteSelection(options: AcceptanceRunOptions) {
         signal: options.signal,
         authProfiles: profiles,
         openApi,
-        targetUrl,
+        targetUrl: prepared.targetUrl,
         timeoutMs,
         concurrency,
         bail: options.bail,
+        requireSmoke,
+        requireAuthored:
+          options.gatePrerequisites &&
+          !options.tiers?.length &&
+          options.gate !== 'dod',
         parents,
         strictDrift,
         stubMap,

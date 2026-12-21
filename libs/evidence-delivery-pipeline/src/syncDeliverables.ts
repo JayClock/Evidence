@@ -48,7 +48,7 @@ import {
   type ExportProduct,
   type ValidationReport,
 } from '@evidence/acceptance-compiler';
-import type { renderGithubWorkflows } from './githubWorkflows.js';
+import type { githubActionsProjector } from './githubActionsProjector.js';
 import {
   mergeManagedSection,
   verifyManagedSection,
@@ -105,7 +105,7 @@ interface PlanOptions extends ResolveEffectiveConfigOptions {
   sourcePaths?: ReadonlyMap<string, string>;
   render?: typeof renderDeliverables;
   documentationProjector?: DocumentationProjector;
-  renderWorkflows?: typeof renderGithubWorkflows;
+  renderWorkflows?: typeof githubActionsProjector;
 }
 
 interface ReferencedRelease {
@@ -397,6 +397,8 @@ export function verifyWorkspaceImplementation(
     readWorkspaceFile(workspace.root, path.join(base, file));
   checkWorkspacePath(workspace.root, directory, 'directory');
   return verifyImplementationArtifacts(plan.implementationInput, {
+    diagnosticPath: (source, file) =>
+      `${source === 'bruno' ? WORKSPACE_RELATIVE_PATHS.acceptanceDir : WORKSPACE_RELATIVE_PATHS.releaseDir}/${file}`,
     readImplementation: (file) => read(directory, file),
     listImplementation: () => verifyDirectoryOutput(directory, {}).extraFiles,
     readBruno: (file) => read(workspace.acceptance, file),

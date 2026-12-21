@@ -1,13 +1,13 @@
 import { it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, cp, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, cp, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { checkAppServer } from './app-server-smoke.mjs';
 import { once } from 'node:events';
 import { root, readJson } from './packages.mjs';
-import { verifyHost } from './host-bundle.mjs';
+import { verifyHost, workflowFiles } from './host-bundle.mjs';
 it('boots the verified host outside the repository and rejects incompatible or incomplete deployments', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'Evidence 离线 host '));
   try {
@@ -53,6 +53,19 @@ it('boots the verified host outside the repository and rejects incompatible or i
         stderr += data;
       });
       assert.deepEqual(await once(watcher, 'close'), [143, null], stderr);
+      for (const file of workflowFiles) {
+        const workflow = await readFile(
+          path.join(dir, '.github/workflows', path.basename(file)),
+          'utf8',
+        );
+        assert.match(workflow, /evidence verify /);
+        assert.doesNotMatch(workflow, /@@/);
+      }
+    }
+    for (const file of workflowFiles) {
+      await rm(path.join(dir, file));
+      await assert.rejects(verifyHost(dir), /ENOENT/);
+      await cp(path.join(root, 'dist/cli-host', file), path.join(dir, file));
     }
     await assert.rejects(verifyHost(dir, 'wrong'), /HOST_PLATFORM_MISMATCH/);
     await rm(path.join(dir, 'dist/starter-models/blank.json'));

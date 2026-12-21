@@ -86,6 +86,7 @@ export interface ImplementationPublicationInput
 }
 
 export interface ImplementationArtifactReader {
+  diagnosticPath?(source: 'bruno' | 'openapi', file: string): string;
   readImplementation(file: string): string | Uint8Array | undefined;
   readBruno(file: string): string | Uint8Array | undefined;
   readOpenApi(file: string): string | Uint8Array | undefined;
@@ -1621,14 +1622,18 @@ function verifyImplementationArtifactsCore(
     if (manifest.data.openApiBase === 'release-root') {
       const { file, byteDigest } = manifest.data.openApi;
       const openApi = reader.readOpenApi(file);
+      const location = reader.diagnosticPath?.('openapi', file) ?? file;
       if (openApi === undefined) {
-        finding(file, new Error(`IMPLEMENTATION_ASSET_MISSING: ${file}`));
+        finding(location, new Error(`IMPLEMENTATION_ASSET_MISSING: ${file}`));
       } else {
         const digest = implementationByteDigest(openApi);
         if (digest !== byteDigest)
-          finding(file, new Error(`IMPLEMENTATION_ASSET_BYTES: ${file}`));
+          finding(location, new Error(`IMPLEMENTATION_ASSET_BYTES: ${file}`));
         if (digest !== expectedOpenApi)
-          finding(file, new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${file}`));
+          finding(
+            location,
+            new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${file}`),
+          );
       }
     } else if (manifest.data.openApi.byteDigest !== expectedOpenApi) {
       finding(
@@ -1646,9 +1651,11 @@ function verifyImplementationArtifactsCore(
     for (const file of reader.listImplementation?.() ?? [])
       if (!expectedImplementationFiles.has(file))
         finding(file, new Error(`IMPLEMENTATION_ASSET_UNEXPECTED: ${file}`));
+    const brunoFinding = (file: string, error: Error) =>
+      finding(reader.diagnosticPath?.('bruno', file) ?? file, error);
     for (const [file, expectedDigest] of Object.entries(expectedBrunoDigests)) {
       if (byteDigests[file] !== expectedDigest)
-        finding(
+        brunoFinding(
           file,
           new Error(
             `IMPLEMENTATION_ASSET_INVENTORY: Bruno digest differs for ${file}`,
@@ -1656,21 +1663,24 @@ function verifyImplementationArtifactsCore(
         );
       const bytes = reader.readBruno(file);
       if (bytes === undefined) {
-        finding(file, new Error(`IMPLEMENTATION_ASSET_MISSING: ${file}`));
+        brunoFinding(file, new Error(`IMPLEMENTATION_ASSET_MISSING: ${file}`));
         continue;
       }
       const actualDigest = implementationByteDigest(bytes);
       if (actualDigest !== byteDigests[file])
-        finding(file, new Error(`IMPLEMENTATION_ASSET_BYTES: ${file}`));
+        brunoFinding(file, new Error(`IMPLEMENTATION_ASSET_BYTES: ${file}`));
       if (actualDigest !== expectedDigest)
-        finding(file, new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${file}`));
+        brunoFinding(file, new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${file}`));
     }
     for (const file of new Set([
       ...Object.keys(byteDigests),
       ...(reader.listBruno?.() ?? []),
     ]))
       if (!Object.hasOwn(expectedBrunoDigests, file))
-        finding(file, new Error(`IMPLEMENTATION_ASSET_UNEXPECTED: ${file}`));
+        brunoFinding(
+          file,
+          new Error(`IMPLEMENTATION_ASSET_UNEXPECTED: ${file}`),
+        );
   }
   const obligationId = verification.data.tasks[0]!.obligations[0]!;
   const observation = findings.length

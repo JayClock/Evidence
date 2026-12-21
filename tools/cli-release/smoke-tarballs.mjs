@@ -273,7 +273,7 @@ log: { type: stdout, format: pretty, level: warn }
   await evidence('inspect');
   await evidence('check');
   await evidence('story');
-  const exportArgs = ['export', '--no-github', '--no-agents-md'];
+  const exportArgs = ['export', '--no-agents-md'];
   await evidence(...exportArgs);
   for (const [filename, digest] of Object.entries(scalarAssets.files)) {
     const bundled = await readFile(
@@ -286,6 +286,19 @@ log: { type: stdout, format: pretty, level: warn }
     assert.deepEqual(generated, bundled);
   }
   await evidence(...exportArgs, '--verify');
+  await evidence('verify', 'contract', '--no-agents-md');
+  for (const file of [
+    'evidence-contract-gate.yml',
+    'evidence-acceptance.yml',
+    'evidence-contract-fuzz.yml',
+  ]) {
+    const workflow = await readFile(
+      path.join(project, '.github/workflows', file),
+      'utf8',
+    );
+    assert.match(workflow, /evidence verify /);
+    assert.doesNotMatch(workflow, /@@/);
+  }
   const contract = '.evidence/delivery/release/openapi.json';
   await evidence('diff', contract, contract);
 
@@ -386,16 +399,15 @@ log: { type: stdout, format: pretty, level: warn }
     injectDrift = false;
     const before = requests;
     const published = path.join(project, contract);
-    const { paths } = await readJson(published);
+    const document = await readJson(published);
     for (const endpoint of endpoints) {
-      const file = path.join(path.dirname(published), paths[endpoint].$ref);
-      const unit = await readJson(file);
-      unit.post.responses['201'].content['application/hal+json'].schema = {
-        $id: 'https://example.invalid/smoke-response',
+      document.paths[endpoint].post.responses['201'].content[
+        'application/hal+json'
+      ].schema = {
         not: endpoint === '/inquiries' ? {} : { type: 'object' },
       };
-      await writeFile(file, JSON.stringify(unit));
     }
+    await writeFile(published, JSON.stringify(document));
     await assert.rejects(evidence(...testArgs, '--allow-drift'), (error) => {
       assert.equal(error.code, 1);
       assert.match(JSON.parse(error.stdout).error, /^ACCEPTANCE_INPUT_STALE/);
