@@ -133,7 +133,6 @@ export async function startChainSession(
       : undefined;
   const attemptedWrites = new Set<string>();
   let invokingStepRef: string | undefined;
-  let awaitingResponse = false;
   let invocationSignal = signal;
   const transport: HttpTransport = async (
     url,
@@ -142,7 +141,6 @@ export async function startChainSession(
     invocationSignal.throwIfAborted();
     if (invokingStepRef && init.method !== 'GET')
       attemptedWrites.add(invokingStepRef);
-    awaitingResponse = true;
     const response = await fetch(url, {
       ...init,
       redirect: 'manual',
@@ -165,7 +163,6 @@ export async function startChainSession(
       }
       text += decoder.decode();
     }
-    awaitingResponse = false;
     return { status: response.status, headers: response.headers, text };
   };
   const roleOverrides = new Map<string, string>();
@@ -179,6 +176,9 @@ export async function startChainSession(
       await stubs.close();
       invocationSignal.throwIfAborted();
     }
+    // A race can reject while sibling requests are still settling. Capture
+    // the step's own outcome so a late failure cannot affect the next step.
+    let outcome = { lostResponse: false };
     const executor = createFlowExecutor(
       subject,
       {
@@ -214,7 +214,15 @@ export async function startChainSession(
         execution: projection.execution,
         timeoutMs: projection.execution.acceptance.timeoutMs,
       },
-      transport,
+      async (url, init) => {
+        const step = outcome;
+        try {
+          return await transport(url, init);
+        } catch (error) {
+          step.lostResponse = true;
+          throw error;
+        }
+      },
       stubs,
       evidenceIds,
     );
@@ -222,9 +230,11 @@ export async function startChainSession(
       step: AcceptanceStep,
       index: number,
     ): Promise<CallReceipt> {
-      awaitingResponse = false;
+      outcome = { lostResponse: false };
       const receipt = await executor.run(step, index);
-      return awaitingResponse && receipt.errored && receipt.status === undefined
+      return outcome.lostResponse &&
+        receipt.errored &&
+        receipt.status === undefined
         ? { ...receipt, resultUnknown: true }
         : receipt;
     }

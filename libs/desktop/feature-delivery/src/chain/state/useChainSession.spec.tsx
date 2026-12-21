@@ -510,6 +510,26 @@ it('discards a late negative result and its callback when resetting a batch', as
   expect(onResult).not.toHaveBeenCalled();
 });
 
+it('stops a negative batch if one concurrent request has an unknown result', async () => {
+  const { api, render } = setup('negative');
+  api.startSession.mockResolvedValue(negativeSnapshot);
+  api.invoke.mockResolvedValueOnce({
+    snapshot: negativeSnapshot,
+    receipt: {
+      ...failed,
+      status: undefined,
+      errored: true,
+      resultUnknown: true,
+    },
+  });
+  const hook = render();
+  await waitFor(() =>
+    expect(hook.result.current.snapshot).toEqual(negativeSnapshot),
+  );
+  await act(async () => hook.result.current.invoke([missingCase, deniedCase]));
+  expect(api.invoke).toHaveBeenCalledTimes(1);
+  expect(hook.result.current.error).toContain('结果未知');
+});
 it('continues a negative batch after a local preflight error without claiming an unknown result', async () => {
   const { api, render } = setup('negative');
   api.startSession.mockResolvedValue(negativeSnapshot);
