@@ -27,8 +27,8 @@ it('runs the authored foreign catalog actor and its forbidden-field check with a
     { delivery, execution: { auth: policy.auth, acceptance } },
   );
   const compiled = compileAcceptancePlan(model, projection, undefined, policy);
-  const files = renderCompiledAcceptancePlan(compiled, { delivery, model });
-  const authored = parseSuite(files[suiteManifest]!).flows.find(
+  const files = renderCompiledAcceptancePlan(compiled, delivery);
+  const authored = parseSuite(files[suiteManifest]!).data.flows.find(
     ({ id }) => id === story.id,
   )!;
   expect(
@@ -36,7 +36,7 @@ it('runs the authored foreign catalog actor and its forbidden-field check with a
   ).toEqual(
     story.steps.map(({ id }) =>
       expect.objectContaining({
-        ref: `${story.id}#${id}`,
+        occurrenceId: `${story.id}#${id}`,
         actorSlot: 'foreign',
       }),
     ),
@@ -126,7 +126,7 @@ it.each(['singleton', 'collection'])(
     );
     const files = renderCompiledAcceptancePlan(
       compileAcceptancePlan(model, suite),
-      { delivery, model },
+      delivery,
     );
     const requests = Object.entries(files)
       .filter(([path]) => path.endsWith('.bru'))

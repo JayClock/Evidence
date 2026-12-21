@@ -6,7 +6,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runAcceptanceSuite } from '../../src/runner/index.js';
+import {
+  prepareAcceptancePlan,
+  type AcceptancePlanRunOptions,
+} from '../../src/runner/index.js';
 import { startChainSession } from '../../src/runner/chainSession.js';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import {
@@ -35,10 +38,13 @@ import {
 } from '@evidence/api';
 import { pointerTarget } from '@evidence/api/delivery';
 import {
+  acceptanceObligationId,
   compileAcceptancePlan,
   projectAcceptanceTests,
 } from '@evidence/acceptance-compiler';
 import { renderCompiledAcceptancePlan } from '../../src/renderers/suiteRenderer.js';
+import { projectImplementationArtifacts } from '../../src/extensions.js';
+import { readPublishedImplementation } from '../../src/implementationArtifacts.js';
 import {
   fixtureConfig,
   fixtureExecution,
@@ -85,15 +91,19 @@ beforeEach(async () => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
+async function runPlan(options: AcceptancePlanRunOptions) {
+  return (await prepareAcceptancePlan(options)).execute();
+}
+
 function execute(fault = 'none', negative = false) {
   return withPaymentServer(fault, async (host) =>
-    runAcceptanceSuite({
+    runPlan({
       tiers: negative ? ['derived_negative'] : ['smoke', 'happy'],
       ...(negative && {
         filter: 'payment__neg__confirmed__input-forbidden-field*',
       }),
       suitePath: suite,
-      current: { suite: await readAcceptanceSuite(suite) },
+      current: { plan: await readAcceptanceSuite(suite) },
       targetUrl: host,
     }),
   );
@@ -173,10 +183,10 @@ describe(
       await writeModelDirectory(modelDirectory, document);
       await writeSuite(modelDirectory, suite);
       const report = await withPaymentServer('none', async (targetUrl) =>
-        runAcceptanceSuite({
+        runPlan({
           tiers: ['happy'],
           suitePath: suite,
-          current: { suite: await readAcceptanceSuite(suite) },
+          current: { plan: await readAcceptanceSuite(suite) },
           targetUrl,
           filter: 'payment-review',
         }),
@@ -203,6 +213,10 @@ describe(
         (step) => step.name === 'payment#confirmed',
       )!;
       expect(step.assertions).toContainEqual({
+        obligationId: acceptanceObligationId(step.flow, step.name, {
+          kind: 'json-equal',
+          target: '$["total_amount"]',
+        }),
         path: 'jsonpath.$["total_amount"]',
         actual: 501,
         expected: 500,
@@ -240,6 +254,9 @@ describe(
       expect(broken.passed).toBe(false);
       const step = broken.steps.at(-1)!;
       expect(step.assertions).toContainEqual({
+        obligationId: acceptanceObligationId(step.flow, step.name, {
+          kind: 'status',
+        }),
         path: 'res.status',
         actual: 201,
         expected: 422,
@@ -257,12 +274,18 @@ describe(
         const step = report.steps.at(-1);
         assert(step);
         expect(step).toMatchObject({ status: 422, passed: false });
-        expect(step.assertions).toContainEqual({
-          path: 'jsonpath.$.type',
+        const typeCheck = step.assertions.find(
+          ({ path }) => path === 'jsonpath.$.type',
+        );
+        expect(typeCheck).toMatchObject({
+          obligationId: acceptanceObligationId(step.flow, step.name, {
+            kind: 'json-equal',
+            target: '$.type',
+          }),
           expected: 'https://evidence.local/problems/input.forbiddenField',
-          actual,
           passed: false,
         });
+        expect(typeCheck?.actual).toBe(actual);
         if (actual !== undefined)
           expect(
             step.assertions
@@ -372,8 +395,15 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
   document.readStories = synthesizeReadStories(document);
   const workspace = await initializeWorkspace(workspaceRoot, document);
   await writeWorkspaceConfig(workspaceRoot, fixtureConfig);
-  const { files, releaseFiles, delivery } = renderRunnerFixture(document);
+  const { files, releaseFiles, delivery, plan } = renderRunnerFixture(document);
+  const implementation = projectImplementationArtifacts({
+    model: document,
+    delivery,
+    plan,
+  });
+  const implementationDir = path.join(workspace.delivery, 'implementation');
   mkdirSync(path.dirname(workspace.release), { recursive: true });
+  writeDirectoryAtomically(implementationDir, implementation.files);
   writeDirectoryAtomically(workspace.release, releaseFiles);
   writeDirectoryAtomically(workspace.acceptance, files);
   const published = readPublishedContract(workspaceRoot);
@@ -394,41 +424,45 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
   expect(topology.variationPoints).toContainEqual(
     expect.objectContaining({ kind: 'pre_contract_channel' }),
   );
-  const manifest = JSON.parse(files['index/manifest.json']!);
-  for (const { file } of manifest.slices) {
-    const { refs } = JSON.parse(
-      readFileSync(path.join(workspaceRoot, file), 'utf8'),
+  for (const { sliceKey } of implementation.manifest.data.slices) {
+    const { data } = readPublishedImplementation(
+      {
+        readImplementation: (file) =>
+          readFileSync(path.join(implementationDir, file)),
+      },
+      { sliceKey },
     );
-    for (const ref of [refs.post, refs.get].filter(Boolean)) {
-      const [operationFile, pointer] = ref.operation.split('#');
-      expect(operationFile).toBe('.evidence/delivery/release/openapi.json');
-      expect(pointerTarget(published, `#${pointer}`)).toHaveProperty(
+    for (const operation of [...data.operations, ...data.supportingReads]) {
+      expect(pointerTarget(published, operation.pointer)).toHaveProperty(
         'operationId',
-        ref.operationId,
+        operation.operationId,
       );
-      for (const schema of ref.schemas) {
-        const [schemaFile, schemaPointer] = schema.split('#');
-        expect(schemaFile).toBe(operationFile);
-        expect(pointerTarget(published, `#${schemaPointer}`)).toBeTruthy();
-      }
+      for (const [pointer, schema] of Object.entries(operation.references))
+        expect(pointerTarget(published, pointer)).toEqual(schema);
     }
-    for (const { id, file: ruleFile } of refs.rules)
-      expect(
-        JSON.parse(readFileSync(path.join(workspaceRoot, ruleFile), 'utf8')).id,
-      ).toBe(id);
-    for (const id of refs.topology.asyncSeamIds)
-      expect(
-        topology.asyncSeams.some((item: { id: string }) => item.id === id),
-      ).toBe(true);
-    for (const id of refs.topology.variationPointIds)
-      expect(
-        topology.variationPoints.some((item: { id: string }) => item.id === id),
-      ).toBe(true);
+    for (const { id, source } of data.rules) {
+      const definition = JSON.parse(
+        readFileSync(path.join(workspace.model, source.file), 'utf8'),
+      );
+      const rule =
+        source.pointer === '#'
+          ? definition
+          : pointerTarget(definition, source.pointer);
+      expect(rule).toHaveProperty('id', id);
+    }
+    for (const { id } of data.asyncSeams)
+      expect(topology.asyncSeams).toContainEqual(
+        expect.objectContaining({ id }),
+      );
+    for (const { id } of data.variationPoints)
+      expect(topology.variationPoints).toContainEqual(
+        expect.objectContaining({ id }),
+      );
   }
   const options = {
     suitePath: workspace.acceptance,
     current: {
-      suite: await readAcceptanceSuite(workspace.acceptance),
+      plan: await readAcceptanceSuite(workspace.acceptance),
       openApi: published,
       stubSource: {
         model: document,
@@ -447,7 +481,7 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
     scope?: string,
     stubMap?: Record<string, string>,
   ) => {
-    const report = await runAcceptanceSuite({
+    const report = await runPlan({
       tiers: ['smoke', 'happy', 'rule_counterexample'],
       ...options,
       targetUrl,
@@ -511,7 +545,7 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
   await withPaymentServer(
     'none',
     async (_host, services) => {
-      const sliced = await runAcceptanceSuite({
+      const sliced = await runPlan({
         tiers: ['smoke', 'happy', 'rule_counterexample'],
         ...options,
         targetUrl: services.sourcing,
@@ -578,7 +612,6 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
 });
 
 it('runs commodity stories over HTTP with contextual and canonical reads', async () => {
-  const { readAcceptanceSuite } = await import('../../src/suite/io.js');
   const example = fileURLToPath(
     new URL(
       '../../../../examples/commodity-rfp/.evidence/model',
@@ -613,10 +646,10 @@ it('runs commodity stories over HTTP with contextual and canonical reads', async
       .sort(),
   ).toEqual(['/', '/commodity-orders', '/inquiries']);
   writeDirectoryAtomically(workspace.acceptance, files);
-  const suite = await readAcceptanceSuite(workspace.acceptance);
+  const plan = await readAcceptanceSuite(workspace.acceptance);
   const steps = (
     await Promise.all(
-      suite.flows
+      plan.data.flows
         .filter(({ origin }) => origin === 'authored')
         .map((flow) =>
           runScopedStubFixture(
@@ -625,8 +658,8 @@ it('runs commodity stories over HTTP with contextual and canonical reads', async
               suitePath: workspace.acceptance,
               timeoutMs: 3000,
             },
-            suite,
-            flow,
+            plan,
+            flow.id,
             delivery.contexts.map(({ id }) => id),
           ),
         ),

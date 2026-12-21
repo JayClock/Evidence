@@ -28,6 +28,7 @@ import {
 } from './acceptancePlan.js';
 import type {
   AcceptanceObligation,
+  AcceptancePlan,
   AcceptancePlanFlow,
   AcceptancePlanSource,
   AcceptancePlanStep,
@@ -78,6 +79,7 @@ export interface ImplementationContextInput {
   >;
   plan: unknown;
   expectedSource?: AcceptancePlanSource;
+  sourcePaths?: ReadonlyMap<string, string>;
 }
 
 function capabilityIdentity(
@@ -191,6 +193,7 @@ export interface ImplementationContext {
   sliceVersion: typeof implementationSliceVersion;
   source: AcceptancePlanSource;
   planDigest: string;
+  storyReadiness: AcceptancePlan['data']['storyReadiness'];
   slices: ImplementationSlice[];
   excludedOperations: (Pick<
     ImplementationOperation,
@@ -220,6 +223,7 @@ export function buildImplementationContext({
   delivery,
   plan: raw,
   expectedSource,
+  sourcePaths,
 }: ImplementationContextInput): ImplementationContext {
   const plan = validateAcceptancePlan(raw, expectedSource);
   if (
@@ -507,8 +511,11 @@ export function buildImplementationContext({
     ...(model.domainStories ?? []),
     ...model.journeys,
   ];
-  const paths = modelSourcePaths(items);
-  const query = semanticQueryOf(graph, plan.source);
+  const paths =
+    sourcePaths && items.every(({ id }) => sourcePaths.has(id))
+      ? sourcePaths
+      : new Map([...modelSourcePaths(items), ...(sourcePaths ?? [])]);
+  const query = semanticQueryOf(graph, plan.source, paths);
   const ruleSemantics = new Map<string, SemanticMatch>();
   const detailFor = indexImplementationDetails(routes);
   const operationOf = new Map(
@@ -807,6 +814,7 @@ export function buildImplementationContext({
     sliceVersion: implementationSliceVersion,
     source: plan.source,
     planDigest: acceptancePlanDigest(plan),
+    storyReadiness: plan.data.storyReadiness,
     slices,
     excludedOperations,
     batches: implementationBatches(

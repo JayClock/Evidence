@@ -7,7 +7,7 @@ import {
   type DeliveryProjectionPolicy,
 } from '@evidence/schema';
 
-const { evidenceDir, indexFile, acceptanceDir, releaseDir, rulesDir } =
+const { evidenceDir, indexFile, acceptanceDir, implementationDir, releaseDir } =
   WORKSPACE_RELATIVE_PATHS;
 export const indexPaths = {
   workspaceIndexFile: indexFile,
@@ -15,9 +15,8 @@ export const indexPaths = {
   releaseDir,
   openapiEntryFile: `${releaseDir}/openapi.json`,
   topologyFile: `${releaseDir}/topology.json`,
-  rulesDir,
-  manifestFile: `${acceptanceDir}/index/manifest.json`,
-  triageFile: `${acceptanceDir}/index/triage.json`,
+  manifestFile: `${implementationDir}/manifest.json`,
+  triageFile: `${implementationDir}/triage.json`,
 } as const;
 
 export function protocolContract(

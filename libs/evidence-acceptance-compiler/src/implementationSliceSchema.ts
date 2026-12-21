@@ -32,9 +32,11 @@ export const implementationOccurrenceSchema = z.strictObject({
   occurrenceId: name,
 });
 export const implementationSourceLocationSchema = z.strictObject({
-  file: z
-    .string()
-    .regex(/^(?:[a-z0-9_-][a-z0-9_.-]*\/)+[a-z0-9_-][a-z0-9_.-]*\.json$/i),
+  // A portable, model-root-relative JSON file. Names may contain Unicode and spaces.
+  file: z.string().regex(
+    // eslint-disable-next-line no-control-regex -- Filesystem control characters are unsafe in portable source references.
+    /^(?:(?!\.)[^/\\:\x00-\x1f\x7f]+\/)+(?!\.)[^/\\:\x00-\x1f\x7f]+\.json(?![\s\S])/,
+  ),
   pointer: z.string().regex(/^#(?:\/(?:[^~#]|~[01])*)?$/),
 });
 export const implementationSeedSchema = flow.domainSeeds.element.extend({

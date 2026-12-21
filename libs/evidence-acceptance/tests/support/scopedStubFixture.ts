@@ -1,11 +1,12 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { text } from 'node:stream/consumers';
-import type { SuiteFlow, SuiteProjection } from '@evidence/acceptance-compiler';
+import type { AcceptancePlan } from '@evidence/acceptance-compiler';
 import {
-  runAcceptanceSuite,
-  type AcceptanceRunOptions,
+  prepareAcceptancePlan,
+  type AcceptancePlanRunOptions,
 } from '../../src/runner/index.js';
+import { consumeSuitePlan } from '../../src/suite/schema.js';
 import { sliceFlow } from '../../src/runner/flowIsolation.js';
 import { loadStubFixture } from './loadStubFixture.js';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
@@ -13,13 +14,16 @@ import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 /** Expose one flow's isolated domain runtime as a loopback deployment. */
 export async function runScopedStubFixture(
   options: Omit<
-    AcceptanceRunOptions,
+    AcceptancePlanRunOptions,
     'current' | 'targetUrl' | 'scope' | 'stubMap' | 'filter'
   > & { workspaceRoot: string },
-  suite: SuiteProjection,
-  flow: SuiteFlow,
+  plan: AcceptancePlan,
+  flowId: string,
   contextIds: string[],
 ) {
+  const { suite } = consumeSuitePlan(plan);
+  const flow = suite.flows.find(({ id }) => id === flowId);
+  if (!flow) throw new Error(`Missing fixture flow '${flowId}'`);
   const scope = flow.steps.at(-1)!.contextRef;
   const contracts = await loadStubFixture(
     options.workspaceRoot,
@@ -93,7 +97,7 @@ export async function runScopedStubFixture(
     });
     const address = (context: string) =>
       `http://127.0.0.1:${(proxy.address() as AddressInfo).port}/${context}`;
-    return await runAcceptanceSuite({
+    const prepared = await prepareAcceptancePlan({
       ...(suite.execution.auth.scheme === 'bearer' && {
         authProfiles: {
           primary: Object.fromEntries(
@@ -107,7 +111,7 @@ export async function runScopedStubFixture(
         },
       }),
       ...options,
-      current: { suite, openApi: { ...contracts.document } },
+      current: { plan, openApi: contracts.document },
       scope,
       targetUrl: address(scope),
       stubMap: Object.fromEntries(
@@ -118,6 +122,7 @@ export async function runScopedStubFixture(
       exactFlowId: flow.id,
       tiers: [flow.tier],
     });
+    return await prepared.execute();
   } finally {
     proxy.closeAllConnections();
     await new Promise<void>((resolve) => proxy.close(() => resolve()));

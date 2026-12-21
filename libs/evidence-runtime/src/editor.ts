@@ -12,6 +12,7 @@ import {
   commitModelDirectory,
   ModelSourceChangedError,
   openWorkspace,
+  resolveModelDirectorySnapshot,
 } from '@evidence/model-io';
 import {
   createModelSession,
@@ -65,11 +66,19 @@ export type EditorState = {
   sourceDigest: string;
   readOnly: boolean;
 };
+interface ImplementationSnapshot {
+  document: DomainModelDocument;
+  sourcePaths: ReadonlyMap<string, string>;
+}
 export interface WorkspaceEditor {
   readonly root: string;
   state(): EditorState;
   status(): PersistenceStatus;
   checkSource(): Promise<boolean>;
+  implementationSnapshot(
+    document: DomainModelDocument,
+    revision?: number,
+  ): ImplementationSnapshot;
   snapshot(): EditorState & {
     document: DomainModelDocument;
     canUndo: boolean;
@@ -128,6 +137,24 @@ export async function openEditor(
       ),
     });
     const sessionId = randomUUID();
+    let savedSourcePaths = initial.sourcePaths;
+    const layouts = new WeakMap<
+      DomainModelDocument,
+      ReadonlyMap<string, string>
+    >();
+    let lastDocument = model.getDocument();
+    let lastSnapshot: ImplementationSnapshot = {
+      document: initial.document,
+      sourcePaths: initial.sourcePaths,
+    };
+    layouts.set(lastDocument, initial.sourcePaths);
+    // Undo and checkpoint restoration reuse the original authoring document.
+    const layoutFor = (document: DomainModelDocument) => {
+      const existing = layouts.get(document);
+      if (existing) return existing;
+      layouts.set(document, savedSourcePaths);
+      return savedSourcePaths;
+    };
     let revision = 0,
       persistedRevision = 0,
       sourceDigest = initial.sourceDigest,
@@ -151,15 +178,21 @@ export async function openEditor(
       id: sessionId,
       rootPath: initial.root,
       sourceDigest,
-      async write(document, expectedDigest) {
+      async write(document, expectedDigest, sourcePaths) {
         try {
           owner?.assertHeld(root);
-          return {
-            success: true,
-            ...(await commitModelDirectory(workspace.model, document, {
-              expectedDigest,
-            })),
-          };
+          const saved = await commitModelDirectory(workspace.model, document, {
+            expectedDigest,
+            sourcePaths,
+          });
+          if (document === model.getDocument()) {
+            lastDocument = document;
+            lastSnapshot = {
+              document: saved.savedDocument,
+              sourcePaths: saved.sourcePaths,
+            };
+          }
+          return { success: true, ...saved };
         } catch (error) {
           return {
             success: false,
@@ -174,6 +207,7 @@ export async function openEditor(
       committed(saved) {
         persistedRevision = saved.revision;
         sourceDigest = saved.sourceDigest;
+        savedSourcePaths = saved.sourcePaths ?? savedSourcePaths;
         options.persisted?.(saved);
       },
     });
@@ -192,10 +226,12 @@ export async function openEditor(
       if (event.type === 'document-changed') feedback = track(event);
     });
     const publishChange = () => {
+      const document = model.getDocument();
       queue.enqueue({
         persistenceId: sessionId,
         revision,
-        document: model.getDocument(),
+        document,
+        sourcePaths: layoutFor(document),
       });
       options.applied?.(state(), feedback);
       feedback = undefined;
@@ -246,6 +282,19 @@ export async function openEditor(
       },
       root: initial.root,
       status: queue.status,
+      implementationSnapshot(document, queryRevision) {
+        // MCP clones committed snapshots. Staged agent edits have their own revision.
+        const authoring =
+          queryRevision === revision ? model.getDocument() : document;
+        if (authoring !== lastDocument) {
+          lastSnapshot = resolveModelDirectorySnapshot(
+            authoring,
+            layoutFor(authoring),
+          );
+          lastDocument = authoring;
+        }
+        return lastSnapshot;
+      },
       async checkSource() {
         if (closed || closing) return true;
         const ok = await queue.matchesDisk(() =>

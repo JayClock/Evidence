@@ -277,6 +277,7 @@ model {
       }
       -[inproc]-> evidence.libs.evidence-sensors 'Runs sensors and stage gates for MCP tools'
       -[inproc]-> evidence.libs.evidence-api 'Builds delivery topology and OpenAPI snapshots'
+      -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Reads implementation context from the current model snapshot'
       -[inproc]-> evidence.libs.evidence-model-core 'Queries focus facts and selects the next modeling question'
       -[inproc]-> evidence.libs.evidence-fulfillment 'Shares What-If evaluation types'
       -[inproc]-> evidence.libs.evidence-model-session 'Reads operator definitions and prepares model transactions'

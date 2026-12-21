@@ -373,7 +373,11 @@ export function semanticTermEntityIds(
 }
 
 /** Indexed against a single model snapshot. Targets are structured identities, not labels. */
-export function semanticQueryOf(graph: DomainGraph, source?: ContractSource) {
+export function semanticQueryOf(
+  graph: DomainGraph,
+  source?: ContractSource,
+  sourcePaths?: ReadonlyMap<string, string>,
+) {
   const { document } = graph;
   const modelId = document.manifest.id;
   const modelDigest = digestOf(document);
@@ -386,11 +390,13 @@ export function semanticQueryOf(graph: DomainGraph, source?: ContractSource) {
     );
   let ledger: KeyDataLedger | undefined;
   let keyDataByTerm: Map<string, boolean> | undefined;
-  const paths = modelSourcePaths([
-    ...document.entities,
-    ...document.rules,
-    ...document.relationships,
-  ]);
+  const paths =
+    sourcePaths ??
+    modelSourcePaths([
+      ...document.entities,
+      ...document.rules,
+      ...document.relationships,
+    ]);
   const terms = semanticTermsOf(graph);
   const locate = (id: string, pointer = '#') => ({
     file: paths.get(id)!,

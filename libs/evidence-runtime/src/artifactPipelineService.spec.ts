@@ -1,4 +1,11 @@
-import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import {
+  lstat,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -87,17 +94,27 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
   expect(
     await readFile(path.join(workspace.acceptance, 'collection.bru'), 'utf8'),
   ).not.toBe('');
-  expect(
+  const plan = JSON.parse(previous.toString('utf8'));
+  expect(plan).toMatchObject({
+    kind: 'AcceptancePlan',
+    schemaVersion: 1,
+    data: { responseSchemas: expect.any(Object) },
+  });
+  const implementation = JSON.parse(
     await readFile(
-      path.join(workspace.acceptance, 'index/manifest.json'),
+      path.join(workspace.delivery, 'implementation', 'manifest.json'),
       'utf8',
     ),
-  ).not.toBe('');
-  expect(JSON.parse(previous.toString())).toMatchObject({
-    projection: {
-      responseSchemas: expect.any(Object),
-    },
+  );
+  expect(implementation).toMatchObject({
+    kind: 'ImplementationManifest',
+    source: plan.source,
+    data: { slices: expect.any(Array) },
   });
+  expect(implementation.data.slices.length).toBeGreaterThan(0);
+  await expect(
+    lstat(path.join(workspace.acceptance, 'index')),
+  ).rejects.toMatchObject({ code: 'ENOENT' });
   expect(
     JSON.parse(await readFile(aggregate, 'utf8')).components.schemas,
   ).toHaveProperty('HALLinks');
@@ -136,11 +153,8 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
     readFile(path.join(workspace.delivery, 'openapi.json')),
   ).rejects.toMatchObject({ code: 'ENOENT' });
 
-  // An older generated suite must be explicitly re-exported, not overwritten by autosync.
-  const outdated = JSON.stringify({
-    ...JSON.parse(previous.toString()),
-    version: 17,
-  });
+  // A hand-edited plan must be identified and preserved before regeneration.
+  const outdated = JSON.stringify({ ...plan, schemaVersion: 17 });
   await writeFile(manifest, outdated);
   editor.enqueue({ persistenceId: 'editor', revision: 3, document });
   expect(await editor.flush()).toEqual({ success: true });
@@ -150,7 +164,7 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
       revision: 3,
       acceptance: expect.objectContaining({
         kind: 'failed',
-        error: expect.stringContaining('Run evidence export --tests'),
+        error: expect.stringContaining(path.basename(manifest)),
       }),
     }),
   );
@@ -284,7 +298,11 @@ it('syncs the single-file release and workflow defaults using the same settings 
         'utf8',
       ),
     ),
-  ).toMatchObject({ projection: { flows: expect.any(Array) } });
+  ).toMatchObject({
+    kind: 'AcceptancePlan',
+    schemaVersion: 1,
+    data: { flows: expect.any(Array) },
+  });
   expect(
     JSON.parse(
       await readFile(path.join(workspace.release, 'openapi.json'), 'utf8'),

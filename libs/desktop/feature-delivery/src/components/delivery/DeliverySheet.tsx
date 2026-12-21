@@ -790,6 +790,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                 onNavigate={browse}
                 listPositions={contractPositions.current}
                 session={hub.session}
+                implementationContext={hub.implementationContext}
                 onGenerate={onGenerateStory}
                 openDocumentation={
                   allowLocation ? openDocumentation : undefined

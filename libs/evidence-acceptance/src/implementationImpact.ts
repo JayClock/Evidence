@@ -1,5 +1,6 @@
 import {
   implementationSliceSchema,
+  reverseImplementationClosure,
   type ImplementationContext,
   type ImplementationSlice,
 } from '@evidence/acceptance-compiler';
@@ -121,7 +122,9 @@ export function compareImplementationImpact(
           ({ file, byteDigest }) =>
             [`implementation/${file}`, byteDigest] as const,
         ),
-        [`release/${data.openApi.file}`, data.openApi.byteDigest] as const,
+        ...(data.openApiBase === 'release-root'
+          ? [[`release/${data.openApi.file}`, data.openApi.byteDigest] as const]
+          : []),
       ]);
     const previous = assets(before);
     const current = assets(after);
@@ -135,21 +138,11 @@ export function compareImplementationImpact(
   const affected = new Set(roots);
   // Traverse each graph separately. Mixing edges from different revisions can invent paths.
   for (const graph of [oldEntries, newEntries]) {
-    const reverse = new Map<string, string[]>();
-    for (const { sliceKey, dependsOn } of graph.values()) {
-      for (const key of dependsOn) {
-        const targets = reverse.get(key) ?? [];
-        targets.push(sliceKey);
-        reverse.set(key, targets);
-      }
-    }
-    const reached = new Set(roots);
-    for (const key of reached) {
+    for (const key of reverseImplementationClosure(graph.values(), roots))
       affected.add(key);
-      for (const dependent of reverse.get(key) ?? []) reached.add(dependent);
-    }
   }
-  const dependents = [...affected].filter((key) => !roots.includes(key)).sort();
+  const changed = new Set(roots);
+  const dependents = [...affected].filter((key) => !changed.has(key)).sort();
   const regression = new Set(
     [...affected, ...verificationChanged].filter((key) => newEntries.has(key)),
   );

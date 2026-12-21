@@ -4,6 +4,7 @@ export interface LivePersistenceInput {
   persistenceId: string;
   revision: number;
   document: DomainModelDocument;
+  sourcePaths?: ReadonlyMap<string, string>;
 }
 
 export type PersistenceResult =
@@ -27,6 +28,7 @@ export type WriteProjectResult =
       removed: readonly string[];
       sourceDigest: string;
       savedDocument?: DomainModelDocument;
+      sourcePaths?: ReadonlyMap<string, string>;
     }
   | { success: false; error: string; conflict?: true };
 
@@ -38,6 +40,7 @@ export type PersistedModel = {
   rootPath: string;
   sourceDigest: string;
   document: DomainModelDocument;
+  sourcePaths?: ReadonlyMap<string, string>;
 };
 
 type Options = {
@@ -47,6 +50,7 @@ type Options = {
   write: (
     document: DomainModelDocument,
     sourceDigest: string,
+    sourcePaths?: ReadonlyMap<string, string>,
   ) => Promise<WriteProjectResult>;
   publish: (status: PersistenceStatus) => void;
   committed: (model: PersistedModel) => void;
@@ -105,7 +109,7 @@ export function createLivePersistence({
       emit({ kind: 'writing', revision: input.revision });
       let result: WriteProjectResult;
       try {
-        result = await write(input.document, sourceDigest);
+        result = await write(input.document, sourceDigest, input.sourcePaths);
       } catch (error) {
         result = { success: false, error: String(error) };
       }
@@ -130,6 +134,7 @@ export function createLivePersistence({
           sourceDigest,
           // CLI exports use the parser's on-disk ordering and materialized defaults.
           document: result.savedDocument ?? input.document,
+          sourcePaths: result.sourcePaths,
         });
     };
     running = run();

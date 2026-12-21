@@ -17,12 +17,14 @@ import {
 import { compactCanonicalJson, digestBytes } from '@evidence/schema';
 import type { AcceptanceInputCode } from '@evidence/protocol';
 import type { StubContract } from '@evidence/acceptance/runner';
-import type { AcceptanceSnapshot } from '@evidence/acceptance-compiler';
+import {
+  acceptancePlanDigest,
+  type AcceptanceSnapshot,
+} from '@evidence/acceptance-compiler';
 import { deliverySource } from './delivery.js';
 
 export interface AcceptanceBinding {
   sourceDigest: string;
-  session?: Omit<Extract<AcceptanceSnapshot, { kind: 'live' }>, 'kind'>;
   isCurrent(): boolean;
   publication?: {
     read<T>(collect: (generation: number) => Promise<T>): Promise<T>;
@@ -110,38 +112,29 @@ async function sample(root: string, current: boolean) {
 }
 type Sample = Awaited<ReturnType<typeof sample>>;
 
-function parsePublishedSuite(manifest: string) {
+function parsePublishedPlan(manifest: string) {
   try {
     return parseSuite(manifest);
   } catch {
     throw new AcceptanceInputError(
       'ACCEPTANCE_INPUT_INVALID',
-      `Invalid acceptance manifest ${suiteManifest}. Run evidence export --tests to regenerate the indexed manifest and retry.`,
+      `Invalid acceptance plan ${suiteManifest}. Run evidence export --tests to regenerate the plan and retry.`,
     );
   }
 }
 
-/** Compare the expanded disk suite, then execute the full compiled plan. */
-async function compile(
-  source: Sample,
-  baseline: boolean,
-  session?: AcceptanceBinding['session'],
-) {
+/** Bind the disk plan to the current model and settings. Baselines are rebuilt from their own model. */
+async function bindPlan(source: Sample, baseline: boolean) {
   const { document, contract: release, effectiveConfig, sourceDigest } = source;
   const published = release?.document;
   const contractDigest = published && inputDigest(published);
-  const publishedSuite = baseline
-    ? undefined
-    : parsePublishedSuite(source.manifest!);
-  const publishedSuiteDigest = publishedSuite && inputDigest(publishedSuite);
-  const artifactDigest =
-    publishedSuiteDigest || contractDigest
-      ? `sha256:${inputDigest({ suite: publishedSuiteDigest, contract: contractDigest })}`
-      : undefined;
-  const acceptanceSource: AcceptanceSnapshot = session
-    ? { kind: 'live', ...session }
-    : artifactDigest
-      ? { kind: 'published', artifactDigest }
+  const diskPlan = baseline ? undefined : parsePublishedPlan(source.manifest!);
+  const acceptanceSource: AcceptanceSnapshot =
+    baseline && contractDigest
+      ? {
+          kind: 'published',
+          artifactDigest: `sha256:${inputDigest({ contract: contractDigest })}`,
+        }
       : { kind: 'workspace' };
   const { compiledAcceptance, delivery, contract, operationBindings } =
     await projectDeliverables(document, {
@@ -154,16 +147,14 @@ async function compile(
   if (published && contractDigest !== inputDigest(contract)) stale();
   if (!compiledAcceptance || !operationBindings)
     throw new AcceptanceInputError('ACCEPTANCE_INPUT_INVALID');
-  const suiteDigest = inputDigest(compiledAcceptance.suite);
-  if (
-    publishedSuiteDigest !== undefined &&
-    suiteDigest !== publishedSuiteDigest
-  )
+  const plan = diskPlan ?? compiledAcceptance.plan;
+  const planDigest = acceptancePlanDigest(plan);
+  if (diskPlan && planDigest !== acceptancePlanDigest(compiledAcceptance.plan))
     stale();
   const identity = {
     sourceDigest,
     configDigest: inputDigest(effectiveConfig),
-    suiteDigest,
+    suiteDigest: planDigest.slice('sha256:'.length),
     ...(contractDigest
       ? { contractMode: 'published' as const, contractDigest }
       : { contractMode: 'manifest' as const }),
@@ -182,7 +173,7 @@ async function compile(
     : undefined;
   return {
     identity,
-    compiled: compiledAcceptance,
+    plan,
     openApi: published,
     stubSource,
   };
@@ -231,9 +222,9 @@ export async function acceptanceInputs(
       active();
       return { source, base, generation };
     });
-    const current = await compile(source, false, binding?.session);
+    const current = await bindPlan(source, false);
     active();
-    const baseline = base && (await compile(base, true));
+    const baseline = base && (await bindPlan(base, true));
     return {
       workspace: source.workspace,
       acceptance: source.effectiveConfig.acceptance,

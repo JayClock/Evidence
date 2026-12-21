@@ -42,6 +42,9 @@ const sharedFile = z.strictObject({
   file: brunoAssetPathSchema,
   byteDigest: contractDigestSchema,
 });
+const sharedImplementationFile = sharedFile.extend({
+  contentDigest: contractDigestSchema,
+});
 const operationAddress =
   implementationSliceSchema.shape.data.shape.operations.element.pick({
     routeId: true,
@@ -75,91 +78,100 @@ const requestDecisionInventory = z
   );
 
 export const implementationManifestVersion = 2;
+const manifestData = z.strictObject({
+  sliceVersion: implementationSliceSchema.shape.schemaVersion,
+  planDigest: contractDigestSchema,
+  fileBase: z.literal('implementation-root'),
+  modelSourceBase: z.literal('model-root'),
+  emptyReason: name.optional(),
+  contexts: z.array(
+    z.strictObject({
+      id: name,
+      kind: z.enum(['channel', 'fulfillment', 'domain', 'capability']),
+      name,
+      sliceKeys: keys,
+    }),
+  ),
+  stories: z.array(searchEntry),
+  entities: z.array(searchEntry.extend({ fields: z.array(searchEntry) })),
+  rules: z.array(searchEntry),
+  excludedOperations: z.array(
+    operationAddress
+      .pick({
+        routeId: true,
+        operationId: true,
+        method: true,
+        path: true,
+        pointer: true,
+      })
+      .extend({ reason: name }),
+  ),
+  slices: z.array(
+    z.strictObject({
+      sliceKey: implementationSliceKeySchema,
+      contextRef: name,
+      file: brunoAssetPathSchema,
+      byteDigest: contractDigestSchema,
+      semanticDigest: contractDigestSchema,
+      verificationDigest: contractDigestSchema,
+      bindingDigest: contractDigestSchema,
+      dependsOn: keys,
+      coverage: z.enum(['exercised', 'unexercised']),
+      operations: z.array(operationAddress).nonempty(),
+      requestDecisions: requestDecisionInventory,
+    }),
+  ),
+  occurrenceIndex: implementationOccurrenceIndexSchema,
+  batches: z.array(
+    z.strictObject({
+      id: name,
+      sliceKeys: keys.nonempty(),
+      dependsOn: names,
+    }),
+  ),
+  shared: z.strictObject({
+    protocol: sharedImplementationFile,
+    domainResources: sharedImplementationFile,
+    triage: sharedImplementationFile,
+    toolBinding: sharedImplementationFile,
+  }),
+  bruno: brunoBindingMetadataSchema.extend({
+    byteDigests: digests,
+    layout: z.strictObject({
+      occurrenceIds: names,
+      flows: z
+        .array(
+          z
+            .strictObject({
+              folder: brunoAssetPathSchema,
+              requests: z
+                .array(z.int().nonnegative())
+                .nonempty()
+                .describe('Request order as indexes into occurrenceIds'),
+            })
+            .nullable(),
+        )
+        .describe(
+          'Layouts in occurrenceIndex.flows order. Null means native-only.',
+        ),
+    }),
+  }),
+});
+
 export const implementationManifestSchema = z.strictObject({
   kind: z.literal('ImplementationManifest'),
   schemaVersion: z.literal(implementationManifestVersion),
   source: acceptancePlanSchema.shape.source,
-  data: z.strictObject({
-    sliceVersion: implementationSliceSchema.shape.schemaVersion,
-    planDigest: contractDigestSchema,
-    fileBase: z.literal('implementation-root'),
-    modelSourceBase: z.literal('model-root'),
-    openApiBase: z.literal('release-root'),
-    openApi: sharedFile,
-    emptyReason: name.optional(),
-    contexts: z.array(
-      z.strictObject({
-        id: name,
-        kind: z.enum(['channel', 'fulfillment', 'domain', 'capability']),
-        name,
-        sliceKeys: keys,
-      }),
-    ),
-    stories: z.array(searchEntry),
-    entities: z.array(searchEntry.extend({ fields: z.array(searchEntry) })),
-    rules: z.array(searchEntry),
-    excludedOperations: z.array(
-      operationAddress
-        .pick({
-          routeId: true,
-          operationId: true,
-          method: true,
-          path: true,
-          pointer: true,
-        })
-        .extend({ reason: name }),
-    ),
-    slices: z.array(
-      z.strictObject({
-        sliceKey: implementationSliceKeySchema,
-        contextRef: name,
-        file: brunoAssetPathSchema,
-        byteDigest: contractDigestSchema,
-        semanticDigest: contractDigestSchema,
-        verificationDigest: contractDigestSchema,
-        bindingDigest: contractDigestSchema,
-        dependsOn: keys,
-        coverage: z.enum(['exercised', 'unexercised']),
-        operations: z.array(operationAddress).nonempty(),
-        requestDecisions: requestDecisionInventory,
-      }),
-    ),
-    occurrenceIndex: implementationOccurrenceIndexSchema,
-    batches: z.array(
-      z.strictObject({
-        id: name,
-        sliceKeys: keys.nonempty(),
-        dependsOn: names,
-      }),
-    ),
-    shared: z.strictObject({
-      protocol: sharedFile,
-      domainResources: sharedFile,
-      triage: sharedFile,
-      toolBinding: sharedFile,
+  data: z.discriminatedUnion('openApiBase', [
+    manifestData.extend({
+      openApiBase: z.literal('release-root'),
+      openApi: sharedFile,
     }),
-    bruno: brunoBindingMetadataSchema.extend({
-      byteDigests: digests,
-      layout: z.strictObject({
-        occurrenceIds: names,
-        flows: z
-          .array(
-            z
-              .strictObject({
-                folder: brunoAssetPathSchema,
-                requests: z
-                  .array(z.int().nonnegative())
-                  .nonempty()
-                  .describe('Request order as indexes into occurrenceIds'),
-              })
-              .nullable(),
-          )
-          .describe(
-            'Layouts in occurrenceIndex.flows order. Null means native-only.',
-          ),
-      }),
+    manifestData.extend({
+      openApiBase: z.literal('model-projection'),
+      openApi: sharedFile.omit({ file: true }),
     }),
-  }),
+  ]),
 });
 
 const brunoCard = brunoBindingMetadataSchema
@@ -289,7 +301,8 @@ export function checkImplementationManifest(
     if (data.shared[name].file !== sharedPaths[name])
       throw new Error(`IMPLEMENTATION_MANIFEST_FILE: ${name}`);
   if (
-    data.openApi.file !== 'openapi.json' ||
+    (data.openApiBase === 'release-root' &&
+      data.openApi.file !== 'openapi.json') ||
     data.bruno.planDigest !== data.planDigest
   )
     throw new Error(

@@ -20,6 +20,7 @@ export function bindWorkspaceMcp(
   let closed = false;
   const model = createRuntimeMcpSession({
     rootPath: editor.root,
+    implementationSnapshot: editor.implementationSnapshot,
     getTurn: () => null,
     publishReport: () => undefined,
     onCommit: () => undefined,

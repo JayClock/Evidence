@@ -11,7 +11,8 @@ import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
 import { workspaceConfigSchema } from '@evidence/schema';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
-import { layoutBrunoFlows, renderBruno } from './brunoRenderer.js';
+import { layoutBrunoFlows } from './brunoLayout.js';
+import { renderBruno } from './brunoRenderer.js';
 
 function runBrunoRequest(
   files: Record<string, string>,

@@ -1,5 +1,12 @@
 import path from 'node:path';
-import { assertAcceptanceDelivery } from '@evidence/acceptance';
+import {
+  assertAcceptanceDelivery,
+  checkPublishedImplementationAssets,
+  implementationByteDigest,
+  validateImplementationManifest,
+  verifyImplementationArtifacts,
+  type ImplementationPublicationInput,
+} from '@evidence/acceptance';
 import {
   deliveryStatusFile,
   openApiEntry,
@@ -19,9 +26,11 @@ import {
   readOfflineDocumentationDigests,
   verifyDirectoryOutput,
   withStagedOutputs,
+  WORKSPACE_RELATIVE_PATHS,
   type workspacePaths,
 } from '@evidence/model-io';
 import {
+  compactCanonicalJson,
   digestBytes,
   equalJsonData,
   isRecord,
@@ -37,6 +46,7 @@ import {
 import {
   bindDefaultProduct,
   type ExportProduct,
+  type ValidationReport,
 } from '@evidence/acceptance-compiler';
 import type { renderGithubWorkflows } from './githubWorkflows.js';
 import {
@@ -63,10 +73,10 @@ type Rendered = Awaited<ReturnType<typeof renderDeliverables>>;
 const acceptanceDigests = 'evidence-output-digests.json';
 const topologyFile = 'topology.json';
 
-/** Record the complete tree, including index files that cannot be rebuilt from the suite alone. */
+/** Record all plan and Bruno files in the same directory swap. */
 const withAcceptanceDigests = bindDefaultProduct(
   'export',
-  'acceptance.digests',
+  'acceptance.plan-digests',
   'pipeline.withAcceptanceDigests',
   function withAcceptanceDigests(files: Files): Files {
     const entries = Object.entries(files);
@@ -92,7 +102,7 @@ interface PlanOptions extends ResolveEffectiveConfigOptions {
   /** Clear the previous generated suite when the last story is removed. */
   clearAcceptance?: boolean;
   inputs?: Inputs;
-  rulePaths?: ReadonlyMap<string, string>;
+  sourcePaths?: ReadonlyMap<string, string>;
   render?: typeof renderDeliverables;
   documentationProjector?: DocumentationProjector;
   renderWorkflows?: typeof renderGithubWorkflows;
@@ -104,6 +114,8 @@ interface ReferencedRelease {
 }
 
 export interface WorkspaceDeliverablesPlan {
+  modelId: string;
+  implementationInput?: ImplementationPublicationInput;
   releaseFiles?: Files;
   releaseBaselineDigest?: string;
   referencedRelease?: ReferencedRelease;
@@ -111,6 +123,7 @@ export interface WorkspaceDeliverablesPlan {
   storyFiles?: Files;
   documentationFiles?: Files;
   acceptanceFiles?: Files;
+  implementationFiles?: Files;
   workflows?: Files;
   products: readonly ExportProduct[];
   workspaceIndex?: Rendered['workspaceIndex'];
@@ -242,7 +255,7 @@ export async function planWorkspaceDeliverables(
           openapi,
           tests,
           effectiveConfig,
-          rulePaths: options.rulePaths,
+          sourcePaths: options.sourcePaths,
           published: published?.document as unknown as
             | DeliveryContract
             | undefined,
@@ -256,13 +269,38 @@ export async function planWorkspaceDeliverables(
       throw new Error(
         'DEFAULT_PRODUCT_INPUT: required acceptance verification input for .evidence/acceptance',
       );
-    assertAcceptanceDelivery(
-      rendered.acceptanceInput.compiled,
-      rendered.acceptanceInput.routes,
-      rendered.files,
-    );
+    assertAcceptanceDelivery(rendered.acceptanceInput.compiled, rendered.files);
+    if (!rendered.implementationInput || !rendered.implementationFiles)
+      throw new Error(
+        'DEFAULT_PRODUCT_INPUT: required implementation publication',
+      );
+    if (!verify) {
+      const validation = verifyImplementationArtifacts(
+        rendered.implementationInput,
+        {
+          readImplementation: (file) => rendered.implementationFiles?.[file],
+          listImplementation: () => Object.keys(rendered.implementationFiles!),
+          readBruno: (file) => rendered.files[file],
+          readOpenApi: (file) =>
+            openapi ? rendered.releaseFiles[file] : existingRelease?.bytes,
+          ...(options.sourcePaths && {
+            readModelSource: (file) =>
+              readWorkspaceFile(
+                workspace.root,
+                path.join(workspace.model, file),
+              ),
+          }),
+        },
+      );
+      if (validation.data.conclusion !== 'passed')
+        throw new Error(
+          `IMPLEMENTATION_ASSETS_INVALID: ${JSON.stringify(validation.data.findings)}`,
+        );
+    }
   }
   const plan: WorkspaceDeliverablesPlan = {
+    modelId: document.manifest.id,
+    implementationInput: verify ? rendered?.implementationInput : undefined,
     storyFiles: rendered?.storyFiles,
     releaseFiles: openapi ? rendered?.releaseFiles : undefined,
     documentationFiles: openapi ? rendered?.documentationFiles : undefined,
@@ -281,6 +319,8 @@ export async function planWorkspaceDeliverables(
           }
         : undefined,
     restoreReleaseStatusOnly: published?.restoreStatusOnly,
+    implementationFiles:
+      rendered?.implementationFiles ?? (clearAcceptance ? {} : undefined),
     acceptanceFiles:
       tests && rendered
         ? withAcceptanceDigests(rendered.files)
@@ -343,6 +383,30 @@ export async function planWorkspaceDeliverables(
   return plan;
 }
 
+function implementationDirectoryOf({ root }: Workspace) {
+  return path.join(root, WORKSPACE_RELATIVE_PATHS.implementationDir);
+}
+
+export function verifyWorkspaceImplementation(
+  workspace: Workspace,
+  plan: WorkspaceDeliverablesPlan,
+): ValidationReport | undefined {
+  if (!plan.implementationInput) return;
+  const directory = implementationDirectoryOf(workspace);
+  const read = (base: string, file: string) =>
+    readWorkspaceFile(workspace.root, path.join(base, file));
+  checkWorkspacePath(workspace.root, directory, 'directory');
+  return verifyImplementationArtifacts(plan.implementationInput, {
+    readImplementation: (file) => read(directory, file),
+    listImplementation: () => verifyDirectoryOutput(directory, {}).extraFiles,
+    readBruno: (file) => read(workspace.acceptance, file),
+    readOpenApi: (file) => read(workspace.release, file),
+    ...(plan.implementationInput.sourcePaths && {
+      readModelSource: (file) => read(workspace.model, file),
+    }),
+  });
+}
+
 function outputsOf(workspace: Workspace, plan: WorkspaceDeliverablesPlan) {
   const outputs: { directory: string; files: Files }[] = [];
   if (plan.releaseFiles)
@@ -356,6 +420,11 @@ function outputsOf(workspace: Workspace, plan: WorkspaceDeliverablesPlan) {
     outputs.push({
       directory: workspace.acceptance,
       files: plan.acceptanceFiles,
+    });
+  if (plan.implementationFiles)
+    outputs.push({
+      directory: implementationDirectoryOf(workspace),
+      files: plan.implementationFiles,
     });
   return outputs;
 }
@@ -510,8 +579,6 @@ interface CommitHooks {
   publish?: (commit: () => Promise<boolean>) => Promise<boolean>;
   /** Return false when the source revision is no longer current. */
   beforeCommit?: () => boolean | Promise<boolean>;
-  /** Never replace hand-maintained acceptance files on automatic saves. */
-  guardExternalEdits?: boolean;
 }
 
 function inspectOutput({
@@ -611,12 +678,20 @@ export async function commitWorkspaceDeliverables(
     for (const file of staleFiles) unchanged.delete(file);
     return [{ ...output, unchanged }];
   });
-  const protectAcceptance =
-    hooks.guardExternalEdits &&
-    changed.some(({ directory }) => directory === workspace.acceptance);
-  // Reject existing user edits before flushing a large replacement tree. The
-  // full tree fingerprint is checked again under the publication lock.
-  if (protectAcceptance) checkAcceptanceOutput(workspace);
+  // Reject existing user edits before staging. The full tree fingerprint is
+  // checked again under the publication lock.
+  const acceptance = changed.find(
+    ({ directory }) => directory === workspace.acceptance,
+  );
+  if (acceptance) checkAcceptanceOutput(workspace, acceptance.files);
+  const implementationDirectory = implementationDirectoryOf(workspace);
+  if (changed.some(({ directory }) => directory === implementationDirectory))
+    checkImplementationOutput(
+      workspace,
+      implementationDirectory,
+      plan.implementationFiles!,
+      plan.modelId,
+    );
   const files = publicationFiles(workspace, plan);
   const changedFiles = files.flatMap(({ file, content, previous }) =>
     content !== undefined && !previous?.equals(content)
@@ -805,41 +880,96 @@ function checkReleaseOutput(
   throw new Error(unowned);
 }
 
-/** Compare the previous tree to the digests published in the same directory swap. */
-function checkAcceptanceOutput(workspace: Workspace) {
-  const directory = workspace.acceptance;
-  if (verifyDirectoryOutput(directory, {}).synchronized) return;
+/** A missing generated asset may be rebuilt, while edits and unmanaged files are preserved. */
+function checkImplementationOutput(
+  { root }: Workspace,
+  directory: string,
+  next: Files,
+  modelId: string,
+) {
+  const readImplementation = (file: string) =>
+    readWorkspaceFile(root, path.join(directory, file));
+  const previous = readImplementation('manifest.json');
+  const unowned =
+    'IMPLEMENTATION_OUTPUT_UNOWNED: Preserve edited or unmanaged implementation files before exporting again.';
+  if (!previous) {
+    const { staleFiles, extraFiles } = verifyDirectoryOutput(directory, next);
+    if (!staleFiles.length && !extraFiles.length) return;
+  } else {
+    const previousManifest: unknown = JSON.parse(previous.toString('utf8'));
+    const manifest = validateImplementationManifest(previousManifest);
+    const { data, source } = manifest;
+    if (source.modelId !== modelId) throw new Error(unowned);
+    const digests = Object.fromEntries(
+      [...data.slices, ...Object.values(data.shared)].map(
+        ({ file, byteDigest }) => [file, byteDigest],
+      ),
+    );
+    const { staleFiles, extraFiles, missingFiles } = verifyDirectoryOutput(
+      directory,
+      {
+        ...digests,
+        'manifest.json': implementationByteDigest(
+          compactCanonicalJson(previousManifest) + '\n',
+        ),
+      },
+      { encode: implementationByteDigest },
+    );
+    if (!staleFiles.length && !extraFiles.length) {
+      try {
+        checkPublishedImplementationAssets(
+          { readImplementation },
+          manifest,
+          new Set(missingFiles),
+        );
+      } catch (cause) {
+        throw new Error(`${unowned} ${String(cause)}`, { cause });
+      }
+      return;
+    }
+  }
+  throw new Error(unowned);
+}
+
+/** Verify all surviving files before replacing the acceptance tree. */
+function checkAcceptanceOutput(
+  { root, acceptance: directory }: Workspace,
+  next: Files,
+) {
   const bytes = readWorkspaceFile(
-    workspace.root,
+    root,
     path.join(directory, acceptanceDigests),
   );
+  const unowned =
+    '验收目录含外部修改、非生成文件或旧版产物，未替换。Preserve local changes before regenerating acceptance artifacts.';
+  // Without a digest manifest, all surviving files must match the new output.
+  let expected = next;
   if (bytes) {
     let digests: unknown;
     try {
       digests = JSON.parse(bytes.toString('utf8'));
-    } catch {
-      // Malformed digests cannot authorize replacing files.
+    } catch (cause) {
+      throw new Error(`${unowned}\n${acceptanceDigests}`, { cause });
     }
     if (
-      digests &&
-      typeof digests === 'object' &&
-      !Array.isArray(digests) &&
-      !Object.hasOwn(digests, acceptanceDigests) &&
-      Object.values(digests).every(
-        (digest) => typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest),
-      ) &&
-      verifyDirectoryOutput(
-        directory,
-        {
-          ...digests,
-          [acceptanceDigests]: digestBytes(prettyCanonicalJson(digests)),
-        },
-        { encode: digestBytes },
-      ).synchronized
+      !isRecord(digests) ||
+      Object.hasOwn(digests, acceptanceDigests) ||
+      Object.values(digests).some(
+        (digest) =>
+          typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest),
+      )
     )
-      return;
+      throw new Error(`${unowned}\n${acceptanceDigests}`);
+    expected = {
+      ...digests,
+      [acceptanceDigests]: digestBytes(prettyCanonicalJson(digests)),
+    };
   }
-  throw new Error(
-    '验收目录含外部修改、非生成文件或旧版产物，未替换。Run evidence export --tests to regenerate after reviewing local changes.',
+  const { staleFiles, extraFiles } = verifyDirectoryOutput(
+    directory,
+    expected,
+    bytes ? { encode: digestBytes } : undefined,
   );
+  if (staleFiles.length || extraFiles.length)
+    throw new Error(`${unowned}\n${[...staleFiles, ...extraFiles].join('\n')}`);
 }

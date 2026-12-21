@@ -144,6 +144,7 @@ export {
 } from './implementationSliceSchema.js';
 export {
   implementationBatches,
+  reverseImplementationClosure,
   type ImplementationBatch,
 } from './implementationDependencies.js';
 export {
@@ -164,6 +165,10 @@ export {
   type ImplementationContextMatch,
   type ImplementationTarget,
 } from './implementationSlices.js';
+export {
+  implementationView,
+  type ImplementationContextView,
+} from './implementationViews.js';
 
 export {
   deliveryCaseSource,

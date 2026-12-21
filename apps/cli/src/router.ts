@@ -6,6 +6,10 @@ import {
   type CommandContext,
   type CommandOptions,
 } from './context.js';
+import {
+  impactCommand,
+  implementationContextCommand,
+} from './commands/context.js';
 
 // Both tsc and the release bundle emit this module one level below the manifest.
 const { version, hostBundle } = createRequire(import.meta.url)(
@@ -123,6 +127,30 @@ function createCli(context: CommandContext): CAC {
     .action(async (options: CommandOptions) =>
       (await import('./commands/init.js')).initCommand(options, context),
     );
+  cli
+    .command(
+      'context <capability>',
+      'Read a capability by slice key or operation ID',
+    )
+    .option(
+      '--audience <view>',
+      'Context view (full, frontend, backend, testing)',
+    )
+    .option(
+      '--flow <id>',
+      'Interpret the capability argument as an occurrence ID in this flow',
+    )
+    .option(
+      '--obligation',
+      'Interpret the capability argument as an obligation ID',
+    )
+    .action(async (capability: string, options: CommandOptions) =>
+      implementationContextCommand(capability, options, context),
+    );
+  cli
+    .command('impact', 'Compare implementation slices from two saved models')
+    .option('--baseline-workspace <dir>', 'Workspace with the earlier model')
+    .action((options: CommandOptions) => impactCommand(options, context));
   cli
     .command('check', 'Static model consistency and scope checks')
     .option('--scope <id>', 'Context responsibility scope (repeatable)', {

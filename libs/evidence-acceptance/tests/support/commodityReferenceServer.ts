@@ -6,19 +6,15 @@ import {
   type IncomingMessage,
   type OutgoingHttpHeaders,
 } from 'node:http';
-import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { buffer } from 'node:stream/consumers';
 import type { AuthProfiles } from '../../src/runner/index.js';
-import { readAcceptanceSuite } from '../../src/suite/io.js';
-import { exampleRoot } from './fulfillmentExamples.js';
+import { exampleRoot, loadExample } from './fulfillmentExamples.js';
 
 const root = exampleRoot('commodity-rfp');
 
 export async function loadCommodityAuthProfiles(): Promise<AuthProfiles> {
-  const { flows } = await readAcceptanceSuite(
-    join(root, '.evidence/acceptance'),
-  );
+  const { flows } = await loadExample('commodity-rfp');
   const roles = new Set(
     flows.flatMap(({ steps }) =>
       steps.map(({ actingRoleRef }) => actingRoleRef),

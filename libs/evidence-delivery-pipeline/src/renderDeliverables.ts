@@ -1,4 +1,6 @@
 import {
+  readWorkspaceConfig,
+  resolveWorkspaceConfig,
   type openWorkspace,
   type ResolvedWorkspaceConfig,
 } from '@evidence/model-io';
@@ -17,7 +19,9 @@ import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import {
   digestBytes,
   prettyCanonicalJson,
+  implementationQuerySchema,
   type DomainModelDocument,
+  type ImplementationQuery,
 } from '@evidence/schema';
 import {
   buildDelivery,
@@ -40,6 +44,8 @@ import {
   bindDefaultProduct,
   compileAcceptancePlan,
   buildImplementationContext,
+  implementationView,
+  type ImplementationContextView,
   projectAcceptanceTests,
   projectCompiledExample,
   readCompiledAcceptancePlan,
@@ -48,7 +54,9 @@ import {
 import {
   indexPaths,
   projectImplementationArtifacts,
+  projectImplementationVerificationDigest,
   renderCompiledAcceptancePlan,
+  type ImplementationPublicationInput,
 } from '@evidence/acceptance';
 import {
   renderAgentsEntryBlock,
@@ -130,6 +138,7 @@ interface ProjectionOptions {
   };
   removal?: RemovalDecision;
   acceptanceSource?: AcceptanceSnapshot;
+  sourcePaths?: ReadonlyMap<string, string>;
 }
 
 /** Reproduce the executable inputs without rendering or reading any project files. */
@@ -208,7 +217,10 @@ export async function projectDeliverables(
 /** Explicit versioned contract projection for live queries and staged publication consumers. */
 export async function projectWorkspaceImplementation(
   model: DomainModelDocument,
-  options: Pick<ProjectionOptions, 'effectiveConfig' | 'acceptanceSource'> & {
+  options: Pick<
+    ProjectionOptions,
+    'effectiveConfig' | 'acceptanceSource' | 'sourcePaths'
+  > & {
     publication?: boolean;
   } = {},
 ) {
@@ -218,40 +230,67 @@ export async function projectWorkspaceImplementation(
     tests: true,
   });
   const { plan } = readCompiledAcceptancePlan(compiledAcceptance!);
-  const input = { model, delivery, plan };
+  const input = { model, delivery, plan, sourcePaths: options.sourcePaths };
   return options.publication
     ? {
         kind: 'publication' as const,
         artifacts: projectImplementationArtifacts(input),
       }
-    : { kind: 'live' as const, context: buildImplementationContext(input) };
+    : {
+        kind: 'live' as const,
+        context: buildImplementationContext(input),
+        delivery,
+        plan,
+      };
 }
 
-function matchesPublishedOpenApi(
+/** Query a captured authoring snapshot with the workspace's effective policy. */
+export async function queryWorkspaceImplementation(
+  rootPath: string,
+  model: DomainModelDocument,
+  query: ImplementationQuery,
+  sourcePaths?: ReadonlyMap<string, string>,
+): Promise<ImplementationContextView> {
+  const request = implementationQuerySchema.parse(query);
+  const projected = await projectWorkspaceImplementation(model, {
+    effectiveConfig: resolveWorkspaceConfig(readWorkspaceConfig(rootPath)),
+    sourcePaths,
+  });
+  if (projected.kind !== 'live')
+    throw new Error('Expected a live implementation projection');
+  const { context, delivery, plan } = projected;
+  return implementationView(context, request, (slice) =>
+    projectImplementationVerificationDigest(plan, delivery, context, slice),
+  );
+}
+
+function matchingPublishedOpenApi(
   current: DeliveryContract,
   { existingRelease, effectiveConfig }: ProjectionOptions,
-) {
-  if (!existingRelease || !effectiveConfig) return false;
+): DeliveryContract | undefined {
+  if (!existingRelease || !effectiveConfig) return;
   try {
     const withRetiredOperations = protectStoryRemovals(
       existingRelease.document as unknown as DeliveryContract,
       current,
       effectiveConfig.delivery,
     );
-    return existingRelease.bytes.equals(
-      Buffer.from(openApiFile(withRetiredOperations).content),
-    );
+    if (
+      existingRelease.bytes.equals(
+        Buffer.from(openApiFile(withRetiredOperations).content),
+      )
+    )
+      return withRetiredOperations;
   } catch {
     // A release that would require removal approval cannot supply current links.
-    return false;
   }
+  return undefined;
 }
 
 /** Compile everything before the caller atomically publishes a single output tree. */
 export async function renderDeliverables(
   model: DomainModelDocument,
   options: ProjectionOptions & {
-    rulePaths?: ReadonlyMap<string, string>;
     documentationProjector?: DocumentationProjector;
   },
 ) {
@@ -286,10 +325,14 @@ export async function renderDeliverables(
       ),
     });
   }
-  const openapiPublished =
-    options.openapi ||
-    (!!compiledAcceptance &&
-      matchesPublishedOpenApi(delivery.openapi, options));
+  const publishedContract = options.openapi
+    ? contract
+    : compiledAcceptance && matchingPublishedOpenApi(delivery.openapi, options);
+  const openapiPublished = publishedContract !== undefined;
+  const implementationDelivery =
+    publishedContract && publishedContract !== delivery.openapi
+      ? { ...delivery, openapi: publishedContract }
+      : delivery;
   const publishedTargets = {
     openapi: openapiPublished,
     topology:
@@ -302,13 +345,18 @@ export async function renderDeliverables(
   if (compiledAcceptance)
     Object.assign(
       files,
-      renderCompiledAcceptancePlan(compiledAcceptance, {
-        delivery,
-        model,
-        publishedTargets,
-        rulePaths: options.rulePaths,
-      }),
+      renderCompiledAcceptancePlan(compiledAcceptance, implementationDelivery),
     );
+  const implementationInput: ImplementationPublicationInput | undefined =
+    compiledAcceptance && {
+      model,
+      plan: readCompiledAcceptancePlan(compiledAcceptance).plan,
+      delivery: implementationDelivery,
+      sourcePaths: options.sourcePaths,
+      openApiPublication: openapiPublished ? 'release' : 'projection',
+    };
+  const implementation =
+    implementationInput && projectImplementationArtifacts(implementationInput);
   const warnings: Diagnostic[] = delivery.diagnostics.filter(
     (issue) => issue.severity === 'warning',
   );
@@ -325,14 +373,13 @@ export async function renderDeliverables(
   }
   return {
     files,
+    implementationInput,
+    implementationFiles: implementation?.files,
     releaseFiles,
     documentationFiles,
     requiredReleaseFiles: options.openapi ? [openApiEntry] : [],
     publishedTargets,
-    acceptanceInput: compiledAcceptance && {
-      compiled: compiledAcceptance,
-      routes: delivery.routes,
-    },
+    acceptanceInput: compiledAcceptance && { compiled: compiledAcceptance },
     pendingAssumptions,
     storyFiles: options.openapi
       ? registeredStoryReports(

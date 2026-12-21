@@ -50,11 +50,15 @@ export interface ModelSourceIssue {
 export interface ModelSourceParseResult {
   document: DomainModelDocument;
   issues: ModelSourceIssue[];
+  /** Actual model-root-relative paths keyed by source document ID. */
+  sourcePaths: ReadonlyMap<string, string>;
 }
 
 export interface SerializeOptions {
   /** Sort object keys so the same document always produces the same bytes. */
   sortKeys?: boolean;
+  /** Existing model-root-relative paths to retain for surviving source IDs. */
+  sourcePaths?: ReadonlyMap<string, string>;
 }
 
 export interface ParseOptions {
@@ -144,6 +148,7 @@ interface NamedItem {
 /** Deterministic, collision-free file names for a set of model sources. */
 export const modelSourcePaths = (
   items: readonly ModelItem[],
+  existingPaths?: ReadonlyMap<string, string>,
 ): Map<string, string> => {
   const desired: NamedItem[] = items
     .map((item) => ({
@@ -159,7 +164,16 @@ export const modelSourcePaths = (
   const reserved = new Set(desired.map((entry) => entry.path));
   const assigned = new Set<string>();
   const paths = new Map<string, string>();
+  if (existingPaths) {
+    for (const { id } of desired) {
+      const path = existingPaths.get(id);
+      if (path === undefined) continue;
+      paths.set(id, path);
+      assigned.add(path);
+    }
+  }
   for (const entry of desired) {
+    if (paths.has(entry.id)) continue;
     let path = entry.path;
     if (assigned.has(path)) {
       let suffix = 2;
@@ -213,17 +227,20 @@ export function serializeDomainModel(
   document: DomainModelDocument,
   options: SerializeOptions = {},
 ): ModelSourceFile[] {
-  const paths = modelSourcePaths([
-    ...document.entities,
-    ...document.relationships,
-    ...document.rules,
-    ...document.stories,
-    ...document.readStories,
-    ...document.journeys,
-    ...(document.domainStories ?? []),
-    ...(document.assumptions ?? []),
-    ...(document.disputes ?? []),
-  ]);
+  const paths = modelSourcePaths(
+    [
+      ...document.entities,
+      ...document.relationships,
+      ...document.rules,
+      ...document.stories,
+      ...document.readStories,
+      ...document.journeys,
+      ...(document.domainStories ?? []),
+      ...(document.assumptions ?? []),
+      ...(document.disputes ?? []),
+    ],
+    options.sourcePaths,
+  );
   const files: ModelSourceFile[] = [
     {
       path: MODEL_MANIFEST_PATH,
@@ -400,7 +417,7 @@ export function parseModelSourceFiles(
     }
   }
 
-  return { document, issues };
+  return { document, issues, sourcePaths: seenIds };
 }
 
 const parseJson = (

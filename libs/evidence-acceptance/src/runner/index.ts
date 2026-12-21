@@ -7,9 +7,6 @@ import {
   verificationPlanDigest,
   type ValidationReport,
   type VerificationPlan,
-  consumeAcceptancePlan,
-  readCompiledAcceptancePlan,
-  type CompiledAcceptancePlan,
   suiteAcceptanceObligations,
   validateSuiteReferences,
   type AcceptanceExecutionObligation,
@@ -31,6 +28,7 @@ import {
   freezeContractData,
 } from '@evidence/schema';
 import { validatePlanOpenApi } from '../suite/planOpenApi.js';
+import { consumeSuitePlan } from '../suite/schema.js';
 import { digestOf } from '@evidence/model-core';
 import { acceptanceExtensionRegistry } from '../extensions.js';
 import { sliceFlow } from './flowIsolation.js';
@@ -251,30 +249,7 @@ export async function prepareAcceptancePlan(
     openApi,
     stubSource,
   }: AcceptancePlanSide) => ({
-    ...consumeAcceptancePlan(plan, expectedSource),
-    openApi,
-    stubSource,
-  });
-  return preparePlan(
-    options,
-    adopt(options.current),
-    options.baseline && adopt(options.baseline),
-  );
-}
-
-type CompiledPlanSide = Omit<AcceptanceSide, 'suite'> & {
-  readonly compiled: CompiledAcceptancePlan;
-};
-
-export async function prepareCompiledAcceptancePlan(
-  options: Omit<AcceptancePlanRunOptions, 'current' | 'baseline'> & {
-    readonly current: CompiledPlanSide;
-    readonly baseline?: CompiledPlanSide;
-  },
-): Promise<PreparedPlanAcceptance> {
-  options.signal?.throwIfAborted();
-  const adopt = ({ compiled, openApi, stubSource }: CompiledPlanSide) => ({
-    ...readCompiledAcceptancePlan(compiled),
+    ...consumeSuitePlan(plan, expectedSource),
     openApi,
     stubSource,
   });
@@ -323,21 +298,40 @@ async function preparePlan(
   );
 }
 
-function suiteRevision({
-  suite,
-  openApi,
-}: AcceptanceSide): VerificationPlan['data']['candidate'] {
+function verificationRevision(
+  { suite, openApi }: AcceptanceSide,
+  plan?: AcceptancePlan,
+): { revision: VerificationPlan['data']['candidate']; planDigest: string } {
+  if (plan) {
+    const planDigest = acceptancePlanDigest(plan);
+    return {
+      planDigest,
+      revision: {
+        source: plan.source,
+        inputDigest: digestOf({
+          planDigest,
+          ...(openApi
+            ? { contractMode: 'published', contractDigest: digestOf(openApi) }
+            : { contractMode: 'manifest' }),
+        }),
+      },
+    };
+  }
   const artifactDigest = digestOf(suite);
+  const inputDigest = openApi
+    ? digestOf({ artifactDigest, openApi })
+    : artifactDigest;
   return {
-    source: {
-      kind: 'acceptance-suite',
-      modelId: suite.modelId,
-      artifactDigest,
-      policyDigest: digestOf(suite.execution),
+    planDigest: inputDigest,
+    revision: {
+      source: {
+        kind: 'acceptance-suite',
+        modelId: suite.modelId,
+        artifactDigest,
+        policyDigest: digestOf(suite.execution),
+      },
+      inputDigest,
     },
-    inputDigest: openApi
-      ? digestOf({ artifactDigest, openApi })
-      : artifactDigest,
   };
 }
 
@@ -430,26 +424,17 @@ async function prepareVerification(
     rules,
     tags,
   } = options;
+  const current = verificationRevision(options.current, currentPlan);
+  const previous =
+    gate && options.baseline
+      ? verificationRevision(options.baseline, baselinePlan)
+      : undefined;
+  const candidate = current.revision;
+  const baseline = previous?.revision;
+  const executed = gate === 'regression' && previous ? previous : current;
   const plan =
     gate === 'regression' && baselinePlan ? baselinePlan : currentPlan;
-  const candidate = currentPlan
-    ? {
-        source: currentPlan.source,
-        inputDigest: acceptancePlanDigest(currentPlan),
-      }
-    : suiteRevision(options.current);
-  const baseline = baselinePlan
-    ? {
-        source: baselinePlan.source,
-        inputDigest: acceptancePlanDigest(baselinePlan),
-      }
-    : gate && options.baseline
-      ? suiteRevision(options.baseline)
-      : undefined;
-  const planDigest =
-    gate === 'regression' && baseline
-      ? baseline.inputDigest
-      : candidate.inputDigest;
+  const { planDigest } = executed;
   const obligations = selectedObligations(selected.flows, plan);
   const {
     targetUrl,
@@ -588,7 +573,11 @@ async function prepareVerification(
           async observe() {
             if (observing) throw Error('Acceptance execution already started');
             observing = true;
-            const observed = { ...(await run!()), planDigest };
+            // The validator binds its observation to the executable inputs.
+            const observed = {
+              ...(await run!()),
+              planDigest: executed.revision.inputDigest,
+            };
             const bound = bindObservations(observed, assertions);
             report = plan ? bound : observed;
             return bound;
@@ -600,7 +589,7 @@ async function prepareVerification(
         throw Error(
           'Acceptance validator returned without observing the execution',
         );
-      return { ...report, validation };
+      return { ...report, planDigest, validation };
     },
   };
 }

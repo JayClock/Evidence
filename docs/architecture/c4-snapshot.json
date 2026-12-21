@@ -315,6 +315,7 @@
       "dependencies": {
         "conf": "^16.0.0",
         "tslib": "^2.3.0",
+        "vscode-jsonrpc": "10.0.2",
         "zod": "4.6.7"
       }
     },
@@ -343,11 +344,11 @@
   "project": "evidence",
   "likec4Version": "1.61.1",
   "sourceDigests": {
-    "i18n.zh-CN.json": "0a10983b84e1a9207b6e56b8b4cfe252b9772f3ff5abdcaf979eb521d55e50cb",
+    "i18n.zh-CN.json": "9b8930d880232d4219ad8bf6598c3a4d29d580cbcb82fd91ca667ba3857b5fe8",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
-    "model-context.c4": "994654af74eddfd516fec3732985434b79a5782c8e20f9a2d8a561d33c71724d",
-    "model-core-libs.c4": "9c66ef2c071ea503fe1146b8688c9f1afca8aefc51f1baa986dcdc263158d545",
-    "model-desktop-libs.c4": "cd369c73f34700af98c74b7eaeae3a2b83d4d957e468a07833a7478731eb24e2",
+    "model-context.c4": "4c453905324725310db7e17f0560a1663a3b591ae49bf037b369621000afae32",
+    "model-core-libs.c4": "6c704a78803f981e48304c8a9fc768f1e48ae6d90b3aad7800838c9a90a86822",
+    "model-desktop-libs.c4": "9cea05505a848bfd9acef1e8263bef0a99793ae6bd945aa961bff41df21d65a3",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "8f8c9a2bc49fef49e9419ebf42e07b9940c328dfca2f072be7d51e3bb79a3ffe",
     "tools/architecture/build-architecture.mjs": "b86746d4fa4ee9abb6a9f93783abb8d912d01e52f275b227875e48bbc7e5cd25",
@@ -383,6 +384,7 @@
     "Checks and rewrites rule expressions during edits",
     "Checks contract compatibility and suite readiness",
     "Checks fixture GETs, If-Match writes and HAL navigation",
+    "Checks implementation context parity with the CLI command",
     "Checks live previews and persisted artifacts",
     "Checks model directories and updates external MCP client settings",
     "Checks offline rehearsal in CLI story tests",
@@ -473,10 +475,12 @@
     "Reads and writes generated OpenAPI files through managed I/O",
     "Reads attribute metadata",
     "Reads bilingual modeling guides and architecture docs",
+    "Reads compiled acceptance occurrences for story steps",
     "Reads context scopes and story traces; indexes findings by API operation and model target",
     "Reads entity kinds, context boundaries, and flows",
     "Reads fulfillment facts, inputs, and story ASTs",
     "Reads graphs, story steps, and rule evaluation primitives",
+    "Reads implementation context from the current model snapshot",
     "Reads model types and hashes revisions and artifacts",
     "Reads model, story, and value schemas",
     "Reads operator definitions and prepares model transactions",
@@ -1300,6 +1304,12 @@
     },
     {
       "source": "evidence.desktop-host",
+      "target": "evidence.cli",
+      "kind": "testdep",
+      "title": "Checks implementation context parity with the CLI command"
+    },
+    {
+      "source": "evidence.desktop-host",
       "target": "evidence.libs.desktop-contracts",
       "kind": "inproc",
       "title": "Implements Electron IPC channels"
@@ -1750,6 +1760,12 @@
     },
     {
       "source": "evidence.libs.desktop-feature-story",
+      "target": "evidence.libs.evidence-acceptance-compiler",
+      "kind": "inproc",
+      "title": "Reads compiled acceptance occurrences for story steps"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-story",
       "target": "evidence.libs.evidence-cel",
       "kind": "inproc",
       "title": "Highlights and explains step contract rules"
@@ -2101,6 +2117,12 @@
       "target": "evidence.libs.evidence-api",
       "kind": "inproc",
       "title": "Builds delivery topology and OpenAPI snapshots"
+    },
+    {
+      "source": "evidence.libs.evidence-mcp",
+      "target": "evidence.libs.evidence-delivery-pipeline",
+      "kind": "inproc",
+      "title": "Reads implementation context from the current model snapshot"
     },
     {
       "source": "evidence.libs.evidence-mcp",

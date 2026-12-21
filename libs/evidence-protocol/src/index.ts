@@ -6,6 +6,7 @@ import {
   StoryAnswerSourceSchema,
 } from './agent.js';
 import { z } from 'zod';
+import { implementationQuerySchema } from '@evidence/schema';
 
 export const VERSION = { major: 2, minor: 0 } as const;
 export const MAX_FRAME_BYTES = 4 * 1024 * 1024;
@@ -148,6 +149,10 @@ export const parameters = {
   'story.simulate': z.strictObject({ ...flow, changes: jsonObject }),
   'journey.run': z.strictObject(flow),
   'delivery.preview': z.strictObject(query),
+  'delivery.context': z.strictObject({
+    ...query,
+    ...implementationQuerySchema.shape,
+  }),
   'delivery.verify': z.strictObject({
     ...query,
     strict: z.boolean().optional(),

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { expect, it } from 'vitest';
 import {
   indexPaths,
-  runAcceptanceSuite,
+  prepareAcceptancePlan,
   readAcceptanceSuite,
 } from '@evidence/acceptance';
 import {
@@ -22,7 +22,7 @@ import {
 } from '@evidence/model-io';
 import { renderDeliverables } from '../../src/index.js';
 
-it('links the HAL release and acceptance index and runs an exported smoke flow', async () => {
+it('resolves operation and schema references from published cards and runs a plan smoke flow', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'evidence-delivery-e2e-'));
   const server = createServer((request, response) => {
     const href = '/agreements/agreement-001';
@@ -59,31 +59,31 @@ it('links the HAL release and acceptance index and runs an exported smoke flow',
       steps: [payment.steps[0]!],
     });
     const workspace = await initializeWorkspace(root, model);
-    const { files, releaseFiles } = await renderDeliverables(model, {
-      openapi: true,
-      tests: true,
-    });
+    const { files, releaseFiles, implementationFiles } =
+      await renderDeliverables(model, {
+        openapi: true,
+        tests: true,
+      });
     writeDirectoryAtomically(workspace.release, releaseFiles);
     writeDirectoryAtomically(workspace.acceptance, files);
-    const readJson = async (file: string) =>
-      JSON.parse(await readFile(path.join(root, file), 'utf8'));
-    const manifest = await readJson(indexPaths.manifestFile);
+    const directory = path.join(root, path.dirname(indexPaths.manifestFile));
+    writeDirectoryAtomically(directory, implementationFiles!);
+    const manifest = JSON.parse(
+      await readFile(path.join(root, indexPaths.manifestFile), 'utf8'),
+    );
     const openApi = readPublishedContract(root);
-    expect(manifest.slices.length).toBeGreaterThan(0);
-    for (const { file } of manifest.slices) {
-      const { refs } = await readJson(file);
-      for (const ref of [refs.post, refs.get].filter(Boolean)) {
-        const [operationFile, pointer] = ref.operation.split('#');
-        expect(operationFile).toBe(indexPaths.openapiEntryFile);
-        expect(pointerTarget(openApi, `#${pointer}`)).toHaveProperty(
-          'operationId',
-          ref.operationId,
-        );
-        for (const schema of ref.schemas) {
-          const [schemaFile, schemaPointer] = schema.split('#');
-          expect(schemaFile).toBe(operationFile);
-          expect(pointerTarget(openApi, `#${schemaPointer}`)).toBeTruthy();
-        }
+    expect(manifest.data.openApi.file).toBe('openapi.json');
+    expect(manifest.data.slices.length).toBeGreaterThan(0);
+    for (const { file, sliceKey } of manifest.data.slices) {
+      const { data } = JSON.parse(
+        await readFile(path.join(directory, file), 'utf8'),
+      );
+      expect(data.sliceKey).toBe(sliceKey);
+      for (const ref of [...data.operations, ...data.supportingReads]) {
+        expect(pointerTarget(openApi, ref.pointer)).toEqual(ref.operation);
+        expect(ref.operation.operationId).toBe(ref.operationId);
+        for (const [pointer, schema] of Object.entries(ref.references))
+          expect(pointerTarget(openApi, pointer)).toEqual(schema);
       }
     }
     server.listen(0, '127.0.0.1');
@@ -91,10 +91,10 @@ it('links the HAL release and acceptance index and runs an exported smoke flow',
     const address = server.address();
     if (!address || typeof address === 'string')
       throw new Error('Expected a loopback address');
-    const result = await runAcceptanceSuite({
+    const prepared = await prepareAcceptancePlan({
       suitePath: workspace.acceptance,
       current: {
-        suite: await readAcceptanceSuite(workspace.acceptance),
+        plan: await readAcceptanceSuite(workspace.acceptance),
         openApi,
       },
       targetUrl: `http://127.0.0.1:${address.port}`,
@@ -104,6 +104,7 @@ it('links the HAL release and acceptance index and runs an exported smoke flow',
       tiers: ['smoke'],
       filter: 'sign-only',
     });
+    const result = await prepared.execute();
     expect(result.passed, JSON.stringify(result.steps)).toBe(true);
     expect(result.steps.map(({ name }) => name)).toEqual(['sign-only#signed']);
   } finally {

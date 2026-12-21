@@ -6,6 +6,26 @@ export interface ImplementationBatch {
   dependsOn: string[];
 }
 
+/** Walk reverse edges in one snapshot. The returned set includes the roots. */
+export function reverseImplementationClosure(
+  entries: Iterable<{ sliceKey: string; dependsOn: readonly string[] }>,
+  roots: readonly string[],
+) {
+  const reverse = new Map<string, string[]>();
+  for (const { sliceKey, dependsOn } of entries) {
+    for (const dependency of dependsOn) {
+      const dependents = reverse.get(dependency);
+      if (dependents) dependents.push(sliceKey);
+      else reverse.set(dependency, [sliceKey]);
+    }
+  }
+  const reached = new Set(roots);
+  for (const key of reached) {
+    for (const dependent of reverse.get(key) ?? []) reached.add(dependent);
+  }
+  return reached;
+}
+
 /** Condense strongly connected implementation prerequisites, in prerequisite-first order. */
 export function implementationBatches(
   graph: ReadonlyMap<string, readonly string[]>,

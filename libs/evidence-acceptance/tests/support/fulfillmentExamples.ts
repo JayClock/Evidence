@@ -1,5 +1,8 @@
 import { fileURLToPath } from 'node:url';
-import { expect } from 'vitest';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, onTestFinished } from 'vitest';
 import { buildDeliveryWithExamples } from '@evidence/api';
 import { evaluateRuleOnExample } from '@evidence/cel';
 import {
@@ -8,10 +11,15 @@ import {
   resolveWorkspaceConfig,
 } from '@evidence/model-io';
 import {
+  buildAcceptancePlan,
   projectAcceptanceTests,
   projectCompiledExample,
   type AcceptanceFlow,
+  type AcceptancePlan,
 } from '@evidence/acceptance-compiler';
+import { renderAcceptanceManifest } from '../../src/renderers/suiteRenderer.js';
+import { readAcceptanceSuite } from '../../src/suite/io.js';
+import { suiteManifest } from '../../src/suite/schema.js';
 
 export function exampleRoot(name: string) {
   const relative =
@@ -74,3 +82,24 @@ export async function loadExample(name: string) {
 
 export const step = (flow: AcceptanceFlow, ref: string) =>
   flow.steps.find((item) => item.ref === ref)!;
+
+export async function persistExamplePlan(plan: AcceptancePlan) {
+  const suitePath = await mkdtemp(join(tmpdir(), 'evidence-example-plan-'));
+  onTestFinished(() => rm(suitePath, { recursive: true, force: true }));
+  await writeFile(
+    join(suitePath, suiteManifest),
+    renderAcceptanceManifest(plan),
+  );
+  return { suitePath, plan: await readAcceptanceSuite(suitePath) };
+}
+
+export async function loadExamplePlan(name: string) {
+  const example = await loadExample(name);
+  const plan = buildAcceptancePlan(
+    example.document,
+    example.projection,
+    undefined,
+    example.deliveryPolicy,
+  );
+  return { ...example, ...(await persistExamplePlan(plan)) };
+}

@@ -175,6 +175,7 @@ model {
       -[inproc]-> evidence.libs.desktop-contracts 'Calls story/What-If IPC ports'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders timeline and What-If cards'
       -[inproc]-> evidence.libs.evidence-model-core 'Resolves story traces, scene projections, and step previews'
+      -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Reads compiled acceptance occurrences for story steps'
       -[inproc]-> evidence.libs.evidence-fulfillment 'Builds What-If triggers and classifies contract fields'
       -[inproc]-> evidence.libs.evidence-cel 'Highlights and explains step contract rules'
       -[inproc]-> evidence.libs.evidence-model-session 'Uses review edits and checkpoint types'

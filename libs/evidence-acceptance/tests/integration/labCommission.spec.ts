@@ -1,47 +1,76 @@
 import path from 'node:path';
-import { readFile } from 'node:fs/promises';
-import { expect, it } from 'vitest';
-import { compileAcceptancePlan } from '@evidence/acceptance-compiler';
-import { digestBytes } from '@evidence/schema';
-import { renderCompiledAcceptancePlan } from '../../src/renderers/suiteRenderer.js';
-import { readAcceptanceSuite } from '../../src/suite/io.js';
-import { exampleRoot, loadExample } from '../support/fulfillmentExamples.js';
+import { readFileSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { assert, expect, it, onTestFinished } from 'vitest';
+import { writeDirectoryAtomically } from '@evidence/model-io';
+import { projectImplementationArtifacts } from '../../src/extensions.js';
+import {
+  implementationByteDigest,
+  readPublishedImplementation,
+} from '../../src/implementationArtifacts.js';
+import {
+  exampleRoot,
+  loadExamplePlan,
+} from '../support/fulfillmentExamples.js';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 
-it('preserves the published bytes and digests of both lab polling cards', async () => {
-  const example = 'lab-testing-commission';
-  const { document, snapshot, projection, deliveryPolicy } =
-    await loadExample(example);
-  const files = renderCompiledAcceptancePlan(
-    compileAcceptancePlan(document, projection, undefined, deliveryPolicy),
-    { model: document, delivery: snapshot },
+const example = 'lab-testing-commission';
+
+it('resolves both lab polling cases from the published manifest and their individual cards', async () => {
+  const { document, plan, snapshot } = await loadExamplePlan(example);
+  const implementation = projectImplementationArtifacts({
+    model: document,
+    plan,
+    delivery: snapshot,
+  });
+  const directory = await mkdtemp(
+    path.join(tmpdir(), 'evidence-lab-implementation-'),
   );
-  const directory = path.join(exampleRoot(example), '.evidence/acceptance');
-  const digests = JSON.parse(
-    await readFile(
-      path.join(directory, 'evidence-output-digests.json'),
-      'utf8',
-    ),
-  );
-  const index = 'index/manifest.json';
-  const generatedIndex = JSON.parse(files[index]!);
-  const { slices } = JSON.parse(
-    await readFile(path.join(directory, index), 'utf8'),
-  ) as {
-    slices: { sliceKey: string; digest: string }[];
-  };
-  for (const sliceKey of ['requestRequestLabTest', 'requestRequestRetest']) {
-    const file = `index/slices/${sliceKey}.json`;
-    expect(files[file], file).toBe(
-      await readFile(path.join(directory, file), 'utf8'),
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
+  const implementationDir = path.join(directory, 'implementation');
+  writeDirectoryAtomically(implementationDir, implementation.files);
+  for (const [operationId, request, confirmation, name] of [
+    ['requestRequestLabTest', 'run', 'report', 'confirmation.lab-test'],
+    ['requestRequestRetest', 'retest', 'revised', 'confirmation.retest'],
+  ]) {
+    const files = new Map<string, Buffer>();
+    const flowId = 'disputed-retest-flow';
+    const occurrenceId = `${flowId}#${request}`;
+    const card = readPublishedImplementation(
+      {
+        readImplementation(file) {
+          const bytes = readFileSync(path.join(implementationDir, file));
+          files.set(file, bytes);
+          return bytes;
+        },
+      },
+      { flowId, occurrenceId },
     );
-    expect(digestBytes(files[file]!)).toBe(digests[file]);
-    expect(generatedIndex.slices).toContainEqual(
-      expect.objectContaining({
-        sliceKey,
-        digest: slices.find((slice) => slice.sliceKey === sliceKey)!.digest,
-      }),
+    const entry = implementation.manifest.data.slices.find(({ operations }) =>
+      operations.some((operation) => operation.operationId === operationId),
     );
+    assert(entry);
+    expect([...files.keys()]).toEqual(['manifest.json', entry.file]);
+    expect(implementationByteDigest(files.get(entry.file)!)).toBe(
+      entry.byteDigest,
+    );
+    expect(
+      card.data.cases.find(
+        (item) => item.flowId === flowId && item.occurrenceId === occurrenceId,
+      )?.step,
+    ).toMatchObject({
+      status: 202,
+      route: { operationId },
+      asyncPoll: {
+        results: [
+          expect.objectContaining({
+            name,
+            afterStepRef: `${flowId}#${confirmation}`,
+          }),
+        ],
+      },
+    });
   }
 });
 
@@ -51,16 +80,14 @@ it.each([
 ])(
   'exercises the laboratory callbacks and result links in %s',
   async (name, polls) => {
-    const workspaceRoot = exampleRoot('lab-testing-commission');
-    const suitePath = path.join(workspaceRoot, '.evidence/acceptance');
-    const { snapshot } = await loadExample('lab-testing-commission');
+    const workspaceRoot = exampleRoot(example);
+    const { snapshot, plan, suitePath } = await loadExamplePlan(example);
     expect(
       snapshot.asyncSeams.filter(
         ({ httpAsyncAcceptance }) => httpAsyncAcceptance,
       ),
     ).toHaveLength(2);
-    const suite = await readAcceptanceSuite(suitePath);
-    const flow = suite.flows.find(({ id }) => id === name)!;
+    const flow = plan.data.flows.find(({ id }) => id === name)!;
     expect(
       flow.steps.filter(
         ({ status, asyncPoll }) => status === 202 && asyncPoll?.results.length,
@@ -68,8 +95,8 @@ it.each([
     ).toHaveLength(polls);
     const { steps } = await runScopedStubFixture(
       { workspaceRoot, suitePath },
-      suite,
-      flow,
+      plan,
+      name,
       [...new Set(snapshot.routes.map(({ contextRef }) => contextRef))],
     );
     expect(

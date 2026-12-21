@@ -1,14 +1,16 @@
 import { expect, it } from 'vitest';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
-import { readModelDirectory } from '@evidence/model-io';
 import { evaluateScenario } from '@evidence/fulfillment';
 import { buildDeliveryRoutes } from '@evidence/api';
-import { readAcceptanceSuite } from '../../src/suite/io.js';
+import { consumeSuitePlan } from '../../src/suite/schema.js';
 import { loadStubFixture } from '../support/loadStubFixture.js';
 import { operationFor } from '@evidence/api/testing';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
-import { loadExample, step } from '../support/fulfillmentExamples.js';
+import {
+  exampleRoot,
+  loadExample,
+  loadExamplePlan,
+  step,
+} from '../support/fulfillmentExamples.js';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 
 it('records multiple distinct user stories under one backlog and publishes the contextual collection', async () => {
@@ -604,19 +606,16 @@ it.each([
 it.each(['journey-subscribe-third-party', 'journey-subscribe-prepaid'])(
   'runs %s with its delegated contract as an HTTP stub',
   async (id) => {
-    const workspaceRoot = fileURLToPath(
-      new URL('../../../../examples/column-subscription', import.meta.url),
-    );
-    const suitePath = path.join(workspaceRoot, '.evidence/acceptance');
-    const suite = await readAcceptanceSuite(suitePath);
-    const flow = suite.flows.find((candidate) => candidate.id === id)!;
+    const workspaceRoot = exampleRoot('column-subscription');
+    const { plan, suitePath } = await loadExamplePlan('column-subscription');
+    const flow = plan.data.flows.find((candidate) => candidate.id === id)!;
     const contexts = [
       ...new Set(flow.steps.map(({ contextRef }) => contextRef)),
     ];
     const result = await runScopedStubFixture(
       { workspaceRoot, suitePath, concurrency: 1 },
-      suite,
-      flow,
+      plan,
+      id,
       contexts,
     );
     expect(
@@ -630,13 +629,9 @@ it.each(['journey-subscribe-third-party', 'journey-subscribe-prepaid'])(
 );
 
 it('preloads nested domain details into each local HTTP stub', async () => {
-  const workspace = fileURLToPath(
-    new URL('../../../../examples/column-subscription', import.meta.url),
-  );
-  const [suite, { document }] = await Promise.all([
-    readAcceptanceSuite(path.join(workspace, '.evidence/acceptance')),
-    readModelDirectory(path.join(workspace, '.evidence/model')),
-  ]);
+  const workspace = exampleRoot('column-subscription');
+  const { plan, document } = await loadExamplePlan('column-subscription');
+  const { suite } = consumeSuitePlan(plan);
   const paid = suite.flows.find(
     ({ id }) => id === 'journey-subscribe-third-party',
   )!;

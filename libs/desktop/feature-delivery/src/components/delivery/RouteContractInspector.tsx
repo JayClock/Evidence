@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ApiNetworkEdge } from '@evidence/api/delivery';
 import type {
   DeliveryReviewRoute,
@@ -210,6 +211,7 @@ function EdgeLinks({
 
 export function RouteContractInspector({
   node,
+  implementationContext,
   compact = false,
   step,
   tree,
@@ -226,6 +228,7 @@ export function RouteContractInspector({
   onSelectNegative,
 }: {
   node: FlowReviewNode;
+  implementationContext?: ReactNode;
   compact?: boolean;
   step: DeliveryStoryStepBinding | undefined;
   tree: FlowReviewTree;
@@ -356,6 +359,7 @@ export function RouteContractInspector({
             </Button>
           )}
         </div>
+        {implementationContext}
         {resource ? (
           <nav aria-label="聚合路径" className="text-domain-participant">
             <ol className="flex flex-wrap">

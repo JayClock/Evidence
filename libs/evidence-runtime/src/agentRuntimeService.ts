@@ -95,6 +95,9 @@ export interface AgentRuntimeTransport {
 
 export interface AgentRuntimeOptions {
   rootPath: string;
+  implementationSnapshot?: Parameters<
+    typeof createRuntimeMcpSession
+  >[0]['implementationSnapshot'];
   transport: AgentRuntimeTransport;
   sensors?: Pick<SensorsEngine, 'runFullSensors'>;
   sessionFactory?: (options: AcpAgentSessionOptions) => AcpAgentSession;
@@ -159,6 +162,7 @@ const modelingFallback =
 /** One ACP conversation and one live model mirror per editor. */
 export const createAgentRuntime = ({
   rootPath,
+  implementationSnapshot,
   transport,
   sensors,
   sessionFactory = createAcpAgentSession,
@@ -223,6 +227,7 @@ export const createAgentRuntime = ({
   let pendingRewrite: Rewrite | undefined;
   const model = createRuntimeMcpSession({
     rootPath: resolvedRoot,
+    implementationSnapshot,
     sensors,
     publishReport: transport.publishReport,
     getTurn: () => activeTurn,

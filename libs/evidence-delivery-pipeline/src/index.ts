@@ -12,11 +12,13 @@ export {
   renderDeliverables,
   projectDeliverables,
   projectWorkspaceImplementation,
+  queryWorkspaceImplementation,
 } from './renderDeliverables.js';
 export {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,
   verifyWorkspaceDeliverables,
+  verifyWorkspaceImplementation,
   type DeliverableDifference,
   type WorkspaceDeliverablesPlan,
 } from './syncDeliverables.js';

@@ -1,3 +1,5 @@
+import type { ImplementationContextView } from '@evidence/acceptance-compiler';
+import type { ImplementationQuery } from '@evidence/schema';
 import type { EvidenceChainDebugApi } from './chainDebug.js';
 import type { EvidenceAiConfigApi } from './aiConfig.js';
 import type { EvidenceSettingsApi } from './settings.js';
@@ -106,6 +108,9 @@ export interface EvidenceDesktopApi {
     deliveryLivePreview: (
       input: WorkspaceRevisionQuery,
     ) => Promise<LiveDeliveryResult>;
+    deliveryImplementationContext?: (
+      input: WorkspaceRevisionQuery & ImplementationQuery,
+    ) => Promise<ImplementationContextView>;
 
     openDocumentation: (
       input: OpenDocumentationInput,

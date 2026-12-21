@@ -13,8 +13,11 @@ import type {
 } from '@evidence/model-session';
 import type { FlowReadinessInput, ModelDiff } from '@evidence/model-core';
 import type { WhatIfTriggerEvaluation } from '@evidence/fulfillment';
-import type { JsonPatchOperation } from '@evidence/schema';
-import type { DomainModelDocument } from '@evidence/schema';
+import type {
+  DomainModelDocument,
+  ImplementationQuery,
+  JsonPatchOperation,
+} from '@evidence/schema';
 
 /** Stable failure reasons a bridge call can report. */
 export type EvidenceMcpErrorCode =
@@ -165,6 +168,7 @@ export type EvidenceMcpAppRequest =
   | { method: 'preview_openapi_contract' };
 
 export type McpDiagnosticRequest =
+  | ({ method: 'get_implementation_context' } & ImplementationQuery)
   | {
       method: 'run_sensors';
       scope?: string;

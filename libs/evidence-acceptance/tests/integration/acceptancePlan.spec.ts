@@ -41,7 +41,8 @@ import {
   renderAcceptancePlan,
   renderCompiledAcceptancePlan,
 } from '../../src/renderers/suiteRenderer.js';
-import { parseSuite, suiteManifest } from '../../src/suite/schema.js';
+import { suiteManifest } from '../../src/suite/schema.js';
+import { readAcceptanceSuite } from '../../src/suite/io.js';
 import * as acceptance from '../../src/index.js';
 import { exampleRoot, loadExample } from '../support/fulfillmentExamples.js';
 
@@ -260,7 +261,9 @@ it('rejects missing resolved policy fields and out-of-range values at both wire 
     strict: false,
     validateFormats: false,
   }).compile(generateAcceptancePlanSchema());
-  const { execution, routePolicy } = plan.data;
+  const model = createAcceptanceModel();
+  const policyPlan = buildAcceptancePlan(model, projectAcceptanceTests(model));
+  const { execution, routePolicy } = policyPlan.data;
   const fields: string[][] = [];
   function requiredFields(policy: Record<string, unknown>, path: string[]) {
     for (const [name, value] of Object.entries(policy)) {
@@ -275,7 +278,7 @@ it('rejects missing resolved policy fields and out-of-range values at both wire 
   ]);
   requiredFields(routePolicy, ['routePolicy']);
   for (const path of fields) {
-    const invalid = structuredClone(plan);
+    const invalid = structuredClone(policyPlan);
     let parent: object = invalid.data;
     for (const segment of path.slice(0, -1))
       parent = Reflect.get(parent, segment);
@@ -286,7 +289,7 @@ it('rejects missing resolved policy fields and out-of-range values at both wire 
     );
   }
   for (const concurrency of [0, -1, 1.5, 33, '4', null]) {
-    const invalid = structuredClone(plan);
+    const invalid = structuredClone(policyPlan);
     Reflect.set(invalid.data.execution.acceptance, 'concurrency', concurrency);
     expect(validate(invalid)).toBe(false);
     expect(() => validateAcceptancePlan(invalid)).toThrow(
@@ -575,7 +578,7 @@ it('rejects incorrect references, identities and contradictory bindings before e
   delete openapi.paths[route.path];
   expect(() =>
     renderAcceptancePlan(plan, {
-      indexContext: { delivery: { ...fixture.snapshot, openapi } },
+      delivery: { ...fixture.snapshot, openapi },
     }),
   ).toThrow('ACCEPTANCE_PLAN_BINDING');
   await expect(
@@ -633,7 +636,7 @@ it('binds response definitions and the transitive content of local references be
   };
   expect(
     renderAcceptancePlan(referenced, {
-      indexContext: { delivery: { ...fixture.snapshot, openapi: equivalent } },
+      delivery: { ...fixture.snapshot, openapi: equivalent },
     })[suiteManifest],
   ).toBeDefined();
   const mutated = structuredClone(openApi);
@@ -648,7 +651,7 @@ it('binds response definitions and the transitive content of local references be
   ] as const) {
     expect(() =>
       renderAcceptancePlan(candidate, {
-        indexContext: { delivery: { ...fixture.snapshot, openapi: document } },
+        delivery: { ...fixture.snapshot, openapi: document },
       }),
     ).toThrow('ACCEPTANCE_PLAN_BINDING');
     await expect(
@@ -1087,17 +1090,18 @@ it.each(['bearer', 'apiKey'] as const)(
   },
 );
 
-it('preserves the published indexed suite and Bruno requests, then runs the plan against the procurement reference server', async () => {
-  const indexContext = { delivery: fixture.snapshot, model: fixture.document };
-  const files = renderAcceptancePlan(plan, { indexContext });
+it('preserves the published Bruno requests and runs the v1 disk plan against the procurement reference server', async () => {
+  const files = renderAcceptancePlan(plan, { delivery: fixture.snapshot });
   const published = join(
     exampleRoot('commodity-rfp'),
     '.evidence',
     'acceptance',
   );
-  expect(files[suiteManifest]).toBe(
-    await readFile(join(published, suiteManifest), 'utf8'),
-  );
+  const suitePath = await mkdtemp(join(tmpdir(), 'evidence-procurement-plan-'));
+  onTestFinished(() => rm(suitePath, { recursive: true, force: true }));
+  await writeFile(join(suitePath, suiteManifest), files[suiteManifest]!);
+  const diskPlan = await readAcceptanceSuite(suitePath);
+  expect(diskPlan).toEqual(plan);
   for (const [file, bytes] of Object.entries(files)) {
     if (!/\/\d{3,}-[^/]+\.bru$/.test(file)) continue;
     const original = bruToJsonV2(await readFile(join(published, file), 'utf8'));
@@ -1114,9 +1118,6 @@ it('preserves the published indexed suite and Bruno requests, then runs the plan
   );
   expect(files['README.md']).toContain(acceptancePlanDigest(plan));
   expect(files['README.md']).toContain('--env-var "host=$BRUNO_TEST_HOST"');
-  expect(parseSuite(files[suiteManifest]!).flows).toHaveLength(
-    plan.data.flows.length,
-  );
   for (const { id, total } of examples) {
     const request = Object.entries(files).find(
       ([path, text]) =>
@@ -1127,8 +1128,8 @@ it('preserves the published indexed suite and Bruno requests, then runs the plan
   const server = await startCommodityReferenceServer();
   onTestFinished(server.close);
   const runtime = {
-    current: { plan, openApi: fixture.snapshot.openapi },
-    suitePath: 'procurement',
+    current: { plan: diskPlan, openApi: fixture.snapshot.openapi },
+    suitePath,
     targetUrl: server.url,
     authProfiles: commodityAuthProfiles,
   };

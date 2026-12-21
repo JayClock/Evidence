@@ -58,6 +58,15 @@ export function workspaceQueries(
         return { success: false, revision: v, error: String(error) };
       }
     };
+  const implementationContext: NonNullable<
+    EvidenceDesktopApi['projects']['deliveryImplementationContext']
+  > = ({ rootPath, revision, target, audience }) =>
+    query(
+      rootPath,
+      'delivery.context',
+      { revision, target, audience },
+      revision,
+    );
   type Chain = {
     id: string;
     handle: string;
@@ -153,5 +162,5 @@ export function workspaceQueries(
       });
     },
   };
-  return { story, preview, chainDebug };
+  return { story, preview, implementationContext, chainDebug };
 }

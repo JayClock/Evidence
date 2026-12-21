@@ -60,6 +60,8 @@ import type { AcceptanceReceipts } from '../../model/acceptanceReceipts';
 import { StoryDeleteDialog } from './StoryDeleteDialog';
 import { ReadStoryRoles } from './ReadStoryRoles';
 import { RouteContractInspector } from './RouteContractInspector';
+import { ImplementationContextPanel } from './ImplementationContextPanel';
+import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import { RouteEvidencePane } from './RouteEvidencePane';
 import {
   NegativeCaseEvidence,
@@ -75,6 +77,7 @@ const modeLabels = {
 type Props = {
   analysis: LiveDeliveryPreview;
   session?: EditorClient;
+  implementationContext?: DeliveryHubController['implementationContext'];
   mode: ContractBrowseMode;
   onMode: (mode: ContractBrowseMode) => void;
   view: ContractBrowseView;
@@ -391,6 +394,7 @@ function RouteLinks({
 export function StoryGapRadar({
   analysis,
   session,
+  implementationContext,
   mode,
   onMode,
   view,
@@ -1252,6 +1256,21 @@ export function StoryGapRadar({
           )}
           {node && mode !== 'negative' && !selectedCallMissing && (
             <RouteContractInspector
+              implementationContext={
+                implementationContext && !stale ? (
+                  <ImplementationContextPanel
+                    reader={implementationContext}
+                    target={
+                      sourceLocation
+                        ? {
+                            flowId: sourceLocation.flowId,
+                            occurrenceId: sourceLocation.stepKey,
+                          }
+                        : { operationId: node.route.operationId }
+                    }
+                  />
+                ) : undefined
+              }
               node={node}
               compact={routeMode}
               step={call?.step}

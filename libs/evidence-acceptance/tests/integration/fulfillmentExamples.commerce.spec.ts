@@ -1,16 +1,15 @@
 import { expect, it } from 'vitest';
-import path from 'node:path';
 import { operationFor } from '@evidence/api/testing';
 import { evaluateScenario } from '@evidence/fulfillment';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { loadStubFixture } from '../support/loadStubFixture.js';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
-import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 
 import {
   exampleRoot,
   loadExample,
+  loadExamplePlan,
   step,
 } from '../support/fulfillmentExamples.js';
 
@@ -365,9 +364,8 @@ it('executes the first anchored business request with a preflight response captu
 });
 
 it('runs all renovation stories against the published HTTP contracts', async () => {
-  const { document, flows, snapshot } = await loadExample('home-renovation');
-  const suitePath = path.join(renovation, '.evidence/acceptance');
-  const suite = await readAcceptanceSuite(suitePath);
+  const { document, flows, snapshot, plan, suitePath } =
+    await loadExamplePlan('home-renovation');
   const contextIds = [
     ...new Set(snapshot.routes.map(({ contextRef }) => contextRef)),
   ];
@@ -390,8 +388,8 @@ it('runs all renovation stories against the published HTTP contracts', async () 
     }
     const { steps: results } = await runScopedStubFixture(
       { workspaceRoot: renovation, suitePath },
-      suite,
-      flow,
+      plan,
+      flow.id,
       contextIds,
     );
     expect(results.filter(({ passed }) => !passed)).toEqual([]);

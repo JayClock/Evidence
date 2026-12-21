@@ -31,7 +31,12 @@ import { startChainDebug } from './chainDebugService.js';
 import { planAndDeliver, reviewRemovals } from './delivery.js';
 import { openEditor, EditorError, type WorkspaceEditor } from './editor.js';
 import { previewDelivery } from './preview.js';
-import { checkModel, inspectModel, projectModel } from './queries.js';
+import {
+  checkModel,
+  inspectModel,
+  projectModel,
+  queryWorkspaceImplementation,
+} from './queries.js';
 import { runJourney, simulateStory } from './simulation.js';
 import { loadStorySnapshot, previewStoryStep } from './storyService.js';
 import { createStarterModels } from './starterModels.js';
@@ -82,6 +87,7 @@ export const capabilities: Method[] = [
   'story.simulate',
   'journey.run',
   'delivery.preview',
+  'delivery.context',
   'delivery.verify',
   'delivery.diff',
   'delivery.export',
@@ -676,6 +682,18 @@ export function createRuntimeHost(
             baseDocument: entry.baseline,
           }),
         );
+      case 'delivery.context': {
+        const { target, audience } = request.params;
+        const snapshot = editor.implementationSnapshot(document);
+        return view(
+          await queryWorkspaceImplementation(
+            root,
+            snapshot.document,
+            { target, audience },
+            snapshot.sourcePaths,
+          ),
+        );
+      }
       case 'delivery.diff':
         await requireSaved();
         return {
@@ -684,19 +702,23 @@ export function createRuntimeHost(
         };
       case 'delivery.verify': {
         const digest = await requireSaved();
-        const { plan, differences } = await planAndDeliver(
-          root,
-          { verify: true },
-          () => editor.state().revision === revision,
-          digest,
-          entry.owner?.publication,
-        );
+        const { plan, differences, implementationValidation } =
+          await planAndDeliver(
+            root,
+            { verify: true },
+            () => editor.state().revision === revision,
+            digest,
+            entry.owner?.publication,
+          );
         return {
           ...view({
             differences,
+            implementationValidation,
             pendingAssumptions: plan.pendingAssumptions,
             valid:
               !differences.length &&
+              (!implementationValidation ||
+                implementationValidation.data.conclusion === 'passed') &&
               !(request.params.strict && plan.pendingAssumptions.length),
           }),
           sourceDigest: digest,
@@ -829,7 +851,6 @@ export function createRuntimeHost(
             targetUrl: target,
             binding: {
               sourceDigest,
-              session: { generation: sessionId, revision },
               isCurrent,
               publication: entry.owner?.publication,
             },

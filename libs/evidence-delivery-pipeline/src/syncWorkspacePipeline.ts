@@ -69,7 +69,7 @@ export async function syncWorkspacePipeline({
   document,
   inputs,
   guard,
-  rulePaths,
+  sourcePaths,
   onStart,
   onDelivery,
   sensors,
@@ -80,7 +80,7 @@ export async function syncWorkspacePipeline({
   document: DomainModelDocument;
   inputs: Inputs;
   guard: () => Promise<boolean>;
-  rulePaths?: ReadonlyMap<string, string>;
+  sourcePaths?: ReadonlyMap<string, string>;
   onStart?: () => void;
   onDelivery?: (status: WorkspaceDeliverySync) => void;
   sensors?: (isStillCurrent: () => Promise<boolean>) => Promise<void>;
@@ -95,7 +95,7 @@ export async function syncWorkspacePipeline({
       plan = await planWorkspaceDeliverables(workspace, document, {
         inputs,
         clearAcceptance: true,
-        rulePaths,
+        sourcePaths,
         render: tools.render,
         documentationProjector: tools.documentationProjector,
         renderWorkflows: tools.renderWorkflows,
@@ -107,7 +107,6 @@ export async function syncWorkspacePipeline({
       if (
         !(await commitWorkspaceDeliverables(workspace, plan, {
           beforeCommit: guard,
-          guardExternalEdits: true,
           publish,
         }))
       )

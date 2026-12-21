@@ -46,6 +46,8 @@ import {
 } from '../../src/implementationContracts.js';
 import { projectBrunoImplementation } from '../../src/extensions.js';
 import { prepareAcceptancePlan } from '../../src/runner/index.js';
+import { renderAcceptanceManifest } from '../../src/renderers/suiteRenderer.js';
+import { parseSuite } from '../../src/suite/schema.js';
 import { acceptanceValidationReport } from '../../src/runner/acceptanceValidationReport.js';
 import { loadExample } from '../support/fulfillmentExamples.js';
 import {
@@ -82,11 +84,15 @@ let example: Example;
 let plan: AcceptancePlan;
 beforeAll(async () => {
   example = await loadExample('commodity-rfp');
-  plan = buildAcceptancePlan(
-    example.document,
-    example.projection,
-    { kind: 'workspace' },
-    example.deliveryPolicy,
+  plan = parseSuite(
+    renderAcceptanceManifest(
+      buildAcceptancePlan(
+        example.document,
+        example.projection,
+        { kind: 'workspace' },
+        example.deliveryPolicy,
+      ),
+    ),
   );
 });
 

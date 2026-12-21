@@ -21,6 +21,9 @@
   ],
   "references": [
     {
+      "path": "../cli/tsconfig.app.json"
+    },
+    {
       "path": "../../libs/evidence-schema/tsconfig.lib.json"
     },
     {

@@ -19,12 +19,14 @@ import {
   brunoCredentialPlaceholders,
   brunoEnvironment,
   brunoGates,
-  brunoStages,
-  layoutBrunoFlows,
   renderBruno,
   type BrunoCredential,
-  type BrunoFlowLayout,
 } from './brunoRenderer.js';
+import {
+  brunoStages,
+  layoutBrunoFlows,
+  type BrunoFlowLayout,
+} from './brunoLayout.js';
 import { indexPaths } from '../../implementationGuidance.js';
 import { brunoCommonFiles } from './brunoToolBindingSchema.js';
 
@@ -212,7 +214,7 @@ function renderBrunoHandoff(
       `${nativeOnly} flows require the native runner.`,
       ...limitations.map((limit) => `- ${limit}`),
       '',
-      'Use the failed request name and its assertion to locate the occurrence. The implementation cards in `index/manifest.json` link to runnable prefixes and negative cases. `index/triage.json` lists common failure causes.',
+      `Use the failed request name and its assertion to locate the occurrence. From the project root, open \`${indexPaths.manifestFile}\` to find cards with runnable prefixes and negative cases. \`${indexPaths.triageFile}\` lists common failure causes.`,
       '',
     ].join('\n'),
     [brunoHandoffFiles[1]]: `${compactCanonicalJson(binding)}\n`,
@@ -307,6 +309,7 @@ export const brunoProjector: Projector<
 };
 
 export interface BrunoPlanOutput {
+  readonly plan: AcceptancePlan;
   readonly suite: SuiteProjection;
   readonly result: ProjectionResult;
   readonly layout: BrunoFlowLayout[];

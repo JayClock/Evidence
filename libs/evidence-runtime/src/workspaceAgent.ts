@@ -36,6 +36,7 @@ export function createWorkspaceAgent(
   const runtime = createAgentRuntime({
     ...ports,
     rootPath: editor.root,
+    implementationSnapshot: editor.implementationSnapshot,
     approve:
       writePolicy === 'session-authorized' ? undefined : approvals.request,
     mcpEndpoint: () => bridge?.endpoint,

@@ -14,7 +14,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { readAcceptanceSuite } from '@evidence/acceptance';
+import {
+  readAcceptanceSuite,
+  validateImplementationManifest,
+  validatePublishedImplementationSlice,
+} from '@evidence/acceptance';
 import {
   initializeWorkspace,
   readModelDirectory,
@@ -23,6 +27,7 @@ import {
   writeWorkspaceConfig,
   readWorkspaceConfig,
 } from '@evidence/model-io';
+import { digestBytes, prettyCanonicalJson } from '@evidence/schema';
 import { dispatch } from '../router.js';
 
 const source = fileURLToPath(
@@ -33,12 +38,14 @@ const source = fileURLToPath(
 );
 let root: string;
 let paths: ReturnType<typeof workspacePaths>;
+let implementationDir: string;
 beforeEach(async () => {
   root = realpathSync(mkdtempSync(path.join(tmpdir(), 'evidence-export-')));
   paths = await initializeWorkspace(
     root,
     (await readModelDirectory(source)).document,
   );
+  implementationDir = path.join(paths.delivery, 'implementation');
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 const context = () => ({
@@ -70,11 +77,32 @@ it('exports validated contracts and native acceptance together, deterministicall
     'environments',
     'evidence-acceptance.json',
     'evidence-output-digests.json',
-    'index',
   ]);
-  expect(readFileSync(path.join(paths.evidence, 'INDEX.md'), 'utf8')).toContain(
-    '.evidence/acceptance/index/manifest.json',
+  const { data } = validateImplementationManifest(
+    JSON.parse(
+      readFileSync(path.join(implementationDir, 'manifest.json'), 'utf8'),
+    ),
   );
+  expect(data.slices.length).toBeGreaterThan(0);
+  expect(readdirSync(implementationDir).sort()).toEqual([
+    'bruno-tool-binding.json',
+    'domain-resources.json',
+    'manifest.json',
+    'protocol.json',
+    'slices',
+    'triage.json',
+  ]);
+  expect(readdirSync(path.join(implementationDir, 'slices')).sort()).toEqual(
+    data.slices.map(({ file }) => path.basename(file)).sort(),
+  );
+  const navigation = readFileSync(
+    path.join(paths.evidence, 'INDEX.md'),
+    'utf8',
+  );
+  expect(navigation).toContain(
+    '.evidence/delivery/implementation/manifest.json',
+  );
+  expect(navigation).not.toContain('.evidence/acceptance/index/');
   expect(readFileSync(path.join(root, 'AGENTS.md'), 'utf8')).toContain(
     '<!-- EVIDENCE:START -->',
   );
@@ -93,8 +121,12 @@ it('selects individual artifacts without stale mixed generations', async () => {
   const index = path.join(paths.evidence, 'INDEX.md');
   expect(readFileSync(index, 'utf8')).toContain('.evidence/stories/story.md');
   expect(readFileSync(index, 'utf8')).not.toContain(
-    '.evidence/acceptance/index/manifest.json',
+    '.evidence/delivery/implementation/manifest.json',
   );
+  expect(existsSync(path.join(implementationDir, 'manifest.json'))).toBe(false);
+  expect(
+    existsSync(path.join(paths.acceptance, 'evidence-acceptance.json')),
+  ).toBe(false);
   expect(readdirSync(paths.release).sort()).toEqual([
     'delivery-status.json',
     'interaction-map.json',
@@ -108,6 +140,9 @@ it('selects individual artifacts without stale mixed generations', async () => {
   const before = statSync(documentation).mtimeMs;
   expect(await dispatch(['export', '--tests'], context())).toBe(0);
   expect(statSync(documentation).mtimeMs).toBe(before);
+  expect(readFileSync(index, 'utf8')).toContain(
+    '.evidence/delivery/implementation/manifest.json',
+  );
   expect(readFileSync(index, 'utf8')).toContain(
     'This export did not publish openapi.json.',
   );
@@ -129,7 +164,6 @@ it('selects individual artifacts without stale mixed generations', async () => {
     'environments',
     'evidence-acceptance.json',
     'evidence-output-digests.json',
-    'index',
   ]);
 });
 
@@ -139,16 +173,17 @@ it('exports and verifies HAL contracts, acceptance and the generated workflow to
   const contract = JSON.parse(
     readFileSync(path.join(paths.release, 'openapi.json'), 'utf8'),
   );
-  const suite = await readAcceptanceSuite(paths.acceptance);
+  const plan = await readAcceptanceSuite(paths.acceptance);
+  expect(plan).toMatchObject({ kind: 'AcceptancePlan', schemaVersion: 1 });
   const item = contract.paths['/agreements'];
   expect(item.post.responses['201'].content).toHaveProperty([
     'application/hal+json',
   ]);
-  expect(suite.flows[0]?.steps[1]?.navigation).toEqual({
+  expect(plan.data.flows[0]?.steps[1]?.navigation).toEqual({
     kind: 'follow-location',
     fromStepRef: 'payment#signed',
   });
-  expect(suite.flows[0]?.steps[2]?.navigation).toEqual({
+  expect(plan.data.flows[0]?.steps[2]?.navigation).toEqual({
     kind: 'follow-hal',
     fromStepRef: 'payment#requested#discover',
     rel: 'ev:request-payment',
@@ -210,6 +245,13 @@ it('verifies exact artifacts without writes and diagnoses missing, changed and o
   expect(errors.pop()).toContain('OPENAPI_BASELINE_MODIFIED');
   expect(readFileSync(file, 'utf8')).toBe(handEdit);
   writeFileSync(file, original);
+  expect(await dispatch(args, ctx)).toBe(1);
+  expect(errors.pop()).toContain('old/orphan.hurl');
+  expect(readFileSync(path.join(out, 'old', 'orphan.hurl'), 'utf8')).toBe(
+    'orphan',
+  );
+  expect(existsSync(path.join(out, missing))).toBe(false);
+  rmSync(path.join(out, 'old'), { recursive: true });
   expect(await dispatch(args, ctx)).toBe(0);
   expect(await dispatch([...args, '--verify'], ctx)).toBe(0);
   rmSync(file);
@@ -237,11 +279,16 @@ it('verifies current default files one by one without repairing them or requesti
       '.evidence/stories/journeys.md',
       '.evidence/acceptance/evidence-acceptance.json',
       '.evidence/acceptance/evidence-output-digests.json',
+      '.evidence/acceptance/README.md',
+      '.evidence/acceptance/bruno-tool-binding.json',
       '.evidence/acceptance/bruno.json',
       '.evidence/acceptance/collection.bru',
       '.evidence/acceptance/environments/test.bru',
-      '.evidence/acceptance/index/manifest.json',
-      '.evidence/acceptance/index/triage.json',
+      '.evidence/delivery/implementation/manifest.json',
+      '.evidence/delivery/implementation/protocol.json',
+      '.evidence/delivery/implementation/domain-resources.json',
+      '.evidence/delivery/implementation/triage.json',
+      '.evidence/delivery/implementation/bruno-tool-binding.json',
       '.github/workflows/evidence-contract-gate.yml',
       '.github/workflows/evidence-acceptance.yml',
       '.github/workflows/evidence-contract-fuzz.yml',
@@ -264,9 +311,6 @@ it('verifies current default files one by one without repairing them or requesti
       expect(existsSync(file), name).toBe(false);
       writeFileSync(file, original);
     }
-    expect(
-      existsSync(path.join(root, '.evidence/delivery/implementation')),
-    ).toBe(false);
     expect(existsSync(paths.reports)).toBe(false);
     expect(fetch).not.toHaveBeenCalled();
   } finally {
@@ -325,34 +369,63 @@ it('restores missing delivery status only when the whole surviving release is re
   expect(await dispatch(['export', '--verify'], ctx)).toBe(0);
 });
 
-it('requires regenerating legacy Bruno exports and removes their retired artifacts', async () => {
+it('removes retired Bruno exports only when the digest manifest owns their exact bytes', async () => {
   const messages: string[] = [];
   const ctx = {
     ...context(),
     stderr: (message: string) => messages.push(message),
   };
   expect(await dispatch(['export'], ctx)).toBe(0);
-  rmSync(path.join(paths.acceptance, 'index'), { recursive: true });
+  const planFile = path.join(paths.acceptance, 'evidence-acceptance.json');
+  const current = readFileSync(planFile);
+  const retired = {
+    'PLAN.md': 'legacy guide',
+    'plan/index.json': '{}',
+    'index/manifest.json': '{}',
+    'index/triage.json': '{}',
+    'index/slices/legacy.json': '{}',
+  };
+  for (const [name, bytes] of Object.entries(retired)) {
+    const file = path.join(paths.acceptance, name);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, bytes);
+  }
   expect(await dispatch(['export', '--verify'], ctx)).toBe(1);
-  expect(messages.at(-1)).toContain(
-    'MISSING: .evidence/acceptance/index/manifest.json',
+  expect(readFileSync(planFile)).toEqual(current);
+  for (const [name, bytes] of Object.entries(retired)) {
+    const file = path.join(paths.acceptance, name);
+    expect(messages.at(-1)).toContain(`EXTRA: ${path.relative(root, file)}`);
+    expect(readFileSync(file, 'utf8')).toBe(bytes);
+  }
+  expect(await dispatch(['export'], ctx)).toBe(1);
+  for (const [name, bytes] of Object.entries(retired)) {
+    expect(messages.at(-1)).toContain(name);
+    expect(readFileSync(path.join(paths.acceptance, name), 'utf8')).toBe(bytes);
+  }
+
+  const digests = path.join(paths.acceptance, 'evidence-output-digests.json');
+  writeFileSync(
+    digests,
+    prettyCanonicalJson({
+      ...JSON.parse(readFileSync(digests, 'utf8')),
+      ...Object.fromEntries(
+        Object.entries(retired).map(([name, bytes]) => [
+          name,
+          digestBytes(bytes),
+        ]),
+      ),
+    }),
   );
-  expect(messages.at(-1)).toContain(
-    'MISSING: .evidence/acceptance/index/triage.json',
-  );
-  const legacyGuide = path.join(paths.acceptance, 'PLAN.md');
-  const legacyPlan = path.join(paths.acceptance, 'plan');
-  writeFileSync(legacyGuide, 'legacy guide');
-  mkdirSync(legacyPlan);
-  writeFileSync(path.join(legacyPlan, 'index.json'), '{}');
-  expect(await dispatch(['export', '--verify'], ctx)).toBe(1);
-  expect(messages.at(-1)).toContain('EXTRA: .evidence/acceptance/PLAN.md');
-  expect(messages.at(-1)).toContain(
-    'EXTRA: .evidence/acceptance/plan/index.json',
-  );
+  const legacyCard = path.join(paths.acceptance, 'index/slices/legacy.json');
+  writeFileSync(legacyCard, 'user-edited card');
+  expect(await dispatch(['export', '--tests'], ctx)).toBe(1);
+  expect(messages.at(-1)).toContain('index/slices/legacy.json');
+  expect(readFileSync(legacyCard, 'utf8')).toBe('user-edited card');
+  writeFileSync(legacyCard, retired['index/slices/legacy.json']);
   expect(await dispatch(['export'], ctx)).toBe(0);
-  expect(existsSync(legacyGuide)).toBe(false);
-  expect(existsSync(legacyPlan)).toBe(false);
+  for (const name of ['PLAN.md', 'plan', 'index'])
+    expect(existsSync(path.join(paths.acceptance, name))).toBe(false);
+  expect(readFileSync(planFile)).toEqual(current);
   expect(await dispatch(['export', '--verify'], ctx)).toBe(0);
 });
 
@@ -637,25 +710,31 @@ it('reports retired release artifacts as EXTRA and preserves unowned files', asy
     expect(readFileSync(path.join(paths.release, file), 'utf8')).toBe('{}');
 });
 
-it('always regenerates acceptance artifacts even when workflows are disabled', async () => {
+it('protects acceptance edits and regenerates missing artifacts with workflows disabled', async () => {
   expect(await dispatch(['export'], context())).toBe(0);
-  const bruno = path.join(paths.acceptance, 'collection.bru');
-  const manifest = path.join(paths.acceptance, 'index/manifest.json');
-  const triage = path.join(paths.acceptance, 'index/triage.json');
+  const collection = path.join(paths.acceptance, 'collection.bru');
   const workflow = path.join(paths.workflows, 'evidence-contract-gate.yml');
   const previous = readFileSync(workflow, 'utf8');
-  for (const file of [bruno, manifest, triage])
-    writeFileSync(file, 'owner edit');
+  writeFileSync(collection, 'owner edit');
   await writeWorkspaceConfig(root, {
     delivery: {
       githubWorkflows: false,
     },
     acceptance: { concurrency: 7 },
   });
+  expect(await dispatch(['export'], context())).toBe(1);
+  expect(readFileSync(collection, 'utf8')).toBe('owner edit');
+  const digests = path.join(paths.acceptance, 'evidence-output-digests.json');
+  const priorDigests = readFileSync(digests);
+  rmSync(digests);
+  expect(await dispatch(['export'], context())).toBe(1);
+  expect(readFileSync(collection, 'utf8')).toBe('owner edit');
+  writeFileSync(digests, priorDigests);
+  rmSync(collection);
+  expect(await dispatch(['export'], context())).toBe(0);
+  rmSync(digests);
   expect(await dispatch(['export'], context())).toBe(0);
   expect(await dispatch(['export', '--verify'], context())).toBe(0);
-  for (const file of [bruno, manifest, triage])
-    expect(readFileSync(file, 'utf8')).not.toBe('owner edit');
   expect(readFileSync(workflow, 'utf8')).toBe(previous);
   expect(await dispatch(['export', '--github'], context())).toBe(0);
   expect(
@@ -714,29 +793,31 @@ it('syncs read sources idempotently and preserves authored bytes', async () => {
 });
 
 function expectUnpublishedReleaseLinks() {
-  const index = path.join(paths.acceptance, 'index');
-  const manifest = JSON.parse(
-    readFileSync(path.join(index, 'manifest.json'), 'utf8'),
+  const manifest = validateImplementationManifest(
+    JSON.parse(
+      readFileSync(path.join(implementationDir, 'manifest.json'), 'utf8'),
+    ),
   );
-  expect(manifest.paths).not.toHaveProperty('openapiEntryFile');
-  expect(manifest.paths).not.toHaveProperty('topologyFile');
-  expect(manifest.paths).not.toHaveProperty('releaseDir');
+  expect(manifest).toMatchObject({
+    schemaVersion: 2,
+    data: {
+      openApiBase: 'model-projection',
+      openApi: { byteDigest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) },
+    },
+  });
+  expect(manifest.data.openApi).not.toHaveProperty('file');
   expect(JSON.stringify(manifest)).not.toMatch(
     /delivery\/release|topology\.json/,
   );
-  const cards = path.join(index, 'slices');
-  expect(manifest.slices.length).toBeGreaterThan(0);
-  for (const file of readdirSync(cards)) {
-    const content = readFileSync(path.join(cards, file), 'utf8');
-    const { refs } = JSON.parse(content);
-    if (refs.topology) expect(refs.topology).not.toHaveProperty('file');
-    for (const operation of [refs.post, refs.get, refs.write].filter(Boolean))
-      expect(operation).toMatchObject({
-        operationId: expect.any(String),
-        pointer: expect.stringMatching(/^#\/paths\//),
-        operation: null,
-        schemas: [],
-      });
+  expect(manifest.data.slices.length).toBeGreaterThan(0);
+  for (const { file, sliceKey } of manifest.data.slices) {
+    const content = readFileSync(path.join(implementationDir, file), 'utf8');
+    const { data } = validatePublishedImplementationSlice(JSON.parse(content));
+    expect(data.sliceKey).toBe(sliceKey);
+    for (const { operation, operationId, pointer } of data.operations) {
+      expect(pointer).toMatch(/^#\/paths\//);
+      expect(operation).toMatchObject({ operationId });
+    }
     expect(content).not.toContain('.evidence/delivery/release/');
   }
   expect(
@@ -786,21 +867,35 @@ it('keeps current OpenAPI links when only the published topology was touched', a
   const handEdit = readFileSync(topology, 'utf8') + '\n';
   writeFileSync(topology, handEdit);
   expect(await dispatch(['export', '--tests'], context())).toBe(0);
-  const index = path.join(paths.acceptance, 'index');
-  const manifest = JSON.parse(
-    readFileSync(path.join(index, 'manifest.json'), 'utf8'),
+  const manifest = validateImplementationManifest(
+    JSON.parse(
+      readFileSync(path.join(implementationDir, 'manifest.json'), 'utf8'),
+    ),
   );
-  expect(manifest.paths.openapiEntryFile).toBe(
-    '.evidence/delivery/release/openapi.json',
+  expect(manifest).toMatchObject({
+    schemaVersion: 2,
+    data: { openApiBase: 'release-root', openApi: { file: 'openapi.json' } },
+  });
+  const card = validatePublishedImplementationSlice(
+    JSON.parse(
+      readFileSync(
+        path.join(implementationDir, manifest.data.slices[0]!.file),
+        'utf8',
+      ),
+    ),
   );
-  expect(manifest.paths).not.toHaveProperty('topologyFile');
-  const card = JSON.parse(
-    readFileSync(path.join(root, manifest.slices[0].file), 'utf8'),
+  const { path: routePath, method, operationId } = card.data.operations[0]!;
+  if (manifest.data.openApiBase !== 'release-root')
+    throw Error('Expected the published OpenAPI document');
+  const openapi = JSON.parse(
+    readFileSync(path.join(paths.release, manifest.data.openApi.file), 'utf8'),
   );
-  expect((card.refs.post ?? card.refs.get).operation).toMatch(
-    /openapi\.json#\/paths\//,
+  expect(openapi.paths[routePath][method.toLowerCase()].operationId).toBe(
+    operationId,
   );
-  expect(card.refs.topology).not.toHaveProperty('file');
+  expect(
+    readFileSync(path.join(paths.evidence, 'INDEX.md'), 'utf8'),
+  ).not.toContain('topology.json');
   expect(readFileSync(topology, 'utf8')).toBe(handEdit);
   expect(await dispatch(['export', '--tests', '--verify'], context())).toBe(0);
 });
@@ -874,11 +969,11 @@ it('protects released order operations through deprecation and an acknowledged d
   ).toBe(0);
   expect(await run('export', '--verify')).toBe(0);
   expect(await run('export', '--tests', '--verify')).toBe(0);
-  const index = path.join(paths.acceptance, 'index/manifest.json');
+  const manifest = path.join(implementationDir, 'manifest.json');
   const afterDeprecation = readFileSync(published);
-  const acceptanceIndex = readFileSync(index);
+  const implementation = readFileSync(manifest);
   expect(await run('export', '--tests')).toBe(0);
-  expect(readFileSync(index)).toEqual(acceptanceIndex);
+  expect(readFileSync(manifest)).toEqual(implementation);
   expect(readFileSync(published)).toEqual(afterDeprecation);
   expect(await run('export', '--tests', '--verify')).toBe(0);
   const status = path.join(paths.release, 'delivery-status.json');

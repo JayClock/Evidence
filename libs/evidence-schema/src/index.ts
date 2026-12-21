@@ -270,4 +270,5 @@ export {
   type RoleifyConfirmationIntent,
 } from './contracts/operatorToolInputs.js';
 export * from './contracts/workspacePolicy.js';
+export * from './contracts/implementationQuery.js';
 export * from './protocol/problem.js';

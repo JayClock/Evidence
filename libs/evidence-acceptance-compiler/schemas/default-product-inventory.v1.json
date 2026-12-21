@@ -131,34 +131,6 @@
     },
     {
       "availability": "current",
-      "cutover": "K2.1",
-      "id": "acceptance.indexed-suite",
-      "implementation": {
-        "id": "acceptance.renderCompiledAcceptancePlan",
-        "version": "1"
-      },
-      "inputs": [
-        {
-          "kind": "AcceptancePlan",
-          "version": "1"
-        }
-      ],
-      "output": {
-        "kind": "IndexedAcceptanceSuite",
-        "version": "1"
-      },
-      "phase": "export",
-      "requires": [],
-      "resources": [
-        {
-          "path": ".evidence/acceptance/evidence-acceptance.json",
-          "when": "always"
-        }
-      ],
-      "scope": "tests"
-    },
-    {
-      "availability": "planned",
       "cutover": "P2",
       "id": "acceptance.plan",
       "implementation": {
@@ -299,53 +271,27 @@
     },
     {
       "availability": "current",
-      "cutover": "K2.1",
-      "id": "implementation.legacy-index",
-      "implementation": {
-        "id": "acceptance.renderBrunoContractIndex",
-        "version": "1"
-      },
-      "inputs": [
-        {
-          "kind": "AcceptancePlan",
-          "version": "1"
-        },
-        {
-          "kind": "ApiContract",
-          "version": "1"
-        }
-      ],
-      "output": {
-        "kind": "BrunoContractIndex",
-        "version": "1"
-      },
-      "phase": "export",
-      "requires": [
-        "bruno.collection"
-      ],
-      "resources": [
-        {
-          "path": ".evidence/acceptance/index/manifest.json",
-          "when": "always"
-        },
-        {
-          "path": ".evidence/acceptance/index/triage.json",
-          "when": "always"
-        },
-        {
-          "path": ".evidence/acceptance/index/slices/*.json",
-          "when": "from-input"
-        }
-      ],
-      "scope": "tests"
-    },
-    {
-      "availability": "planned",
       "cutover": "P3",
+      "extension": {
+        "authorized": true,
+        "capabilities": [
+          "implementation.slice"
+        ],
+        "dependencies": [],
+        "input": {
+          "kind": "ImplementationContext",
+          "version": "1"
+        },
+        "kind": "projector",
+        "outputPaths": [
+          "implementation/manifest.json",
+          "implementation/slices"
+        ]
+      },
       "id": "implementation.slices",
       "implementation": {
         "id": "implementation-slices",
-        "version": "1"
+        "version": "2"
       },
       "inputs": [
         {
@@ -362,12 +308,12 @@
         }
       ],
       "output": {
-        "kind": "ImplementationSliceManifest",
-        "version": "1"
+        "kind": "ImplementationContext",
+        "version": "2"
       },
       "phase": "export",
       "requires": [
-        "acceptance.plan"
+        "bruno.collection"
       ],
       "resources": [
         {
@@ -382,12 +328,12 @@
       "scope": "tests"
     },
     {
-      "availability": "planned",
+      "availability": "current",
       "cutover": "P3",
       "id": "implementation.shared",
       "implementation": {
         "id": "implementation-slices",
-        "version": "1"
+        "version": "2"
       },
       "inputs": [
         {
@@ -423,52 +369,16 @@
         {
           "path": ".evidence/delivery/implementation/triage.json",
           "when": "always"
-        }
-      ],
-      "scope": "tests"
-    },
-    {
-      "availability": "current",
-      "cutover": "K2.1",
-      "id": "acceptance.digests",
-      "implementation": {
-        "id": "pipeline.withAcceptanceDigests",
-        "version": "1"
-      },
-      "inputs": [
-        {
-          "kind": "IndexedAcceptanceSuite",
-          "version": "1"
         },
         {
-          "kind": "ProjectionResult",
-          "version": "1"
-        },
-        {
-          "kind": "BrunoContractIndex",
-          "version": "1"
-        }
-      ],
-      "output": {
-        "kind": "OutputDigests",
-        "version": "1"
-      },
-      "phase": "export",
-      "requires": [
-        "acceptance.indexed-suite",
-        "bruno.handoff",
-        "implementation.legacy-index"
-      ],
-      "resources": [
-        {
-          "path": ".evidence/acceptance/evidence-output-digests.json",
+          "path": ".evidence/delivery/implementation/bruno-tool-binding.json",
           "when": "always"
         }
       ],
       "scope": "tests"
     },
     {
-      "availability": "planned",
+      "availability": "current",
       "cutover": "P4",
       "id": "acceptance.plan-digests",
       "implementation": {
@@ -877,8 +787,24 @@
     {
       "applicability": "always",
       "authorization": "local-read",
-      "availability": "planned",
+      "availability": "current",
       "cutover": "P3",
+      "extension": {
+        "authorized": false,
+        "capabilities": [
+          "publication.integrity"
+        ],
+        "dependencies": [
+          "bruno",
+          "implementation-slices"
+        ],
+        "input": {
+          "kind": "ImplementationPublication",
+          "version": "1"
+        },
+        "kind": "validator",
+        "outputPaths": []
+      },
       "id": "verify.implementation-assets",
       "implementation": {
         "id": "implementation-assets",
@@ -898,8 +824,8 @@
           "version": "1"
         },
         {
-          "kind": "ImplementationSliceManifest",
-          "version": "1"
+          "kind": "ImplementationManifest",
+          "version": "2"
         }
       ],
       "output": {

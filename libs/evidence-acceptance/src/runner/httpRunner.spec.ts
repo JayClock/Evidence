@@ -2,7 +2,7 @@ import { synthesizeReadStories } from '@evidence/api';
 import { modelDailyDeadlines } from '../../tests/support/dailyDeadlines.js';
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -30,8 +30,6 @@ import {
   type SuiteStep,
 } from '@evidence/acceptance-compiler';
 import { readAcceptanceSuite } from '../suite/io.js';
-import { suiteManifest } from '../suite/schema.js';
-import { renderAcceptanceManifest } from '../renderers/suiteRenderer.js';
 import { renderRunnerFixture } from '../../tests/support/renderRunnerFixture.js';
 import {
   runAcceptanceSuite,
@@ -219,16 +217,14 @@ async function fixture(
     : steps;
   const server = createServer(handler);
   try {
-    writeDirectoryAtomically(suitePath, {
-      [suiteManifest]: renderAcceptanceManifest(projection),
-    });
+    await mkdir(suitePath);
     await new Promise<void>((resolve) =>
       server.listen(0, '127.0.0.1', resolve),
     );
     await test(
       {
         suitePath,
-        current: { suite: await readAcceptanceSuite(suitePath) },
+        current: { suite: projection },
         targetUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
       },
       projection,
@@ -759,7 +755,7 @@ it('follows relative Location and expands a HAL link from captures with exact li
   );
 });
 
-it('runs baseline flows, skips an unchanged DoD, ignores Bruno files and rejects a legacy manifest', async () => {
+it('runs baseline flows and skips an unchanged DoD', async () => {
   await fixture(
     [request({ assertions: { '$.amount': 500 } })],
     (_req, res) =>
@@ -827,21 +823,6 @@ it('runs baseline flows, skips an unchanged DoD, ignores Bruno files and rejects
       await expect(
         runAcceptanceSuite({ ...options, timeoutMs: -1 }),
       ).rejects.toThrow('timeoutMs');
-      await writeFile(
-        path.join(options.suitePath, 'collection.bru'),
-        'modified',
-      );
-      expect(
-        (await runAcceptanceSuite({ ...options, gate: 'regression', baseline }))
-          .passed,
-      ).toBe(true);
-      await writeFile(
-        path.join(options.suitePath, suiteManifest),
-        JSON.stringify({ projection: options.current.suite }),
-      );
-      await expect(readAcceptanceSuite(options.suitePath)).rejects.toThrow(
-        'Run evidence export --tests',
-      );
       expect(preflight).not.toHaveBeenCalled();
     },
   );
@@ -983,17 +964,16 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
       ).toEqual(projection.flows.map(({ id }) => id));
       peak = 0;
       firstWave = wave(2);
-      writeDirectoryAtomically(options.suitePath, {
-        [suiteManifest]: renderAcceptanceManifest({
-          ...projection,
-          stages: stages.map((stage) =>
-            stage.tier === 'happy' ? { ...stage, maxConcurrency: 2 } : stage,
-          ),
-        }),
-      });
       const second = await runAcceptanceSuite({
         ...options,
-        current: { suite: await readAcceptanceSuite(options.suitePath) },
+        current: {
+          suite: {
+            ...projection,
+            stages: stages.map((stage) =>
+              stage.tier === 'happy' ? { ...stage, maxConcurrency: 2 } : stage,
+            ),
+          },
+        },
       });
       expect(second.passed, JSON.stringify(second)).toBe(true);
       expect(peak).toBe(2);
@@ -1326,8 +1306,8 @@ it('follows a named HAL result across contract-backed dependency stubs', async (
     await mkdir(workspace.delivery, { recursive: true });
     writeDirectoryAtomically(workspace.release, releaseFiles);
     writeDirectoryAtomically(workspace.acceptance, suite);
-    const projection = await readAcceptanceSuite(workspace.acceptance);
-    const { flows } = projection;
+    const plan = await readAcceptanceSuite(workspace.acceptance);
+    const { flows } = plan.data;
     expect(
       flows
         .find(({ id }) => id === 'payment')
@@ -1340,8 +1320,8 @@ it('follows a named HAL result across contract-backed dependency stubs', async (
     ]);
     const { steps: result } = await runScopedStubFixture(
       { workspaceRoot, suitePath: workspace.acceptance, concurrency: 1 },
-      projection,
-      flows.find(({ id }) => id === 'payment')!,
+      plan,
+      'payment',
       [ref('context.procurement'), ref('context.gateway')],
     );
     expect(result.filter(({ passed }) => !passed)).toEqual([]);
@@ -1377,12 +1357,19 @@ it('aborts an in-flight HTTP acceptance run without issuing another request', as
   expect(requests).toBe(1);
 });
 
-it('prepares independent response validators with the same schema ID and executes once after disk input is removed', async () => {
+it('uses independent candidate and baseline validators and executes once after disk input is removed', async () => {
   const endpoints = ['/inquiries', '/commodity-orders'];
+  const responseNames = ['InquiryResponse', 'OrderResponse'] as const;
   const calls: string[] = [];
   const openApi = {
     openapi: '3.1.0',
     info: { title: 'Input snapshot', version: '1' },
+    components: {
+      schemas: {
+        InquiryResponse: { not: {} },
+        OrderResponse: { not: { type: 'object' } },
+      },
+    },
     paths: Object.fromEntries(
       endpoints.map((path, i) => [
         path,
@@ -1394,8 +1381,7 @@ it('prepares independent response validators with the same schema ID and execute
                 content: {
                   'application/hal+json': {
                     schema: {
-                      $id: 'https://example.invalid/smoke-response',
-                      not: i === 0 ? {} : { type: 'object' },
+                      $ref: `#/components/schemas/${responseNames[i]}`,
                     },
                   },
                 },
@@ -1451,20 +1437,21 @@ it('prepares independent response validators with the same schema ID and execute
       expect(calls).toEqual(endpoints);
       // A regression must not accidentally validate the baseline against today's contract.
       const currentApi = structuredClone(openApi);
-      for (const item of Object.values(currentApi.paths)) {
-        item.post.responses[201].content['application/hal+json'].schema.not = {
-          type: 'string',
-        };
-      }
+      for (const schema of Object.values(currentApi.components.schemas))
+        schema.not = { type: 'string' };
       const current = { suite, openApi: currentApi };
       const control = await runAcceptanceSuite({ ...options, current });
+      expect(control.passed).toBe(true);
       for (const step of control.steps)
         expect(step.driftIssues ?? []).toEqual([]);
-      const regression = await runAcceptanceSuite({
+      const regressionOptions = {
         ...options,
         current,
         baseline: { suite, openApi },
         gate: 'regression',
+      } as const;
+      const regression = await runAcceptanceSuite({
+        ...regressionOptions,
         strictDrift: false,
       });
       expect(regression.steps).toHaveLength(2);
@@ -1473,6 +1460,16 @@ it('prepares independent response validators with the same schema ID and execute
         expect(step.driftIssues).toContainEqual(
           expect.objectContaining({ keyword: 'not' }),
         );
+
+      const strict = await runAcceptanceSuite({
+        ...regressionOptions,
+        strictDrift: true,
+      });
+      expect(strict.passed).toBe(false);
+      expect(strict.steps[0]?.driftIssues).toContainEqual(
+        expect.objectContaining({ keyword: 'not' }),
+      );
+      expect(strict.steps[1]?.skipped).toBe(true);
     },
   );
 });

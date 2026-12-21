@@ -13,7 +13,11 @@ import {
 } from 'react';
 import type { EditorClient } from '@evidence/model-session/view';
 import { diffDomainModels, type ModelDiff } from '@evidence/model-core';
-import type { DomainModelDocument } from '@evidence/schema';
+import type {
+  DomainModelDocument,
+  ImplementationQuery,
+} from '@evidence/schema';
+import type { ImplementationContextView } from '@evidence/acceptance-compiler';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 
 export interface DeliveryHubController {
@@ -24,6 +28,10 @@ export interface DeliveryHubController {
   modelDiff?: ModelDiff;
   refresh?: () => void;
   session?: EditorClient;
+  implementationContext?: {
+    scope: readonly unknown[];
+    read(query: ImplementationQuery): Promise<ImplementationContextView>;
+  };
 }
 
 const observersByClient = new WeakMap<QueryClient, Map<string, number>>();
@@ -40,7 +48,10 @@ function baselineId(document: DomainModelDocument) {
 }
 
 export const useDeliveryHub = (
-  api: Pick<EvidenceDesktopApi['projects'], 'deliveryLivePreview'>,
+  api: Pick<
+    EvidenceDesktopApi['projects'],
+    'deliveryLivePreview' | 'deliveryImplementationContext'
+  >,
   rootPath: string,
   handle: string | undefined,
   session: EditorClient,
@@ -134,8 +145,23 @@ export const useDeliveryHub = (
       );
   }, [ready, key, queryClient]);
 
+  const readImplementationContext = api.deliveryImplementationContext;
   return {
     loading,
+    implementationContext:
+      ready && readImplementationContext
+        ? {
+            scope: [
+              'delivery.context',
+              handle,
+              rootPath,
+              revision,
+              settingsRevision,
+            ],
+            read: (query) =>
+              readImplementationContext({ rootPath, revision, ...query }),
+          }
+        : undefined,
     stale: loading || !analysis,
     error: ready && query.isError ? query.error.message : null,
     analysis,

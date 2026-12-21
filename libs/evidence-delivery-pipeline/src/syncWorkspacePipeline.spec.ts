@@ -14,12 +14,16 @@ import { createEmptyDomainModel } from '@evidence/schema';
 import {
   initializeWorkspace,
   readStableModelRoot,
+  writeDirectoryAtomically,
   readModelRoot,
   writeWorkspaceConfig,
 } from '@evidence/model-io';
 import { renderDeliverables } from './renderDeliverables.js';
 import { renderGithubWorkflows } from './githubWorkflows.js';
-import { verifyWorkspaceDeliverables } from './syncDeliverables.js';
+import {
+  planWorkspaceDeliverables,
+  verifyWorkspaceDeliverables,
+} from './syncDeliverables.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import {
   createWorkspaceRevisionGuard,
@@ -66,7 +70,44 @@ it('drops an in-flight delivery plan when workspace settings change before publi
   }
 });
 
-it('keeps the acceptance suite when only domain stories remain', async () => {
+it('refuses to clear a complete foreign implementation tree during no-story auto sync', async () => {
+  const root = await mkdtemp(
+    path.join(tmpdir(), 'evidence-foreign-implementation-'),
+  );
+  try {
+    const document = createEmptyDomainModel();
+    document.manifest.id = 'local-model';
+    const workspace = await initializeWorkspace(root, document);
+    const foreign = createProcurementModel();
+    foreign.stories.push(createPaymentStory());
+    const output = await planWorkspaceDeliverables(workspace, foreign, {
+      tests: true,
+    });
+    const directory = path.join(workspace.delivery, 'implementation');
+    writeDirectoryAtomically(directory, output.implementationFiles!);
+    const inputs = readWorkspaceDeliverableInputs(workspace);
+    const { digest: sourceDigest } = await readStableModelRoot(workspace.model);
+    const result = await syncWorkspacePipeline({
+      workspace,
+      document,
+      inputs,
+      guard: createWorkspaceRevisionGuard(workspace, { inputs, sourceDigest }),
+    });
+    expect(result).toEqual({
+      kind: 'failed',
+      error: expect.stringContaining('IMPLEMENTATION_OUTPUT_UNOWNED'),
+    });
+    for (const [file, bytes] of Object.entries(output.implementationFiles!))
+      expect(await readFile(path.join(directory, file), 'utf8')).toBe(bytes);
+    await expect(
+      readFile(path.join(workspace.release, 'openapi.json')),
+    ).rejects.toMatchObject({ code: 'ENOENT' });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('keeps the acceptance plan when only domain stories remain', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'evidence-domain-autosync-'));
   try {
     const document = createCatalogModel();
@@ -87,7 +128,9 @@ it('keeps the acceptance suite when only domain stories remain', async () => {
         stats: expect.objectContaining({ flowCount: expect.any(Number) }),
       }),
     });
-    const { flows } = await readAcceptanceSuite(workspace.acceptance);
+    const {
+      data: { flows },
+    } = await readAcceptanceSuite(workspace.acceptance);
     expect(
       flows.filter(({ origin }) => origin === 'authored').map(({ id }) => id),
     ).toEqual(document.domainStories!.map(({ id }) => id));
@@ -189,11 +232,12 @@ it('refuses every missing staged resource before touching the previous delivery'
       'api.relationships',
       'delivery.status',
       'story.reports',
-      'acceptance.indexed-suite',
+      'acceptance.plan',
       'bruno.collection',
       'bruno.handoff',
-      'implementation.legacy-index',
-      'acceptance.digests',
+      'implementation.slices',
+      'implementation.shared',
+      'acceptance.plan-digests',
       'documentation.offline',
       'github.workflows',
       'workspace.index',
@@ -217,28 +261,31 @@ it('refuses every missing staged resource before touching the previous delivery'
       ['files', 'README.md'],
       ['files', 'bruno-tool-binding.json'],
       ['files', '00-smoke/flow-001/folder.bru'],
-      ['files', 'index/manifest.json'],
-      ['files', 'index/triage.json'],
+      ['implementationFiles', 'manifest.json'],
+      ['implementationFiles', 'protocol.json'],
+      ['implementationFiles', 'domain-resources.json'],
+      ['implementationFiles', 'triage.json'],
+      ['implementationFiles', 'bruno-tool-binding.json'],
       [
-        'files',
-        Object.keys(initial.plan.acceptanceFiles!).find((key) =>
-          key.startsWith('index/slices/'),
+        'implementationFiles',
+        Object.keys(initial.plan.implementationFiles!).find((key) =>
+          key.startsWith('slices/'),
         )!,
       ],
     ] as const;
     const previous = await readFile(
       path.join(workspace.release, 'openapi.json'),
     );
+    expect(
+      Object.keys(initial.plan.acceptanceFiles!).some((file) =>
+        file.startsWith('index/'),
+      ),
+    ).toBe(false);
     const draft = structuredClone(document);
     draft.manifest.name = 'Unpublished successor';
     const missingInput = await sync(draft, {
       async render(...args) {
         const rendered = await renderDeliverables(...args);
-        const card = Object.keys(rendered.files).find((file) =>
-          file.startsWith('index/slices/'),
-        );
-        if (!card) throw Error('Procurement fixture has no indexed card');
-        delete rendered.files[card];
         return { ...rendered, acceptanceInput: undefined };
       },
     });

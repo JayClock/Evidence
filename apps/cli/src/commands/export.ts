@@ -45,26 +45,27 @@ export async function exportCommand(
       );
     return watchDelivery(workspace.root, context);
   }
-  const { plan, differences } = await deliverWorkspace(workspace.root, {
-    ...(githubOnly
-      ? { openapi: false, tests: false }
-      : {
-          ...(values.openapi === true && { openapi: true }),
-          ...(values.tests === true && { tests: true }),
+  const { plan, differences, implementationValidation } =
+    await deliverWorkspace(workspace.root, {
+      ...(githubOnly
+        ? { openapi: false, tests: false }
+        : {
+            ...(values.openapi === true && { openapi: true }),
+            ...(values.tests === true && { tests: true }),
+          }),
+      verify,
+      removal: confirm ? { confirm } : sunset ? { sunset } : undefined,
+      overrides: {
+        ...(typeof values.agentsMd === 'boolean' && {
+          agentsMd: values.agentsMd,
         }),
-    verify,
-    removal: confirm ? { confirm } : sunset ? { sunset } : undefined,
-    overrides: {
-      ...(typeof values.agentsMd === 'boolean' && {
-        agentsMd: values.agentsMd,
-      }),
-      ...(typeof values.github === 'boolean'
-        ? { githubWorkflows: values.github }
-        : githubOnly
-          ? { githubWorkflows: true }
-          : {}),
-    },
-  });
+        ...(typeof values.github === 'boolean'
+          ? { githubWorkflows: values.github }
+          : githubOnly
+            ? { githubWorkflows: true }
+            : {}),
+      },
+    });
   for (const warning of plan.warnings)
     context.stderr(`${warning.code}: ${warning.message}`);
   const pendingGateFailed = reportPendingAssumptions(
@@ -73,6 +74,10 @@ export async function exportCommand(
     strict,
   );
   if (verify) {
+    const validation = implementationValidation?.data;
+    if (validation && validation.conclusion !== 'passed') {
+      for (const { reason } of validation.findings) context.stderr(reason);
+    }
     if (differences.length) {
       context.stderr(
         differences
@@ -84,7 +89,8 @@ export async function exportCommand(
       );
       return 1;
     }
-    if (pendingGateFailed) return 1;
+    if (pendingGateFailed || (validation && validation.conclusion !== 'passed'))
+      return 1;
     context.stdout(
       'Deliverables synchronized (exact byte comparison; no files written).',
     );

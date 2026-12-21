@@ -68,6 +68,7 @@ model {
         platform 'node'
         scope 'desktop'
       }
+      -[testdep]-> evidence.cli 'Checks implementation context parity with the CLI command'
     }
 
     cli = container 'Evidence CLI' {

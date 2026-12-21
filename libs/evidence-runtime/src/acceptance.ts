@@ -8,7 +8,7 @@ import {
   authProfilesEnv,
   MissingAuthProfileError,
   parseAuthProfiles,
-  prepareCompiledAcceptancePlan,
+  prepareAcceptancePlan,
   validateTargetUrl,
   type AcceptanceRunOptions,
 } from '@evidence/acceptance/runner';
@@ -124,7 +124,7 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
   const allowPending =
     gate === 'dod' && (input.allowPending ?? acceptance.allowPending);
   const prepare = async () =>
-    prepareCompiledAcceptancePlan({
+    prepareAcceptancePlan({
       asOf,
       gate,
       scope,

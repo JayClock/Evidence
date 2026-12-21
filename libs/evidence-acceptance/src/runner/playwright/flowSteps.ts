@@ -3,6 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
 import { authHeaders, type AuthProfiles } from '../authProfiles.js';
 import { isDeepStrictEqual } from 'node:util';
+import { compactCanonicalJson } from '@evidence/schema';
 import {
   readResponseField as field,
   readResponsePath,
@@ -316,7 +317,7 @@ export function createFlowExecutor(
         ...(hasBody && { 'content-type': 'application/json' }),
       },
       ...(hasBody && {
-        body: JSON.stringify(bindEvidenceIds(inputs, evidenceIds)),
+        body: compactCanonicalJson(bindEvidenceIds(inputs, evidenceIds)),
       }),
       isolated: step.omitAuth === true || step.actorSlot === 'foreign',
       timeout: options.timeoutMs,

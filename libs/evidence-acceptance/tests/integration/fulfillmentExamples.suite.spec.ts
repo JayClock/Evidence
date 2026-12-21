@@ -8,17 +8,15 @@ import {
 } from '@evidence/fulfillment';
 import { createDomainGraph, resolveStoryTraces } from '@evidence/model-core';
 import { createModelSession } from '@evidence/model-session';
-import { isProblemCode, problemTypeUri } from '@evidence/schema';
 import {
   compileAcceptancePlan,
   projectAcceptanceTests,
-  readCompiledAcceptancePlan,
 } from '@evidence/acceptance-compiler';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
-import { readAcceptanceSuite } from '../../src/suite/io.js';
 import {
   exampleRoot,
   loadExample,
+  persistExamplePlan,
   step,
 } from '../support/fulfillmentExamples.js';
 
@@ -68,40 +66,17 @@ it.each([
       }
     }
     const workspaceRoot = exampleRoot(name);
-    const suitePath = path.join(workspaceRoot, '.evidence/acceptance');
-    const published = await readAcceptanceSuite(suitePath);
     const compiled = compileAcceptancePlan(
       document,
       projection,
       undefined,
       deliveryPolicy,
     );
-    // The historical fixture records the problem code and predates the explicit
-    // type assertion. Use its code to verify the full current obligation.
-    const publishedFlows =
-      name === 'home-renovation'
-        ? published.flows.map((flow) => ({
-            ...flow,
-            steps: flow.steps.map((step) => {
-              const code = step.assertions['$.code'];
-              return step.status >= 400 &&
-                isProblemCode(code) &&
-                !Object.hasOwn(step.assertions, '$.type')
-                ? {
-                    ...step,
-                    assertions: {
-                      ...step.assertions,
-                      '$.type': problemTypeUri(code),
-                    },
-                  }
-                : step;
-            }),
-          }))
-        : published.flows;
-    expect(publishedFlows).toEqual(
-      readCompiledAcceptancePlan(compiled).suite.flows,
+    const { plan: published, suitePath } = await persistExamplePlan(
+      compiled.plan,
     );
-    for (const { steps } of published.flows) {
+    expect(published).toEqual(compiled.plan);
+    for (const { steps } of published.data.flows) {
       for (const step of steps) {
         expect(
           snapshot.contexts.find(({ id }) => id === step.contextRef)?.id,
@@ -115,10 +90,10 @@ it.each([
         workspaceRoot,
         suitePath,
         concurrency: 1,
-        ...(published.execution.acceptance.ownership.mode === 'strict' && {
+        ...(published.data.execution.acceptance.ownership.mode === 'strict' && {
           authProfiles: {
             primary: Object.fromEntries(
-              published.flows[0]!.steps.map(({ actingRoleRef }) => [
+              published.data.flows[0]!.steps.map(({ actingRoleRef }) => [
                 actingRoleRef,
                 { actor: 'fixture-primary' },
               ]),
@@ -127,7 +102,7 @@ it.each([
         }),
       },
       published,
-      published.flows[0]!,
+      published.data.flows[0]!.id,
       [...new Set(snapshot.routes.map(({ contextRef }) => contextRef))],
     );
     expect(

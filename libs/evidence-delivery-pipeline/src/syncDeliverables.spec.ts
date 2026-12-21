@@ -14,18 +14,27 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   initializeWorkspace,
+  WORKSPACE_RELATIVE_PATHS,
   readModelRoot,
   readPublishedDocumentation,
   verifyDirectoryOutput,
   workspacePaths,
 } from '@evidence/model-io';
 import {
+  compactCanonicalJson,
   createEmptyDomainModel,
   digestBytes,
+  prettyCanonicalJson,
   type Assumption,
 } from '@evidence/schema';
+import {
+  implementationByteDigest,
+  parseSuite,
+  readPublishedImplementation,
+  validateImplementationManifest,
+  validatePublishedImplementationSlice,
+} from '@evidence/acceptance';
 import { createScalarDocumentationProjector } from './documentationProjector.js';
-import { parseSuite, readPublishedImplementation } from '@evidence/acceptance';
 import { readImplementationContext } from '@evidence/acceptance-compiler';
 import { buildDelivery } from '@evidence/api';
 import { pointerTarget } from '@evidence/api/delivery';
@@ -34,12 +43,14 @@ import { renderStoryReports } from './storyReferences.js';
 import {
   projectDeliverables,
   projectWorkspaceImplementation,
+  queryWorkspaceImplementation,
   renderDeliverables,
 } from './renderDeliverables.js';
 import {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,
   verifyWorkspaceDeliverables,
+  verifyWorkspaceImplementation,
 } from './syncDeliverables.js';
 
 let workspace: ReturnType<typeof workspacePaths>;
@@ -84,6 +95,281 @@ it('exposes the versioned implementation projection to both readers without publ
   expect(bindings.bruno.cases).toContainEqual(
     expect.objectContaining({ binding: expect.objectContaining(target) }),
   );
+  expect(await readdir(workspace.root)).toEqual([]);
+});
+
+it('detects a missing capability card and rebuilds the implementation tree from source', async () => {
+  const { document } = await readFixture();
+  const output = path.join(workspace.delivery, 'implementation');
+  const scope = { openapi: true, tests: true };
+  const plan = await planWorkspaceDeliverables(workspace, document, scope);
+  expect(await commitWorkspaceDeliverables(workspace, plan)).toBe(true);
+  expect(verifyWorkspaceDeliverables(workspace, plan)).toEqual([]);
+  expect(await readdir(workspace.acceptance)).not.toContain('index');
+
+  const manifestFile = 'manifest.json';
+  const manifestPath = path.join(output, manifestFile);
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  const removed = manifest.data.slices.pop().file as string;
+  const cardPath = path.join(output, removed);
+  await rm(cardPath);
+  await writeFile(manifestPath, JSON.stringify(manifest));
+  const verify = await planWorkspaceDeliverables(workspace, document, {
+    ...scope,
+    verify: true,
+  });
+  expect(verifyWorkspaceImplementation(workspace, verify)?.data).toMatchObject({
+    conclusion: 'failed',
+    findings: expect.arrayContaining([
+      expect.objectContaining({
+        file: removed,
+        code: 'IMPLEMENTATION_ASSET_MISSING',
+      }),
+    ]),
+  });
+  expect(await readFile(manifestPath, 'utf8')).toBe(JSON.stringify(manifest));
+  expect(verifyWorkspaceDeliverables(workspace, verify)).toEqual([
+    {
+      kind: 'missing',
+      path: path.join(WORKSPACE_RELATIVE_PATHS.implementationDir, removed),
+    },
+    {
+      kind: 'modified',
+      path: path.join(WORKSPACE_RELATIVE_PATHS.implementationDir, manifestFile),
+    },
+  ]);
+
+  await rm(output, { recursive: true });
+  const live = await projectWorkspaceImplementation(document);
+  if (live.kind !== 'live') throw Error('Expected live implementation context');
+  const {
+    data: { sliceKey },
+  } = live.context.slices[0]!;
+  expect(
+    readImplementationContext(live.context, { sliceKey }).slice.data.sliceKey,
+  ).toBe(sliceKey);
+  expect(await commitWorkspaceDeliverables(workspace, plan)).toBe(true);
+  expect(verifyWorkspaceDeliverables(workspace, verify)).toEqual([]);
+  expect(
+    verifyWorkspaceImplementation(workspace, verify)?.data.conclusion,
+  ).toBe('passed');
+
+  // A missing file referenced by an unchanged manifest can be restored in place.
+  await rm(cardPath);
+  expect(await commitWorkspaceDeliverables(workspace, plan)).toBe(true);
+  expect(await readFile(cardPath, 'utf8')).toBe(
+    plan.implementationFiles![removed],
+  );
+
+  const bruno = Object.keys(plan.acceptanceFiles!).find((file) =>
+    file.endsWith('.bru'),
+  )!;
+  const brunoPath = path.join(workspace.acceptance, bruno);
+  await rm(brunoPath);
+  expect(verifyWorkspaceImplementation(workspace, verify)?.data).toMatchObject({
+    conclusion: 'failed',
+    findings: expect.arrayContaining([
+      expect.objectContaining({
+        file: bruno,
+        code: 'IMPLEMENTATION_ASSET_MISSING',
+      }),
+    ]),
+  });
+  await expect(readFile(brunoPath)).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
+it.each(['business data', 'Bruno binding'] as const)(
+  'preserves modified %s even when the old manifest repeats its new byte digest',
+  async (change) => {
+    const { document } = await readFixture();
+    const first = await planWorkspaceDeliverables(workspace, document, {});
+    expect(await commitWorkspaceDeliverables(workspace, first)).toBe(true);
+    const directory = path.join(workspace.delivery, 'implementation');
+    const manifestPath = path.join(directory, 'manifest.json');
+    const manifest = validateImplementationManifest(
+      JSON.parse(await readFile(manifestPath, 'utf8')),
+    );
+    const entry = manifest.data.slices.find(
+      ({ coverage }) => coverage === 'exercised',
+    )!;
+    const file = path.join(directory, entry.file);
+    const card = validatePublishedImplementationSlice(
+      JSON.parse(await readFile(file, 'utf8')),
+    );
+    if (change === 'business data') card.data.summary = 'Local business edit';
+    else card.bindings.bruno.formalAcceptance = 'Local acceptance instructions';
+    const bytes = `${compactCanonicalJson(card)}\n`;
+    entry.byteDigest = implementationByteDigest(bytes);
+    const manifestBytes = `${compactCanonicalJson(manifest)}\n`;
+    await writeFile(file, bytes);
+    await writeFile(manifestPath, manifestBytes);
+
+    document.manifest.name = 'New publication';
+    const next = await planWorkspaceDeliverables(workspace, document, {});
+    await expect(commitWorkspaceDeliverables(workspace, next)).rejects.toThrow(
+      'IMPLEMENTATION_OUTPUT_UNOWNED',
+    );
+    expect(await readFile(file, 'utf8')).toBe(bytes);
+    expect(await readFile(manifestPath, 'utf8')).toBe(manifestBytes);
+    expect(
+      await readFile(path.join(workspace.release, 'openapi.json'), 'utf8'),
+    ).toBe(first.releaseFiles!['openapi.json']);
+  },
+);
+
+it.each([
+  ['protocol', 'credentials'],
+  ['domainResources', 'reset'],
+  ['triage', 'lookup'],
+  ['toolBinding', 'isolation'],
+] as const)(
+  'preserves edited %s during export and cleanup even with a refreshed byte digest',
+  async (key, field) => {
+    const { document } = await readFixture();
+    const first = await planWorkspaceDeliverables(workspace, document, {});
+    expect(await commitWorkspaceDeliverables(workspace, first)).toBe(true);
+    const directory = path.join(workspace.delivery, 'implementation');
+    const manifestPath = path.join(directory, 'manifest.json');
+    const manifest = validateImplementationManifest(
+      JSON.parse(await readFile(manifestPath, 'utf8')),
+    );
+    const entry = manifest.data.shared[key];
+    const file = path.join(directory, entry.file);
+    const original = JSON.parse(await readFile(file, 'utf8'));
+    const format =
+      key === 'toolBinding'
+        ? (value: unknown) => `${compactCanonicalJson(value)}\n`
+        : prettyCanonicalJson;
+    const verify = await planWorkspaceDeliverables(workspace, document, {
+      verify: true,
+    });
+    const cleanup = await planWorkspaceDeliverables(
+      workspace,
+      {
+        ...document,
+        stories: [],
+        domainStories: [],
+        readStories: [],
+      },
+      { clearAcceptance: true, openapi: false, tests: false },
+    );
+    expect(cleanup.implementationFiles).toEqual({});
+    const mutations = [
+      {},
+      {
+        ...original,
+        data: { ...original.data, [field]: 'Local operator edit' },
+      },
+      { ...original, source: { ...original.source, modelId: 'foreign-model' } },
+    ];
+    for (const asset of mutations) {
+      const bytes = format(asset);
+      entry.byteDigest = implementationByteDigest(bytes);
+      const manifestBytes = `${compactCanonicalJson(manifest)}\n`;
+      await writeFile(file, bytes);
+      await writeFile(manifestPath, manifestBytes);
+      expect(
+        verifyWorkspaceImplementation(workspace, verify)?.data,
+      ).toMatchObject({
+        conclusion: 'failed',
+        findings: expect.arrayContaining([
+          expect.objectContaining({
+            file: entry.file,
+            code: 'IMPLEMENTATION_ASSET_IDENTITY',
+          }),
+        ]),
+      });
+      for (const plan of [first, cleanup])
+        await expect(
+          commitWorkspaceDeliverables(workspace, plan),
+        ).rejects.toThrow(
+          `IMPLEMENTATION_OUTPUT_UNOWNED: Preserve edited or unmanaged implementation files before exporting again. Error: IMPLEMENTATION_ASSET_IDENTITY: ${entry.file}`,
+        );
+      expect(await readFile(file, 'utf8')).toBe(bytes);
+      expect(await readFile(manifestPath, 'utf8')).toBe(manifestBytes);
+      expect(
+        await readFile(path.join(workspace.release, 'openapi.json'), 'utf8'),
+      ).toBe(first.releaseFiles!['openapi.json']);
+    }
+    await rm(file);
+    expect(await commitWorkspaceDeliverables(workspace, first)).toBe(true);
+    expect(await readFile(file, 'utf8')).toBe(
+      first.implementationFiles![entry.file],
+    );
+  },
+);
+
+it('returns the same partial story frontier for the compiled prefix and an exact uncompiled occurrence', async () => {
+  const { document } = await readFixture();
+  const signed = { flowId: 'payment', occurrenceId: 'payment#signed' };
+  const requested = { flowId: 'payment', occurrenceId: 'payment#requested' };
+  const ready = await queryWorkspaceImplementation(workspace.root, document, {
+    target: requested,
+  });
+  expect(ready).toMatchObject({ status: 'available', selection: requested });
+  delete document.stories[0]!.steps[1]!.asOf;
+
+  const frontier = expect.objectContaining({
+    storyId: 'payment',
+    compiledPrefixLength: 1,
+    frontierStepId: 'requested',
+    steps: expect.arrayContaining([
+      expect.objectContaining({
+        stepKey: requested.occurrenceId,
+        status: 'frontier',
+        ownGaps: expect.arrayContaining([
+          expect.objectContaining({ kind: 'missing_as_of' }),
+        ]),
+      }),
+    ]),
+  });
+  for (const audience of ['full', 'frontend', 'backend', 'testing'] as const) {
+    const prefix = await queryWorkspaceImplementation(
+      workspace.root,
+      document,
+      { target: signed, audience },
+    );
+    const missing = await queryWorkspaceImplementation(
+      workspace.root,
+      document,
+      { target: requested, audience },
+    );
+    expect(prefix).toMatchObject({
+      status: 'available',
+      audience,
+      selection: signed,
+      storyReadiness: expect.arrayContaining([frontier]),
+    });
+    expect(missing).toMatchObject({
+      status: 'uncompiled',
+      audience,
+      selection: requested,
+      storyReadiness: [frontier],
+      step: { stepKey: requested.occurrenceId, status: 'frontier' },
+      snapshot: prefix.snapshot,
+      planDigest: prefix.planDigest,
+    });
+    if (missing.status === 'uncompiled' && missing.full) {
+      expect(
+        await queryWorkspaceImplementation(
+          workspace.root,
+          document,
+          missing.full,
+        ),
+      ).toMatchObject({
+        status: 'uncompiled',
+        audience: 'full',
+        storyReadiness: [frontier],
+      });
+    } else {
+      expect(audience).toBe('full');
+    }
+  }
+  await expect(
+    queryWorkspaceImplementation(workspace.root, document, {
+      target: { ...requested, occurrenceId: 'payment#nonexistent' },
+    }),
+  ).rejects.toThrow('SLICE_TARGET');
   expect(await readdir(workspace.root)).toEqual([]);
 });
 
@@ -315,25 +601,25 @@ it('represents an empty selected implementation scope explicitly', async () => {
   ).toBe(false);
 });
 
-it('rejects a renderer that omits an indexed dynamic acceptance card', async () => {
+it('rejects a renderer that omits a dynamic implementation card', async () => {
   const { document } = await readFixture();
-  const render = async (...args: Parameters<typeof renderDeliverables>) => {
-    const rendered = await renderDeliverables(...args);
-    const missing = Object.keys(rendered.files).find((file) =>
-      file.startsWith('index/slices/'),
-    );
-    if (missing) delete rendered.files[missing];
-    return rendered;
-  };
   await expect(
     planWorkspaceDeliverables(workspace, document, {
       openapi: true,
       tests: true,
-      render,
+      async render(...args) {
+        const rendered = await renderDeliverables(...args);
+        const implementation = { ...rendered.implementationFiles };
+        const missing = Object.keys(implementation).find((file) =>
+          file.startsWith('slices/'),
+        );
+        if (!missing)
+          throw Error('Procurement fixture has no implementation card');
+        delete implementation[missing];
+        return { ...rendered, implementationFiles: implementation };
+      },
     }),
-  ).rejects.toThrow(
-    'DEFAULT_PRODUCT_OUTPUT: required or invalid .evidence/acceptance/index',
-  );
+  ).rejects.toThrow(/IMPLEMENTATION_ASSET_MISSING: slices\/.*\.json/);
 });
 
 it.each([false, true])(
@@ -371,7 +657,6 @@ it('checks revision currency before writing any artifacts', async () => {
     path: '.evidence/delivery/release/openapi.json',
   });
   const committed = await commitWorkspaceDeliverables(workspace, plan, {
-    guardExternalEdits: true,
     beforeCommit: async () => false,
   });
   expect(committed).toBe(false);
@@ -381,7 +666,7 @@ it('checks revision currency before writing any artifacts', async () => {
   expect(verifyWorkspaceDeliverables(workspace, plan)).toEqual([]);
 });
 
-it('retains the indexed suite when the first payment step and dependent read are unready', async () => {
+it('retains the acceptance plan when the first payment step and dependent read are unready', async () => {
   const { document } = await readFixture();
   const options = { openapi: true, tests: true };
   const prior = await planWorkspaceDeliverables(workspace, document, options);
@@ -391,7 +676,7 @@ it('retains the indexed suite when the first payment step and dependent read are
     'evidence-acceptance.json',
   );
   const manifest = await readFile(manifestPath, 'utf8');
-  expect(parseSuite(manifest).flows.map(({ id }) => id)).toEqual(
+  expect(parseSuite(manifest).data.flows.map(({ id }) => id)).toEqual(
     expect.arrayContaining(['payment', document.readStories[0]!.id]),
   );
 
@@ -454,11 +739,7 @@ it.each([1, 2])(
     expect(partial.warnings).toContainEqual(
       expect.objectContaining({ code: 'STORY_ACCEPTANCE_FRONTIER' }),
     );
-    expect(
-      await commitWorkspaceDeliverables(workspace, partial, {
-        guardExternalEdits: true,
-      }),
-    ).toBe(true);
+    expect(await commitWorkspaceDeliverables(workspace, partial)).toBe(true);
     expect(verifyWorkspaceDeliverables(workspace, partial)).toEqual([]);
     expect(verifyWorkspaceDeliverables(workspace, initial)).not.toEqual([]);
   },
@@ -554,7 +835,7 @@ it('publishes all steps with pending assumptions without serializing the review 
   }
 });
 
-it('replaces a complete generated suite, but preserves edits and blocks the corresponding release', async () => {
+it('replaces generated acceptance and implementation artifacts, but preserves edits and blocks the corresponding release', async () => {
   const { document } = await readFixture();
   const plan = () =>
     planWorkspaceDeliverables(workspace, document, {
@@ -565,23 +846,45 @@ it('replaces a complete generated suite, but preserves edits and blocks the corr
   await commitWorkspaceDeliverables(workspace, initial);
   document.manifest.name = 'Updated procurement';
   const next = await plan();
-  const hooks = { guardExternalEdits: true };
   for (const name of [
     'evidence-acceptance.json',
     'collection.bru',
-    'index/manifest.json',
+    'bruno-tool-binding.json',
   ]) {
     const file = path.join(workspace.acceptance, name);
     const original = await readFile(file, 'utf8');
     await writeFile(file, 'local changes');
-    await expect(
-      commitWorkspaceDeliverables(workspace, next, hooks),
-    ).rejects.toThrow('验收目录含外部修改');
+    await expect(commitWorkspaceDeliverables(workspace, next)).rejects.toThrow(
+      '验收目录含外部修改',
+    );
     expect(await readFile(file, 'utf8')).toBe('local changes');
     await writeFile(file, original);
     expect(verifyWorkspaceDeliverables(workspace, initial)).toEqual([]);
   }
-  expect(await commitWorkspaceDeliverables(workspace, next, hooks)).toBe(true);
+  const collection = path.join(workspace.acceptance, 'collection.bru');
+  await rm(collection);
+  await mkdir(collection);
+  const note = path.join(collection, 'notes.md');
+  await writeFile(note, 'user file at a managed path');
+  await expect(commitWorkspaceDeliverables(workspace, next)).rejects.toThrow(
+    'collection.bru/notes.md',
+  );
+  expect(await readFile(note, 'utf8')).toBe('user file at a managed path');
+  await rm(collection, { recursive: true });
+  const implementation = path.join(workspace.delivery, 'implementation');
+  const manifest = path.join(implementation, 'manifest.json');
+  const original = await readFile(manifest, 'utf8');
+  const edited = original + '\n';
+  await writeFile(manifest, edited);
+  await expect(commitWorkspaceDeliverables(workspace, next)).rejects.toThrow(
+    'IMPLEMENTATION_OUTPUT_UNOWNED',
+  );
+  expect(await readFile(manifest, 'utf8')).toBe(edited);
+  expect(
+    await readFile(path.join(workspace.release, 'openapi.json'), 'utf8'),
+  ).toBe(initial.releaseFiles!['openapi.json']);
+  await writeFile(manifest, original);
+  expect(await commitWorkspaceDeliverables(workspace, next)).toBe(true);
   expect(verifyWorkspaceDeliverables(workspace, next)).toEqual([]);
   expect(verifyWorkspaceDeliverables(workspace, initial)).not.toEqual([]);
 
@@ -590,10 +893,16 @@ it('replaces a complete generated suite, but preserves edits and blocks the corr
     tests: false,
     clearAcceptance: true,
   });
-  expect(await commitWorkspaceDeliverables(workspace, cleared, hooks)).toBe(
-    true,
+  const extra = path.join(workspace.acceptance, 'notes.md');
+  await writeFile(extra, 'owner notes');
+  await expect(commitWorkspaceDeliverables(workspace, cleared)).rejects.toThrow(
+    'notes.md',
   );
+  expect(await readFile(extra, 'utf8')).toBe('owner notes');
+  await rm(extra);
+  expect(await commitWorkspaceDeliverables(workspace, cleared)).toBe(true);
   expect(await readdir(workspace.acceptance)).toEqual([]);
+  expect(await readdir(implementation)).toEqual([]);
 });
 
 it('blocks a newly appearing CLAUDE.md during publication', async () => {
@@ -828,7 +1137,6 @@ it('preserves changes made to a previously generated contract while its replacem
   document.manifest.name = 'New name';
   await expect(
     commitWorkspaceDeliverables(workspace, await plan(), {
-      guardExternalEdits: true,
       async publish(commit) {
         await writeFile(contract, 'changed during stage');
         return commit();
@@ -854,12 +1162,19 @@ it.each(['topology.json', 'openapi.json', 'delivery-status.json'] as const)(
     const next = await planWorkspaceDeliverables(workspace, document, {
       tests: true,
     });
-    const manifest = 'index/manifest.json';
-    expect(previous.acceptanceFiles![manifest]).not.toContain(
-      'openapiEntryFile',
+    const previousManifest = validateImplementationManifest(
+      JSON.parse(previous.implementationFiles!['manifest.json']!),
     );
-    expect(next.acceptanceFiles![manifest]).toContain('openapiEntryFile');
-    expect(next.acceptanceFiles![manifest]).toContain('topologyFile');
+    const nextManifest = validateImplementationManifest(
+      JSON.parse(next.implementationFiles!['manifest.json']!),
+    );
+    expect(previousManifest.data.openApiBase).toBe('model-projection');
+    expect(previousManifest.data.openApi).not.toHaveProperty('file');
+    expect(nextManifest.data).toMatchObject({
+      openApiBase: 'release-root',
+      openApi: { file: 'openapi.json' },
+    });
+    expect(next.referencedRelease?.digests).toHaveProperty(['topology.json']);
     const index = path.join(workspace.evidence, 'INDEX.md');
     const agents = path.join(workspace.root, 'AGENTS.md');
     const previousIndex = await readFile(index);
@@ -902,6 +1217,12 @@ it.each(['topology.json', 'openapi.json', 'delivery-status.json'] as const)(
     expect(
       verifyDirectoryOutput(workspace.acceptance, previous.acceptanceFiles!)
         .synchronized,
+    ).toBe(true);
+    expect(
+      verifyDirectoryOutput(
+        path.join(workspace.delivery, 'implementation'),
+        previous.implementationFiles!,
+      ).synchronized,
     ).toBe(true);
     expect(await readFile(index)).toEqual(previousIndex);
     expect(await readFile(agents)).toEqual(previousAgents);

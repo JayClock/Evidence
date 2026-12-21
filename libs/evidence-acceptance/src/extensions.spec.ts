@@ -27,7 +27,9 @@ it('composes the incumbent Bruno projector and formal validator in production', 
 
 it.each([
   ['bruno', 'bruno.collection'],
+  ['implementation-slices', 'implementation.slices'],
   ['acceptance.playwright', 'verify.acceptance'],
+  ['implementation-assets', 'verify.implementation-assets'],
 ])('fails on dropping the required %s registration', (removed, product) => {
   expect(() =>
     composeAcceptanceExtensions({

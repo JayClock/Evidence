@@ -1063,6 +1063,7 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.apiTopology,
       TOOL_NAMES.apiNetworkNextHops,
       TOOL_NAMES.previewOpenApiContract,
+      TOOL_NAMES.implementationContext,
     ]);
     expect(createEvidenceTools(createClient())).toHaveLength(
       evidenceToolNames.length,

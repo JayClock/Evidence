@@ -160,16 +160,14 @@ function deliver<Id extends string>(
   requires: string[] = [],
   cutover: Product['cutover'] = 'K2.1',
   extension?: ExtensionRequirement,
-  availability: ExportProduct['availability'] = cutover === 'K2.1'
-    ? 'current'
-    : 'planned',
+  implementationVersion = '1',
 ) {
   return {
     id,
     phase: 'export',
     scope,
-    implementation: { id: owner, version: '1' },
-    availability,
+    implementation: { id: owner, version: implementationVersion },
+    availability: cutover === 'T1' ? 'planned' : 'current',
     cutover,
     inputs,
     output,
@@ -196,7 +194,8 @@ function verify(
     task,
     stages,
     implementation: { id: owner, version: '1' },
-    availability: cutover === 'K2.1' ? 'current' : 'planned',
+    availability:
+      cutover === 'K2.1' || cutover === 'P3' ? 'current' : 'planned',
     cutover,
     inputs,
     output,
@@ -260,19 +259,16 @@ export const defaultProductInventory = freezeContractData({
     autoSyncWithoutStories: 'retire-owned-acceptance-assets',
   },
   products: [
-    {
-      ...deliver(
-        'openapi.single',
-        'openapi',
-        'api.releaseFilesOf',
-        [api],
-        v('OpenAPI', '3.1'),
-        [file(`${release}/openapi.json`)],
-        [],
-        'P2',
-      ),
-      availability: 'current',
-    },
+    deliver(
+      'openapi.single',
+      'openapi',
+      'api.releaseFilesOf',
+      [api],
+      v('OpenAPI', '3.1'),
+      [file(`${release}/openapi.json`)],
+      [],
+      'P2',
+    ),
     deliver(
       'api.relationships',
       'openapi',
@@ -302,14 +298,6 @@ export const defaultProductInventory = freezeContractData({
         file('.evidence/stories/story.md'),
         file('.evidence/stories/journeys.md'),
       ],
-    ),
-    deliver(
-      'acceptance.indexed-suite',
-      'tests',
-      'acceptance.renderCompiledAcceptancePlan',
-      [plan],
-      v('IndexedAcceptanceSuite'),
-      [file(`${acceptance}/evidence-acceptance.json`)],
     ),
     deliver(
       'acceptance.plan',
@@ -359,33 +347,28 @@ export const defaultProductInventory = freezeContractData({
         dependencies: [],
         authorized: true,
       },
-      'current',
-    ),
-    deliver(
-      'implementation.legacy-index',
-      'tests',
-      'acceptance.renderBrunoContractIndex',
-      [plan, api],
-      v('BrunoContractIndex'),
-      [
-        file(`${acceptance}/index/manifest.json`),
-        file(`${acceptance}/index/triage.json`),
-        file(`${acceptance}/index/slices/*.json`, 'from-input'),
-      ],
-      ['bruno.collection'],
     ),
     deliver(
       'implementation.slices',
       'tests',
       'implementation-slices',
       [fm, api, plan],
-      v('ImplementationSliceManifest'),
+      v('ImplementationContext', '2'),
       [
         file(`${implementationAssets}/manifest.json`),
         file(`${implementationAssets}/slices/*.json`, 'from-input'),
       ],
-      ['acceptance.plan'],
+      ['bruno.collection'],
       'P3',
+      {
+        kind: 'projector',
+        input: v('ImplementationContext'),
+        capabilities: ['implementation.slice'],
+        outputPaths: ['implementation/manifest.json', 'implementation/slices'],
+        dependencies: [],
+        authorized: true,
+      },
+      '2',
     ),
     deliver(
       'implementation.shared',
@@ -397,26 +380,12 @@ export const defaultProductInventory = freezeContractData({
         file(`${implementationAssets}/protocol.json`),
         file(`${implementationAssets}/domain-resources.json`),
         file(`${implementationAssets}/triage.json`),
+        file(`${implementationAssets}/bruno-tool-binding.json`),
       ],
       ['implementation.slices'],
       'P3',
-    ),
-    deliver(
-      'acceptance.digests',
-      'tests',
-      'pipeline.withAcceptanceDigests',
-      [
-        v('IndexedAcceptanceSuite'),
-        v('ProjectionResult'),
-        v('BrunoContractIndex'),
-      ],
-      v('OutputDigests'),
-      [file(`${acceptance}/evidence-output-digests.json`)],
-      [
-        'acceptance.indexed-suite',
-        'bruno.handoff',
-        'implementation.legacy-index',
-      ],
+      undefined,
+      '2',
     ),
     deliver(
       'acceptance.plan-digests',
@@ -428,24 +397,21 @@ export const defaultProductInventory = freezeContractData({
       ['acceptance.plan', 'bruno.handoff'],
       'P4',
     ),
-    {
-      ...deliver(
-        'documentation.offline',
-        'openapi',
-        'pipeline.documentationProjector',
-        [v('OpenAPI', '3.1')],
-        v('OfflineDocumentation'),
-        [
-          file('.evidence/delivery/docs/index.html'),
-          file('.evidence/delivery/docs/reference.js'),
-          file('.evidence/delivery/docs/scalar.js'),
-          file('.evidence/delivery/docs/scalar.LICENSE.txt'),
-        ],
-        ['openapi.single'],
-        'P5',
-      ),
-      availability: 'current',
-    },
+    deliver(
+      'documentation.offline',
+      'openapi',
+      'pipeline.documentationProjector',
+      [v('OpenAPI', '3.1')],
+      v('OfflineDocumentation'),
+      [
+        file('.evidence/delivery/docs/index.html'),
+        file('.evidence/delivery/docs/reference.js'),
+        file('.evidence/delivery/docs/scalar.js'),
+        file('.evidence/delivery/docs/scalar.LICENSE.txt'),
+      ],
+      ['openapi.single'],
+      'P5',
+    ),
     deliver(
       'github.workflows',
       'github',
@@ -558,10 +524,19 @@ export const defaultProductInventory = freezeContractData({
       'implementation-assets',
       ['implementation-assets'],
       'implementation-assets',
-      [fm, api, plan, v('ImplementationSliceManifest')],
+      [fm, api, plan, v('ImplementationManifest', '2')],
       'always',
       [],
       'P3',
+      report,
+      {
+        kind: 'validator',
+        input: v('ImplementationPublication'),
+        capabilities: ['publication.integrity'],
+        outputPaths: [],
+        dependencies: ['bruno', 'implementation-slices'],
+        authorized: false,
+      },
     ),
     verify(
       'report',
@@ -630,6 +605,7 @@ export function requireDefaultProduct<Phase extends Product['phase']>(
   id: string,
   implementationId: string,
   products: readonly Product[] = defaultProductInventory.products,
+  implementationVersion = '1',
 ): Extract<Product, { phase: Phase }> {
   const matching = products.filter(
     (product): product is Extract<Product, { phase: Phase }> =>
@@ -641,10 +617,10 @@ export function requireDefaultProduct<Phase extends Product['phase']>(
     !product ||
     product.availability !== 'current' ||
     product.implementation.id !== implementationId ||
-    product.implementation.version !== '1'
+    product.implementation.version !== implementationVersion
   )
     throw new Error(
-      `DEFAULT_PRODUCT_REGISTRATION: ${id} requires ${implementationId}@1`,
+      `DEFAULT_PRODUCT_REGISTRATION: ${id} requires ${implementationId}@${implementationVersion}`,
     );
   return product;
 }

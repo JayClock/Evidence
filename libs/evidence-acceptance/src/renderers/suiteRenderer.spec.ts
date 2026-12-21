@@ -1,207 +1,131 @@
 import { fileURLToPath } from 'node:url';
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
 import { workspaceConfigSchema } from '@evidence/schema';
-import { runAcceptanceSuite } from '../runner/index.js';
+import { prepareAcceptancePlan } from '../runner/index.js';
+import { assertAcceptanceDelivery } from './acceptanceDelivery.js';
 import { fingerprintFlow, selectAcceptanceFlows } from '../suite/selection.js';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import {
-  projectAcceptanceTests,
+  acceptancePlanDigest,
   compileAcceptancePlan,
-  type SuiteFlow,
+  projectAcceptanceTests,
+  type AcceptancePlanFlow,
 } from '@evidence/acceptance-compiler';
-import { parseSuite, suiteManifest } from '../suite/schema.js';
 import {
-  nativeAcceptanceSuite,
+  consumeSuitePlan,
+  parseSuite,
+  suiteManifest,
+} from '../suite/schema.js';
+import {
   renderAcceptanceManifest,
   renderCompiledAcceptancePlan,
 } from './suiteRenderer.js';
 import { renderBruno } from './bruno/brunoRenderer.js';
 
-it('serializes ordered flows with shared response schemas and rejects invalid manifests', () => {
+it('writes the complete compiled plan and retains ordered flows, source, occurrences and obligations', () => {
   const model = createAcceptanceModel();
-  const primary = model.stories[0]!;
-  model.stories.push(
-    { ...primary, id: 'sign-only', steps: [primary.steps[0]!] },
-    {
-      ...primary,
-      id: 'a-fork',
-      kind: 'breach_branch',
-      forkedFrom: { storyId: primary.id, stepId: 'requested' },
-      steps: [{ ...primary.steps[2]!, basedOn: ['payment#requested'] }],
-    },
+  const delivery = buildDelivery(model);
+  const projection = projectAcceptanceTests(
+    model,
+    delivery.routes,
+    undefined,
+    delivery.openapi,
+    { delivery },
   );
-  const project = () =>
-    projectAcceptanceTests(model, undefined, undefined, undefined, {
-      includeDerivedNegative: false,
-    });
-  const text = renderAcceptanceManifest(project());
-  model.stories.reverse();
-  expect(renderAcceptanceManifest(project())).toEqual(text);
-  const manifest = JSON.parse(text);
-  const parse = (flows: unknown[]) =>
-    parseSuite(
-      JSON.stringify({
-        ...manifest,
-        projection: { ...manifest.projection, flows },
-      }),
-    );
-  const [smoke, parent, child] = manifest.projection.flows.filter(
-    ({ id }: { id: string }) => !model.readStories.some((r) => r.id === id),
-  );
-  const parsed = parseSuite(text);
-  const repeated = parsed.flows.map(({ steps }) => steps[0]);
-  const key = repeated[0]!.responseSchemaRef!;
-  expect(parsed.responseSchemas?.[key]).toEqual(expect.any(Object));
-  for (const step of repeated) {
-    expect(step).toMatchObject({
-      responseSchemaRef: key,
-      route: { operationId: expect.any(String) },
-    });
-    expect(step).not.toHaveProperty('responseSchema');
-  }
-  const missing = structuredClone(manifest);
-  const firstStep = missing.projection.flows[0].steps[0];
-  missing.stepDefinitions[firstStep].responseSchemaRef = 'missing';
-  expect(() => parseSuite(JSON.stringify(missing))).toThrow(
-    "Unknown response schema 'missing'",
-  );
-  expect(parsed.stages[0]).toEqual({
-    tier: 'smoke',
-    bailOnFailure: true,
+  const compiled = compileAcceptancePlan(model, projection, {
+    kind: 'live',
+    generation: 'native-manifest',
+    revision: 4,
   });
-  expect(() => parse([parent!, smoke!])).toThrow(
-    'Invalid acceptance tier order',
+  const files = renderCompiledAcceptancePlan(compiled, delivery);
+  const text = files[suiteManifest]!;
+  expect(JSON.parse(text)).toEqual(compiled.plan);
+  const persisted = parseSuite(text);
+  expect(acceptancePlanDigest(persisted)).toBe(
+    acceptancePlanDigest(compiled.plan),
   );
-  expect(() => parse([smoke!, child!, parent!])).toThrow(
-    "Parent flow 'payment' must precede 'a-fork'",
+  expect(persisted.data.flows.flatMap(({ steps }) => steps)).toEqual(
+    compiled.plan.data.flows.flatMap(({ steps }) => steps),
   );
-  expect(() => parse([smoke!, child!])).toThrow(
-    "Parent flow 'payment' must precede 'a-fork'",
+  expect(persisted.data.obligations.length).toBeGreaterThan(0);
+  expect(Object.isFrozen(persisted.data.flows[0]!.steps[0])).toBe(true);
+  assertAcceptanceDelivery(compiled, files);
+  const altered = structuredClone(persisted);
+  altered.data.exampleValues['foreign.example'] = { amount: 1 };
+  expect(() =>
+    assertAcceptanceDelivery(compiled, {
+      ...files,
+      [suiteManifest]: renderAcceptanceManifest(altered),
+    }),
+  ).toThrow(
+    `DEFAULT_PRODUCT_OUTPUT: required or invalid .evidence/acceptance/${suiteManifest}`,
   );
-  expect(() => parse([smoke!, smoke!])).toThrow('Duplicate acceptance flow ID');
 });
 
-it('rejects retired protocol fields and navigation in acceptance manifests', () => {
-  const projection = projectAcceptanceTests(createAcceptanceModel());
-  const manifest = JSON.parse(renderAcceptanceManifest(projection));
-  expect(() =>
-    parseSuite(JSON.stringify({ ...manifest, version: 18 })),
-  ).toThrow();
-  expect(() =>
-    parseSuite(
-      JSON.stringify({
-        ...manifest,
-        projection: { ...manifest.projection, hypermediaFormat: 'hal' },
-      }),
-    ),
-  ).toThrow();
-  const [firstStep, secondStep] = manifest.projection.flows[0].steps;
-  const step = manifest.stepDefinitions[secondStep];
-  Object.assign(step, { requiredTemplateKeys: ['request-payment'] });
-  expect(() => parseSuite(JSON.stringify(manifest))).toThrow();
-  Reflect.deleteProperty(step, 'requiredTemplateKeys');
-  Object.assign(step, {
-    navigation: {
-      kind: 'follow-template',
-      fromStepRef: manifest.stepDefinitions[firstStep].ref,
-      key: 'request-payment',
-    },
-  });
-  expect(() => parseSuite(JSON.stringify(manifest))).toThrow();
+it('checks Bruno handoff and runnable requests without a separate index', () => {
+  const model = createAcceptanceModel();
+  const delivery = buildDelivery(model);
+  const projection = projectAcceptanceTests(
+    model,
+    delivery.routes,
+    undefined,
+    delivery.openapi,
+    { delivery },
+  );
+  const compiled = compileAcceptancePlan(model, projection);
+  const files = renderCompiledAcceptancePlan(compiled, delivery);
+  expect(
+    Object.keys(files).filter((file) => file.startsWith('index/')),
+  ).toEqual([]);
+  expect(files['README.md']).toContain(
+    '.evidence/delivery/implementation/manifest.json',
+  );
+  expect(files['README.md']).toContain(
+    '.evidence/delivery/implementation/triage.json',
+  );
+  expect(files['README.md']).not.toContain('index/');
+  assertAcceptanceDelivery(compiled, files);
+
+  const request = Object.keys(files).find(
+    (file) =>
+      /\/\d{3,}-[^/]+\.bru$/.test(file) &&
+      !files[file]!.includes('evidenceChecks.summary('),
+  );
+  assert(request);
+  for (const [file, content] of [
+    [request, ''],
+    ['bruno-tool-binding.json', '{}'],
+  ] as const) {
+    expect(() =>
+      assertAcceptanceDelivery(compiled, { ...files, [file]: content }),
+    ).toThrow(
+      `DEFAULT_PRODUCT_OUTPUT: required or invalid .evidence/acceptance/${file}`,
+    );
+  }
 });
 
-it.each([
-  [1, Number.MAX_SAFE_INTEGER],
-  [2, '9223372036854775807'],
-  [3, '-9223372036854775808'],
-  [5, '18446744073709551615'],
-] as const)(
-  'shares definitions across %i repeated flows and preserves the exact value %s',
-  (count, amount) => {
-    const projection = projectAcceptanceTests(
-      createAcceptanceModel(),
-      undefined,
-      'payment',
-      undefined,
-      { includeDerivedNegative: false },
-    );
-    const first = projection.flows[0]!;
-    first.steps[0]!.inputs = {
-      amount,
-      hints: { exact: true, note: 'precision matters' },
-    };
-    first.steps[0]!.assertions = { '$.amount': amount };
-    for (let i = 0; i < count; i++)
-      projection.flows.push({
-        ...structuredClone(first),
-        id: `repetition-${i}`,
-        tier: 'happy',
-      });
-    if (count > 1)
-      projection.flows[1]!.steps[0]!.inputs = {
-        hints: { note: 'precision matters', exact: true },
-        amount,
-      };
-    // A different value for the same ref must produce its own table entry.
-    projection.flows.at(-1)!.steps[0]!.inputs.amount = String(amount) + '0';
-    const text = renderAcceptanceManifest(projection);
-    const packed = JSON.parse(text);
-    expect(packed.stepDefinitions).toHaveLength(first.steps.length + 1);
-    expect(
-      text.split('\n').filter((line) => line.startsWith('    {"')),
-    ).toHaveLength(packed.stepDefinitions.length);
-    expect(packed.projection.flows[0].steps[0]).not.toBe(
-      packed.projection.flows.at(-1).steps[0],
-    );
-    const parsed = parseSuite(text);
-    expect(parsed.flows).toMatchObject(
-      projection.flows.map(({ id, steps }) => ({
-        id,
-        steps: steps.map(({ ref, inputs, assertions }) => ({
-          ref,
-          inputs,
-          assertions,
-        })),
-      })),
-    );
-    const baseline = parseSuite(JSON.stringify(packed, null, 2));
-    expect(parsed).toEqual(baseline);
-    expect(
-      selectAcceptanceFlows(parsed, { gate: 'dod', baseline }).flows,
-    ).toEqual([]);
-    Reflect.set(
-      parsed.flows[0]!.steps[0]!.inputs['hints'] as object,
-      'exact',
-      false,
-    );
-    expect(parsed.flows[1]!.steps[0]!.inputs['hints']).toEqual({
-      exact: true,
-      note: 'precision matters',
-    });
-  },
-);
-
-it('rejects invalid indexes and a valid step used outside its causal prefix', () => {
-  const projection = projectAcceptanceTests(createAcceptanceModel());
-  const packed = JSON.parse(renderAcceptanceManifest(projection));
-  for (const index of [
-    -1,
-    1.5,
-    '0',
-    packed.stepDefinitions.length,
-    Number.MAX_SAFE_INTEGER + 1,
-  ]) {
-    const invalid = structuredClone(packed);
-    invalid.projection.flows[0].steps[0] = index;
-    expect(() => parseSuite(JSON.stringify(invalid))).toThrow();
-  }
-  const flow = packed.projection.flows[0];
-  flow.steps = flow.steps.slice(1);
-  expect(() => parseSuite(JSON.stringify(packed))).toThrow(
-    'Invalid navigation source',
-  );
+it('refuses indexed, mixed, unknown-version and incomplete plans at the disk boundary', () => {
+  const model = createAcceptanceModel();
+  const plan = compileAcceptancePlan(model, projectAcceptanceTests(model)).plan;
+  const indexed = { projection: plan.data, stepDefinitions: [] };
+  const missingStep = structuredClone(plan);
+  Reflect.deleteProperty(missingStep.data.flows[0]!.steps[0]!, 'provenance');
+  const wrongSchema = structuredClone(plan);
+  wrongSchema.data.flows[0]!.steps[0]!.responseSchemaRef = 'missing';
+  const ordinalStep = structuredClone(plan);
+  Reflect.set(ordinalStep.data.flows[0]!.steps, '0', 0);
+  const invalid = [
+    [indexed, 'Expected AcceptancePlan'],
+    [{ ...plan, ...indexed }, 'Invalid plan field'],
+    [{ ...plan, schemaVersion: 18 }, 'Expected AcceptancePlan version 1'],
+    [missingStep, 'provenance'],
+    [wrongSchema, 'Unknown response schema'],
+    [ordinalStep, 'data.flows.0.steps.0'],
+  ] as const;
+  for (const [raw, error] of invalid)
+    expect(() => parseSuite(JSON.stringify(raw))).toThrow(error);
 });
 
 it('refuses template injection in literal example data', () => {
@@ -236,29 +160,35 @@ async function projectColumnSubscription(clockHeader?: null) {
 }
 
 it('validates and round-trips skipped derivation sources in manifest and report JSON', async () => {
-  const { projection } = await projectColumnSubscription(null);
-  const { canonical, parsed } = nativeAcceptanceSuite(projection);
+  const { projection, document, delivery } =
+    await projectColumnSubscription(null);
+  const compiled = compileAcceptancePlan(
+    document,
+    projection,
+    undefined,
+    delivery,
+  );
+  const parsed = parseSuite(renderAcceptanceManifest(compiled.plan));
   const skips = projection.skippedDerivations!;
   const deadline = skips.find(({ rule }) => rule === 'state.deadline_expired')!;
-  const manifest = JSON.parse(JSON.stringify(canonical));
-  expect(manifest.projection.skippedDerivations).toEqual(skips);
-  expect(parseSuite(JSON.stringify(manifest)).skippedDerivations).toEqual(
-    skips,
-  );
+  expect(parsed.data.skippedDerivations).toEqual(skips);
 
-  const report = await runAcceptanceSuite({
+  const prepared = await prepareAcceptancePlan({
     suitePath: suiteManifest,
-    current: { suite: parsed },
-    baseline: { suite: parsed },
+    current: { plan: parsed },
+    baseline: { plan: parsed },
     gate: 'dod',
   });
+  const report = await prepared.execute();
   expect(report.steps).toEqual([]);
   expect(JSON.parse(JSON.stringify(report)).skippedDerivations).toEqual(skips);
 
-  const other = parsed.flows.find(
+  const other = parsed.data.flows.find(
     ({ origin, steps }) =>
       origin === 'authored' &&
-      !steps.some(({ ref }) => ref === deadline.sourceStepRef),
+      !steps.some(
+        ({ occurrenceId }) => occurrenceId === deadline.sourceStepRef,
+      ),
   )!;
   const invalid: [Partial<typeof deadline>, string][] = [
     [{ sourceFlowId: undefined }, 'sourceFlowId'],
@@ -274,14 +204,17 @@ it('validates and round-trips skipped derivation sources in manifest and report 
     ],
   ];
   for (const origin of ['derived', 'rule_counterexample'] as const) {
-    const { id, steps } = parsed.flows.find((flow) => flow.origin === origin)!;
+    const { id, steps } = parsed.data.flows.find(
+      (flow) => flow.origin === origin,
+    )!;
     invalid.push([
-      { sourceFlowId: id, sourceStepRef: steps[0]!.ref },
+      { sourceFlowId: id, sourceStepRef: steps[0]!.occurrenceId },
       `Acceptance source flow '${id}' must be authored`,
     ]);
   }
+  const manifest = structuredClone(parsed);
   for (const [changes, error] of invalid) {
-    manifest.projection.skippedDerivations = [{ ...deadline, ...changes }];
+    manifest.data.skippedDerivations = [{ ...deadline, ...changes }];
     expect(() => parseSuite(JSON.stringify(manifest))).toThrow(error);
   }
 }, 15_000);
@@ -291,7 +224,7 @@ it('round-trips derived rejections and selects them without running their parent
   const files = renderCompiledAcceptancePlan(
     compileAcceptancePlan(document, projection, undefined, delivery),
   );
-  const parsed = parseSuite(files[suiteManifest]!);
+  const { suite: parsed } = consumeSuitePlan(parseSuite(files[suiteManifest]!));
   const flows = selectAcceptanceFlows(parsed, {
     tiers: ['derived_negative'],
   }).flows;
@@ -325,37 +258,51 @@ it('round-trips derived rejections and selects them without running their parent
 }, 15_000);
 
 it('validates negative provenance within the named authored flow', async () => {
-  const { canonical, parsed } = nativeAcceptanceSuite(
-    (await projectColumnSubscription()).projection,
+  const { document, projection, delivery } = await projectColumnSubscription();
+  const compiled = compileAcceptancePlan(
+    document,
+    projection,
+    undefined,
+    delivery,
   );
-  const read = parsed.flows.find(
+  const parsed = parseSuite(renderAcceptanceManifest(compiled.plan));
+  const { flows } = parsed.data;
+  const read = flows.find(
     ({ id }) => id === 'read.context-content-subscription-7a9541634335',
   )!;
-  const derived = parsed.flows.find(
+  const derived = flows.find(
     ({ derivation }) => derivation && derivation.sourceFlowId !== read.id,
   )!;
-  const checked = parsed.flows.find(
+  const checked = flows.find(
     ({ counterexample }) =>
       counterexample?.sourceFlowId === 'journey-subscribe-prepaid',
   )!;
   const derivation = derived.derivation!;
   const counterexample = checked.counterexample!;
-  const source = parsed.flows.find(({ id }) => id === derivation.sourceFlowId)!;
-  const journey = parsed.flows.find(
-    ({ id }) => id === counterexample.sourceFlowId,
-  )!;
+  const source = flows.find(({ id }) => id === derivation.sourceFlowId)!;
+  const journey = flows.find(({ id }) => id === counterexample.sourceFlowId)!;
   for (const { steps } of [journey, read]) {
     expect(
-      steps.filter(({ ref }) => ref === counterexample.sourceStepRef),
+      steps.filter(
+        ({ occurrenceId }) => occurrenceId === counterexample.sourceStepRef,
+      ),
     ).toHaveLength(1);
   }
-  const sourceRefs = new Set(source.steps.map(({ ref }) => ref));
-  const foreignRef = read.steps.find(({ ref }) => !sourceRefs.has(ref))!.ref;
+  const sourceRefs = new Set(
+    source.steps.map(({ occurrenceId }) => occurrenceId),
+  );
+  const foreignRef = read.steps.find(
+    ({ occurrenceId }) => !sourceRefs.has(occurrenceId),
+  )!.occurrenceId;
   const invalidMetadata = 'Invalid acceptance provenance metadata';
   const invalidTier = 'Invalid acceptance origin for tier';
   const mismatchedParent = 'must match parent flow';
   const unknownStep = 'Unknown acceptance source step';
-  const invalidCases: [SuiteFlow, Partial<SuiteFlow>, string][] = [
+  const invalidCases: [
+    AcceptancePlanFlow,
+    Partial<AcceptancePlanFlow>,
+    string,
+  ][] = [
     [source, { derivation }, invalidMetadata],
     [source, { counterexample }, invalidMetadata],
     [derived, { derivation: undefined }, invalidMetadata],
@@ -391,29 +338,27 @@ it('validates negative provenance within the named authored flow', async () => {
         derivation: {
           ...derivation,
           sourceFlowId: checked.id,
-          sourceStepRef: checked.steps[0]!.ref,
+          sourceStepRef: checked.steps[0]!.occurrenceId,
         },
       },
       `Acceptance source flow '${checked.id}' must be authored`,
     ],
   ];
-  const manifest = JSON.parse(JSON.stringify(canonical));
+  const manifest = structuredClone(parsed);
   for (const [flow, changes, error] of invalidCases) {
-    const index = parsed.flows.indexOf(flow);
-    const original = manifest.projection.flows[index];
-    manifest.projection.flows[index] = { ...original, ...changes };
+    const index = flows.indexOf(flow);
+    const original = manifest.data.flows[index]!;
+    manifest.data.flows[index] = { ...original, ...changes };
     expect(() => parseSuite(JSON.stringify(manifest))).toThrow(error);
-    manifest.projection.flows[index] = original;
+    manifest.data.flows[index] = original;
   }
-  const sourceFlow = manifest.projection.flows[parsed.flows.indexOf(source)];
-  const sourcePosition = source.steps.findIndex(
-    ({ ref }) => ref === derivation.sourceStepRef,
-  );
-  const duplicate = manifest.stepDefinitions[sourceFlow.steps[sourcePosition]];
-  sourceFlow.steps.push(manifest.stepDefinitions.length);
-  manifest.stepDefinitions.push({ ...duplicate, captures: {} });
+  const sourceFlow = manifest.data.flows[flows.indexOf(source)]!;
+  const duplicate = sourceFlow.steps.find(
+    ({ occurrenceId }) => occurrenceId === derivation.sourceStepRef,
+  )!;
+  sourceFlow.steps.push({ ...duplicate, captures: {} });
   expect(() => parseSuite(JSON.stringify(manifest))).toThrow(
-    `Invalid step reference in ${duplicate.ref}`,
+    `Invalid step reference in ${duplicate.occurrenceId}`,
   );
 }, 15_000);
 
@@ -428,7 +373,7 @@ it('checks embedded summaries at the collection URL resolved by the authored wri
   );
   const files = renderCompiledAcceptancePlan(
     compileAcceptancePlan(model, projection),
-    { delivery, model },
+    delivery,
   );
   const read = Object.values(files).find((text) =>
     text.includes('evidenceChecks.summary('),

@@ -64,6 +64,7 @@
   },
   "dependencies": {
     "@evidence/api": "workspace:*",
+    "@evidence/delivery-pipeline": "workspace:*",
     "@evidence/fulfillment": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-session": "workspace:*",

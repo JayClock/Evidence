@@ -14,7 +14,12 @@ import { resolve } from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
 import { openWorkspace } from '@evidence/model-io';
 import { digestBytes, prettyCanonicalJson } from '@evidence/schema';
-import { readAcceptanceSuite, suiteManifest } from '@evidence/acceptance';
+import {
+  parseSuite,
+  readAcceptanceSuite,
+  suiteManifest,
+} from '@evidence/acceptance';
+import { acceptancePlanDigest } from '@evidence/acceptance-compiler';
 import {
   readPublishedContract,
   deliveryStatusFile,
@@ -40,42 +45,50 @@ async function fixture(mode: 'full' | 'tests' | 'model' = 'full') {
       { recursive: true },
     );
   copy('model');
-  if (mode !== 'model') copy('acceptance/' + suiteManifest);
-  if (mode === 'full')
+  if (mode !== 'model')
     await deliverWorkspace(root, {
-      openapi: true,
-      tests: false,
+      openapi: mode === 'full',
+      tests: true,
       overrides: { githubWorkflows: false },
     });
   return openWorkspace(root);
 }
 
-it('checks the actual executable suite and single OpenAPI, independently of Bruno files or a digest sidecar', async () => {
+it('checks the complete disk plan and single OpenAPI independently of Bruno and the digest sidecar', async () => {
   const w = await fixture();
 
   const manifest = resolve(w.acceptance, suiteManifest);
   const current = await acceptanceInputs(w.root);
   writeFileSync(resolve(w.acceptance, 'collection.bru'), 'modified');
+  rmSync(resolve(w.acceptance, 'evidence-output-digests.json'));
   await current.verify();
   expect(current.current.identity.contractMode).toBe('published');
-  const indexed = JSON.parse(readFileSync(manifest, 'utf8'));
-  const equivalent = JSON.stringify(indexed, null, 2);
+  const diskPlan = parseSuite(readFileSync(manifest, 'utf8'));
+  const equivalent = JSON.stringify(diskPlan, null, 2);
   writeFileSync(manifest, equivalent);
   const reformatted = (await acceptanceInputs(w.root)).current;
   expect(reformatted.identity).toEqual(current.current.identity);
-  expect(reformatted.compiled.plan.source).toEqual(
-    current.current.compiled.plan.source,
+  expect(reformatted.plan).toEqual(diskPlan);
+  expect(reformatted.identity.suiteDigest).toBe(
+    acceptancePlanDigest(diskPlan).slice('sha256:'.length),
   );
-  writeFileSync(
-    manifest,
-    JSON.stringify({ projection: current.current.compiled.plan.data }),
-  );
-  await expect(acceptanceInputs(w.root)).rejects.toThrow(
-    /^ACCEPTANCE_INPUT_INVALID: .*Run evidence export --tests/,
-  );
-  const firstStep = indexed.projection.flows[0].steps[0];
-  indexed.stepDefinitions[firstStep].assertions['$.total'] = 123;
-  writeFileSync(manifest, JSON.stringify(indexed));
+  for (const invalid of [
+    { projection: diskPlan.data, stepDefinitions: [] },
+    { ...diskPlan, schemaVersion: 2 },
+    { ...diskPlan, data: { ...diskPlan.data, obligations: [] } },
+  ]) {
+    writeFileSync(manifest, JSON.stringify(invalid));
+    await expect(acceptanceInputs(w.root)).rejects.toThrow(
+      /^ACCEPTANCE_INPUT_INVALID: .*Run evidence export --tests/,
+    );
+  }
+  const changed = structuredClone(diskPlan);
+  changed.data.exampleValues['altered.example'] = { total: 123 };
+  // This is valid plan data, but it was never generated from this model.
+  expect(
+    parseSuite(JSON.stringify(changed)).data.exampleValues['altered.example'],
+  ).toEqual({ total: 123 });
+  writeFileSync(manifest, JSON.stringify(changed));
   await expect(acceptanceInputs(w.root)).rejects.toThrow(
     'ACCEPTANCE_INPUT_STALE',
   );
@@ -124,16 +137,13 @@ it('checks generation under a second short read section before the first request
   let generation = 0;
   const inputs = await acceptanceInputs(w.root, undefined, {
     sourceDigest,
-    session: { generation: 'live-session', revision: 4 },
     isCurrent: () => true,
     publication: { read: (collect) => collect(++generation) },
   });
   expect(generation).toBe(1);
-  expect(inputs.current.compiled.plan.source).toMatchObject({
-    kind: 'live',
-    generation: 'live-session',
-    revision: 4,
-  });
+  expect(inputs.current.plan.source).toEqual(
+    (await readAcceptanceSuite(w.acceptance)).source,
+  );
   await expect(inputs.verify()).rejects.toThrow('ACCEPTANCE_INPUT_CHANGED');
   expect(generation).toBe(2);
 }, 20000);
@@ -141,7 +151,7 @@ it('checks generation under a second short read section before the first request
 it('never sends HEAD if the final check sees replaced files, an expired session, or cancellation', async () => {
   const [w, base] = await Promise.all([fixture(), fixture('model')]);
   const { sourceDigest } = await deliverySource(w.root);
-  const suite = await readAcceptanceSuite(w.acceptance);
+  const { data: suite } = await readAcceptanceSuite(w.acceptance);
   const methods: string[] = [];
   let insideRead = false;
   let callsInsideRead = 0;

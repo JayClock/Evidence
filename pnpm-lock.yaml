@@ -1282,6 +1282,9 @@ importers:
       '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
+      '@evidence/delivery-pipeline':
+        specifier: workspace:*
+        version: link:../evidence-delivery-pipeline
       '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment

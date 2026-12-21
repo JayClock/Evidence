@@ -1,16 +1,16 @@
 import { readAcceptanceManifestText } from '@evidence/model-io';
-import type { SuiteProjection } from '@evidence/acceptance-compiler';
+import type { AcceptancePlan } from '@evidence/acceptance-compiler';
 import { parseSuite, suiteManifest } from './schema.js';
 
-/** Load the executable manifest independently of any optional debugging files. */
+/** Load the validated plan independently of auxiliary acceptance artifacts. */
 export async function readAcceptanceSuite(
   directory: string,
-): Promise<SuiteProjection> {
+): Promise<AcceptancePlan> {
   try {
     return parseSuite(readAcceptanceManifestText(directory, suiteManifest));
   } catch (error) {
     throw new Error(
-      `Invalid generated acceptance suite: ${directory}. Run evidence export --tests. ${error instanceof Error ? error.message : String(error)}`,
+      `Invalid generated acceptance plan: ${directory}. Run evidence export --tests. ${error instanceof Error ? error.message : String(error)}`,
       { cause: error },
     );
   }

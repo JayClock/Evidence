@@ -24,6 +24,7 @@ export const workspaceMethods = [
   'story.syncReads',
   'journey.run',
   'delivery.preview',
+  'delivery.context',
   'delivery.verify',
   'delivery.diff',
   'delivery.export',

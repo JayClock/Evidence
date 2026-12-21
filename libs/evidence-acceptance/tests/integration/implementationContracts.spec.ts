@@ -14,6 +14,7 @@ import {
   implementationPrefixObligations,
   implementationSemanticDigest,
   implementationSliceKey,
+  implementationSourceLocationSchema,
   indexImplementationDetails,
   projectAcceptanceTests,
   projectCompiledExample,
@@ -1295,6 +1296,71 @@ it('traces the purchase field and both signing obligations through live and publ
   ).toThrow('IMPLEMENTATION_MANIFEST_TARGET');
 });
 
+it('binds native reports to both contract inputs while preserving the acceptance plan digest', async () => {
+  const server = await observeCommodityReferenceServer();
+  onTestFinished(server.close);
+  const side = { plan, expectedSource: plan.source };
+  const openApi = input.delivery.openapi;
+  const publishedSide = { ...side, openApi };
+  const options = {
+    gate: 'regression' as const,
+    exactFlowId: direct.flowId,
+    suitePath: 'commodity-rfp',
+    targetUrl: server.url,
+    authProfiles: await loadCommodityAuthProfiles(),
+  };
+  const manifest = await prepareAcceptancePlan({
+    ...options,
+    current: side,
+    baseline: side,
+  });
+  const published = await prepareAcceptancePlan({
+    ...options,
+    current: publishedSide,
+    baseline: publishedSide,
+  });
+  const revisedOpenApi = {
+    ...openApi,
+    info: { ...openApi.info, title: 'Revised published contract' },
+  };
+  const revised = await prepareAcceptancePlan({
+    ...options,
+    current: { ...side, openApi: revisedOpenApi },
+    baseline: { ...side, openApi: revisedOpenApi },
+  });
+  for (const key of ['candidate', 'baseline'] as const) {
+    const revisions = [manifest, published, revised].map(
+      ({ verificationPlan }) => verificationPlan.data[key]!,
+    );
+    expect(revisions.map(({ source }) => source)).toEqual([
+      plan.source,
+      plan.source,
+      plan.source,
+    ]);
+    const digests = revisions.map(({ inputDigest }) => inputDigest);
+    expect(new Set(digests).size).toBe(3);
+  }
+
+  const manifestReport = await manifest.execute();
+  const publishedReport = await published.execute();
+  for (const [report, prepared] of [
+    [manifestReport, manifest],
+    [publishedReport, published],
+  ] as const) {
+    expect(report.planDigest).toBe(acceptancePlanDigest(plan));
+    expect(report.planDigest).toBe(artifacts.manifest.data.planDigest);
+    expect(
+      readValidationReport(report.validation, prepared.verificationPlan).data,
+    ).toMatchObject({ executedSide: 'baseline', conclusion: 'passed' });
+  }
+  expect(() =>
+    readValidationReport(manifestReport.validation, published.verificationPlan),
+  ).toThrow('VALIDATION_REPORT_PLAN');
+  expect(() =>
+    readValidationReport(publishedReport.validation, revised.verificationPlan),
+  ).toThrow('VALIDATION_REPORT_PLAN');
+}, 15_000);
+
 it.each([4500, 4499])(
   'attributes the live %i direct-order result to its own amount obligation',
   async (directTotal) => {
@@ -1341,10 +1407,12 @@ it.each([4500, 4499])(
       const verificationDigest = verificationPlanDigest(
         prepared.verificationPlan,
       );
-      expect(prepared.verificationPlan.data.candidate).toEqual({
-        source: plan.source,
-        inputDigest: context.planDigest,
-      });
+      expect(prepared.verificationPlan.data.candidate.source).toEqual(
+        plan.source,
+      );
+      expect(prepared.verificationPlan.data.candidate.inputDigest).not.toBe(
+        context.planDigest,
+      );
       expect(report.planDigest).toBe(context.planDigest);
       expect(validation.source).toEqual(prepared.verificationPlan.source);
       expect(validation.source).toMatchObject({
@@ -2434,6 +2502,41 @@ it('supports repeated operation instances, stable case-safe keys, and real depen
   ).toThrow('SLICE_DEPENDENCY');
 });
 
+it('requires portable model-relative source paths in both runtime and wire schemas', () => {
+  const wire = new Ajv2020({ strict: false, validateFormats: false }).compile(
+    generateImplementationManifestSchema(),
+  );
+  const check = (file: string, valid: boolean) => {
+    const source = { file, pointer: '#' };
+    const manifest = structuredClone(artifacts.manifest);
+    manifest.data.rules[0]!.source = source;
+    expect(
+      implementationSourceLocationSchema.safeParse(source).success,
+      file,
+    ).toBe(valid);
+    expect(wire(manifest), file).toBe(valid);
+  };
+  for (const file of [
+    'rules/定价/order-total.json',
+    'rules/pricing/order total.json',
+    'rules/定价/order total.json',
+  ])
+    check(file, true);
+  for (const file of [
+    '/rules/order-total.json',
+    'C:/rules/order-total.json',
+    'rules/../order-total.json',
+    'rules/./order-total.json',
+    'rules//order-total.json',
+    'rules\\order-total.json',
+    'rules/file.json:stream.json',
+    'rules/file\u0000.json',
+    'rules/order-total.json\n',
+    'rules/order-total.json.bak',
+  ])
+    check(file, false);
+});
+
 it('cross-validates versioned wire schemas and rejects structurally bad samples', () => {
   const manifest = artifacts.manifest;
   const { slice: live } = readImplementationContext(context, direct);
@@ -2493,6 +2596,28 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
     if (persisted.schemaVersion === 2)
       expect(validate({ ...persisted, schemaVersion: 1 })).toBe(false);
     if (persisted.kind === 'ImplementationManifest') {
+      const projected = {
+        ...persisted,
+        data: {
+          ...persisted.data,
+          openApiBase: 'model-projection',
+          openApi: { byteDigest: persisted.data.openApi.byteDigest },
+        },
+      };
+      expect(validate(projected)).toBe(true);
+      expect(validateImplementationManifest(projected)).toEqual(projected);
+      expect(
+        validate({
+          ...projected,
+          data: { ...projected.data, openApi: persisted.data.openApi },
+        }),
+      ).toBe(false);
+      expect(
+        validate({
+          ...persisted,
+          data: { ...persisted.data, openApi: projected.data.openApi },
+        }),
+      ).toBe(false);
       const { negativeSources: _negativeSources, ...occurrenceIndex } =
         persisted.data.occurrenceIndex;
       expect(
@@ -2872,6 +2997,49 @@ it('walks both published dependency graphs without chaining edges across revisio
     dependents: expected,
     regressionCandidates: [upstream.sliceKey, ...expected].sort(),
   });
+});
+
+it('limits flow folder changes to its cards and applies shared collection changes across flows', () => {
+  const directKey = readImplementationContext(context, direct).slice.data
+    .sliceKey;
+  const quoteRequest = {
+    flowId: quote.flowId,
+    occurrenceId: 'order-from-quotation-procurement-negotiation#quote',
+  };
+  const quoteKey = readImplementationContext(context, quoteRequest).slice.data
+    .sliceKey;
+  expect(quoteKey).not.toBe(directKey);
+  for (const [file, affectsQuotation] of [
+    [`${signingExamples[0].folder}/folder.bru`, false],
+    ['collection.bru', true],
+  ] as const) {
+    const tool = projectBrunoImplementation(input.plan, input.delivery);
+    expect(tool.data.files[file]).toBeDefined();
+    tool.data.files[file] += '\n';
+    const updated = projectImplementationArtifacts(input, tool);
+    expect(
+      compareImplementationImpact(artifacts.manifest, updated.manifest),
+    ).toMatchObject({
+      status: 'comparable',
+      direct: [],
+      assetBytesChanged: [`bruno/${file}`],
+    });
+    for (const [key, affected] of [
+      [directKey, true],
+      [quoteKey, affectsQuotation],
+    ] as const) {
+      const before = artifacts.manifest.data.slices.find(
+        ({ sliceKey }) => sliceKey === key,
+      )!;
+      const after = updated.manifest.data.slices.find(
+        ({ sliceKey }) => sliceKey === key,
+      )!;
+      expect(after.byteDigest).toBe(before.byteDigest);
+      expect(after.verificationDigest !== before.verificationDigest).toBe(
+        affected,
+      );
+    }
+  }
 });
 
 it('reports verification changes for every user of a shared prefix and keeps formatting drift separate', () => {

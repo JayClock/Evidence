@@ -37,6 +37,7 @@ export const WORKSPACE_RELATIVE_PATHS = {
   indexFile: `${evidenceDir}/INDEX.md`,
   deliveryDir,
   releaseDir: `${deliveryDir}/release`,
+  implementationDir: `${deliveryDir}/implementation`,
   documentationDir: `${deliveryDir}/docs`,
   acceptanceDir: `${evidenceDir}/acceptance`,
   derivedDir: `${evidenceDir}/derived`,

@@ -9,22 +9,25 @@ import {
   type AcceptancePlan,
   type AcceptancePlanSource,
   type CompiledAcceptancePlan,
-  type ImplementationContextInput,
   type ExtensionDescriptor,
   type ExtensionConformance,
   type Projector,
   type Validator,
+  type ImplementationContext,
+  type ImplementationSlice,
 } from '@evidence/acceptance-compiler';
 import {
   assembleImplementationArtifacts,
   implementationAssetsValidator,
   implementationSliceProjector,
   validateImplementationArtifacts,
+  verificationDigestForImplementation,
   type ImplementationArtifactReader,
+  type ImplementationPublicationInput,
 } from './implementationArtifacts.js';
 import { equalJsonData } from '@evidence/schema';
 import { brunoProjectionOf } from './renderers/bruno/brunoProjection.js';
-import { layoutBrunoFlows } from './renderers/bruno/brunoRenderer.js';
+import { layoutBrunoFlows } from './renderers/bruno/brunoLayout.js';
 import {
   brunoProjector,
   type BrunoDelivery,
@@ -65,9 +68,21 @@ function requireDefaultExtensions(descriptors: readonly ExtensionDescriptor[]) {
       brunoProjector.descriptor.id,
     ),
     requireDefaultProduct(
+      'export',
+      'implementation.slices',
+      implementationSliceProjector.descriptor.id,
+      undefined,
+      implementationSliceProjector.descriptor.implementationVersion,
+    ),
+    requireDefaultProduct(
       'verify',
       'verify.acceptance',
       nativeAcceptanceValidator.descriptor.id,
+    ),
+    requireDefaultProduct(
+      'verify',
+      'verify.implementation-assets',
+      implementationAssetsValidator.descriptor.id,
     ),
   ]) {
     const { extension, implementation, output } = product;
@@ -168,6 +183,7 @@ export function renderBrunoPlan(
     brunoOptions(plan, ['bruno.collection', 'bruno.occurrence-binding']),
   ).output;
   return {
+    plan,
     suite,
     result,
     layout: layoutBrunoFlows(brunoProjectionOf(suite).flows),
@@ -175,7 +191,7 @@ export function renderBrunoPlan(
 }
 
 export function projectImplementationArtifacts(
-  input: ImplementationContextInput,
+  input: ImplementationPublicationInput,
   tool?: ProjectionResult,
 ) {
   return assembleImplementationArtifacts(
@@ -185,8 +201,23 @@ export function projectImplementationArtifacts(
   );
 }
 
+export function projectImplementationVerificationDigest(
+  plan: AcceptancePlan,
+  delivery: ImplementationPublicationInput['delivery'],
+  context: ImplementationContext,
+  slice: ImplementationSlice,
+): string {
+  return verificationDigestForImplementation(
+    acceptanceExtensionRegistry,
+    plan,
+    delivery,
+    context,
+    slice,
+  );
+}
+
 export function verifyImplementationArtifacts(
-  input: ImplementationContextInput,
+  input: ImplementationPublicationInput,
   reader: ImplementationArtifactReader,
 ) {
   return validateImplementationArtifacts(

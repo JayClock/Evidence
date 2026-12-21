@@ -38,14 +38,11 @@ const expected = {
   'api.relationships': 'K2.1',
   'delivery.status': 'K2.1',
   'story.reports': 'K2.1',
-  'acceptance.indexed-suite': 'K2.1',
   'acceptance.plan': 'P2',
   'bruno.collection': 'K2.1',
   'bruno.handoff': 'P4',
-  'implementation.legacy-index': 'K2.1',
   'implementation.slices': 'P3',
   'implementation.shared': 'P3',
-  'acceptance.digests': 'K2.1',
   'acceptance.plan-digests': 'P4',
   'documentation.offline': 'P5',
   'github.workflows': 'K2.1',
@@ -78,18 +75,12 @@ it('freezes the independently maintained product inventory at its cutover bounda
     withoutConfig: 'all-applicable',
   });
   const { products } = defaultProductInventory;
-  expect(products).toHaveLength(Object.keys(expected).length);
-  expect(
-    Object.fromEntries(products.map(({ id, cutover }) => [id, cutover])),
-  ).toEqual(expected);
+  expect(products.map(({ id, cutover }) => [id, cutover])).toEqual(
+    Object.entries(expected),
+  );
   for (const product of products) {
     expect(product.availability, product.id).toBe(
-      product.cutover === 'K2.1' ||
-        ['openapi.single', 'bruno.handoff', 'documentation.offline'].includes(
-          product.id,
-        )
-        ? 'current'
-        : 'planned',
+      product.cutover === 'T1' ? 'planned' : 'current',
     );
     for (const dependency of product.requires) {
       expect(
@@ -116,6 +107,7 @@ it('freezes the independently maintained product inventory at its cutover bounda
     '.evidence/delivery/implementation/protocol.json',
     '.evidence/delivery/implementation/domain-resources.json',
     '.evidence/delivery/implementation/triage.json',
+    '.evidence/delivery/implementation/bruno-tool-binding.json',
   ]);
   expect(
     byId.get('documentation.offline')?.resources.map(({ path }) => path),

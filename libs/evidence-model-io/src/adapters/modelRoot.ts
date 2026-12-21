@@ -147,6 +147,7 @@ const modelRootFileDigests = (files: readonly ModelRootBytes[]) =>
 export interface StableModelRoot {
   readonly document: DomainModelDocument;
   readonly issues: readonly ModelSourceIssue[];
+  readonly sourcePaths: ReadonlyMap<string, string>;
   readonly files: readonly ModelSourceFile[];
   readonly fileDigests: Readonly<Record<string, string>>;
   readonly digest: string;

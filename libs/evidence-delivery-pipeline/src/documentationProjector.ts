@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, URL as NodeURL } from 'node:url';
 import { digestBytes } from '@evidence/schema';
 import {
   offlineDocumentationFiles,
@@ -64,7 +64,7 @@ document.addEventListener('auxclick', keepLocal, true);
 `;
 
 export function createScalarDocumentationProjector(
-  directory = new URL('../scalar/', import.meta.url),
+  directory = new NodeURL('../scalar/', import.meta.url),
 ): DocumentationProjector {
   return (openapi) => {
     const resources = Object.entries(scalarAssets.files).map(
@@ -72,7 +72,7 @@ export function createScalarDocumentationProjector(
         let bytes: Buffer;
         try {
           const resource = readRegularFile(
-            fileURLToPath(new URL(name, directory)),
+            fileURLToPath(new NodeURL(name, directory)),
           );
           if (!resource)
             throw Error(`DOCUMENTATION_ASSETS_MISSING: Scalar ${name}`);

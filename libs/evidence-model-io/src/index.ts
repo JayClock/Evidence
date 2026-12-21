@@ -21,6 +21,7 @@ export { modelSourcePaths } from '@evidence/model-core';
 
 export {
   readModelDirectory,
+  resolveModelDirectorySnapshot,
   writeModelDirectory,
   commitModelDirectory,
   ModelSourceChangedError,

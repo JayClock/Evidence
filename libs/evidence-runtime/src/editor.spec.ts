@@ -1,7 +1,15 @@
-import { mkdtempSync, rmSync, appendFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+} from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, it, expect } from 'vitest';
+import { workspacePaths } from '@evidence/model-io';
 import { createEmptyDomainModel } from '@evidence/schema';
 import {
   openEditor,
@@ -95,6 +103,89 @@ it('restores a named checkpoint as an undoable change without resetting the vers
   e.edit({ method: 'model.redo', params: params() });
   expect(e.snapshot().document.manifest.name).toBe('Initial');
   expect(e.state().revision).toBe(4);
+});
+it('restores the original rule path when undo queues behind a deletion write', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'editor-'));
+  dirs.push(root);
+  const { model } = workspacePaths(root);
+  cpSync(
+    path.resolve(
+      import.meta.dirname,
+      '../../../examples/commodity-rfp/.evidence/model',
+    ),
+    model,
+    { recursive: true },
+  );
+  const ruleId = 'rule.order-total';
+  const movedRule = 'rules/定价/order total.json';
+  mkdirSync(path.dirname(path.join(model, movedRule)));
+  renameSync(
+    path.join(model, 'rules/rule--order-total.json'),
+    path.join(model, movedRule),
+  );
+  const saved: [number, string | undefined][] = [];
+  const editor = await openEditor(root, {
+    persisted: ({ revision, sourcePaths }) => {
+      saved.push([revision, sourcePaths?.get(ruleId)]);
+    },
+  });
+  editors.push(editor);
+  const { sessionId } = editor.state();
+  // The copied stories omit the derived total. Keep them valid after deletion.
+  editor.edit({
+    method: 'model.apply',
+    params: {
+      sessionId,
+      operationId: 'allow-deleting-rule',
+      expectedRevision: 0,
+      operator: 'upsert_entities',
+      input: {
+        entities: [
+          {
+            ref: 'contract.commodity-order',
+            attributes: {
+              upsert: [
+                {
+                  attributeName: 'total_amount_minor',
+                  patch: { required: false },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  });
+  await editor.flush();
+  const { document } = editor.snapshot();
+  editor.edit({
+    method: 'model.apply',
+    params: {
+      sessionId,
+      operationId: 'delete-rule',
+      expectedRevision: 1,
+      operator: 'mutate_rules',
+      input: { removeIds: [ruleId], cascade: true },
+    },
+  });
+  const flush = editor.flush();
+  expect(editor.status()).toMatchObject({ kind: 'writing', revision: 2 });
+  editor.edit({
+    method: 'model.undo',
+    params: { sessionId, operationId: 'undo-delete', expectedRevision: 2 },
+  });
+  expect(editor.snapshot().document).toBe(document);
+  const restored = editor.implementationSnapshot(document);
+  expect(restored.sourcePaths.get(ruleId)).toBe(movedRule);
+  expect((await flush).persistedRevision).toBe(3);
+  expect(saved).toEqual([
+    [1, movedRule],
+    [2, undefined],
+    [3, movedRule],
+  ]);
+  expect((await readWorkspaceSnapshot(root)).sourcePaths.get(ruleId)).toBe(
+    movedRule,
+  );
 });
 it('retains unsaved edits and ownership after an external source change', async () => {
   const { editor: e, workspace } = await setup();

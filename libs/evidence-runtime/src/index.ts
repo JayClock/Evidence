@@ -11,7 +11,7 @@ export * from './artifactPipelineService.js';
 export * from './syncDesktopArtifacts.js';
 export * from './readDelivery.js';
 export * from './preview.js';
-export { planAndDeliver, rulePathsOf } from './delivery.js';
+export { planAndDeliver } from './delivery.js';
 export {
   deliverWorkspace,
   reviewRemovals,

@@ -8,6 +8,7 @@ import {
   DomainIdSchema,
   EntityIdSchema,
   JsonPatchSchema,
+  implementationQuerySchema,
 } from '@evidence/schema';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -68,6 +69,7 @@ export const TOOL_NAMES = {
   apiTopology: 'get_api_topology',
   apiNetworkNextHops: 'get_api_network_next_hops',
   previewOpenApiContract: 'preview_openapi_contract',
+  implementationContext: 'get_implementation_context',
 } as const;
 
 const json = (value: unknown): EvidenceToolResult => ({
@@ -480,6 +482,23 @@ export const createEvidenceTools = (
     inputSchema: z.object({}).strict(),
     annotations: READ_ONLY,
     run: async () => json(await client.previewOpenApiContract()),
+  }),
+  defineTool({
+    name: TOOL_NAMES.implementationContext,
+    title: '读取能力实现上下文',
+    description:
+      '从当前模型按切片、操作、调用实例或义务读取能力卡。可选 full、frontend、backend、testing 视角。',
+    inputSchema: implementationQuerySchema,
+    annotations: READ_ONLY,
+    run: async (input) =>
+      json(
+        (
+          await client.readModelDiagnostics({
+            method: 'get_implementation_context',
+            ...input,
+          })
+        ).value,
+      ),
   }),
   defineTool({
     name: TOOL_NAMES.stageGate,

@@ -1,7 +1,9 @@
-import path from 'node:path';
 import { assert, expect, it } from 'vitest';
-import { readAcceptanceSuite } from '../../src/suite/io.js';
-import { exampleRoot, loadExample } from '../support/fulfillmentExamples.js';
+import {
+  exampleRoot,
+  loadExample,
+  loadExamplePlan,
+} from '../support/fulfillmentExamples.js';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 
 const example = 'outpatient-dispensing';
@@ -35,12 +37,11 @@ it('keeps in-house billing and external transfer mutually exclusive after review
 
 it('uses the agency decision for the same purchase before collecting the balance and dispensing', async () => {
   const workspaceRoot = exampleRoot(example);
-  const suitePath = path.join(workspaceRoot, '.evidence/acceptance');
-  const suite = await readAcceptanceSuite(suitePath);
-  const flow = suite.flows.find(({ id }) => id === 'insured-pickup');
+  const { plan, suitePath } = await loadExamplePlan(example);
+  const flow = plan.data.flows.find(({ id }) => id === 'insured-pickup');
   assert.isDefined(flow, 'Missing insured-pickup journey');
   const step = (ref: string) => {
-    const result = flow.steps.find((item) => item.ref === ref);
+    const result = flow.steps.find(({ occurrenceId }) => occurrenceId === ref);
     assert.isDefined(result, `Missing journey step: ${ref}`);
     return result;
   };
@@ -65,8 +66,8 @@ it('uses the agency decision for the same purchase before collecting the balance
   expect(contexts).toHaveLength(3);
   const { steps } = await runScopedStubFixture(
     { workspaceRoot, suitePath },
-    suite,
-    flow,
+    plan,
+    flow.id,
     contexts,
   );
   expect(steps.length).toBeGreaterThan(0);

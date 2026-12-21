@@ -22,10 +22,12 @@ import {
   type Projector,
   type Validator,
 } from '@evidence/acceptance-compiler';
+import { pointerTarget } from '@evidence/api/delivery';
 import {
   compactCanonicalJson,
   digestBytes,
   equalJsonData,
+  isRecord,
   prettyCanonicalJson,
 } from '@evidence/schema';
 import { digestOf } from '@evidence/model-core';
@@ -56,12 +58,13 @@ import {
 } from './renderers/bruno/projectionResult.js';
 import type { BrunoOccurrenceBinding } from './renderers/bruno/brunoToolBindingSchema.js';
 import {
+  brunoToolBindingSchema,
   packedBrunoStep,
   type PackedBrunoFlow,
   type PackedBrunoRef,
 } from './renderers/bruno/packedBrunoBindings.js';
 import { brunoInitialRequestRef } from './renderers/bruno/brunoProjection.js';
-import { brunoRequestPath } from './renderers/bruno/brunoRenderer.js';
+import { brunoRequestPath } from './renderers/bruno/brunoLayout.js';
 import { protocolContract, triageCatalog } from './implementationGuidance.js';
 
 import {
@@ -77,17 +80,23 @@ export interface ImplementationArtifacts {
   openApi: string;
 }
 
+export interface ImplementationPublicationInput
+  extends ImplementationContextInput {
+  openApiPublication?: 'release' | 'projection';
+}
+
 export interface ImplementationArtifactReader {
   readImplementation(file: string): string | Uint8Array | undefined;
   readBruno(file: string): string | Uint8Array | undefined;
   readOpenApi(file: string): string | Uint8Array | undefined;
+  readModelSource?(file: string): string | Uint8Array | undefined;
   listImplementation?(): readonly string[];
   /** Lists Bruno collection assets relative to the collection root. */
   listBruno?(): readonly string[];
 }
 
 type ImplementationValidationInput = {
-  readonly input: ImplementationContextInput;
+  readonly input: ImplementationPublicationInput;
   readonly plan: AcceptancePlan;
   readonly context: ImplementationContext;
   readonly reader: ImplementationArtifactReader;
@@ -421,10 +430,130 @@ const noBrunoEntryReason =
 const formalAcceptanceInstruction =
   'Run evidence test for formal plan obligations, including capabilities that Bruno cannot exercise.';
 
-/** Assemble in-memory artifacts for an explicit consumer. The default publisher keeps its existing layout. */
+function implementationBrunoCard(
+  data: ImplementationSlice['data'],
+  evidence: BrunoEvidenceIndex,
+  metadata: Pick<
+    ImplementationBrunoCard,
+    'cwd' | 'cwdBase' | 'requestFileBase' | 'environment'
+  >,
+): ImplementationBrunoCard {
+  const { cwd, cwdBase, requestFileBase, environment } = metadata;
+  const bindingFor = ({ flowId, occurrenceId }: ImplementationOccurrence) => {
+    const binding = evidence.byFlow.get(flowId)?.steps.get(occurrenceId);
+    if (!binding)
+      throw new Error(
+        `PUBLISHED_SLICE_BINDING: ${implementationOccurrenceKey({ flowId, occurrenceId })}`,
+      );
+    return binding;
+  };
+  const relatedNegatives = evidence.negatives.get(data.sliceKey) ?? [];
+  const entries = data.cases.map((item) => ({
+    binding: bindingFor(item),
+    detailReads: detailReadBindings(data, item, evidence),
+  }));
+  const first = entries.find(
+    ({ binding: { flow, step } }) =>
+      flow.entry.status === 'available' && !step.negativeOf,
+  )?.binding;
+  const prefixCases = data.derivedPrefixes.map(bindingFor);
+  const selected = new Set([...relatedNegatives, ...prefixCases]);
+  for (const { binding, detailReads } of entries) {
+    selected.add(binding);
+    for (const read of detailReads) selected.add(read);
+  }
+  const refs = new Map<CaseBinding, PackedBrunoRef>();
+  const flows: PackedBrunoFlow[] = [];
+  const prefixCommands: ImplementationBrunoCard['prefixCommands'] = {};
+  for (const [flow, bindings] of Map.groupBy(
+    [...selected].sort(
+      (a, b) => a.flowOrder - b.flowOrder || a.index - b.index,
+    ),
+    ({ flow }) => flow,
+  )) {
+    const { flowId, entry } = flow;
+    const steps = bindings.map((binding, index) => {
+      refs.set(binding, [flows.length, index]);
+      const { step } = binding;
+      if (entry.status === 'available') {
+        const key = implementationOccurrenceKey({
+          flowId,
+          occurrenceId: step.occurrenceId,
+        });
+        prefixCommands[key] = brunoPrefixCommand(
+          metadata,
+          entry,
+          step.requestCount!,
+        );
+      }
+      return step;
+    });
+    flows.push({
+      ...flow,
+      steps,
+      entry:
+        entry.status === 'available'
+          ? {
+              ...entry,
+              requestFiles: entry.requestFiles.slice(
+                0,
+                steps.at(-1)!.requestCount!,
+              ),
+            }
+          : entry,
+    });
+  }
+  return {
+    cwd,
+    cwdBase,
+    requestFileBase,
+    environment,
+    flows,
+    cases: entries.map(({ binding, detailReads }) => ({
+      binding: refs.get(binding)!,
+      detailReads: detailReads.map((read) => refs.get(read)!),
+    })),
+    negatives: relatedNegatives.map((negative) => refs.get(negative)!),
+    prefixes: prefixCases.map((prefix) => refs.get(prefix)!),
+    prefixCommands,
+    formalAcceptance: formalAcceptanceInstruction,
+    ...(first
+      ? {
+          firstEntry: {
+            flowId: first.flow.flowId,
+            occurrenceId: first.step.occurrenceId,
+          },
+        }
+      : { noEntryReason: noBrunoEntryReason }),
+  };
+}
+
+export function verificationDigestForImplementation(
+  registry: ExtensionRegistry,
+  plan: AcceptancePlan,
+  delivery: ImplementationContextInput['delivery'],
+  context: ImplementationContext,
+  slice: ImplementationSlice,
+): string {
+  const projection = projectImplementationBruno(
+    registry,
+    plan,
+    context.planDigest,
+    delivery,
+  );
+  const { binding, files } = readProjectionResult(projection, plan).data;
+  const evidence = indexBrunoEvidence(plan, context, binding.data.flows);
+  const card = implementationBrunoCard(slice.data, evidence, binding.data);
+  return implementationVerificationDigest({
+    card,
+    bytes: brunoByteDigests(files),
+  });
+}
+
+/** Assemble a source-bound implementation publication and its tool bindings. */
 export function assembleImplementationArtifacts(
   registry: ExtensionRegistry,
-  input: ImplementationContextInput,
+  input: ImplementationPublicationInput,
   tool?: ProjectionResult,
 ): ImplementationArtifacts {
   const plan = validateAcceptancePlan(input.plan, input.expectedSource);
@@ -460,7 +589,6 @@ export function assembleImplementationArtifacts(
   const { flows: toolFlows, ...brunoMetadata } = binding.data;
   const evidence = indexBrunoEvidence(plan, context, toolFlows);
   const byteDigests = brunoByteDigests(bruno.files);
-  const { cwd, cwdBase, requestFileBase, environment } = brunoMetadata;
   const files: Record<string, string> = {};
   const openApi = prettyCanonicalJson(input.delivery.openapi);
   const asset = (file: string, value: unknown, compact = false) => {
@@ -473,97 +601,9 @@ export function assembleImplementationArtifacts(
   const cards = new Map(
     context.slices.map((slice) => [slice.data.sliceKey, slice]),
   );
-  const bindingFor = ({ flowId, occurrenceId }: ImplementationOccurrence) => {
-    const binding = evidence.byFlow.get(flowId)?.steps.get(occurrenceId);
-    if (!binding)
-      throw new Error(
-        `PUBLISHED_SLICE_BINDING: ${implementationOccurrenceKey({ flowId, occurrenceId })}`,
-      );
-    return binding;
-  };
   const slices = context.slices.map((slice) => {
     const { data } = slice;
-    const relatedNegatives = evidence.negatives.get(data.sliceKey) ?? [];
-    const entries = data.cases.map((item) => ({
-      binding: bindingFor(item),
-      detailReads: detailReadBindings(data, item, evidence),
-    }));
-    const first = entries.find(
-      ({ binding: { flow, step } }) =>
-        flow.entry.status === 'available' && !step.negativeOf,
-    )?.binding;
-    const prefixCases = data.derivedPrefixes.map(bindingFor);
-    const selected = new Set([...relatedNegatives, ...prefixCases]);
-    for (const { binding, detailReads } of entries) {
-      selected.add(binding);
-      for (const read of detailReads) selected.add(read);
-    }
-    const refs = new Map<CaseBinding, PackedBrunoRef>();
-    const flows: PackedBrunoFlow[] = [];
-    const prefixCommands: ImplementationBrunoCard['prefixCommands'] = {};
-    for (const [flow, bindings] of Map.groupBy(
-      [...selected].sort(
-        (a, b) => a.flowOrder - b.flowOrder || a.index - b.index,
-      ),
-      ({ flow }) => flow,
-    )) {
-      const { flowId, entry } = flow;
-      const steps = bindings.map((binding, index) => {
-        refs.set(binding, [flows.length, index]);
-        const { step } = binding;
-        if (entry.status === 'available') {
-          const key = implementationOccurrenceKey({
-            flowId,
-            occurrenceId: step.occurrenceId,
-          });
-          prefixCommands[key] = brunoPrefixCommand(
-            brunoMetadata,
-            entry,
-            step.requestCount!,
-          );
-        }
-        return step;
-      });
-      flows.push({
-        ...flow,
-        steps,
-        entry:
-          entry.status === 'available'
-            ? {
-                ...entry,
-                requestFiles: entry.requestFiles.slice(
-                  0,
-                  steps.at(-1)!.requestCount!,
-                ),
-              }
-            : entry,
-      });
-    }
-    const card: ImplementationBrunoCard = {
-      cwd,
-      cwdBase,
-      requestFileBase,
-      environment,
-      flows,
-      cases: entries.map(({ binding, detailReads }) => ({
-        binding: refs.get(binding)!,
-        detailReads: detailReads.map((read) => refs.get(read)!),
-      })),
-      negatives: relatedNegatives.map((negative) => refs.get(negative)!),
-      prefixes: prefixCases.map((prefix) => refs.get(prefix)!),
-      prefixCommands,
-      formalAcceptance: formalAcceptanceInstruction,
-      ...(first
-        ? {
-            firstEntry: {
-              flowId: first.flow.flowId,
-              occurrenceId: first.step.occurrenceId,
-            },
-          }
-        : {
-            noEntryReason: noBrunoEntryReason,
-          }),
-    };
+    const card = implementationBrunoCard(data, evidence, brunoMetadata);
     const published = validatePublishedImplementationSlice({
       ...slice,
       bindings: { bruno: card },
@@ -580,13 +620,17 @@ export function assembleImplementationArtifacts(
     };
   });
   const shared = sharedImplementationEvidence(plan, context, cards);
-  const protocolFile = asset('protocol.json', shared.protocol);
-  const domainResources = asset(
-    'domain-resources.json',
-    shared.domainResources,
-  );
-  const triage = asset('triage.json', shared.triage);
+  const sharedAsset = (
+    file: string,
+    value: { data: unknown },
+    compact = false,
+  ) => ({
+    ...asset(file, value, compact),
+    contentDigest: digestOf(value.data),
+  });
   const occurrenceIndex = indexImplementationOccurrences(context.slices, plan);
+  const projectedOpenApi = input.openApiPublication === 'projection';
+  const openApiDigest = implementationByteDigest(openApi);
   const manifest = validateImplementationManifest({
     kind: 'ImplementationManifest',
     schemaVersion: implementationManifestVersion,
@@ -596,11 +640,15 @@ export function assembleImplementationArtifacts(
       planDigest: context.planDigest,
       fileBase: 'implementation-root',
       modelSourceBase: 'model-root',
-      openApiBase: 'release-root',
-      openApi: {
-        file: 'openapi.json',
-        byteDigest: implementationByteDigest(openApi),
-      },
+      ...(projectedOpenApi
+        ? {
+            openApiBase: 'model-projection',
+            openApi: { byteDigest: openApiDigest },
+          }
+        : {
+            openApiBase: 'release-root',
+            openApi: { file: 'openapi.json', byteDigest: openApiDigest },
+          }),
       ...(!slices.length && { emptyReason: emptyImplementationReason }),
       ...implementationLookups(context),
       excludedOperations: context.excludedOperations,
@@ -608,10 +656,13 @@ export function assembleImplementationArtifacts(
       occurrenceIndex,
       batches: context.batches,
       shared: {
-        protocol: protocolFile,
-        domainResources,
-        triage,
-        toolBinding: asset('bruno-tool-binding.json', binding, true),
+        protocol: sharedAsset('protocol.json', shared.protocol),
+        domainResources: sharedAsset(
+          'domain-resources.json',
+          shared.domainResources,
+        ),
+        triage: sharedAsset('triage.json', shared.triage),
+        toolBinding: sharedAsset('bruno-tool-binding.json', binding, true),
       },
       bruno: {
         ...brunoMetadata,
@@ -810,6 +861,93 @@ export function readPublishedImplementation(
     jsonFrom(reader.readImplementation('manifest.json'), 'manifest.json'),
   );
   const index = implementationManifestTarget(manifest, target);
+  const card = readCheckedImplementationCard(reader, manifest, index);
+  return {
+    ...card,
+    bindings: { bruno: resolveBrunoCard(card.bindings.bruno) },
+  };
+}
+
+const sharedImplementationSchemas = {
+  protocol: protocolSchema,
+  domainResources: domainResourcesSchema,
+  triage: triageSchema,
+  toolBinding: brunoToolBindingSchema,
+};
+const sharedImplementationKeys = Object.keys(
+  sharedImplementationSchemas,
+) as (keyof typeof sharedImplementationSchemas)[];
+
+type SharedImplementationKey = keyof typeof sharedImplementationSchemas;
+
+function checkPublishedSharedImplementation(
+  manifest: ImplementationManifest,
+  key: SharedImplementationKey,
+  value: unknown,
+  actualDigest: string,
+): void {
+  const { file, byteDigest, contentDigest } = manifest.data.shared[key];
+  const invalid = `IMPLEMENTATION_ASSET_IDENTITY: ${file}`;
+  const { modelId, modelDigest, policyDigest } = manifest.source;
+  const { planDigest } = manifest.data;
+  const asset = readVersionedContract<{ source: unknown; data: object }>(
+    sharedImplementationSchemas[key],
+    value,
+    invalid,
+  );
+  if (
+    !equalJsonData(
+      asset.source,
+      key === 'toolBinding'
+        ? manifest.source
+        : {
+            kind: 'publication',
+            modelId,
+            modelDigest,
+            policyDigest,
+            planDigest,
+          },
+    ) ||
+    ('planDigest' in asset.data && asset.data.planDigest !== planDigest) ||
+    digestOf(asset.data) !== contentDigest ||
+    actualDigest !== byteDigest ||
+    actualDigest !==
+      (key === 'toolBinding'
+        ? digestOf(asset)
+        : implementationByteDigest(prettyCanonicalJson(asset)))
+  )
+    throw new Error(invalid);
+}
+
+/** Check surviving assets against their own publication before replacing a tree. */
+export function checkPublishedImplementationAssets(
+  reader: Pick<ImplementationArtifactReader, 'readImplementation'>,
+  manifest: ImplementationManifest,
+  missingFiles: ReadonlySet<string>,
+): void {
+  for (const key of sharedImplementationKeys) {
+    const { file } = manifest.data.shared[key];
+    if (missingFiles.has(file)) continue;
+    const bytes = reader.readImplementation(file);
+    const value = jsonFrom(bytes, file);
+    checkPublishedSharedImplementation(
+      manifest,
+      key,
+      value,
+      implementationByteDigest(bytes!),
+    );
+  }
+  for (const [index, { file }] of manifest.data.slices.entries()) {
+    if (!missingFiles.has(file))
+      readCheckedImplementationCard(reader, manifest, index);
+  }
+}
+
+function readCheckedImplementationCard(
+  reader: Pick<ImplementationArtifactReader, 'readImplementation'>,
+  manifest: ImplementationManifest,
+  index: number,
+) {
   const { slices, excludedOperations, occurrenceIndex } = manifest.data;
   const entry = slices[index]!;
   const bytes = reader.readImplementation(entry.file);
@@ -929,7 +1067,7 @@ export function readPublishedImplementation(
     }
   }
   validateBrunoCardAgainstManifest(bindings.bruno, manifest.data, index);
-  return { ...card, bindings: { bruno: resolveBrunoCard(bindings.bruno) } };
+  return card;
 }
 
 function sharedImplementationEvidence(
@@ -1229,6 +1367,36 @@ function verifyImplementationArtifactsCore(
       return undefined;
     }
   }
+  const modelSources = new Map<string, unknown>();
+  function checkModelSource(
+    artifact: string,
+    { file, pointer }: { file: string; pointer: string },
+    id: string,
+    field?: string,
+  ) {
+    if (!reader.readModelSource) return;
+    try {
+      if (input.sourcePaths?.get(id) !== file)
+        throw Error('source path differs');
+      if (!modelSources.has(file)) {
+        const bytes = reader.readModelSource(file);
+        modelSources.set(file, jsonFrom(bytes, file));
+      }
+      const source = modelSources.get(file);
+      if (!isRecord(source) || source.id !== id)
+        throw Error('source ID differs');
+      const target = pointer === '#' ? source : pointerTarget(source, pointer);
+      if (field !== undefined && (!isRecord(target) || target.name !== field))
+        throw Error('source field differs');
+    } catch (error) {
+      finding(
+        artifact,
+        new Error(
+          `IMPLEMENTATION_MODEL_SOURCE: ${file}${pointer}: ${String(error)}`,
+        ),
+      );
+    }
+  }
   const inventory = readChecked(
     'manifest.json',
     () => reader.readImplementation('manifest.json'),
@@ -1256,6 +1424,16 @@ function verifyImplementationArtifactsCore(
   );
   const occurrenceIndex = indexImplementationOccurrences(context.slices, plan);
   if (inventory) {
+    for (const { id, source } of [
+      ...inventory.data.stories,
+      ...inventory.data.rules,
+    ])
+      checkModelSource('manifest.json', source, id);
+    for (const { id, source, fields } of inventory.data.entities) {
+      checkModelSource('manifest.json', source, id);
+      for (const field of fields)
+        checkModelSource('manifest.json', field.source, id, field.id);
+    }
     if (
       !equalJsonData(inventory.source, plan.source) ||
       inventory.data.planDigest !== context.planDigest
@@ -1364,6 +1542,8 @@ function verifyImplementationArtifactsCore(
             finding(file, new Error(`IMPLEMENTATION_ASSET_BYTES: ${file}`));
           const { data, source, bindings } =
             validatePublishedImplementationSlice(value);
+          for (const rule of data.rules)
+            checkModelSource(file, rule.source, rule.id);
           if (
             !equalJsonData(data, expected.data) ||
             !equalJsonData(source, expected.source)
@@ -1399,20 +1579,21 @@ function verifyImplementationArtifactsCore(
       context,
       expectedSlices,
     );
-    for (const key of [
-      'protocol',
-      'domainResources',
-      'triage',
-      'toolBinding',
-    ] as const) {
+    for (const key of sharedImplementationKeys) {
       const { file, byteDigest } = shared[key];
       readChecked(
         file,
         () => reader.readImplementation(file),
-        (_value, bytes) => {
+        (value, bytes) => {
           const actualDigest = implementationByteDigest(bytes);
           if (actualDigest !== byteDigest)
             finding(file, new Error(`IMPLEMENTATION_ASSET_BYTES: ${file}`));
+          checkPublishedSharedImplementation(
+            manifest,
+            key,
+            value,
+            actualDigest,
+          );
           const expectedBytes =
             key === 'toolBinding'
               ? `${compactCanonicalJson(binding)}\n`
@@ -1422,28 +1603,40 @@ function verifyImplementationArtifactsCore(
         },
       );
     }
-    const openApiFile = 'openapi.json';
-    const openApi = reader.readOpenApi(openApiFile);
-    if (openApi === undefined) {
+    const projectedOpenApi = input.openApiPublication === 'projection';
+    const expectedOpenApi = implementationByteDigest(
+      prettyCanonicalJson(input.delivery.openapi),
+    );
+    if (
+      projectedOpenApi !==
+      (manifest.data.openApiBase === 'model-projection')
+    ) {
       finding(
-        openApiFile,
-        new Error(`IMPLEMENTATION_ASSET_MISSING: ${openApiFile}`),
+        'manifest.json',
+        new Error(
+          'IMPLEMENTATION_ASSET_INVENTORY: OpenAPI publication mode differs',
+        ),
       );
-    } else {
-      const digest = implementationByteDigest(openApi);
-      if (digest !== manifest.data.openApi.byteDigest)
-        finding(
-          openApiFile,
-          new Error(`IMPLEMENTATION_ASSET_BYTES: ${openApiFile}`),
-        );
-      if (
-        digest !==
-        implementationByteDigest(prettyCanonicalJson(input.delivery.openapi))
-      )
-        finding(
-          openApiFile,
-          new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${openApiFile}`),
-        );
+    }
+    if (manifest.data.openApiBase === 'release-root') {
+      const { file, byteDigest } = manifest.data.openApi;
+      const openApi = reader.readOpenApi(file);
+      if (openApi === undefined) {
+        finding(file, new Error(`IMPLEMENTATION_ASSET_MISSING: ${file}`));
+      } else {
+        const digest = implementationByteDigest(openApi);
+        if (digest !== byteDigest)
+          finding(file, new Error(`IMPLEMENTATION_ASSET_BYTES: ${file}`));
+        if (digest !== expectedOpenApi)
+          finding(file, new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${file}`));
+      }
+    } else if (manifest.data.openApi.byteDigest !== expectedOpenApi) {
+      finding(
+        'manifest.json',
+        new Error(
+          'IMPLEMENTATION_ASSET_IDENTITY: projected OpenAPI digest differs',
+        ),
+      );
     }
     const expectedImplementationFiles = new Set([
       'manifest.json',
@@ -1522,7 +1715,7 @@ function verifyImplementationArtifactsCore(
 
 export function validateImplementationArtifacts(
   registry: ExtensionRegistry,
-  input: ImplementationContextInput,
+  input: ImplementationPublicationInput,
   reader: ImplementationArtifactReader,
 ): ValidationReport {
   const plan = validateAcceptancePlan(input.plan, input.expectedSource);

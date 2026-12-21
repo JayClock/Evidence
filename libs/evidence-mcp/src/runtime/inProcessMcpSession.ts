@@ -29,6 +29,7 @@ import {
   queryApiNetwork,
   type DeliveryBundle,
 } from '@evidence/api';
+import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
 import { toMcpSensorsSummary } from '../browser.js';
 import {
   toMcpOpenApiContract,
@@ -54,6 +55,13 @@ type SessionOptions = {
   maintainReads?: Parameters<typeof prepareCommittedTransaction>[3];
   rootPath: string;
   modelRoot: string;
+  implementationSnapshot?: (
+    document: DomainModelDocument,
+    revision: number,
+  ) => {
+    document: DomainModelDocument;
+    sourcePaths: ReadonlyMap<string, string>;
+  };
   initial?: McpSessionSnapshot;
   selection?: () => ModelSelection;
   whatIf?: (document: DomainModelDocument) => McpAppState['whatIf'];
@@ -288,6 +296,21 @@ export function createInProcessMcpSession(options: SessionOptions) {
       signal?: AbortSignal,
     ): Promise<McpDiagnosticResult> {
       signal?.throwIfAborted();
+      if (request.method === 'get_implementation_context') {
+        const { document, revision } = requireSnapshot();
+        const resolved = options.implementationSnapshot?.(document, revision);
+        const value = await queryWorkspaceImplementation(
+          rootPath,
+          resolved?.document ?? document,
+          {
+            target: request.target,
+            audience: request.audience,
+          },
+          resolved?.sourcePaths,
+        );
+        signal?.throwIfAborted();
+        return { value };
+      }
       if (request.method === 'run_sensors') {
         const outcome = await runSensors(
           request.scope ? [request.scope] : undefined,

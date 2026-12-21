@@ -1,8 +1,10 @@
 import { openWorkspace, readStableModelRoot } from '@evidence/model-io';
+import type { ValidationReport } from '@evidence/acceptance-compiler';
 import {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,
   verifyWorkspaceDeliverables,
+  verifyWorkspaceImplementation,
   createWorkspaceRevisionGuard,
   readWorkspaceDeliverableInputs,
   type WorkspaceDeliverablesPlan,
@@ -10,18 +12,10 @@ import {
 } from '@evidence/delivery-pipeline';
 import type { Publication } from './workspaceOwner.js';
 import { withWorkspaceLease } from './lease.js';
-export function rulePathsOf(
-  files: readonly { path: string; content: string }[],
-) {
-  return new Map(
-    files
-      .filter(({ path }) => path.startsWith('rules/'))
-      .map(({ path, content }) => [String(JSON.parse(content).id), path]),
-  );
-}
+
 export async function deliverySource(root: string) {
   const workspace = openWorkspace(root);
-  const { document, digest, changedDuringRead, files, issues } =
+  const { document, digest, changedDuringRead, sourcePaths, issues } =
     await readStableModelRoot(workspace.model, { verifyUnchanged: true });
   if (changedDuringRead)
     throw Error('SOURCE_CHANGED: FM 输入在读取期间发生变化');
@@ -34,7 +28,7 @@ export async function deliverySource(root: string) {
     workspace,
     document,
     sourceDigest: digest,
-    rulePaths: rulePathsOf(files),
+    sourcePaths,
   };
 }
 export type DeliveryOptions = Pick<
@@ -44,6 +38,7 @@ export type DeliveryOptions = Pick<
 export interface DeliveryResult {
   plan: WorkspaceDeliverablesPlan;
   differences: DeliverableDifference[];
+  implementationValidation?: ValidationReport;
   sourceDigest: string;
 }
 /** The caller owns a write lease for publication. Verification never takes ownership. */
@@ -54,7 +49,7 @@ export async function planAndDeliver(
   expectedDigest?: string,
   publication?: Publication,
 ): Promise<DeliveryResult> {
-  const { workspace, document, sourceDigest, rulePaths } =
+  const { workspace, document, sourceDigest, sourcePaths } =
     await deliverySource(root);
   if (expectedDigest !== undefined && expectedDigest !== sourceDigest)
     throw Error('SOURCE_CHANGED');
@@ -67,14 +62,15 @@ export async function planAndDeliver(
   const plan = await planWorkspaceDeliverables(workspace, document, {
     ...options,
     inputs,
-    rulePaths,
+    sourcePaths,
   });
   if (options.verify) {
-    const verify = async () => verifyWorkspaceDeliverables(workspace, plan);
-    const differences = await (publication
-      ? publication.read(verify)
-      : verify());
-    if (await guard()) return { plan, differences, sourceDigest };
+    const verify = async () => ({
+      differences: verifyWorkspaceDeliverables(workspace, plan),
+      implementationValidation: verifyWorkspaceImplementation(workspace, plan),
+    });
+    const checked = await (publication ? publication.read(verify) : verify());
+    if (await guard()) return { plan, ...checked, sourceDigest };
   } else if (
     (await commitWorkspaceDeliverables(workspace, plan, {
       beforeCommit: guard,

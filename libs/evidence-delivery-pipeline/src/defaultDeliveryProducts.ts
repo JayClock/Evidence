@@ -71,6 +71,7 @@ export function renderDefaultWorkflows(
 
 const {
   releaseDir,
+  implementationDir,
   documentationDir,
   acceptanceDir,
   storiesDir,
@@ -83,6 +84,7 @@ export function assertDeliveryProducts(
     releaseFiles,
     storyFiles,
     acceptanceFiles,
+    implementationFiles,
     documentationFiles,
     workflows,
     workspaceIndex,
@@ -92,6 +94,7 @@ export function assertDeliveryProducts(
     releaseFiles?: Files;
     storyFiles?: Files;
     acceptanceFiles?: Files;
+    implementationFiles?: Files;
     documentationFiles?: Files;
     workflows?: Files;
     workspaceIndex?: { path: string; content: string };
@@ -103,6 +106,7 @@ export function assertDeliveryProducts(
     [releaseDir]: releaseFiles,
     [storiesDir]: storyFiles,
     [acceptanceDir]: acceptanceFiles,
+    [implementationDir]: implementationFiles,
     [documentationDir]: documentationFiles,
     [workflowsDir]: workflows,
   };

@@ -3,7 +3,6 @@ export {
   projectCompiledExample,
 } from '@evidence/acceptance-compiler';
 export {
-  nativeAcceptanceSuite,
   renderAcceptancePlan,
   renderCompiledAcceptancePlan,
 } from './renderers/suiteRenderer.js';
@@ -13,6 +12,7 @@ export * from './implementationContracts.js';
 export {
   projectBrunoImplementation,
   projectImplementationArtifacts,
+  projectImplementationVerificationDigest,
   registeredExtensions,
   renderBrunoPlan,
   verifyImplementationArtifacts,
@@ -22,10 +22,12 @@ export {
   type BrunoPlanOutput,
 } from './renderers/bruno/brunoToolBinding.js';
 export {
+  checkPublishedImplementationAssets,
   implementationByteDigest,
   readPublishedImplementation,
   type ImplementationArtifactReader,
   type ImplementationArtifacts,
+  type ImplementationPublicationInput,
   type ResolvedImplementationSlice,
 } from './implementationArtifacts.js';
 export {

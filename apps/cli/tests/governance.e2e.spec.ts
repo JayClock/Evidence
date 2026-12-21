@@ -216,7 +216,10 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
 
     writeFileSync(
       manifest,
-      JSON.stringify({ projection: await readAcceptanceSuite(directory) }),
+      JSON.stringify({
+        projection: (await readAcceptanceSuite(directory)).data,
+        stepDefinitions: [],
+      }),
     );
     const rejected = await run(...unchangedDod);
     expect(rejected.code, rejected.stderr).toBe(1);
@@ -277,10 +280,14 @@ it('accepts an additive deposit contract and blocks new required caller fields',
   ]);
   expect(released.code, released.stderr).toBe(0);
   expect(JSON.parse(released.stdout).hasBreakingChanges).toBe(false);
-  await writeFileSync(
-    path.join(published[1]!, '.evidence/model/model.json'),
-    '{unpublished draft',
-  );
+  const manifest = path.join(published[1]!, '.evidence/model/model.json');
+  const owner = JSON.parse(readFileSync(manifest, 'utf8'));
+  writeFileSync(manifest, '{unpublished draft');
+  const unowned = await invoke(['diff', ...published, '--format', 'json']);
+  expect(unowned.code).toBe(1);
+  expect(unowned.stderr).toContain('OPENAPI_BASELINE_UNOWNED');
+  // The model identity is readable, but the draft cannot be compiled.
+  writeFileSync(manifest, JSON.stringify({ id: owner.id }));
   const service = await invoke(['diff', ...published, '--format', 'json']);
   expect(service.code, service.stderr).toBe(0);
   expect(JSON.parse(service.stdout).hasBreakingChanges).toBe(false);

@@ -87,6 +87,9 @@ it('fails closed for invalid schemas and non-local references', async () => {
     inspector({ $ref: 'https://invalid.test/schema' }),
   ).rejects.toThrow('document-local');
   await expect(inspector({ type: 'not-a-type' })).rejects.toThrow();
+  await expect(
+    inspector({ $id: 'https://example.invalid/amount', type: 'integer' }),
+  ).rejects.toThrow('embedded schema identifiers');
   await expect(inspector({ $ref: '#/$defs/missing' })).rejects.toThrow();
   await expect(inspector({ type: 'string', $async: true })).rejects.toThrow(
     'Asynchronous response schemas',
@@ -345,7 +348,7 @@ it('rejects a reference to a definition in a different manifest schema', async (
 });
 
 it.each([false, true])(
-  'validates each response when an identified schema is reused (published: %s)',
+  'isolates reused local schema references across response contracts (published: %s)',
   async (published) => {
     const projection = projectAcceptanceTests(createAcceptanceModel());
     const flow = projection.flows[0]!;
@@ -362,16 +365,16 @@ it.each([false, true])(
       responseSchemaRef: 'amount',
     }));
     const mediaType = 'application/hal+json';
-    const $id = 'https://example.invalid/amount';
     const cases = [false, true].flatMap((nested) =>
       ['integer', 'string'].map((type) => ({ type, nested })),
     );
     for (const { type, nested } of cases) {
+      const properties = { amount: { $ref: '#/$defs/amount' } };
       const schema = {
-        ...(!nested && { $id }),
         type: 'object',
-        properties: { amount: { type, ...(nested && { $id }) } },
         required: ['amount'],
+        $defs: { amount: { type } },
+        ...(nested ? { allOf: [{ properties }] } : { properties }),
       };
       const inspect = await createSuiteDrift(
         {

@@ -53,6 +53,7 @@ import {
   equalJsonData,
   type StoryReviewRequest,
 } from '@evidence/schema';
+import type { WorkspaceEditor } from './editor.js';
 import { parseLiveDeliveryInput } from './liveInput.js';
 import type { Rewrite } from './reviewTurn.js';
 import { readDelivery } from './readDelivery.js';
@@ -175,6 +176,7 @@ type ActiveTurn = {
 
 export function createRuntimeMcpSession({
   rootPath,
+  implementationSnapshot,
   sensors,
   publishReport,
   getTurn,
@@ -182,6 +184,7 @@ export function createRuntimeMcpSession({
   onCommit,
 }: {
   rootPath: string;
+  implementationSnapshot?: WorkspaceEditor['implementationSnapshot'];
   sensors?: Pick<SensorsEngine, 'runFullSensors'>;
   publishReport: (report: SensorReport) => void;
   getTurn: () => ActiveTurn | null;
@@ -204,6 +207,7 @@ export function createRuntimeMcpSession({
     ),
     rootPath,
     modelRoot: workspace.model,
+    implementationSnapshot,
     sensors,
     publishReport,
     storyReadiness: (document) => storyReadinessFor(rootPath, document),
@@ -744,6 +748,7 @@ export function createRuntimeMcpSession({
           return session.client.getModelHistory(request);
         case 'run_sensors':
         case 'get_api_diff':
+        case 'get_implementation_context':
           return session.client.readModelDiagnostics(request, signal);
         case 'run_stage_gate':
           return session.client.runStageGate(request);

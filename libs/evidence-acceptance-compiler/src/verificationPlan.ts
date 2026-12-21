@@ -73,6 +73,10 @@ const currentVerification = {
     implementation: 'github.schemathesis',
     stages: ['contract-fuzz'],
   },
+  'implementation-assets': {
+    implementation: 'implementation-assets',
+    stages: ['implementation-assets'],
+  },
 } as const satisfies Partial<
   Record<
     z.infer<typeof task>['taskId'],

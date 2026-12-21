@@ -44,17 +44,16 @@ export function renderRunnerFixture(document: DomainModelDocument) {
       outputs.map(({ path, content }) => [path, digestBytes(content)]),
     ),
   });
+  const compiled = compileAcceptancePlan(
+    document,
+    projection,
+    undefined,
+    fixtureConfig.delivery,
+  );
   return {
     delivery,
+    plan: compiled.plan,
     releaseFiles,
-    files: renderCompiledAcceptancePlan(
-      compileAcceptancePlan(
-        document,
-        projection,
-        undefined,
-        fixtureConfig.delivery,
-      ),
-      { delivery, model: document },
-    ),
+    files: renderCompiledAcceptancePlan(compiled, delivery),
   };
 }

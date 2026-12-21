@@ -24,7 +24,7 @@ import {
   brunoFlowFolder,
   brunoRequestPath,
   brunoStages,
-} from './brunoRenderer.js';
+} from './brunoLayout.js';
 
 /** Bruno assets and their existing occurrence-to-request and expression-coverage map. */
 export const projectionResultSchema = z.strictObject({
