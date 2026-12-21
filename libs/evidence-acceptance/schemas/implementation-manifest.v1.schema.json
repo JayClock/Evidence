@@ -333,12 +333,20 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "negativeSources": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema16"
+              },
+              "description": "Negative execution sources in the same order as flows"
             }
           },
           "required": [
             "occurrenceIds",
             "obligationSets",
-            "flows"
+            "flows",
+            "negativeSources"
           ],
           "additionalProperties": false
         },
@@ -355,7 +363,7 @@
                 "$ref": "#/$defs/__schema5"
               },
               "dependsOn": {
-                "$ref": "#/$defs/__schema16"
+                "$ref": "#/$defs/__schema17"
               }
             },
             "required": [
@@ -419,32 +427,32 @@
             "environmentPlaceholders": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema17"
+                "$ref": "#/$defs/__schema18"
               }
             },
             "isolation": {
-              "$ref": "#/$defs/__schema17"
+              "$ref": "#/$defs/__schema18"
             },
             "limitations": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema17"
+                "$ref": "#/$defs/__schema18"
               }
             },
             "gates": {
               "type": "object",
               "properties": {
                 "smoke": {
-                  "$ref": "#/$defs/__schema18"
+                  "$ref": "#/$defs/__schema19"
                 },
                 "happy": {
-                  "$ref": "#/$defs/__schema18"
+                  "$ref": "#/$defs/__schema19"
                 },
                 "ruleCounterexamples": {
-                  "$ref": "#/$defs/__schema18"
+                  "$ref": "#/$defs/__schema19"
                 },
                 "full": {
-                  "$ref": "#/$defs/__schema18"
+                  "$ref": "#/$defs/__schema19"
                 }
               },
               "required": [
@@ -468,12 +476,12 @@
               "type": "object",
               "properties": {
                 "occurrenceIds": {
-                  "$ref": "#/$defs/__schema16"
+                  "$ref": "#/$defs/__schema17"
                 },
                 "flows": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/$defs/__schema19"
+                    "$ref": "#/$defs/__schema20"
                   },
                   "description": "Layouts in occurrenceIndex.flows order. Null means native-only."
                 }
@@ -697,16 +705,43 @@
       "maximum": 9007199254740991
     },
     "__schema16": {
+      "anyOf": [
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "description": "Index into the negative flow steps",
+              "$ref": "#/$defs/__schema15"
+            },
+            {
+              "description": "Index into flows for the authored source",
+              "$ref": "#/$defs/__schema15"
+            },
+            {
+              "description": "Index into the authored flow steps",
+              "$ref": "#/$defs/__schema15"
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "__schema17": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/__schema4"
       }
     },
-    "__schema17": {
+    "__schema18": {
       "type": "string",
       "minLength": 1
     },
-    "__schema18": {
+    "__schema19": {
       "type": "object",
       "properties": {
         "flowCount": {
@@ -722,7 +757,7 @@
         "command": {
           "anyOf": [
             {
-              "$ref": "#/$defs/__schema17"
+              "$ref": "#/$defs/__schema18"
             },
             {
               "type": "null"
@@ -737,7 +772,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema19": {
+    "__schema20": {
       "anyOf": [
         {
           "type": "object",
@@ -749,7 +784,7 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema20"
+                "$ref": "#/$defs/__schema21"
               },
               "description": "Request order as indexes into occurrenceIds"
             }
@@ -765,7 +800,7 @@
         }
       ]
     },
-    "__schema20": {
+    "__schema21": {
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991

@@ -13,6 +13,15 @@ import type {
   AcceptancePlanStep,
 } from './acceptancePlanSchema.js';
 
+export function sameAuthor(
+  left: AcceptancePlanStep['provenance'],
+  right: AcceptancePlanStep['provenance'],
+): boolean {
+  const { purpose: _left, ...source } = left;
+  const { purpose: _right, ...target } = right;
+  return equalJsonData(source, target);
+}
+
 export function matchesNegativeExecution(
   flow: AcceptancePlanFlow,
   sourceFlow: AcceptancePlanFlow,

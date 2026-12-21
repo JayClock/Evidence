@@ -844,7 +844,8 @@ export function createRuntimeHost(
         if (!chain || chain.revision !== revision) throw Error('CHAIN_EXPIRED');
         if (request.method === 'debug.reset')
           return view(await chain.session.reset());
-        const { taskId, stepRef, roleRef, caseId } = request.params;
+        const { taskId, stepRef, roleRef, caseId, prerequisite } =
+          request.params;
         return start(entry, taskId, async (signal) => {
           const stop = () =>
             void stopChain(entry, chainId).catch(() => undefined);
@@ -855,6 +856,7 @@ export function createRuntimeHost(
               stepRef,
               roleRef,
               caseId,
+              prerequisite,
             });
             if (
               entry.chains.get(chainId) !== chain ||

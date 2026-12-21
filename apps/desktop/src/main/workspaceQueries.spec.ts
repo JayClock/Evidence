@@ -3,7 +3,8 @@ import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
-import type { Method } from '@evidence/protocol';
+import { parseRequest, type Method } from '@evidence/protocol';
+import { createRuntimeHost } from '@evidence/runtime';
 import { agentClient } from '../preload/agent';
 import { workspaceQueries } from '../preload/queries';
 import { workspaceBridge } from '../workspaceBridge';
@@ -137,6 +138,89 @@ it('projects the saved workspace, runs steps in a window-owned chain, and reject
     rmSync(root, { recursive: true, force: true });
   }
 }, 30000);
+
+it('carries prerequisite write protection from Desktop through the Runtime protocol', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'query chain '));
+  cpSync(
+    path.resolve(
+      import.meta.dirname,
+      '../../../../examples/commodity-rfp/.evidence/model',
+    ),
+    path.join(root, '.evidence/model'),
+    { recursive: true },
+  );
+  const events = new Set<(event: unknown) => void>();
+  const host = createRuntimeHost(({ params }) => {
+    for (const listener of events) listener(params);
+  });
+  let requestId = 0;
+  try {
+    const opened = await host.handle(
+      parseRequest({
+        jsonrpc: '2.0',
+        id: ++requestId,
+        method: 'workspace.open',
+        params: { root },
+      }),
+    );
+    if (
+      !opened ||
+      typeof opened !== 'object' ||
+      !('sessionId' in opened) ||
+      typeof opened.sessionId !== 'string'
+    )
+      throw new Error('Expected an open workspace');
+    const handle = opened.sessionId;
+    const bridge = workspaceBridge(
+      (_channel, sessionId, method, params) =>
+        host.handle(
+          parseRequest({
+            jsonrpc: '2.0',
+            id: ++requestId,
+            method,
+            params: { ...(params as object), sessionId },
+          }),
+        ),
+      (listener) => {
+        events.add(listener);
+        return () => events.delete(listener);
+      },
+    );
+    const agent = agentClient(bridge);
+    agent.bind(root, handle, 0);
+    const { chainDebug } = workspaceQueries(agent, bridge);
+    const id = crypto.randomUUID();
+    const stepRef = 'direct-order#sign';
+    await chainDebug.startSession({
+      id,
+      rootPath: root,
+      flowId: 'direct-order',
+      revision: 0,
+      target: { mode: 'stub' },
+    });
+    const result = await chainDebug.invoke({ id, stepRef, prerequisite: true });
+    expect(result.receipt.passed).toBe(true);
+    expect(
+      result.snapshot.steps.find(({ ref }) => ref === stepRef)?.writeAttempted,
+    ).toBe(true);
+    await expect(
+      chainDebug.invoke({ id, stepRef, prerequisite: true }),
+    ).rejects.toThrow('CHAIN_FAILED');
+    const reset = await chainDebug.resetSession(id);
+    expect(
+      reset.steps.some(
+        ({ receipt, writeAttempted }) => receipt || writeAttempted,
+      ),
+    ).toBe(false);
+    expect((await chainDebug.invoke({ id, stepRef })).receipt.passed).toBe(
+      true,
+    );
+    await chainDebug.stopSession(id);
+  } finally {
+    await host.shutdown(true);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 it('drops late projections, never transmits a caller-supplied model and keeps each request scoped to the bound handle', async () => {
   let release: (data: unknown) => void = () => undefined;

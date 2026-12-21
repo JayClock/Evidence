@@ -20,6 +20,7 @@ export type ChainInvocation = {
   stepRef: string;
   caseId?: string;
   roleRef?: string;
+  prerequisite?: true;
 };
 export type ChainTarget =
   | { mode: 'stub' }
@@ -127,10 +128,15 @@ export async function startChainSession(
             : process.env[authProfilesEnv],
         )
       : undefined;
+  const attemptedWrites = new Set<string>();
+  let invokingStepRef: string | undefined;
   const transport: HttpTransport = async (
     url,
     { timeout, isolated: _isolated, ...init },
   ) => {
+    signal.throwIfAborted();
+    if (invokingStepRef && init.method !== 'GET')
+      attemptedWrites.add(invokingStepRef);
     const response = await fetch(url, {
       ...init,
       redirect: 'manual',
@@ -256,6 +262,9 @@ export async function startChainSession(
             ]),
           ),
           receipt: receipts.get(step.ref),
+          ...(attemptedWrites.has(step.ref) && {
+            writeAttempted: true as const,
+          }),
           caseIds: (negatives.get(step.ref) ?? []).map(({ id }) => id),
         };
       }),
@@ -274,7 +283,7 @@ export async function startChainSession(
   }
   return {
     snapshot,
-    async invoke({ stepRef, roleRef, caseId }: ChainInvocation) {
+    async invoke({ stepRef, roleRef, caseId, prerequisite }: ChainInvocation) {
       return exclusive(async () => {
         const index = flow.steps.findIndex(({ ref }) => ref === stepRef);
         const step = flow.steps[index];
@@ -283,7 +292,7 @@ export async function startChainSession(
           const negative = negatives
             .get(stepRef)
             ?.find(({ id }) => id === caseId);
-          if (!negative || roleRef !== undefined)
+          if (!negative || roleRef !== undefined || prerequisite)
             throw new Error('Negative case does not belong to this step.');
           const isolated = await open(negative, true);
           try {
@@ -301,6 +310,8 @@ export async function startChainSession(
             await isolated.close();
           }
         }
+        if (prerequisite && attemptedWrites.has(stepRef))
+          throw new Error('前置写入已发送，请单独确认是否重跑。');
         if (!active.executor.address(step))
           throw new Error('Step has no valid upstream navigation.');
         const role =
@@ -314,12 +325,17 @@ export async function startChainSession(
         active.executor.invalidate(invalidated);
         for (const ref of invalidated) receipts.delete(ref);
         roleOverrides.set(step.ref, role);
-        const receipt = await active.executor.run(
-          { ...step, actingRoleRef: role },
-          index,
-        );
-        receipts.set(step.ref, receipt);
-        return { receipt, snapshot: snapshot() };
+        try {
+          invokingStepRef = stepRef;
+          const receipt = await active.executor.run(
+            { ...step, actingRoleRef: role },
+            index,
+          );
+          receipts.set(step.ref, receipt);
+          return { receipt, snapshot: snapshot() };
+        } finally {
+          invokingStepRef = undefined;
+        }
       });
     },
     async reset() {
@@ -334,6 +350,7 @@ export async function startChainSession(
         const retired = active;
         active = replacement;
         receipts.clear();
+        attemptedWrites.clear();
         caseReceipts.clear();
         roleOverrides.clear();
         await retired.close();

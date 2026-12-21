@@ -1,16 +1,26 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { expect, it, vi } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import {
   acceptanceTiers,
+  buildAcceptancePlan,
   createExtensionRegistry,
   type SuiteProjection,
 } from '@evidence/acceptance-compiler';
 import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
 import { acceptanceExtensionConformance } from '../extensionConformance.js';
 import { nativeAcceptanceValidator } from './acceptanceValidationReport.js';
-import { prepareAcceptanceSuite, runAcceptanceSuite } from '../index.js';
+import {
+  prepareAcceptancePlan,
+  prepareAcceptanceSuite,
+  runAcceptanceSuite,
+} from '../index.js';
+import {
+  loadCommodityAuthProfiles,
+  observeCommodityReferenceServer,
+} from '../../tests/support/commodityReferenceServer.js';
+import { loadExample } from '../../tests/support/fulfillmentExamples.js';
 
 vi.mock(import('../extensions.js'), async (original) => {
   const extensions = await original();
@@ -142,3 +152,61 @@ it.each(['prepared', 'direct'] as const)(
     }
   },
 );
+
+it('names the real procurement amount obligation when capability preflight blocks every HTTP request', async () => {
+  const [{ document, projection, deliveryPolicy, snapshot }, authProfiles] =
+    await Promise.all([
+      loadExample('commodity-rfp'),
+      loadCommodityAuthProfiles(),
+    ]);
+  const plan = buildAcceptancePlan(
+    document,
+    projection,
+    { kind: 'workspace' },
+    deliveryPolicy,
+  );
+  const server = await observeCommodityReferenceServer();
+  onTestFinished(server.close);
+  const preflight = vi.fn(async () => {
+    await fetch(server.url);
+  });
+  const flowId = 'direct-order';
+  const occurrenceId = 'direct-order#sign';
+  const amount = plan.data.obligations.find(
+    (item) =>
+      item.flowId === flowId &&
+      item.occurrenceId === occurrenceId &&
+      item.assertion.target === '$["total_amount_minor"]',
+  )!;
+  expect(amount.assertion.expected).toBe(4500);
+  const run = await prepareAcceptancePlan({
+    current: { plan, expectedSource: plan.source, openApi: snapshot.openapi },
+    exactFlowId: flowId,
+    suitePath: 'commodity-rfp',
+    targetUrl: server.url,
+    authProfiles,
+    preflight,
+  });
+  const report = await run.execute();
+  expect(report.passed).toBe(false);
+  expect(report.steps).toEqual([]);
+  expect(run.verificationPlan.data.candidate.source).toEqual(plan.source);
+  expect(report.validation.source).toEqual(run.verificationPlan.source);
+  expect(report.validation.data).toMatchObject({
+    conclusion: 'incomplete',
+    coverage: { required: expect.any(Number), executed: 0, passed: 0 },
+    evidence: [],
+    disposition: { allowContinue: false },
+    items: expect.arrayContaining([
+      expect.objectContaining({
+        obligationId: amount.obligationId,
+        occurrence: { flowId, occurrenceId },
+        code: 'EXTENSION_CAPABILITY',
+        observation: 'missing',
+        reason: expect.stringContaining('response.json.equal'),
+      }),
+    ]),
+  });
+  expect(preflight).not.toHaveBeenCalled();
+  expect(server.calls).toEqual([]);
+});

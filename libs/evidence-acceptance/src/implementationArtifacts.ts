@@ -620,7 +620,7 @@ export function assembleImplementationArtifacts(
     shared.domainResources,
   );
   const triage = asset('triage.json', shared.triage);
-  const occurrenceIndex = indexImplementationOccurrences(context.slices);
+  const occurrenceIndex = indexImplementationOccurrences(context.slices, plan);
   const manifest = validateImplementationManifest({
     kind: 'ImplementationManifest',
     schemaVersion: 1,
@@ -756,34 +756,66 @@ export type ResolvedImplementationSlice = Omit<
   bindings: { bruno: ResolvedBrunoCard };
 };
 
-function validateBrunoCardLayout(
+function validateBrunoCardAgainstManifest(
   card: ImplementationBrunoCard,
   { bruno: { layout }, occurrenceIndex }: ImplementationManifest['data'],
+  sliceIndex: number,
 ) {
-  const layouts = new Map(
-    occurrenceIndex.flows.map(({ id }, index) => [id, layout.flows[index]]),
+  const { flows, occurrenceIds, negativeSources } = occurrenceIndex;
+  const cardFlows = new Map(card.flows.map((flow) => [flow.flowId, flow]));
+  const listedNegatives = new Set(
+    card.negatives.map((ref) => packedBrunoStep(card.flows, ref).flow.flowId),
   );
-  for (const { flowId, entry, steps } of card.flows) {
-    const expected = layouts.get(flowId);
-    if (entry.status !== 'available') {
-      if (expected) throw new Error(`PUBLISHED_SLICE_LAYOUT: ${flowId}`);
-      continue;
+  for (const [index, { id: flowId, steps: indexedSteps }] of flows.entries()) {
+    const flow = cardFlows.get(flowId);
+    const negative = negativeSources[index];
+    let failure: string | undefined;
+    let source: ImplementationOccurrence | undefined;
+    if (negative) {
+      const [failureStep, sourceFlow, sourceStep] = negative;
+      const authored = flows[sourceFlow]!;
+      const [sourceRef, owner] = authored.steps[sourceStep]!;
+      failure = occurrenceIds[indexedSteps[failureStep]![0]]!;
+      if (flow)
+        source = {
+          flowId: authored.id,
+          occurrenceId: occurrenceIds[sourceRef]!,
+        };
+      if (owner === sliceIndex && !listedNegatives.delete(flowId))
+        throw new Error(
+          `PUBLISHED_SLICE_NEGATIVE: ${implementationOccurrenceKey({ flowId, occurrenceId: failure })}`,
+        );
     }
-    if (!expected || expected.folder !== entry.folder)
+    if (!flow) continue;
+    cardFlows.delete(flowId);
+    const { entry, steps } = flow;
+    const expected = layout.flows[index];
+    if (entry.status === 'available') {
+      if (!expected || expected.folder !== entry.folder)
+        throw new Error(`PUBLISHED_SLICE_LAYOUT: ${flowId}`);
+      for (const [index, file] of entry.requestFiles.entries()) {
+        const occurrenceId = layout.occurrenceIds[expected.requests[index]!];
+        if (
+          !occurrenceId ||
+          brunoRequestPath(expected.folder, index, occurrenceId) !==
+            `${entry.folder}/${file}`
+        )
+          throw new Error(`PUBLISHED_SLICE_LAYOUT: ${flowId}/${file}`);
+      }
+    } else if (expected) {
       throw new Error(`PUBLISHED_SLICE_LAYOUT: ${flowId}`);
-    for (const [index, file] of entry.requestFiles.entries()) {
-      const occurrenceId = layout.occurrenceIds[expected.requests[index]!];
-      if (
-        !occurrenceId ||
-        brunoRequestPath(expected.folder, index, occurrenceId) !==
-          `${entry.folder}/${file}`
-      )
-        throw new Error(`PUBLISHED_SLICE_LAYOUT: ${flowId}/${file}`);
     }
-    for (const { occurrenceId, requestCount } of steps) {
+    for (const { occurrenceId, requestCount, negativeOf } of steps) {
       const key = implementationOccurrenceKey({ flowId, occurrenceId });
+      const expectedSource = occurrenceId === failure ? source : undefined;
       if (
-        layout.occurrenceIds[expected.requests[requestCount! - 1]!] !==
+        negativeOf?.flowId !== expectedSource?.flowId ||
+        negativeOf?.occurrenceId !== expectedSource?.occurrenceId
+      )
+        throw new Error(`SLICE_NEGATIVE_SOURCE: ${key}`);
+      if (entry.status !== 'available') continue;
+      if (
+        layout.occurrenceIds[expected!.requests[requestCount! - 1]!] !==
         occurrenceId
       )
         throw new Error(`PUBLISHED_SLICE_LAYOUT: ${key}`);
@@ -794,6 +826,12 @@ function validateBrunoCardLayout(
         throw new Error(`PUBLISHED_SLICE_COMMAND: ${key}`);
     }
   }
+  if (cardFlows.size)
+    throw new Error(`PUBLISHED_SLICE_LAYOUT: ${cardFlows.keys().next().value}`);
+  if (listedNegatives.size)
+    throw new Error(
+      `PUBLISHED_SLICE_NEGATIVE: ${listedNegatives.values().next().value}`,
+    );
 }
 
 /** Offline reader. Resolving a card needs only the manifest and that card. */
@@ -815,7 +853,6 @@ export function readPublishedImplementation(
   const { data, source, bindings } = card;
   if (digestOf(bindings.bruno) !== entry.bindingDigest)
     throw new Error(`IMPLEMENTATION_ASSET_INVENTORY: ${entry.file}`);
-  validateBrunoCardLayout(bindings.bruno, manifest.data);
   if (
     source.modelId !== manifest.source.modelId ||
     !matchesSliceInventory(entry, card) ||
@@ -830,6 +867,7 @@ export function readPublishedImplementation(
     }) !== entry.verificationDigest
   )
     throw new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${entry.file}`);
+  validateBrunoCardAgainstManifest(bindings.bruno, manifest.data, index);
   return { ...card, bindings: { bruno: resolveBrunoCard(bindings.bruno) } };
 }
 
@@ -1167,7 +1205,7 @@ function verifyImplementationArtifactsCore(
   const publishedSlices = new Map(
     inventory?.data.slices.map((slice) => [slice.sliceKey, slice]) ?? [],
   );
-  const occurrenceIndex = indexImplementationOccurrences(context.slices);
+  const occurrenceIndex = indexImplementationOccurrences(context.slices, plan);
   if (inventory) {
     if (
       !equalJsonData(inventory.source, plan.source) ||

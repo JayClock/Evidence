@@ -4,6 +4,7 @@ import {
   acceptanceObligationPrefix,
   implementationOccurrenceKey,
   implementationPrefixObligations,
+  type AcceptancePlan,
   type ImplementationOccurrence,
   type ImplementationSlice,
 } from '@evidence/acceptance-compiler';
@@ -28,6 +29,17 @@ export const implementationOccurrenceIndexSchema = z.strictObject({
       'Interned obligation ID suffixes after the encoded flow and occurrence IDs',
     ),
   flows: z.array(flow),
+  negativeSources: z
+    .array(
+      z
+        .tuple([
+          index.describe('Index into the negative flow steps'),
+          index.describe('Index into flows for the authored source'),
+          index.describe('Index into the authored flow steps'),
+        ])
+        .nullable(),
+    )
+    .describe('Negative execution sources in the same order as flows'),
 });
 type OccurrenceIndex = z.infer<typeof implementationOccurrenceIndexSchema>;
 
@@ -54,6 +66,7 @@ function obligationSuffixes(
 
 export function indexImplementationOccurrences(
   slices: readonly ImplementationSlice[],
+  plan: AcceptancePlan,
 ): OccurrenceIndex {
   const occurrenceIds: string[] = [];
   const obligationSets: string[][] = [];
@@ -85,11 +98,48 @@ export function indexImplementationOccurrences(
       flow.steps.push([occurrence, sliceIndex, checks]);
     }
   }
-  return { occurrenceIds, obligationSets, flows: [...flows.values()] };
+  const indexedFlows = [...flows.values()];
+  const flowRefs = new Map(indexedFlows.map(({ id }, ref) => [id, ref]));
+  const negativeSources: OccurrenceIndex['negativeSources'] = Array.from(
+    indexedFlows,
+    () => null,
+  );
+  for (const { id, derivation, counterexample, steps } of plan.data.flows) {
+    const source = derivation ?? counterexample;
+    if (!source) continue;
+    const flowRef = flowRefs.get(id);
+    if (flowRef === undefined) continue;
+    const failure = steps.find(
+      ({ provenance }) => provenance.purpose === 'negative',
+    )!;
+    const failureRef = occurrenceRefs.get(failure.occurrenceId);
+    const failureStep = indexedFlows[flowRef]!.steps.findIndex(
+      ([ref]) => ref === failureRef,
+    );
+    // An excluded operation can leave replayed steps without a published probe.
+    if (failureStep < 0) continue;
+    const sourceFlow = flowRefs.get(source.sourceFlowId);
+    const sourceRef = occurrenceRefs.get(source.sourceStepRef);
+    const sourceStep =
+      sourceFlow === undefined
+        ? -1
+        : indexedFlows[sourceFlow]!.steps.findIndex(
+            ([ref]) => ref === sourceRef,
+          );
+    if (sourceFlow === undefined || sourceStep < 0)
+      throw new Error(`IMPLEMENTATION_MANIFEST_NEGATIVE_SOURCE: ${id}`);
+    negativeSources[flowRef] = [failureStep, sourceFlow, sourceStep];
+  }
+  return {
+    occurrenceIds,
+    obligationSets,
+    flows: indexedFlows,
+    negativeSources,
+  };
 }
 
 export function validateImplementationOccurrenceIndex(
-  { occurrenceIds, obligationSets, flows }: OccurrenceIndex,
+  { occurrenceIds, obligationSets, flows, negativeSources }: OccurrenceIndex,
   sliceCount: number,
 ) {
   if (
@@ -100,7 +150,21 @@ export function validateImplementationOccurrenceIndex(
     throw new Error(
       'IMPLEMENTATION_MANIFEST_OCCURRENCE: duplicate index entry',
     );
-  for (const { id, steps } of flows) {
+  if (negativeSources.length !== flows.length)
+    throw new Error(
+      'IMPLEMENTATION_MANIFEST_NEGATIVE_SOURCE: flow inventory differs',
+    );
+  for (const [flowIndex, { id, steps }] of flows.entries()) {
+    const negative = negativeSources[flowIndex];
+    if (negative) {
+      const [failureStep, sourceFlow, sourceStep] = negative;
+      if (
+        !steps[failureStep] ||
+        !flows[sourceFlow]?.steps[sourceStep] ||
+        negativeSources[sourceFlow]
+      )
+        throw new Error(`IMPLEMENTATION_MANIFEST_NEGATIVE_SOURCE: ${id}`);
+    }
     const seen = new Set<number>();
     for (const [occurrence, slice, checks] of steps) {
       if (

@@ -26,7 +26,10 @@ import {
   type AcceptanceSnapshot,
 } from './acceptancePlanSchema.js';
 import { validateSuiteReferences } from './suiteProtocol.js';
-import { matchesNegativeExecution } from './negativePlanBindings.js';
+import {
+  matchesNegativeExecution,
+  sameAuthor,
+} from './negativePlanBindings.js';
 import { openApiResponseDigests } from './openApiResponses.js';
 import { requireContractJson } from '@evidence/schema';
 import type {
@@ -989,15 +992,6 @@ function validatePlanBindings(
       );
     readinessIds.add(report.storyId);
   }
-}
-
-function sameAuthor(
-  left: AcceptancePlanStep['provenance'],
-  right: AcceptancePlanStep['provenance'],
-): boolean {
-  const { purpose: _left, ...source } = left;
-  const { purpose: _right, ...target } = right;
-  return equalJsonData(source, target);
 }
 
 function pathMatches(template: string, path: string): boolean {

@@ -179,6 +179,7 @@ export const parameters = {
     stepRef: id,
     roleRef: id.optional(),
     caseId: id.optional(),
+    prerequisite: z.literal(true).optional(),
   }),
   'debug.reset': z.strictObject({ ...query, chainId: z.uuid() }),
   'debug.stop': z.strictObject({ ...session, chainId: z.uuid() }),

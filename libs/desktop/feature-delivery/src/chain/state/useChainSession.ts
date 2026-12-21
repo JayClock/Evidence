@@ -338,6 +338,28 @@ export function useChainSession({
             });
             focusStep(ref, step.entityId);
           };
+          if (ref !== targetRef && step.writeAttempted) {
+            const receipt = step.receipt;
+            if (!receipt) {
+              stop(
+                'preflight',
+                '前置写入已发送，当前无可用回执。请单独确认是否重跑。',
+              );
+              return;
+            }
+            rows[index] = { ...row, receipt, reused: true };
+            if (receipt.passed)
+              stop(
+                'preflight',
+                '前置写入已使用其他身份执行，请单独确认是否重跑。',
+              );
+            else
+              stop(
+                'receipt',
+                receipt.failureDetails ?? '前置写入已执行，验收未通过。',
+              );
+            return;
+          }
           if (!step.url) {
             stop('preflight', '未发现可用的上游链接。');
             return;
@@ -353,6 +375,7 @@ export function useChainSession({
             const result = await api.invoke({
               id: session.id,
               stepRef: ref,
+              ...(ref !== targetRef && { prerequisite: true }),
               ...(roleRef && { roleRef }),
             });
             if (!session.active) return;
@@ -410,4 +433,8 @@ export function useChainSession({
 export type ChainSession = ReturnType<typeof useChainSession>;
 
 const chainRunLabel = (step: ChainStep) =>
-  !step.url ? '▶ 运行至此' : step.receipt ? '↻ 重跑' : '▶ 运行';
+  !step.url
+    ? '▶ 运行至此'
+    : step.receipt || step.writeAttempted
+      ? '↻ 重跑'
+      : '▶ 运行';

@@ -1687,7 +1687,7 @@ describe('EditorScreen', () => {
       let snapshot: ChainSnapshot = {
         flowId: story.id,
         steps: [
-          { ...root, receipt: receiptOf(root) },
+          { ...root, receipt: receiptOf(root), writeAttempted: true },
           audit,
           unrelated,
           upstream,
@@ -1713,7 +1713,8 @@ describe('EditorScreen', () => {
           snapshot = {
             ...snapshot,
             steps: snapshot.steps.map((step) => {
-              if (step.ref === stepRef) return { ...step, receipt };
+              if (step.ref === stepRef)
+                return { ...step, receipt, writeAttempted: true };
               if (
                 stepRef === upstream.ref &&
                 step.ref === target.ref &&
@@ -1899,13 +1900,20 @@ describe('EditorScreen', () => {
             key: 'Enter',
           });
           fireEvent.click(drawer.getByRole('button', { name: '重跑原目标' }));
+          expect(await drawer.findByText(/沿用回执/)).toBeVisible();
+          expect(invokedRefs()).toEqual([audit.ref, upstream.ref]);
+          fireEvent.click(drawer.getByRole('button', { name: '↻ 重跑' }));
           await waitFor(() =>
-            expect(invokedRefs()).toEqual([
-              audit.ref,
-              upstream.ref,
-              upstream.ref,
-            ]),
+            expect(invoke).toHaveBeenLastCalledWith({
+              id: expect.any(String),
+              stepRef: upstream.ref,
+            }),
           );
+          expect(invokedRefs()).toEqual([
+            audit.ref,
+            upstream.ref,
+            upstream.ref,
+          ]);
         }
       }
     },
@@ -1974,7 +1982,9 @@ describe('EditorScreen', () => {
           snapshot = {
             ...snapshot,
             steps: snapshot.steps.map((item) =>
-              item.ref === stepRef ? { ...item, receipt } : item,
+              item.ref === stepRef
+                ? { ...item, receipt, writeAttempted: true }
+                : item,
             ),
           };
           return { receipt, snapshot };

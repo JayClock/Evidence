@@ -1,7 +1,9 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { createServer, request, type IncomingMessage } from 'node:http';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { buffer } from 'node:stream/consumers';
 import type { AuthProfiles } from '../../src/runner/index.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { exampleRoot } from './fulfillmentExamples.js';
@@ -61,5 +63,77 @@ export async function startCommodityReferenceServer() {
     throw error;
   } finally {
     output.close();
+  }
+}
+
+interface ObservedRequest {
+  method: string;
+  path: string;
+}
+
+/** Observe loopback traffic and inject a fault into one HTTP response at a time. */
+export async function observeCommodityReferenceServer(
+  change?: (
+    call: ObservedRequest,
+    status: number,
+    body: Buffer,
+  ) => { status: number; body: Buffer } | null | undefined,
+) {
+  const backend = await startCommodityReferenceServer();
+  const calls: ObservedRequest[] = [];
+  const injected: ObservedRequest[] = [];
+  const observer = createServer(async (incoming, outgoing) => {
+    const method = incoming.method!;
+    const path = incoming.url!;
+    const call = { method, path };
+    calls.push(call);
+    try {
+      const forwarded = request(`${backend.url}${path}`, {
+        method,
+        headers: incoming.headers,
+      });
+      const response = once(forwarded, 'response');
+      incoming.pipe(forwarded);
+      const [received] = (await response) as [IncomingMessage];
+      const status = received.statusCode!;
+      const body = await buffer(received);
+      const changed = change?.(call, status, body);
+      if (changed !== undefined) injected.push(call);
+      if (changed === null) {
+        outgoing.destroy();
+        return;
+      }
+      const headers = received.headers;
+      if (changed) {
+        delete headers['transfer-encoding'];
+        headers['content-length'] = String(changed.body.length);
+      }
+      outgoing.writeHead(changed?.status ?? status, headers);
+      outgoing.end(changed?.body ?? body);
+    } catch (error) {
+      outgoing.destroy(error as Error);
+    }
+  });
+  try {
+    observer.listen(0, '127.0.0.1');
+    await once(observer, 'listening');
+    const address = observer.address();
+    if (!address || typeof address === 'string')
+      throw Error('Expected a loopback observer address');
+    return {
+      url: `http://127.0.0.1:${address.port}`,
+      calls,
+      injected,
+      async close() {
+        try {
+          await observer[Symbol.asyncDispose]();
+        } finally {
+          await backend.close();
+        }
+      },
+    };
+  } catch (error) {
+    await backend.close();
+    throw error;
   }
 }

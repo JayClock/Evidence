@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { beforeAll, expect, it } from 'vitest';
+import { beforeAll, expect, it, onTestFinished } from 'vitest';
 import {
   acceptanceObligationId,
+  acceptancePlanDigest,
   buildAcceptancePlan,
   buildImplementationContext,
   generateImplementationSliceSchema,
@@ -15,8 +16,11 @@ import {
   projectAcceptanceTests,
   projectCompiledExample,
   readImplementationContext,
+  readValidationReport,
+  verificationPlanDigest,
   validateAcceptancePlan,
   validateImplementationSlice,
+  type AcceptancePlan,
   type ImplementationContext,
   type ImplementationContextInput,
   type ValidationReport,
@@ -29,7 +33,11 @@ import {
   openApiOperationPointer,
 } from '@evidence/api/delivery';
 import { createFulfillmentRuntime } from '@evidence/fulfillment';
-import { digestOf } from '@evidence/model-core';
+import {
+  createDomainGraph,
+  digestOf,
+  semanticQueryOf,
+} from '@evidence/model-core';
 import {
   readModelDirectory,
   readWorkspaceConfig,
@@ -59,34 +67,89 @@ import {
 } from '../../src/index.js';
 import { implementationVerificationDigest } from '../../src/implementationManifest.js';
 import { packedBrunoStep } from '../../src/renderers/bruno/packedBrunoBindings.js';
+import { prepareAcceptancePlan } from '../../src/runner/index.js';
+import { startChainSession } from '../../src/runner/chainSession.js';
+import {
+  loadCommodityAuthProfiles,
+  observeCommodityReferenceServer,
+} from '../support/commodityReferenceServer.js';
 import { loadExample } from '../support/fulfillmentExamples.js';
 
 const direct = { flowId: 'direct-order', occurrenceId: 'direct-order#sign' };
+const repeatedDirect = {
+  flowId: 'read.context-commodity-order-6c9ecf5e9388',
+  occurrenceId: direct.occurrenceId,
+};
 const quote = {
   flowId: 'order-from-quotation',
   occurrenceId: 'order-from-quotation#sign',
 };
-const total = '/total_amount_minor';
+const totalField = 'total_amount_minor';
+const totalRule = 'rule.order-total';
+const signingExamples = [
+  {
+    target: direct,
+    total: 4500,
+    calculation: '3 × 1500 = 4500',
+    operationPath: '/commodity-orders',
+    pointer: '#/paths/~1commodity-orders/post',
+    folder: '00-smoke/flow-002',
+    requests: ['001-sign.bru'],
+  },
+  {
+    target: quote,
+    total: 15000,
+    calculation: '12 × 1250 = 15000',
+    operationPath: '/inquiries/{inquiryId}/quotation/commodity-orders',
+    pointer:
+      '#/paths/~1inquiries~1%7BinquiryId%7D~1quotation~1commodity-orders/post',
+    folder: '10-happy-path/flow-002',
+    requests: [
+      '001-inquire.bru',
+      '002-discover.bru',
+      '003-quote.bru',
+      '004-discover.bru',
+      '005-sign.bru',
+    ],
+  },
+] as const;
+const directForbidden =
+  'direct-order__neg__sign__input-forbidden-field-total_amount_minor';
+const quoteForbidden =
+  'order-from-quotation__neg__sign__input-forbidden-field-total_amount_minor';
+const commodity = loadExample('commodity-rfp');
+let plan: AcceptancePlan;
 let input: ImplementationContextInput;
 let context: ImplementationContext;
 let artifacts: ImplementationArtifacts;
 
 beforeAll(async () => {
-  const fixture = await loadExample('commodity-rfp');
-  const plan = buildAcceptancePlan(
+  const fixture = await commodity;
+  plan = buildAcceptancePlan(
     fixture.document,
     fixture.projection,
     { kind: 'workspace' },
     fixture.deliveryPolicy,
   );
+  plan = validateAcceptancePlan(JSON.parse(JSON.stringify(plan)), plan.source);
   input = {
     model: fixture.document,
     delivery: fixture.snapshot,
-    plan: JSON.parse(JSON.stringify(plan)),
+    plan,
   };
   context = buildImplementationContext(input);
   artifacts = projectImplementationArtifacts(input);
 });
+
+function signingObligation(target: typeof direct) {
+  const occurrence = readImplementationContext(context, target).occurrence;
+  const obligation = occurrence?.obligations.find(
+    ({ assertion }) => assertion.target === '$["total_amount_minor"]',
+  );
+  if (!obligation)
+    throw Error(`Missing amount obligation for ${target.occurrenceId}`);
+  return obligation;
+}
 
 function memoryReader(
   source: ImplementationArtifacts,
@@ -486,6 +549,15 @@ it.each([
   'negative inventory',
   'detail reads',
   'folder configuration',
+  'swapped signing bindings',
+  'swapped sign commands',
+  'negative source occurrence',
+  'negative source and parent flow',
+  'negative source, parent flow and author',
+  'cross-card detail source occurrence',
+  'cross-card detail source flow with the same occurrence',
+  'same-card forbidden-field source flow with the same occurrence',
+  'native-only idempotency conflict source flow with the same occurrence',
 ] as const)(
   'rejects a well-shaped card with wrong Bruno %s and freshly computed digests',
   (corruption) => {
@@ -504,6 +576,47 @@ it.each([
     );
     const directCase = bruno.cases[directIndex]!;
     const { flow, step } = packedBrunoStep(bruno.flows, directCase.binding);
+    const negativeSource = corruption.startsWith('negative source');
+    const sharedOccurrence = corruption.endsWith(
+      'flow with the same occurrence',
+    );
+    const nativeOnly = corruption.startsWith('native-only');
+    const probeFlowId = nativeOnly
+      ? plan.data.flows.find(
+          ({ derivation }) =>
+            derivation?.rule === 'idempotency.conflict' &&
+            derivation.sourceFlowId === direct.flowId &&
+            derivation.sourceStepRef === direct.occurrenceId,
+        )!.id
+      : directForbidden;
+    if (sharedOccurrence) {
+      const published = readPublishedImplementation(
+        memoryReader(artifacts),
+        repeatedDirect,
+      );
+      const bindings = published.bindings.bruno.cases;
+      const original = bindings.find(
+        ({ binding }) =>
+          implementationOccurrenceKey(binding) ===
+          implementationOccurrenceKey(direct),
+      )!;
+      const repeated = bindings.find(
+        ({ binding }) =>
+          implementationOccurrenceKey(binding) ===
+          implementationOccurrenceKey(repeatedDirect),
+      )!;
+      expect(original.binding.entry.status).toBe('available');
+      expect(repeated.binding.entry.status).toBe('available');
+      const probe = original.inPlaceNegatives.find(
+        ({ flowId, occurrenceId }) =>
+          corruption.startsWith('cross-card')
+            ? occurrenceId.includes('cache-conditional-get')
+            : flowId === probeFlowId,
+      )!;
+      expect(probe.entry.status).toBe(nativeOnly ? 'native-only' : 'available');
+      expect(probe.negativeOf).toEqual(direct);
+      expect(repeated.inPlaceNegatives).not.toContainEqual(probe);
+    }
     switch (corruption) {
       case 'coverage':
         expect(step.unsupported.length).toBeGreaterThan(0);
@@ -560,8 +673,104 @@ it.each([
           other.entry.configFiles.at(-1)!;
         break;
       }
+      case 'swapped signing bindings': {
+        const quoteIndex = card.data.cases.findIndex(
+          (item) =>
+            implementationOccurrenceKey(item) ===
+            implementationOccurrenceKey(quote),
+        );
+        const quoteCase = bruno.cases[quoteIndex]!;
+        [directCase.binding, quoteCase.binding] = [
+          quoteCase.binding,
+          directCase.binding,
+        ];
+        break;
+      }
+      case 'swapped sign commands': {
+        const left = implementationOccurrenceKey(direct);
+        const right = implementationOccurrenceKey(quote);
+        expect(bruno.prefixCommands[left]).not.toBe(
+          bruno.prefixCommands[right],
+        );
+        [bruno.prefixCommands[left], bruno.prefixCommands[right]] = [
+          bruno.prefixCommands[right]!,
+          bruno.prefixCommands[left]!,
+        ];
+        break;
+      }
+      case 'cross-card detail source occurrence':
+      case 'cross-card detail source flow with the same occurrence': {
+        const probe = bruno.negatives
+          .map((ref) => packedBrunoStep(bruno.flows, ref).step)
+          .find(
+            ({ method, negativeOf, occurrenceId }) =>
+              method === 'GET' &&
+              negativeOf?.flowId === direct.flowId &&
+              negativeOf.occurrenceId === direct.occurrenceId &&
+              occurrenceId.includes('cache-conditional-get'),
+          );
+        if (!probe)
+          throw new Error('Expected a cross-card conditional detail GET');
+        expect(
+          card.data.cases.some(
+            ({ occurrenceId }) => occurrenceId === probe.occurrenceId,
+          ),
+        ).toBe(false);
+        probe.negativeOf = sharedOccurrence ? repeatedDirect : quote;
+        break;
+      }
+      case 'negative source occurrence':
+      case 'negative source and parent flow':
+      case 'negative source, parent flow and author':
+      case 'same-card forbidden-field source flow with the same occurrence':
+      case 'native-only idempotency conflict source flow with the same occurrence': {
+        const index = card.data.cases.findIndex(
+          ({ flowId }) =>
+            flowId === (sharedOccurrence ? probeFlowId : quoteForbidden),
+        );
+        const negative = card.data.cases[index]!;
+        expect(negative.negativeOf).toEqual(sharedOccurrence ? direct : quote);
+        const { step } = packedBrunoStep(
+          bruno.flows,
+          bruno.cases[index]!.binding,
+        );
+        expect(step.requestCount).toBe(
+          nativeOnly ? undefined : sharedOccurrence ? 1 : 5,
+        );
+        const target = sharedOccurrence ? repeatedDirect : direct;
+        negative.negativeOf = target;
+        negative.derivation!.sourceFlowId = target.flowId;
+        negative.derivation!.sourceStepRef = target.occurrenceId;
+        step.negativeOf = target;
+        if (corruption !== 'negative source occurrence')
+          negative.parentFlowId = target.flowId;
+        if (
+          sharedOccurrence ||
+          corruption === 'negative source, parent flow and author'
+        ) {
+          const { step: source } = card.data.cases.find(
+            (item) =>
+              implementationOccurrenceKey(item) ===
+              implementationOccurrenceKey(target),
+          )!;
+          expect(
+            negative.step.route.operationId === source.route.operationId,
+          ).toBe(sharedOccurrence);
+          negative.step.provenance = {
+            ...source.provenance,
+            purpose: 'negative',
+          };
+        }
+        card.source.contentDigest = implementationSemanticDigest(
+          card.data,
+          card.source.policyDigest,
+        );
+        entry.semanticDigest = card.source.contentDigest;
+        break;
+      }
     }
-    expect(validatePublishedImplementationSlice(card)).toEqual(card);
+    if (!negativeSource && corruption !== 'swapped signing bindings')
+      expect(validatePublishedImplementationSlice(card)).toEqual(card);
     const bytes = `${compactCanonicalJson(card)}\n`;
     entry.byteDigest = implementationByteDigest(bytes);
     entry.bindingDigest = digestOf(bruno);
@@ -574,18 +783,110 @@ it.each([
       [entry.file]: bytes,
       'manifest.json': `${compactCanonicalJson(manifest)}\n`,
     };
-    expect(
-      verifyImplementationArtifacts(
-        input,
-        memoryReader({ ...artifacts, files }),
-      ).data,
-    ).toMatchObject({
-      conclusion: 'failed',
-      findings: [{ file: entry.file, code: 'IMPLEMENTATION_ASSET_IDENTITY' }],
-    });
+    const reader = memoryReader({ ...artifacts, files });
+    if (corruption === 'swapped sign commands')
+      expect(() => readPublishedImplementation(reader, direct)).toThrow(
+        'PUBLISHED_SLICE_COMMAND',
+      );
+    if (
+      negativeSource ||
+      corruption === 'cross-card detail source occurrence' ||
+      sharedOccurrence
+    ) {
+      const reads: string[] = [];
+      expect(() =>
+        readPublishedImplementation(
+          {
+            readImplementation(file) {
+              reads.push(file);
+              return reader.readImplementation(file);
+            },
+          },
+          sharedOccurrence ? repeatedDirect : direct,
+        ),
+      ).toThrow('SLICE_NEGATIVE_SOURCE');
+      expect(reads).toEqual(['manifest.json', entry.file]);
+    }
+    if (corruption === 'negative inventory')
+      expect(() => readPublishedImplementation(reader, direct)).toThrow(
+        'PUBLISHED_SLICE_NEGATIVE',
+      );
+    if (corruption === 'swapped signing bindings')
+      expect(() => readPublishedImplementation(reader, direct)).toThrow(
+        'PUBLISHED_SLICE_BINDING',
+      );
+    const result = verifyImplementationArtifacts(input, reader).data;
+    expect(result.conclusion).toBe('failed');
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({
+        file: entry.file,
+        code: negativeSource
+          ? 'SLICE_NEGATIVE_SOURCE'
+          : corruption === 'swapped signing bindings'
+            ? 'PUBLISHED_SLICE_BINDING'
+            : 'IMPLEMENTATION_ASSET_IDENTITY',
+      }),
+    );
+    expect(result.findings.map(({ code }) => code)).not.toContain(
+      'IMPLEMENTATION_ASSET_BYTES',
+    );
   },
   15_000,
 );
+
+it('validates compact negative source references against the plan and offline card', () => {
+  const manifest = structuredClone(artifacts.manifest);
+  const { flows, occurrenceIds, negativeSources } =
+    manifest.data.occurrenceIndex;
+  const execution = flows.findIndex(({ id }) => id === directForbidden);
+  const [failureStep, sourceFlow, sourceStep] = negativeSources[execution]!;
+  expect(flows[sourceFlow]!.id).toBe(direct.flowId);
+  expect(occurrenceIds[flows[sourceFlow]!.steps[sourceStep]![0]]).toBe(
+    direct.occurrenceId,
+  );
+  for (const invalid of [
+    [flows[execution]!.steps.length, sourceFlow, sourceStep],
+    [failureStep, flows.length, sourceStep],
+    [failureStep, sourceFlow, flows[sourceFlow]!.steps.length],
+    [failureStep, execution, failureStep],
+  ] as const) {
+    negativeSources[execution] = [...invalid];
+    expect(() => validateImplementationManifest(manifest)).toThrow(
+      'IMPLEMENTATION_MANIFEST_NEGATIVE_SOURCE',
+    );
+  }
+  const repeatedFlow = flows.findIndex(
+    ({ id }) => id === repeatedDirect.flowId,
+  );
+  const repeatedStep = flows[repeatedFlow]!.steps.findIndex(
+    ([ref]) => occurrenceIds[ref] === repeatedDirect.occurrenceId,
+  );
+  for (const source of [
+    null,
+    [failureStep, repeatedFlow, repeatedStep],
+  ] as const) {
+    negativeSources[execution] = source && [...source];
+    expect(validateImplementationManifest(manifest)).toEqual(manifest);
+    const reader = memoryReader({
+      ...artifacts,
+      files: {
+        ...artifacts.files,
+        'manifest.json': `${compactCanonicalJson(manifest)}\n`,
+      },
+    });
+    expect(() => readPublishedImplementation(reader, direct)).toThrow(
+      'SLICE_NEGATIVE_SOURCE',
+    );
+    expect(
+      verifyImplementationArtifacts(input, reader).data.findings,
+    ).toContainEqual(
+      expect.objectContaining({
+        file: 'manifest.json',
+        reason: 'IMPLEMENTATION_ASSET_INVENTORY: occurrenceIndex differs',
+      }),
+    );
+  }
+});
 
 it('preserves the protocol validation order when multiple request inputs are invalid', () => {
   const sign = readImplementationContext(context, direct).occurrence!.step;
@@ -630,11 +931,79 @@ it('preserves the protocol validation order when multiple request inputs are inv
   expect(runtime.instances()).toEqual([]);
 });
 
-it('reads two signed examples through the live and offline interfaces and preserves both routes', () => {
+it('traces the purchase field and both signing obligations through live and published cards to exact Bruno requests', () => {
   const first = readImplementationContext(context, direct);
   const second = readImplementationContext(context, quote);
   expect(first.slice.data.sliceKey).toBe(second.slice.data.sliceKey);
-  const obligation = second.occurrence!.obligations[0]!;
+  const sliceKey = first.slice.data.sliceKey;
+  const field = {
+    kind: 'field' as const,
+    entityId: first.occurrence!.step.route.entityRef!,
+    attribute: totalField,
+  };
+  const query = semanticQueryOf(createDomainGraph(input.model), plan.source);
+  const fromField = query(field);
+  const fromRule = query({ kind: 'rule', ruleId: totalRule });
+  expect(fromField.source.modelDigest).toBe(plan.source.modelDigest);
+  expect(fromRule.source.modelDigest).toBe(plan.source.modelDigest);
+  expect(plan.source.modelDigest).toBe(input.delivery.digests.model);
+  expect(context.source).toEqual(plan.source);
+  expect(context.planDigest).toBe(acceptancePlanDigest(plan));
+  expect(artifacts.manifest.source).toEqual(plan.source);
+  expect(artifacts.manifest.data.planDigest).toBe(context.planDigest);
+  const tool = validateBrunoToolBinding(
+    JSON.parse(artifacts.files['bruno-tool-binding.json']!),
+    plan,
+    input.delivery,
+  );
+  expect(tool.source).toMatchObject({ modelDigest: plan.source.modelDigest });
+  expect(tool.data.planDigest).toBe(context.planDigest);
+  expect(fromField.data).toMatchObject({
+    status: 'found',
+    target: field,
+    fieldSource: { kind: 'derived', direction: 'write', ruleId: totalRule },
+    location: {
+      file: 'entities/evidence-contract--commodity-order.json',
+      pointer: '#/attributes/5',
+    },
+  });
+  expect(fromRule.data).toMatchObject({
+    status: 'found',
+    coverage: 'complete',
+    location: { file: 'rules/rule--order-total.json', pointer: '#' },
+    reads: ['quantity', 'unit_price_minor'].map((attribute) => ({
+      entityRef: field.entityId,
+      attribute,
+      binding: 'order',
+      evidence: {
+        file: 'rules/rule--order-total.json',
+        pointer: '#/expression',
+      },
+    })),
+    writes: [
+      {
+        ...field,
+        evidence: { file: 'rules/rule--order-total.json', pointer: '#/target' },
+      },
+    ],
+    unknownReads: [],
+  });
+  for (const target of [field, { ruleId: totalRule }])
+    expect(
+      lookupImplementationSlices(artifacts.manifest, target).map(
+        (item) => item.sliceKey,
+      ),
+    ).toContain(sliceKey);
+  expect(
+    artifacts.manifest.data.entities
+      .find(({ id }) => id === field.entityId)
+      ?.fields.find(({ id }) => id === totalField),
+  ).toMatchObject({
+    source:
+      fromField.data.status === 'found' ? fromField.data.location : undefined,
+    sliceKeys: expect.arrayContaining([sliceKey]),
+  });
+  const obligation = signingObligation(quote);
   expect(
     lookupImplementationSlices(artifacts.manifest, {
       obligationId: obligation.obligationId,
@@ -705,24 +1074,6 @@ it('reads two signed examples through the live and offline interfaces and preser
   );
   const { occurrence: directCase } = first;
   const { occurrence: quoteCase } = second;
-  for (const [instance, expected] of [
-    [directCase, 4500],
-    [quoteCase, 15000],
-  ] as const) {
-    expect(instance?.obligations).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          assertion: expect.objectContaining({
-            target: expect.stringContaining(total.slice(1)),
-            expected,
-          }),
-          origin: expect.objectContaining({ ruleRef: 'rule.order-total' }),
-        }),
-      ]),
-    );
-    expect(instance?.step.status).toBe(201);
-    expect(instance?.step.actingRoleRef).toBeTruthy();
-  }
   expect(directCase?.step.inputs).toMatchObject({
     quantity: 3,
     unit_price_minor: 1500,
@@ -744,15 +1095,81 @@ it('reads two signed examples through the live and offline interfaces and preser
       binding.flowId === quote.flowId &&
       binding.occurrenceId === quote.occurrenceId,
   )!;
-  expect(directBinding.binding.entry).toMatchObject({
-    status: 'available',
-    command: expect.stringContaining('--bail'),
-  });
-  expect(quoteBinding.binding.entry).toMatchObject({
-    status: 'available',
-    command: expect.stringContaining('--bail'),
-  });
-  expect(directBinding.binding.entry).not.toEqual(quoteBinding.binding.entry);
+  for (const [index, example] of signingExamples.entries()) {
+    const { target, total, calculation, operationPath, folder, requests } =
+      example;
+    const { occurrence } = readImplementationContext(context, target);
+    const obligation = signingObligation(target);
+    const binding = [directBinding, quoteBinding][index]!.binding;
+    expect(occurrence).toMatchObject({
+      ...target,
+      step: {
+        route: { path: operationPath, method: 'POST' },
+        provenance: { storyId: target.flowId, stepRef: 'sign' },
+        status: 201,
+        actingRoleRef: expect.any(String),
+        fields: { [totalField]: { reason: 'derived', ruleRef: totalRule } },
+      },
+      calculations: expect.arrayContaining([
+        {
+          ruleRef: totalRule,
+          field: totalField,
+          display: expect.stringContaining(calculation),
+        },
+      ]),
+    });
+    expect(obligation).toMatchObject({
+      ...target,
+      operationId: occurrence!.step.route.operationId,
+      requires: ['response.json.equal'],
+      assertion: { kind: 'json-equal', expected: total },
+      origin: {
+        storyId: target.flowId,
+        stepRef: 'sign',
+        ruleRef: totalRule,
+        field: { entityRef: field.entityId, name: totalField },
+      },
+    });
+    expect(
+      readPublishedImplementation(reader, {
+        obligationId: obligation.obligationId,
+      }).data.sliceKey,
+    ).toBe(sliceKey);
+    const paths = requests.map((file) => `${folder}/${file}`);
+    expect(binding).toMatchObject({
+      ...target,
+      operationId: obligation.operationId,
+      obligationIds: expect.arrayContaining([obligation.obligationId]),
+      entry: {
+        status: 'available',
+        file: paths.at(-1),
+        prefixFiles: paths,
+        command: `(cd .evidence/acceptance && p=${folder} && npx @usebruno/cli run ${requests.map((file) => `"$p/${file}"`).join(' ')} --env test --bail)`,
+      },
+    });
+    expect(binding.unsupportedObligationIds).not.toContain(
+      obligation.obligationId,
+    );
+    expect(artifacts.brunoFiles[paths.at(-1)!]).toContain(
+      `name: ${target.occurrenceId}\n`,
+    );
+    expect(artifacts.brunoFiles[paths.at(-1)!]).toContain(
+      `res.body?.total_amount_minor: eq ${total}\n`,
+    );
+    expect(
+      first.slice.data.operations.find(
+        ({ operationId }) => operationId === obligation.operationId,
+      ),
+    ).toMatchObject({
+      path: operationPath,
+      pointer: example.pointer,
+      contract: {
+        forbiddenFields: expect.arrayContaining([
+          { name: totalField, reason: 'derived' },
+        ]),
+      },
+    });
+  }
   const forbidden = published.data.cases.find(
     ({ negativeOf, step }) =>
       negativeOf?.flowId === direct.flowId &&
@@ -772,11 +1189,17 @@ it('reads two signed examples through the live and offline interfaces and preser
       occurrenceId: forbidden.occurrenceId,
     }),
   );
-  expect(
-    directBinding.otherNegatives.some(
-      ({ negativeOf }) => negativeOf?.flowId === quote.flowId,
-    ),
-  ).toBe(true);
+  const rejectionFile = `30-derived-neg/${quoteForbidden}/005-reject.bru`;
+  const quoteRejection = expect.objectContaining({
+    flowId: quoteForbidden,
+    occurrenceId: `${quoteForbidden}#reject`,
+    negativeOf: quote,
+    entry: expect.objectContaining({ file: rejectionFile }),
+  });
+  expect(directBinding.otherNegatives).toContainEqual(quoteRejection);
+  expect(quoteBinding.inPlaceNegatives).toContainEqual(quoteRejection);
+  expect(artifacts.brunoFiles[rejectionFile]).toContain('res.status: eq 422');
+  expect(artifacts.brunoFiles[rejectionFile]).toContain('res.body?.type: eq ');
   expect(() =>
     readPublishedImplementation(reader, {
       ...quote,
@@ -785,10 +1208,483 @@ it('reads two signed examples through the live and offline interfaces and preser
   ).toThrow('IMPLEMENTATION_MANIFEST_TARGET');
 });
 
+it.each([4500, 4499])(
+  'attributes the live %i direct-order result to its own amount obligation',
+  async (directTotal) => {
+    const server = await observeCommodityReferenceServer(
+      ({ method, path }, status, body) => {
+        if (
+          directTotal === 4500 ||
+          method !== 'POST' ||
+          path !== '/commodity-orders' ||
+          status !== 201
+        )
+          return;
+        const result = JSON.parse(body.toString());
+        expect(result.total_amount_minor).toBe(4500);
+        return {
+          status,
+          body: Buffer.from(
+            JSON.stringify({ ...result, total_amount_minor: directTotal }),
+          ),
+        };
+      },
+    );
+    onTestFinished(server.close);
+    const authProfiles = await loadCommodityAuthProfiles();
+    for (const { target, total } of signingExamples) {
+      const failed = target === direct && directTotal !== total;
+      const obligation = signingObligation(target);
+      const prepared = await prepareAcceptancePlan({
+        current: {
+          plan,
+          expectedSource: plan.source,
+          openApi: input.delivery.openapi,
+        },
+        exactFlowId: target.flowId,
+        suitePath: 'commodity-rfp',
+        targetUrl: server.url,
+        authProfiles,
+      });
+      const report = await prepared.execute();
+      const validation = readValidationReport(
+        JSON.parse(JSON.stringify(report.validation)),
+        prepared.verificationPlan,
+      );
+      const verificationDigest = verificationPlanDigest(
+        prepared.verificationPlan,
+      );
+      expect(prepared.verificationPlan.data.candidate).toEqual({
+        source: plan.source,
+        inputDigest: context.planDigest,
+      });
+      expect(report.planDigest).toBe(context.planDigest);
+      expect(validation.source).toEqual(prepared.verificationPlan.source);
+      expect(validation.source).toMatchObject({
+        modelDigest: plan.source.modelDigest,
+      });
+      expect(validation.data.conclusion).toBe(failed ? 'failed' : 'passed');
+      expect(
+        validation.data.items
+          .filter(({ observation }) => observation === 'failed')
+          .map(({ obligationId }) => obligationId),
+      ).toEqual(failed ? [obligation.obligationId] : []);
+      expect(
+        report.steps
+          .filter(({ passed, skipped }) => !passed && !skipped)
+          .map(({ occurrenceId }) => occurrenceId),
+      ).toEqual(failed ? [target.occurrenceId] : []);
+      const observation = failed ? 'failed' : 'passed';
+      expect(
+        validation.data.items.find(
+          ({ obligationId }) => obligationId === obligation.obligationId,
+        ),
+      ).toMatchObject({
+        occurrence: target,
+        observation,
+        evidenceId: obligation.obligationId,
+      });
+      expect(
+        validation.data.evidence.find(
+          ({ obligationId }) => obligationId === obligation.obligationId,
+        ),
+      ).toMatchObject({
+        planDigest: verificationDigest,
+        executedSide: 'candidate',
+        runId: validation.data.runId,
+        evidenceId: obligation.obligationId,
+        occurrence: target,
+        observation,
+      });
+      const signed = report.steps.find(
+        ({ occurrenceId }) => occurrenceId === target.occurrenceId,
+      );
+      expect(signed).toMatchObject({
+        flow: target.flowId,
+        status: 201,
+        assertions: expect.arrayContaining([
+          expect.objectContaining({
+            obligationId: obligation.obligationId,
+            expected: total,
+            actual: target === direct ? directTotal : total,
+            passed: !failed,
+          }),
+        ]),
+      });
+      if (failed) {
+        expect(
+          validation.data.items.filter(
+            ({ observation }) => observation === 'skipped',
+          ).length,
+        ).toBeGreaterThan(0);
+        for (const item of validation.data.items.filter(
+          ({ observation }) => observation === 'skipped',
+        )) {
+          expect(item.reason).toContain(target.occurrenceId);
+          expect(item.evidenceId).toBeUndefined();
+        }
+        expect(server.calls).toEqual([
+          { method: 'POST', path: '/commodity-orders' },
+        ]);
+      }
+      const count = server.calls.length;
+      await expect(prepared.execute()).rejects.toThrow(
+        'Acceptance execution already started',
+      );
+      expect(server.calls).toHaveLength(count);
+    }
+    expect(
+      server.calls.filter(
+        ({ method, path }) => method === 'POST' && path === '/commodity-orders',
+      ),
+    ).toHaveLength(1);
+    expect(
+      server.calls.filter(
+        ({ method, path }) =>
+          method === 'POST' &&
+          /^\/inquiries\/[^/]+\/quotation\/commodity-orders$/.test(path),
+      ),
+    ).toHaveLength(1);
+    expect(server.injected).toEqual(
+      directTotal === 4499
+        ? [{ method: 'POST', path: '/commodity-orders' }]
+        : [],
+    );
+  },
+  15_000,
+);
+
+it.each([
+  'correct rejection',
+  'failed prerequisite',
+  'wrong problem type',
+] as const)(
+  'attributes negative evidence for a %s without inventing a target execution',
+  async (scenario) => {
+    const server = await observeCommodityReferenceServer(
+      ({ method, path }, status, body) => {
+        if (
+          scenario === 'failed prerequisite' &&
+          method === 'POST' &&
+          path === '/inquiries' &&
+          status === 201
+        ) {
+          const result = JSON.parse(body.toString());
+          expect(result.quantity).toBe(12);
+          return {
+            status,
+            body: Buffer.from(JSON.stringify({ ...result, quantity: 11 })),
+          };
+        }
+        if (
+          scenario === 'wrong problem type' &&
+          status === 422 &&
+          /^\/inquiries\/[^/]+\/quotation\/commodity-orders$/.test(path)
+        ) {
+          return {
+            status,
+            body: Buffer.from(
+              JSON.stringify({
+                ...JSON.parse(body.toString()),
+                type: 'urn:evidence:k3:wrong-problem-type',
+              }),
+            ),
+          };
+        }
+        return undefined;
+      },
+    );
+    onTestFinished(server.close);
+    const prepared = await prepareAcceptancePlan({
+      current: {
+        plan,
+        expectedSource: plan.source,
+        openApi: input.delivery.openapi,
+      },
+      exactFlowId: quoteForbidden,
+      suitePath: 'commodity-rfp',
+      targetUrl: server.url,
+      authProfiles: await loadCommodityAuthProfiles(),
+    });
+    const { steps, validation } = await prepared.execute();
+    const negative = plan.data.flows.find(({ id }) => id === quoteForbidden)!;
+    const target = {
+      flowId: negative.id,
+      occurrenceId: negative.steps.at(-1)!.occurrenceId,
+    };
+    const execution = readImplementationContext(context, target).occurrence!;
+    expect(execution.negativeOf).toEqual(quote);
+    expect(target.occurrenceId).toBe(`${quoteForbidden}#reject`);
+    const targetObligations = execution.obligations;
+    const problem = targetObligations.find(
+      ({ assertion }) => assertion.target === '$.type',
+    )!;
+    const targetItems = validation.data.items.filter(
+      ({ occurrence }) => occurrence?.occurrenceId === target.occurrenceId,
+    );
+    expect(targetItems.map(({ obligationId }) => obligationId).sort()).toEqual(
+      targetObligations.map(({ obligationId }) => obligationId).sort(),
+    );
+    expect(validation.data.conclusion).toBe(
+      scenario === 'correct rejection' ? 'passed' : 'failed',
+    );
+    expect(server.injected).toHaveLength(
+      scenario === 'correct rejection' ? 0 : 1,
+    );
+    if (scenario === 'failed prerequisite') {
+      const failed = steps.find((step) => !step.passed && !step.skipped)!;
+      expect(failed).toMatchObject({
+        occurrenceId: 'order-from-quotation-procurement-negotiation#inquire',
+        status: 201,
+        assertions: expect.arrayContaining([
+          expect.objectContaining({ expected: 12, actual: 11, passed: false }),
+        ]),
+      });
+      expect(steps.at(-1)).toMatchObject({
+        occurrenceId: target.occurrenceId,
+        skipped: true,
+        assertions: [],
+      });
+      expect(
+        targetItems.every(
+          ({ observation, reason, evidenceId }) =>
+            observation === 'skipped' &&
+            reason?.includes(failed.occurrenceId!) &&
+            !evidenceId,
+        ),
+      ).toBe(true);
+      expect(server.calls).toEqual([{ method: 'POST', path: '/inquiries' }]);
+    } else {
+      const failed = validation.data.items.filter(
+        ({ observation }) => observation === 'failed',
+      );
+      expect(
+        failed.map(({ obligationId, occurrence }) => ({
+          obligationId,
+          occurrence,
+        })),
+      ).toEqual(
+        scenario === 'wrong problem type'
+          ? [{ obligationId: problem.obligationId, occurrence: target }]
+          : [],
+      );
+      expect(steps.at(-1)).toMatchObject({
+        occurrenceId: target.occurrenceId,
+        status: 422,
+      });
+      expect(
+        server.calls.filter(
+          ({ method, path }) =>
+            method === 'POST' &&
+            /^\/inquiries\/[^/]+\/quotation\/commodity-orders$/.test(path),
+        ),
+      ).toHaveLength(1);
+    }
+  },
+  15_000,
+);
+
+it('keeps read-only navigation at zero HTTP and preserves a real Desktop chain receipt without replay', async () => {
+  const server = await observeCommodityReferenceServer();
+  onTestFinished(server.close);
+  const { document: model, projection, snapshot } = await commodity;
+  const profiles = JSON.stringify(await loadCommodityAuthProfiles());
+  const source = {
+    ...snapshot,
+    model,
+    document: snapshot.openapi,
+    contextIds: snapshot.contexts.map(({ id }) => id),
+  };
+  const target = { mode: 'backend', baseUrl: server.url } as const;
+  const signal = new AbortController().signal;
+  const [directSession, quoteSession] = await Promise.all(
+    [direct, quote].map(({ flowId }) =>
+      startChainSession(
+        projection,
+        source,
+        flowId,
+        target,
+        signal,
+        async () => profiles,
+      ),
+    ),
+  );
+  onTestFinished(async () => {
+    await Promise.all([directSession!.close(), quoteSession!.close()]);
+  });
+  const reader = memoryReader(artifacts);
+  const card = readPublishedImplementation(reader, direct);
+  expect(readPublishedImplementation(reader, quote).data.sliceKey).toBe(
+    card.data.sliceKey,
+  );
+  expect(verifyImplementationArtifacts(input, reader).data.conclusion).toBe(
+    'passed',
+  );
+  expect(directSession!.snapshot()).toMatchObject({
+    flowId: direct.flowId,
+    caseReceipts: {},
+  });
+  expect(quoteSession!.snapshot()).toMatchObject({
+    flowId: quote.flowId,
+    caseReceipts: {},
+  });
+  expect(server.calls).toEqual([]);
+  await expect(
+    directSession!.invoke({
+      stepRef: direct.occurrenceId,
+      caseId: quoteForbidden,
+    }),
+  ).rejects.toThrow('Negative case does not belong to this step');
+  expect(server.calls).toEqual([]);
+  const executed = await directSession!.invoke({
+    stepRef: direct.occurrenceId,
+  });
+  expect(executed.receipt).toMatchObject({
+    passed: true,
+    status: 201,
+    body: { [totalField]: 4500 },
+  });
+  expect(
+    readPublishedImplementation(reader, quote).bindings.bruno.cases.map(
+      ({ binding }) => binding.flowId,
+    ),
+  ).toContain(quote.flowId);
+  expect(
+    quoteSession!.snapshot().steps.find(({ ref }) => ref === quote.occurrenceId)
+      ?.receipt,
+  ).toBeUndefined();
+  expect(readPublishedImplementation(reader, direct).data.sliceKey).toBe(
+    card.data.sliceKey,
+  );
+  expect(
+    directSession!
+      .snapshot()
+      .steps.find(({ ref }) => ref === direct.occurrenceId)?.receipt,
+  ).toEqual(executed.receipt);
+  expect(server.calls).toEqual([{ method: 'POST', path: '/commodity-orders' }]);
+});
+
+it.each([
+  ['failed', 503],
+  ['unknown', undefined],
+  ['successful', 201],
+] as const)(
+  'records a %s signing attempt through a fresh discovery GET and never repeats it as a prerequisite',
+  async (outcome, expectedStatus) => {
+    const signing = (method: string, path: string) =>
+      method === 'POST' &&
+      /^\/inquiries\/[^/]+\/quotation\/commodity-orders$/.test(path);
+    let discoveryBody: Buffer | undefined;
+    const server = await observeCommodityReferenceServer(
+      ({ method, path }, status, body) => {
+        if (
+          method === 'GET' &&
+          /^\/quotations\/[^/]+$/.test(path) &&
+          status === 200
+        ) {
+          discoveryBody ??= body;
+          // A refreshed affordance can still advertise the write after it ran.
+          if (body !== discoveryBody) return { status, body: discoveryBody };
+        }
+        if (signing(method, path) && status === 201) {
+          if (outcome === 'failed') return { status: 503, body };
+          if (outcome === 'unknown') return null;
+        }
+        return undefined;
+      },
+    );
+    onTestFinished(server.close);
+    const { document: model, projection, snapshot } = await commodity;
+    const profiles = JSON.stringify(await loadCommodityAuthProfiles());
+    const session = await startChainSession(
+      projection,
+      {
+        ...snapshot,
+        model,
+        document: snapshot.openapi,
+        contextIds: snapshot.contexts.map(({ id }) => id),
+      },
+      quote.flowId,
+      { mode: 'backend', baseUrl: server.url },
+      new AbortController().signal,
+      async () => profiles,
+    );
+    onTestFinished(session.close);
+    const stepRef = quote.occurrenceId;
+    const discover = `${stepRef}#discover`;
+    const bill = `${quote.flowId}#bill`;
+    const prefix = session.snapshot().steps;
+    for (const { ref } of prefix.slice(
+      0,
+      prefix.findIndex(({ ref }) => ref === stepRef),
+    ))
+      expect(
+        (await session.invoke({ stepRef: ref, prerequisite: true })).receipt
+          .passed,
+        ref,
+      ).toBe(true);
+    const first = await session.invoke({ stepRef, prerequisite: true });
+    expect(first.receipt.status).toBe(expectedStatus);
+    expect(first.receipt.passed).toBe(outcome === 'successful');
+    expect(
+      first.snapshot.steps.find(({ ref }) => ref === stepRef)?.writeAttempted,
+    ).toBe(true);
+    if (first.receipt.passed) {
+      for (const { ref } of prefix.slice(
+        prefix.findIndex(({ ref }) => ref === stepRef) + 1,
+        prefix.findIndex(({ ref }) => ref === bill) + 1,
+      ))
+        expect(
+          (await session.invoke({ stepRef: ref })).receipt.passed,
+          ref,
+        ).toBe(true);
+      expect(
+        session.snapshot().steps.find(({ ref }) => ref === bill)?.receipt
+          ?.passed,
+      ).toBe(true);
+    }
+
+    const beforeRead = server.calls.length;
+    const refreshed = await session.invoke({ stepRef: discover });
+    expect(refreshed.receipt.passed).toBe(true);
+    expect(server.calls.slice(beforeRead)).toEqual([
+      { method: 'GET', path: expect.stringMatching(/^\/quotations\/[^/]+$/) },
+    ]);
+    const sign = refreshed.snapshot.steps.find(({ ref }) => ref === stepRef)!;
+    expect(sign.url).toBeDefined();
+    expect(sign.receipt).toBeUndefined();
+    expect(sign.writeAttempted).toBe(true);
+    const payment = refreshed.snapshot.steps.find(({ ref }) => ref === bill)!;
+    expect(payment.receipt).toBeUndefined();
+    expect(payment.writeAttempted).toBe(
+      first.receipt.passed ? true : undefined,
+    );
+    const beforeReplay = server.calls.length;
+    await expect(
+      session.invoke({ stepRef, prerequisite: true }),
+    ).rejects.toThrow('前置写入已发送');
+    expect(server.calls).toHaveLength(beforeReplay);
+
+    await session.invoke({ stepRef });
+    expect(
+      server.calls.filter(({ method, path }) => signing(method, path)),
+    ).toHaveLength(2);
+    const reset = await session.reset();
+    expect(
+      reset.steps.some(
+        ({ receipt, writeAttempted }) => receipt || writeAttempted,
+      ),
+    ).toBe(false);
+    expect(
+      server.calls.filter(({ method, path }) => signing(method, path)),
+    ).toHaveLength(2);
+  },
+  15_000,
+);
+
 it('resolves every occurrence of the five-step forbidden-field flow by occurrence and obligation', () => {
   const plan = validateAcceptancePlan(input.plan);
-  const flowId =
-    'order-from-quotation__neg__sign__input-forbidden-field-total_amount_minor';
+  const flowId = quoteForbidden;
   const flow = plan.data.flows.find(({ id }) => id === flowId)!;
   expect(flow.steps).toHaveLength(5);
   expect(
@@ -1193,6 +2089,77 @@ it('enumerates independent reads, seed-based domain stories and optional non-POS
   });
 }, 15_000);
 
+it('rejects rebinding a negative to a repeated occurrence of the same operation and author offline', () => {
+  const manifest = structuredClone(artifacts.manifest);
+  for (const entry of manifest.data.slices) {
+    const card = validatePublishedImplementationSlice(
+      JSON.parse(artifacts.files[entry.file]!),
+    );
+    const { cases } = card.data;
+    const authored = cases.filter(({ origin }) => origin === 'authored');
+    for (const [index, probe] of cases.entries()) {
+      if (!probe.derivation || !probe.negativeOf) continue;
+      const original = authored.find(
+        (item) =>
+          implementationOccurrenceKey(item) ===
+          implementationOccurrenceKey(probe.negativeOf!),
+      );
+      if (!original || original.step.route.id !== probe.step.route.id) continue;
+      const other = authored.find(
+        (item) =>
+          item !== original &&
+          item.flowId === original.flowId &&
+          item.step.route.id === original.step.route.id,
+      );
+      if (!other) continue;
+
+      // Keep the actual replay prefix as independent evidence even when the
+      // authored provenance is identical on two executions of the operation.
+      other.step.provenance = original.step.provenance;
+      const target = { flowId: other.flowId, occurrenceId: other.occurrenceId };
+      const bruno = card.bindings.bruno;
+      const { step } = packedBrunoStep(
+        bruno.flows,
+        bruno.cases[index]!.binding,
+      );
+      const read = () => {
+        card.source.contentDigest = implementationSemanticDigest(
+          card.data,
+          card.source.policyDigest,
+        );
+        entry.semanticDigest = card.source.contentDigest;
+        const bytes = `${compactCanonicalJson(card)}\n`;
+        entry.byteDigest = implementationByteDigest(bytes);
+        entry.bindingDigest = digestOf(bruno);
+        entry.verificationDigest = implementationVerificationDigest({
+          card: bruno,
+          bytes: manifest.data.bruno.byteDigests,
+        });
+        return readPublishedImplementation(
+          {
+            readImplementation: (file) => {
+              if (file === 'manifest.json')
+                return compactCanonicalJson(manifest);
+              expect(file).toBe(entry.file);
+              return bytes;
+            },
+          },
+          target,
+        );
+      };
+      expect(read().data.sliceKey).toBe(entry.sliceKey);
+      probe.negativeOf = target;
+      probe.derivation.sourceStepRef = target.occurrenceId;
+      step.negativeOf = target;
+      expect(read).toThrow('SLICE_NEGATIVE_SOURCE');
+      return;
+    }
+  }
+  throw new Error(
+    'Expected a negative for a repeated authored operation in the purchase fixture',
+  );
+});
+
 it('supports repeated operation instances, stable case-safe keys, and real dependency cycles only', () => {
   const cases = context.slices.flatMap(({ data }) =>
     data.cases.filter(({ origin }) => origin === 'authored'),
@@ -1298,6 +2265,16 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
     const persisted = JSON.parse(prettyCanonicalJson(sample));
     expect(validate(persisted), JSON.stringify(validate.errors)).toBe(true);
     expect(validate({ ...persisted, schemaVersion: 2 })).toBe(false);
+    if (persisted.kind === 'ImplementationManifest') {
+      const { negativeSources: _negativeSources, ...occurrenceIndex } =
+        persisted.data.occurrenceIndex;
+      expect(
+        validate({
+          ...persisted,
+          data: { ...persisted.data, occurrenceIndex },
+        }),
+      ).toBe(false);
+    }
     expect(
       validate({
         ...persisted,
@@ -1316,6 +2293,14 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
   ).toThrow('SLICE_SHAPE');
   expect(() =>
     validateImplementationManifest({ ...manifest, unexpected: 1 }),
+  ).toThrow('IMPLEMENTATION_MANIFEST_SHAPE');
+  const { negativeSources: _negativeSources, ...occurrenceIndex } =
+    manifest.data.occurrenceIndex;
+  expect(() =>
+    validateImplementationManifest({
+      ...manifest,
+      data: { ...manifest.data, occurrenceIndex },
+    }),
   ).toThrow('IMPLEMENTATION_MANIFEST_SHAPE');
   expect(() =>
     validatePublishedImplementationSlice({ ...published, bindings: {} }),

@@ -541,9 +541,10 @@ describe('EditorScreen stage navigation', () => {
     );
   });
 
-  it('opens the right comparison field and restores its comparison control', async () => {
+  it('opens the right comparison field and restores its comparison control without starting acceptance', async () => {
     const { document } = await loadStoryLensScenario('normal');
     const api = readyProject(document);
+    const startSession = vi.spyOn(api.chainDebug, 'startSession');
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
     render(<EditorScreen rootPath="/models/procurement" />);
     await selectStoryTool('双例同屏对照');
@@ -573,6 +574,7 @@ describe('EditorScreen stage navigation', () => {
     expect(
       returned.getByRole('button', { name: '直接签约 · 每件单价 · 查看字段' }),
     ).toHaveTextContent('15.00');
+    expect(startSession).not.toHaveBeenCalled();
     expect(invoke).not.toHaveBeenCalled();
     expect(api.calls.persistence).toHaveLength(0);
   });

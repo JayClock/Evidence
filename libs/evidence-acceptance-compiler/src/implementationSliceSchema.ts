@@ -14,6 +14,7 @@ import {
 } from '@evidence/schema';
 import { entryPath, name } from './suiteProtocol.js';
 import { domainSeedResourceId } from './pathValues.js';
+import { sameAuthor } from './negativePlanBindings.js';
 
 const planData = acceptancePlanSchema.shape.data.shape;
 const flow = planData.flows.element.shape;
@@ -315,6 +316,15 @@ export function validateImplementationSlice(
         throw new Error(`SLICE_OPERATION: wrong detail read for ${routeId}`);
     }
   }
+  const authored = data.cases.filter(({ origin }) => origin === 'authored');
+  const authoredByOccurrence = new Map(
+    authored.map((item) => [implementationOccurrenceKey(item), item]),
+  );
+  const authoredByFlow = Map.groupBy(authored, ({ flowId }) => flowId);
+  const prefixesByFlow = Map.groupBy(
+    data.derivedPrefixes,
+    ({ flowId }) => flowId,
+  );
   const instances = new Set<string>();
   const obligations = new Set<string>();
   for (const item of data.cases) {
@@ -363,15 +373,88 @@ export function validateImplementationSlice(
       obligations.add(obligation.obligationId);
     }
     const negative = item.derivation ?? item.counterexample;
+    if (item.origin === 'authored') {
+      if (item.negativeOf || negative || step.provenance.purpose === 'negative')
+        throw new Error(`SLICE_NEGATIVE_SOURCE: ${key}`);
+      continue;
+    }
     if (
-      item.origin === 'authored'
-        ? item.negativeOf !== undefined || negative !== undefined
-        : !negative ||
-          !item.negativeOf ||
-          !equalJsonData(item.negativeOf, {
-            flowId: negative.sourceFlowId,
-            occurrenceId: negative.sourceStepRef,
-          })
+      !negative ||
+      (item.origin === 'derived'
+        ? !item.derivation || item.counterexample
+        : !item.counterexample || item.derivation) ||
+      step.provenance.purpose !== 'negative' ||
+      item.parentFlowId !== negative.sourceFlowId ||
+      item.negativeOf?.flowId !== negative.sourceFlowId ||
+      item.negativeOf.occurrenceId !== negative.sourceStepRef
+    )
+      throw new Error(`SLICE_NEGATIVE_SOURCE: ${key}`);
+
+    const rule = item.derivation?.rule;
+    const { sourceFlowId, sourceStepRef } = negative;
+    const original = authoredByOccurrence.get(
+      implementationOccurrenceKey(item.negativeOf),
+    );
+    // Canonical detail probes and breach checks can live on a different card.
+    const detail =
+      (rule === 'auth.unauthenticated' ||
+        rule === 'auth.foreign_instance' ||
+        rule === 'cache.conditional_get') &&
+      step.route.method === 'GET' &&
+      step.navigation.kind === 'follow-location' &&
+      step.navigation.fromStepRef === sourceStepRef;
+    const breach =
+      rule === 'state.breach_not_open' &&
+      step.dependencies.includes(sourceStepRef);
+    if (!original) {
+      if (!detail && !breach) throw new Error(`SLICE_NEGATIVE_SOURCE: ${key}`);
+      continue;
+    }
+    const sourceStep = original.step;
+    const sameRoute = sourceStep.route.id === step.route.id;
+    if (
+      !sameAuthor(sourceStep.provenance, step.provenance) ||
+      (sameRoute
+        ? rule === 'state.breach_not_open' ||
+          (methodProbe
+            ? sourceStep.route.method !== 'GET'
+            : sourceStep.route.method !== step.route.method)
+        : !(detail && sourceStep.route.entityRef === step.route.entityRef) &&
+          !(
+            breach &&
+            item.derivation?.distinguishingKey === sourceStep.route.entityRef
+          ))
+    )
+      throw new Error(`SLICE_NEGATIVE_SOURCE: ${key}`);
+
+    // Authored rule examples and domain rule probes can choose a different
+    // prefix length to exercise the required aggregate state.
+    if (!rule || rule === 'domain.before_write' || rule === 'domain.on_write')
+      continue;
+    // When an authored step is expanded more than once with the same origin,
+    // its copied occurrences distinguish which execution the probe was built for.
+    const throughSource = !sameRoute || rule === 'state.duplicate_singleton';
+    const replayed = prefixesByFlow.get(flowId);
+    let beforeSource = true;
+    for (const sibling of authoredByFlow.get(sourceFlowId) ?? []) {
+      if (sibling === original) {
+        beforeSource = false;
+        continue;
+      }
+      if (
+        sibling.step.route.id === sourceStep.route.id &&
+        sameAuthor(sibling.step.provenance, sourceStep.provenance) &&
+        Boolean(
+          replayed?.some(
+            (prefix) => prefix.occurrenceId === sibling.occurrenceId,
+          ),
+        ) !== beforeSource
+      )
+        throw new Error(`SLICE_NEGATIVE_SOURCE: ${key}`);
+    }
+    if (
+      throughSource !==
+      Boolean(replayed?.some((prefix) => prefix.occurrenceId === sourceStepRef))
     )
       throw new Error(`SLICE_NEGATIVE_SOURCE: ${key}`);
   }

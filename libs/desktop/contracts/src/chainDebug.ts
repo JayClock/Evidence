@@ -33,6 +33,7 @@ export const ChainInvokeSchema = z.strictObject({
   stepRef: ref,
   caseId: ref.optional(),
   roleRef: ref.optional(),
+  prerequisite: z.literal(true).optional(),
 });
 export type ChainStartInput = z.infer<typeof ChainStartSchema>;
 export type ChainTarget = z.infer<typeof ChainTargetSchema>;

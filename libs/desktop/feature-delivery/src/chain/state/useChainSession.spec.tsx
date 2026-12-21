@@ -255,6 +255,154 @@ it('retains the instructed target and marks unattempted downstream steps after f
   expect(focusEntity).toHaveBeenCalledExactlyOnceWith(step.entityId, step.ref);
 });
 
+it.each([
+  { ...failed, status: 201, failureDetails: 'expected 4500, received 4499' },
+  {
+    ...failed,
+    status: undefined,
+    errored: true,
+    failureDetails: 'connection lost',
+  },
+])(
+  'does not replay a prerequisite write with receipt $failureDetails',
+  async (receipt) => {
+    const { api, render } = setup();
+    const target = { ...stepOf('purchase#target'), dependencies: [step.ref] };
+    const initial = { ...empty, steps: [step, target] };
+    const attempted = {
+      ...empty,
+      steps: [{ ...step, receipt, writeAttempted: true as const }, target],
+    };
+    api.startSession.mockResolvedValue(initial);
+    api.invoke.mockResolvedValueOnce({ receipt, snapshot: attempted });
+    const hook = render();
+    await waitFor(() => expect(hook.result.current.snapshot).toBeDefined());
+    await act(async () => hook.result.current.runTo(target.ref));
+    expect(hook.result.current.snapshot).toEqual(attempted);
+
+    await act(async () => hook.result.current.runTo(target.ref));
+    expect(hook.result.current.report).toMatchObject({
+      stop: {
+        stepRef: step.ref,
+        kind: 'receipt',
+        message: receipt.failureDetails,
+      },
+      rows: [{ ref: step.ref, reused: true, receipt }, { ref: target.ref }],
+    });
+    expect(hook.result.current.report?.rows[1]?.receipt).toBeUndefined();
+    expect(api.invoke).toHaveBeenCalledOnce();
+
+    const retried = {
+      ...receipt,
+      passed: true,
+      status: 201,
+      errored: false,
+      failureDetails: undefined,
+    };
+    api.invoke.mockResolvedValueOnce({
+      receipt: retried,
+      snapshot: { ...empty, steps: [{ ...step, receipt: retried }, target] },
+    });
+    await act(async () => hook.result.current.runTo(step.ref));
+    expect(hook.result.current.report?.rows[0]?.receipt).toEqual(retried);
+    expect(api.invoke.mock.calls.map(([input]) => input.stepRef)).toEqual([
+      step.ref,
+      step.ref,
+    ]);
+  },
+);
+
+it.each([
+  { ...failed, status: 503 },
+  { ...failed, status: undefined, errored: true },
+  { ...failed, status: 201, passed: true },
+])(
+  'stops after rereading a prerequisite of an attempted write with status $status',
+  async (receipt) => {
+    const { api, render } = setup();
+    const read = { ...stepOf('purchase#discover'), method: 'GET' as const };
+    const write = { ...step, dependencies: [read.ref] };
+    const target = { ...stepOf('purchase#bill'), dependencies: [step.ref] };
+    const readReceipt = {
+      ...failed,
+      method: 'GET' as const,
+      status: 200,
+      passed: true,
+    };
+    const currentRead = { ...read, receipt: readReceipt };
+    const attempted = { ...write, writeAttempted: true as const };
+    const ready = { ...empty, steps: [currentRead, write, target] };
+    const invalidated = { ...empty, steps: [currentRead, attempted, target] };
+    api.startSession.mockResolvedValue({
+      ...empty,
+      steps: [currentRead, { ...attempted, receipt }, target],
+    });
+    api.invoke.mockResolvedValueOnce({
+      receipt: readReceipt,
+      snapshot: invalidated,
+    });
+    const hook = render();
+    await waitFor(() => expect(hook.result.current.snapshot).toBeDefined());
+
+    await act(async () => hook.result.current.runTo(read.ref));
+    await act(async () => hook.result.current.runTo(target.ref));
+    expect(hook.result.current.report).toMatchObject({
+      stop: { stepRef: write.ref, kind: 'preflight' },
+      rows: [
+        { ref: read.ref, reused: true },
+        { ref: write.ref },
+        { ref: target.ref },
+      ],
+    });
+    expect(hook.result.current.report?.rows[1]?.receipt).toBeUndefined();
+    expect(hook.result.current.report?.rows[1]?.reused).toBeUndefined();
+    expect(api.invoke.mock.calls.map(([input]) => input.stepRef)).toEqual([
+      read.ref,
+    ]);
+
+    api.invoke.mockResolvedValueOnce({ receipt, snapshot: invalidated });
+    await act(async () => hook.result.current.runTo(write.ref));
+    expect(api.invoke.mock.lastCall?.[0]).toEqual({
+      id: expect.any(String),
+      stepRef: write.ref,
+    });
+
+    api.resetSession.mockResolvedValue(ready);
+    await act(async () => hook.result.current.reset());
+    api.invoke.mockResolvedValueOnce({
+      receipt: failed,
+      snapshot: invalidated,
+    });
+    await act(async () => hook.result.current.runTo(target.ref));
+    expect(api.invoke.mock.lastCall?.[0]).toEqual({
+      id: expect.any(String),
+      stepRef: write.ref,
+      prerequisite: true,
+    });
+  },
+);
+
+it('requires an explicit rerun to change the identity of a completed prerequisite write', async () => {
+  const { api, render } = setup();
+  const target = { ...stepOf('purchase#target'), dependencies: [step.ref] };
+  const receipt = { ...failed, passed: true, status: 201 };
+  api.startSession.mockResolvedValue({
+    ...empty,
+    steps: [{ ...step, receipt, writeAttempted: true }, target],
+  });
+  const hook = render();
+  await waitFor(() => expect(hook.result.current.snapshot).toBeDefined());
+  await act(async () => {
+    hook.result.current.setRole(step.ref, 'alternate');
+    hook.result.current.runTo(target.ref);
+  });
+  expect(hook.result.current.report).toMatchObject({
+    stop: { stepRef: step.ref, kind: 'preflight' },
+    rows: [{ ref: step.ref, reused: true, receipt }, { ref: target.ref }],
+  });
+  expect(api.invoke).not.toHaveBeenCalled();
+});
+
 it('does not continue a run after its drawer is hidden, or replay on reconnect', async () => {
   const { api, focusEntity, initial } = setup();
   const target = { ...stepOf('purchase#target'), dependencies: [step.ref] };
