@@ -45,9 +45,17 @@ Use existing authenticated coding CLIs over the Agent Client Protocol (ACP) v1 s
 | **Codex CLI**   | `codex-acp`        | None      |
 | **OpenCode**    | `opencode`         | `acp`     |
 
-1. Install and authenticate the target CLI in your terminal first.
-2. Open **Local CLI Assistants** in Settings and click **Test Connection** to verify the ACP handshake (or fill in a custom executable and arguments and click **Save & Apply**).
-3. Click **Enable** on the verified row to switch engines.
+1. Install and authenticate the target CLI in your terminal first so the command is available in the system environment.
+2. Open **Local CLI Assistants** in Settings and confirm the `npx` or `uvx` launch method shown for the registry entry. Click **Test Connection** to verify the ACP handshake, or enter an existing local executable and its arguments in the custom command section.
+3. Click **Enable** on the verified row to switch engines. For `npx` and `uvx`, Evidence invokes the system runtime. It does not download, extract, update, or uninstall ACP programs.
+
+Evidence does not read historical managed-install records or automatically use a program with the same registry ID. When an older setting contains only an agent ID, confirm the `npx` or `uvx` method again in the registry, or configure a local command manually. Binary entries provide official installation guidance and a local-command configuration entry point.
+
+### Historical managed files
+
+ACP configuration and the registry cache live under Electron `userData` in `pi-agent/`. The default locations are `~/Library/Application Support/Evidence Modeling/pi-agent/` on macOS, `%APPDATA%\\Evidence Modeling\\pi-agent\\` on Windows, and `~/.config/Evidence Modeling/pi-agent/` on Linux. The actual directory is determined by Electron's `app.getPath('userData')` for the installed application.
+
+Evidence does not access `pi-agent/acp-agents/` or its `installed.json`. After quitting Evidence, you may delete `acp-agents/` yourself if you have confirmed that the old managed files are no longer needed. Evidence does not migrate, delete, or clean these files in the background, and it does not remove other user files in that directory.
 
 ::: warning Switching Engines
 Changing the active engine cancels any currently running turn. The handshake validates the ACP transport; provider authentication is checked when the CLI starts its first modeling session.
@@ -66,7 +74,7 @@ External MCP clients can inspect the open canvas selection, capture screenshots,
 
 ### Upgrading a client
 
-The former `headless.js --mcp-stdio` and `--acp-builtin` launchers are gone. Review managed entries using the registration menu. Migrate custom commands manually to `evidence mcp --stdio --bridge` or `evidence acp --stdio`. **文件 → 恢复 MCP 注册…** restores only a matching managed entry. If the file changed, review the difference before retrying. Roll back the desktop and its CLI together.
+The former `headless.js --mcp-stdio` and `--acp-builtin` launchers are gone. Migrate custom commands manually to `evidence mcp --stdio --bridge` or `evidence acp --stdio`. The registration menu previews MCP file changes before each confirmation. If a file changed, review the difference before retrying. Roll back the desktop and its CLI together.
 
 For independent modeling, close the project in the editor and run `evidence mcp --stdio --workspace .` from the project root. This process owns the write lock until it exits. Canvas captures need a live editor.
 

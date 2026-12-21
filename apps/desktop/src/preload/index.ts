@@ -59,10 +59,7 @@ const api: EvidenceDesktopApi = {
     selectModel: request(AI.selectModel),
     testConnection: request(AI.testConnection),
     refreshRegistry: query(AI.refreshRegistry),
-    installAgent: request(AI.installAgent),
-    uninstallAgent: request(AI.uninstallAgent),
     openAgentRepository: request(AI.openAgentRepository),
-    onInstallProgress: subscribe(AI.installProgress),
     onChanged: subscribe(AI.changed),
   },
   settings: {

@@ -14,7 +14,10 @@ import {
   DropdownMenuTrigger,
 } from '@evidence/desktop-ui-kit';
 import { Check, ChevronDown } from 'lucide-react';
-import { isAcpAgentReady } from '@evidence/desktop-contracts/aiConfig';
+import {
+  isAcpAgentReady,
+  type SelectAgentRequest,
+} from '@evidence/desktop-contracts/aiConfig';
 import type {
   AcpConfigOption,
   AcpConfigSelectChoice,
@@ -132,20 +135,22 @@ export const AgentSwitch = () => {
       ? (status.activeModelName ?? '内置模型')
       : '选择引擎';
   const suffix = external
-    ? state?.phase === 'warming'
-      ? '连接中…'
-      : state?.phase === 'error'
-        ? '未连接'
-        : null
+    ? !status.isConfigured
+      ? '待配置'
+      : state?.phase === 'warming'
+        ? '连接中…'
+        : state?.phase === 'error'
+          ? '未连接'
+          : null
     : status.isConfigured && status.thinkingLevel !== 'off'
       ? `${thinkingLevelLabels[status.thinkingLevel]}思考`
       : null;
   const label = suffix ? `${engineName} · ${suffix}` : engineName;
-  const choose = async (id: string) => {
+  const choose = async (request: SelectAgentRequest) => {
     setPendingEngine(true);
     setError(null);
     try {
-      await selectAgent(id);
+      await selectAgent(request);
     } catch {
       setError({
         agentId: status.activeAgentId,
@@ -179,7 +184,10 @@ export const AgentSwitch = () => {
             size="xs"
             disabled={pendingEngine || session?.pending}
             className="max-w-52 min-w-0 rounded-full"
-            title={state?.error ? `${label}：${state.error}` : label}
+            title={
+              status.notice ??
+              (state?.error ? `${label}：${state.error}` : label)
+            }
             aria-label={`切换对话引擎 · ${label}`}
           >
             <span className="truncate">{engineName}</span>
@@ -198,7 +206,7 @@ export const AgentSwitch = () => {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {session && state?.phase === 'error' ? (
+          {session && status.isConfigured && state?.phase === 'error' ? (
             <>
               <DropdownMenuGroup>
                 {state.error ? (
@@ -246,19 +254,23 @@ export const AgentSwitch = () => {
                   ? status.builtinConfigured
                   : isAcpAgentReady(agent),
               )
-              .map(({ id, kind, name }) => (
-                <DropdownMenuItem
-                  key={id}
-                  onSelect={() => {
-                    if (id !== status.activeAgentId) void choose(id);
-                  }}
-                >
-                  {kind === 'builtin' ? '模型服务' : name}{' '}
-                  {id === status.activeAgentId ? (
-                    <Check aria-label="当前引擎" />
-                  ) : null}
-                </DropdownMenuItem>
-              ))}
+              .map(({ id, kind, name, registryRuntime }) => {
+                const current =
+                  status.isConfigured && id === status.activeAgentId;
+                return (
+                  <DropdownMenuItem
+                    key={id}
+                    onSelect={() => {
+                      if (!current)
+                        void choose({ agentId: id, registryRuntime });
+                    }}
+                  >
+                    {kind === 'builtin' ? '模型服务' : name}
+                    {registryRuntime ? ` · ${registryRuntime}` : null}
+                    {current ? <Check aria-label="当前引擎" /> : null}
+                  </DropdownMenuItem>
+                );
+              })}
             <DropdownMenuItem onSelect={openSettings}>
               配置模型…
             </DropdownMenuItem>

@@ -6,7 +6,11 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { AiConfigStatus } from '@evidence/desktop-contracts/aiConfig';
+import {
+  BUILTIN_AGENT_ID,
+  type AiConfigStatus,
+  type SelectAgentRequest,
+} from '@evidence/desktop-contracts/aiConfig';
 import {
   SettingsModal,
   type SettingsTab,
@@ -21,7 +25,7 @@ const AiConfigurationContext = createContext<{
   builtinConfigured: boolean;
   openBuiltinSettings: () => void;
   openExternalSettings: () => void;
-  selectAgent: (agentId: string) => Promise<void>;
+  selectAgent: (request: SelectAgentRequest) => Promise<void>;
   openSettings: () => void;
   openUnifiedSettings: () => void;
   setWorkspace: (workspace: SettingsWorkspace | null) => void;
@@ -48,8 +52,10 @@ export const AiConfigurationProvider = ({
   const [settingsRevision, setSettingsRevision] = useState(0);
   const openBuiltinSettings = useCallback(() => setTab('builtin'), [setTab]);
   const openExternalSettings = useCallback(() => setTab('external'), [setTab]);
-  const active = status?.agents.find(({ id }) => id === status.activeAgentId);
-  const initialTab = active?.kind === 'external' ? 'external' : 'builtin';
+  const initialTab =
+    status && status.activeAgentId !== BUILTIN_AGENT_ID
+      ? 'external'
+      : 'builtin';
   const openSettings = useCallback(
     () => setTab(initialTab),
     [initialTab, setTab],
@@ -61,8 +67,8 @@ export const AiConfigurationProvider = ({
         : { tab: workspace ? 'delivery' : 'builtin', open: true },
     );
   }, [workspace]);
-  const selectAgent = useCallback(async (agentId: string) => {
-    setStatus(await window.evidenceAPI.aiConfig.selectAgent({ agentId }));
+  const selectAgent = useCallback(async (request: SelectAgentRequest) => {
+    setStatus(await window.evidenceAPI.aiConfig.selectAgent(request));
   }, []);
   useEffect(() => {
     let active = true;

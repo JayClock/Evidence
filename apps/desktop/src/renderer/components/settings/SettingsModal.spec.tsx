@@ -1,5 +1,4 @@
 import {
-  act,
   fireEvent,
   render,
   screen,
@@ -14,7 +13,6 @@ import {
 import {
   CUSTOM_AGENT_ID,
   type AcpAgentProfile,
-  type AcpInstallProgress,
 } from '@evidence/desktop-contracts/aiConfig';
 import { SettingsModal } from './SettingsModal';
 
@@ -45,24 +43,31 @@ const exampleAgent: AcpAgentProfile = {
   source: 'registry',
   kind: 'external',
   command: 'npx',
-  distributionKind: 'npx',
-  installStatus: 'runnable',
-  canInstall: false,
-  canUninstall: false,
+  args: ['-y', 'example-acp'],
+  registryRuntime: 'npx',
+  runnable: true,
   supportsMcpPassthrough: true,
 };
-const managedAgent: AcpAgentProfile = {
-  ...exampleAgent,
-  id: 'managed-fixture',
-  name: 'Managed Fixture',
+const binaryAgent: AcpAgentProfile = {
+  id: 'binary-fixture',
+  name: 'Binary Fixture',
+  kind: 'external',
+  source: 'registry',
   description: 'A native binary for model review',
-  distributionKind: 'binary',
-  installStatus: 'not-installed',
-  canInstall: true,
-  command: undefined,
+  runnable: false,
+  launchHint: '请参阅官方安装说明，再配置自定义 CLI 命令。',
+  supportsMcpPassthrough: true,
   version: '2.0.0',
   iconUrl: 'https://example.test/fixture.svg',
   repository: 'https://example.test/repo',
+};
+const customAgent: AcpAgentProfile = {
+  id: CUSTOM_AGENT_ID,
+  name: '自定义命令',
+  kind: 'external',
+  source: 'custom',
+  runnable: false,
+  supportsMcpPassthrough: true,
 };
 const openExternal = () => {
   fireEvent.mouseDown(screen.getByRole('tab', { name: '本地 CLI 助手' }), {
@@ -74,16 +79,8 @@ const setup = (configuration = status) => {
   const api = installDesktopApi().aiConfig;
   const onClose = vi.fn();
   const onStatus = vi.fn();
-  let publishProgress: (event: AcpInstallProgress) => void = () => undefined;
-  const stopProgress = vi.fn();
-  api.onInstallProgress = vi.fn((listener) => {
-    publishProgress = listener;
-    return stopProgress;
-  });
   api.reload = vi.fn(async () => configuration);
   api.refreshRegistry = vi.fn(async () => configuration);
-  api.installAgent = vi.fn(async () => configuration);
-  api.uninstallAgent = vi.fn(async () => configuration);
   api.openAgentRepository = vi.fn(async () => undefined);
   api.selectModel = vi.fn(async () => configuration);
   api.saveProviderKey = vi.fn(async () => configuration);
@@ -93,7 +90,7 @@ const setup = (configuration = status) => {
     latencyMs: 28,
   }));
   api.selectAgent = vi.fn(async () => configuration);
-  const view = render(
+  render(
     <SettingsModal
       settings={window.evidenceAPI.settings}
       shortcut="Ctrl+,"
@@ -107,9 +104,6 @@ const setup = (configuration = status) => {
     api,
     onStatus,
     onClose,
-    progress: (event: AcpInstallProgress) => act(() => publishProgress(event)),
-    unmount: view.unmount,
-    stopProgress,
   };
 };
 
@@ -227,11 +221,12 @@ describe('managed AI settings', () => {
     expect(alert).toHaveTextContent('端点不支持工具调用。');
   });
 
-  it('shows runnable registry entries and tests or activates them directly', async () => {
+  it('requires confirmation of the displayed runtime for a legacy selection with the same ID', async () => {
     const { api } = setup({
       ...status,
+      activeAgentId: exampleAgent.id,
       agents: [...status.agents, exampleAgent],
-      builtinConfigured: false,
+      notice: '请在 ACP 目录重新确认启动方式，或配置自定义 CLI 命令。',
       isConfigured: false,
     });
     expect(screen.getByText('尚未配置')).toBeVisible();
@@ -244,12 +239,20 @@ describe('managed AI settings', () => {
     const panel = screen.getByRole('tabpanel', { name: '本地 CLI 助手' });
     expect(screen.getByRole('button', { name: '保存并应用' })).toBeDisabled();
     expect(within(panel).getByText('npx 就绪')).toBeVisible();
+    expect(within(panel).getByText('npx -y example-acp')).toBeVisible();
+    expect(
+      within(screen.getByRole('dialog', { name: '设置' })).getAllByText(
+        /重新确认启动方式/,
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(api.testAgentHandshake).not.toHaveBeenCalled();
     fireEvent.click(
       within(panel).getByRole('button', { name: '测试连接 · Example Agent' }),
     );
     expect(await screen.findByText('连接测试通过 · 延迟 28 ms')).toBeVisible();
     expect(api.testAgentHandshake).toHaveBeenCalledWith({
       agentId: exampleAgent.id,
+      registryRuntime: 'npx',
     });
     expect(api.selectAgent).not.toHaveBeenCalled();
     fireEvent.click(
@@ -258,30 +261,29 @@ describe('managed AI settings', () => {
     expect(await screen.findByText('已启用本地 CLI 助手。')).toBeVisible();
     expect(api.selectAgent).toHaveBeenCalledExactlyOnceWith({
       agentId: exampleAgent.id,
+      registryRuntime: 'npx',
     });
   });
 
   it('filters the catalog by state and description and refreshes from either control', async () => {
-    const installed = {
-      ...managedAgent,
+    const selected = {
+      ...exampleAgent,
       id: 'zulu',
       name: 'Zulu Agent',
-      description: 'Another installed assistant',
-      iconUrl: undefined,
-      installStatus: 'installed' as const,
+      registryRuntime: 'uvx' as const,
     };
     const unavailable = {
-      ...exampleAgent,
+      ...binaryAgent,
       id: 'missing-uv',
       name: 'Missing Runtime',
-      installStatus: 'not-installed' as const,
-      distributionKind: 'uvx' as const,
-      installHint: '缺少 uvx，请安装 uv。',
+      description: undefined,
+      repository: undefined,
+      launchHint: '缺少 uvx，请安装 uv。',
     };
     const { api } = setup(
       aiConfigStatus({
-        agents: [managedAgent, exampleAgent, installed, unavailable],
-        activeAgentId: installed.id,
+        agents: [binaryAgent, exampleAgent, selected, unavailable, customAgent],
+        activeAgentId: selected.id,
         registry: {
           agentCount: 4,
           state: 'ready',
@@ -293,26 +295,26 @@ describe('managed AI settings', () => {
     const rows = panel.getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('Zulu Agent');
     expect(rows[1]).toHaveTextContent('Example Agent');
-    expect(rows[2]).toHaveTextContent('Managed Fixture');
     expect(
-      panel.getByText('暂不可用 · 1 个助手').closest('details'),
+      panel.getByText('需要配置 · 2 个助手').closest('details'),
     ).not.toHaveAttribute('open');
     expect(panel.getByText(/已同步 · 4 个助手/)).toBeVisible();
     const search = panel.getByRole('searchbox', { name: '搜索助手' });
     fireEvent.change(search, { target: { value: 'model review' } });
     expect(panel.getAllByRole('listitem')).toHaveLength(1);
-    expect(panel.getByText('Managed Fixture')).toBeVisible();
+    expect(panel.getByText('Binary Fixture')).toBeVisible();
     const icon = panel.getByAltText('');
     expect(icon).toHaveAttribute('referrerpolicy', 'no-referrer');
     fireEvent.error(icon);
     expect(panel.queryByAltText('')).toBeNull();
     fireEvent.change(search, { target: { value: 'missing-uv' } });
     expect(panel.getByText('缺少 uvx，请安装 uv。')).toBeVisible();
-    expect(panel.queryByRole('button', { name: '安装' })).toBeNull();
+    expect(
+      panel.queryByRole('button', { name: '启用 Missing Runtime' }),
+    ).toBeNull();
     fireEvent.change(search, { target: { value: '' } });
-    fireEvent.click(panel.getByRole('radio', { name: '可安装' }));
-    expect(panel.getAllByRole('listitem')).toHaveLength(1);
-    expect(panel.getByRole('button', { name: '安装' })).toBeEnabled();
+    fireEvent.click(panel.getByRole('radio', { name: '已就绪' }));
+    expect(panel.getAllByRole('listitem')).toHaveLength(2);
     const refresh = panel.getByRole('button', { name: '刷新列表' });
     fireEvent.click(refresh);
     await waitFor(() => expect(refresh).toBeEnabled());
@@ -322,86 +324,62 @@ describe('managed AI settings', () => {
     expect(api.reload).toHaveBeenCalledOnce();
   });
 
-  it('reports streamed install progress, delegates updates, uninstall and HTTPS repository links', async () => {
-    const installed = {
-      ...managedAgent,
-      id: 'installed-agent',
-      name: 'Installed Agent',
-      installStatus: 'installed' as const,
-      installedVersion: '1.0.0',
-      updateAvailable: true,
-      canUninstall: true,
-      repository: undefined,
-    };
-    const configuration = aiConfigStatus({
-      agents: [...status.agents, managedAgent, installed],
-    });
-    const { api, progress, unmount, stopProgress } = setup(configuration);
-    let finish: (next: typeof configuration) => void = () => undefined;
-    vi.mocked(api.installAgent).mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
+  it('offers binary-only instructions and opens the local command field without invoking any installer', async () => {
+    const { api } = setup(
+      aiConfigStatus({
+        registry: {
+          state: 'offline',
+          fetchedAt: '2026-12-01T12:30:00.000Z',
+          agentCount: 2,
+        },
+        agents: [
+          binaryAgent,
+          {
+            ...binaryAgent,
+            id: 'no-link',
+            name: 'Local Only',
+            repository: undefined,
+            launchHint: '已有兼容的本地程序时，请配置自定义 CLI 命令。',
+          },
+          customAgent,
+        ],
+      }),
     );
     const panel = openExternal();
-    fireEvent.click(panel.getByRole('button', { name: '安装' }));
-    expect(api.installAgent).toHaveBeenCalledWith(managedAgent.id);
-    progress({
-      agentId: managedAgent.id,
-      phase: 'downloading',
-      receivedBytes: 25,
-      totalBytes: 100,
-    });
+    expect(panel.getByText(/离线模式 · 2 个助手/)).toBeVisible();
+    fireEvent.click(panel.getByText('需要配置 · 2 个助手'));
     expect(
-      panel.getByRole('progressbar', { name: /Managed Fixture/ }),
-    ).toHaveValue(25);
-    expect(panel.getByText('安装中 · 25%')).toBeVisible();
-    progress({ agentId: managedAgent.id, phase: 'verifying' });
-    expect(
-      panel.getByRole('progressbar', { name: /校验 SHA-256/ }),
-    ).not.toHaveAttribute('value');
-    progress({ agentId: managedAgent.id, phase: 'done' });
-    await act(async () => finish(configuration));
+      panel.queryByRole('button', { name: /^(安装|卸载|更新|启用)/ }),
+    ).toBeNull();
     expect(panel.queryByRole('progressbar')).toBeNull();
-    expect(screen.getByText('已安装本地 CLI 助手。')).toBeVisible();
-    fireEvent.click(panel.getByRole('button', { name: '更新 v2.0.0' }));
-    await waitFor(() =>
-      expect(api.installAgent).toHaveBeenLastCalledWith(installed.id),
-    );
-    const uninstall = panel.getByRole('button', { name: '卸载' });
-    await waitFor(() => expect(uninstall).toBeEnabled());
-    fireEvent.click(uninstall);
-    expect(api.uninstallAgent).toHaveBeenCalledWith(installed.id);
+    expect(
+      panel.queryByRole('button', { name: '查看仓库 · Local Only' }),
+    ).toBeNull();
     const repository = panel.getByRole('button', {
-      name: '查看仓库 · Managed Fixture',
+      name: '查看仓库 · Binary Fixture',
     });
-    await waitFor(() => expect(repository).toBeEnabled());
     fireEvent.click(repository);
-    expect(api.openAgentRepository).toHaveBeenCalledWith(managedAgent.id);
+    await waitFor(() =>
+      expect(api.openAgentRepository).toHaveBeenCalledExactlyOnceWith(
+        binaryAgent.id,
+      ),
+    );
     await waitFor(() => expect(repository).toBeEnabled());
-    unmount();
-    expect(stopProgress).toHaveBeenCalledOnce();
+    const configure = panel.getByRole('button', {
+      name: '配置本地命令 · Binary Fixture',
+    });
+    expect(configure).toHaveAccessibleDescription(binaryAgent.launchHint);
+    fireEvent.click(configure);
+    expect(panel.getByLabelText('可执行命令或绝对路径')).toHaveFocus();
+    expect(api.selectAgent).not.toHaveBeenCalled();
+    expect(api.testAgentHandshake).not.toHaveBeenCalled();
   });
 
   it('uses the same footer to validate and apply a custom CLI command', async () => {
     const { api } = setup({
       ...status,
       activeAgentId: exampleAgent.id,
-      agents: [
-        ...status.agents,
-        exampleAgent,
-        {
-          id: CUSTOM_AGENT_ID,
-          name: '自定义命令',
-          source: 'custom',
-          kind: 'external',
-          installStatus: 'not-installed',
-          canInstall: false,
-          canUninstall: false,
-          supportsMcpPassthrough: true,
-        },
-      ],
+      agents: [...status.agents, exampleAgent, customAgent],
     });
     expect(
       within(screen.getByRole('tabpanel', { name: 'AI 模型服务' })).getByText(

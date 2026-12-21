@@ -324,9 +324,8 @@ const exampleCli = {
   name: 'Example CLI',
   kind: 'external',
   source: 'registry',
-  installStatus: 'runnable',
-  canInstall: false,
-  canUninstall: false,
+  registryRuntime: 'npx',
+  runnable: true,
   supportsMcpPassthrough: true,
 } as const;
 const sessionReady: AgentSessionState = {
@@ -1716,7 +1715,13 @@ describe('Editor modeling and patch review', () => {
     expect(model).toHaveTextContent('deepseek-chat · 低思考');
     fireEvent.keyDown(model, { key: 'Enter' });
     expect(screen.getByRole('menuitem', { name: '配置模型…' })).toBeVisible();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Example CLI' }));
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'Example CLI · npx' }),
+    );
+    expect(api.aiConfig.selectAgent).toHaveBeenCalledExactlyOnceWith({
+      agentId: exampleCli.id,
+      registryRuntime: 'npx',
+    });
     expect(
       await screen.findByRole('button', cliButton('连接中…')),
     ).toBeVisible();
@@ -1790,6 +1795,53 @@ describe('Editor modeling and patch review', () => {
       ),
     ).toBeVisible();
     expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('keeps an unavailable saved runtime out of the editor engine menu and settings actions', async () => {
+    const api = readyProject();
+    const launchHint = '缺少 uvx，请安装 uv。';
+    const notice = `${launchHint} 恢复该运行时或重新选择助手。`;
+    const configuration = aiConfigStatus({
+      activeAgentId: exampleCli.id,
+      isConfigured: false,
+      notice,
+      agents: [
+        ...aiConfigStatus().agents,
+        { ...exampleCli, registryRuntime: 'uvx', runnable: false, launchHint },
+      ],
+    });
+    api.aiConfig.getStatus = async () => configuration;
+    api.aiConfig.selectAgent = vi.fn(async () => configuration);
+    api.aiConfig.testAgentHandshake = vi.fn(async () => ({ success: true }));
+    render(editorWithAi());
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: 'l', metaKey: true });
+    const engine = await screen.findByRole('button', cliButton('待配置'));
+    expect(engine).toHaveAttribute('title', notice);
+    fireEvent.keyDown(engine, { key: 'Enter' });
+    expect(screen.queryByRole('menuitem', { name: /Example CLI/ })).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: '配置模型…' }));
+    });
+
+    const settings = within(screen.getByRole('dialog', { name: '设置' }));
+    const panel = within(
+      settings.getByRole('tabpanel', { name: '本地 CLI 助手' }),
+    );
+    expect(panel.getByText(notice)).toBeVisible();
+    const search = panel.getByRole('searchbox', { name: '搜索助手' });
+    fireEvent.change(search, { target: { value: exampleCli.id } });
+    expect(panel.getByText('uvx 不可用')).toBeVisible();
+    expect(panel.getByText(launchHint)).toBeVisible();
+    expect(panel.queryByText('npx 就绪')).toBeNull();
+    expect(
+      panel.queryByRole('button', { name: '测试连接 · Example CLI' }),
+    ).toBeNull();
+    expect(
+      panel.queryByRole('button', { name: '启用 Example CLI' }),
+    ).toBeNull();
+    expect(api.aiConfig.testAgentHandshake).not.toHaveBeenCalled();
+    expect(api.aiConfig.selectAgent).not.toHaveBeenCalled();
   });
 
   it('recovers a failed CLI session without blocking the canvas and degrades when no options are exposed', async () => {

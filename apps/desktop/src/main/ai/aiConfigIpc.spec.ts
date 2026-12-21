@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI,
-  type AcpInstallProgress,
   type AiConfigStatus,
 } from '@evidence/desktop-contracts/aiConfig';
 import { aiConfigStatus } from '@evidence/desktop-testing/desktopApi';
@@ -36,7 +35,6 @@ afterEach(() => {
 const status: AiConfigStatus = aiConfigStatus();
 const events = {
   onRegistryUpdated: () => () => undefined,
-  onInstallProgress: () => () => undefined,
 };
 
 describe('AI configuration IPC', () => {
@@ -102,76 +100,58 @@ describe('AI configuration IPC', () => {
     expect(electron.send).toHaveBeenCalledWith(AI.changed, status);
   });
 
-  it('broadcasts registry updates and install progress, and releases listeners on dispose', async () => {
-    let publishRegistry = () => undefined as void;
-    let publishProgress = (_value: AcpInstallProgress) => undefined as void;
+  it('broadcasts registry updates, resets only changed active commands and removes all handlers on dispose', async () => {
+    let notifyRegistry = () => undefined as void;
     const stopRegistry = vi.fn();
-    const stopProgress = vi.fn();
-    const progress: AcpInstallProgress = {
-      agentId: 'example-acp',
-      phase: 'downloading',
-      receivedBytes: 12,
+    const local = {
+      id: 'example-acp',
+      name: 'Example Agent',
+      kind: 'external' as const,
+      source: 'registry' as const,
+      registryRuntime: 'npx' as const,
+      runnable: true,
+      supportsMcpPassthrough: true,
+      command: '/fixture/npx',
+      args: ['-y', 'example-acp'],
+    };
+    let current = {
+      ...status,
+      activeAgentId: local.id,
+      agents: [...status.agents, local],
     };
     const service = {
-      getStatus: async () => status,
+      getStatus: async () => current,
       onRegistryUpdated(listener: () => void) {
-        publishRegistry = listener;
+        notifyRegistry = listener;
         return stopRegistry;
       },
-      onInstallProgress(listener: (value: AcpInstallProgress) => void) {
-        publishProgress = listener;
-        return stopProgress;
-      },
-      refreshRegistry: async () => publishRegistry(),
-      installAgent: async () => publishProgress(progress),
-      uninstallAgent: vi.fn(async () => undefined),
+      refreshRegistry: async () => notifyRegistry(),
     } as unknown as AiConfiguration;
     const reset = vi.fn(async () => undefined);
     const ipc = registerAiConfigIpc(service, reset);
-    await expect(
-      electron.handlers.get(AI.refreshRegistry)?.({}),
-    ).resolves.toEqual(status);
-    expect(electron.send).toHaveBeenCalledWith(AI.changed, status);
-    await expect(
-      electron.handlers.get(AI.installAgent)?.({}, progress.agentId),
-    ).resolves.toEqual(status);
-    expect(electron.send).toHaveBeenCalledWith(AI.installProgress, progress);
-    await electron.handlers.get(AI.uninstallAgent)?.({}, progress.agentId);
-    expect(service.uninstallAgent).toHaveBeenCalledWith(progress.agentId);
+    await electron.handlers.get(AI.getStatus)?.({});
+    const refresh = electron.handlers.get(AI.refreshRegistry);
+    await expect(refresh?.({})).resolves.toEqual(current);
+    expect(electron.send).toHaveBeenCalledWith(AI.changed, current);
     expect(reset).not.toHaveBeenCalled();
+    current = { ...current, isConfigured: false };
+    await expect(refresh?.({})).resolves.toEqual(current);
+    expect(reset).toHaveBeenCalledOnce();
+    expect(electron.send).toHaveBeenLastCalledWith(AI.changed, current);
     ipc.dispose();
     ipc.dispose();
     expect(electron.handlers.size).toBe(0);
     expect(stopRegistry).toHaveBeenCalledOnce();
-    expect(stopProgress).toHaveBeenCalledOnce();
   });
 
-  it('stops the active agent before uninstall and only then rewarms its replacement', async () => {
-    const id = 'example-acp';
-    const activeStatus = { ...status, activeAgentId: id };
-    const order: string[] = [];
-    let current = activeStatus;
-    const service = {
-      ...events,
-      getStatus: async () => current,
-      uninstallAgent: async () => {
-        order.push('uninstall');
-        current = status;
-      },
-    } as unknown as AiConfiguration;
-    registerAiConfigIpc(service, async (options) => {
-      order.push(
-        options?.rewarm === false ? 'stop' : `warm ${current.activeAgentId}`,
-      );
-    });
-    await expect(
-      electron.handlers.get(AI.uninstallAgent)?.({}, id),
-    ).resolves.toEqual(status);
-    expect(order).toEqual([
-      'stop',
-      'uninstall',
-      `warm ${status.activeAgentId}`,
-    ]);
+  it('does not register any retired installation IPC handlers', () => {
+    registerAiConfigIpc(events as unknown as AiConfiguration, vi.fn());
+    for (const method of [
+      'install-agent',
+      'uninstall-agent',
+      'install-progress',
+    ])
+      expect(electron.handlers.has(`evidence:ai-config:${method}`)).toBe(false);
   });
 
   it('opens only HTTPS repository URLs looked up in the registry', async () => {

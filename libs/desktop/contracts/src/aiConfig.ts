@@ -54,26 +54,12 @@ export interface AcpAgentLaunchInput {
 }
 
 export type AcpAgentSource = 'builtin' | 'registry' | 'custom';
-export type AcpDistributionKind = 'binary' | 'npx' | 'uvx';
-export type AcpAgentInstallStatus =
-  | 'builtin'
-  | 'installed'
-  | 'runnable'
-  | 'not-installed'
-  | 'unsupported-platform';
+export type AcpRegistryRuntime = 'npx' | 'uvx';
 
 export interface AcpRegistryStatus {
   state: 'ready' | 'refreshing' | 'offline' | 'error';
   fetchedAt: string | null;
   agentCount: number;
-  error?: string;
-}
-
-export interface AcpInstallProgress {
-  agentId: string;
-  phase: 'downloading' | 'verifying' | 'extracting' | 'done' | 'error';
-  receivedBytes?: number;
-  totalBytes?: number;
   error?: string;
 }
 
@@ -84,16 +70,12 @@ export interface AcpAgentProfile {
   kind: 'builtin' | 'external';
   description?: string;
   version?: string;
-  installedVersion?: string;
-  updateAvailable?: boolean;
   license?: string;
   repository?: string;
   iconUrl?: string;
-  distributionKind?: AcpDistributionKind;
-  canInstall: boolean;
-  canUninstall: boolean;
-  installStatus: AcpAgentInstallStatus;
-  installHint?: string;
+  registryRuntime?: AcpRegistryRuntime;
+  runnable: boolean;
+  launchHint?: string;
   command?: string;
   args?: string[];
   /** Environment variable names, with their values omitted. */
@@ -102,11 +84,12 @@ export interface AcpAgentProfile {
 }
 
 export const isAcpAgentReady = (profile?: AcpAgentProfile) =>
-  profile?.installStatus === 'installed' ||
-  profile?.installStatus === 'runnable';
+  profile?.kind === 'external' && profile.runnable;
 
 export interface SelectAgentRequest {
   agentId: string;
+  /** Required for directory entries. Identifies the launch method shown to the user. */
+  registryRuntime?: AcpRegistryRuntime;
   /** An optional draft for the custom ACP command. */
   profile?: AcpAgentLaunchInput;
 }
@@ -160,10 +143,7 @@ export const EVIDENCE_AI_CONFIG_IPC_CHANNELS = {
   selectAgent: 'evidence:ai-config:select-agent',
   testAgentHandshake: 'evidence:ai-config:test-agent-handshake',
   refreshRegistry: 'evidence:ai-config:refresh-registry',
-  installAgent: 'evidence:ai-config:install-agent',
-  uninstallAgent: 'evidence:ai-config:uninstall-agent',
   openAgentRepository: 'evidence:ai-config:open-agent-repository',
-  installProgress: 'evidence:ai-config:install-progress',
   changed: 'evidence:ai-config:changed',
 } as const;
 
@@ -182,11 +162,6 @@ export interface EvidenceAiConfigApi {
     request: SelectAgentRequest,
   ): Promise<TestAiConnectionResult>;
   refreshRegistry(): Promise<AiConfigStatus>;
-  installAgent(agentId: string): Promise<AiConfigStatus>;
-  uninstallAgent(agentId: string): Promise<AiConfigStatus>;
   openAgentRepository(agentId: string): Promise<void>;
-  onInstallProgress(
-    listener: (progress: AcpInstallProgress) => void,
-  ): () => void;
   onChanged(listener: (status: AiConfigStatus) => void): () => void;
 }

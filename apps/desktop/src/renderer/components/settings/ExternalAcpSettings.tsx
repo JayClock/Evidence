@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState, type Ref } from 'react';
 import {
   Alert,
   AlertTitle,
@@ -27,6 +27,8 @@ export const ExternalAcpSettings = ({
   onCanApplyChange,
 }: AiSettingsTabProps) => {
   const custom = status?.agents.find(({ id }) => id === CUSTOM_AGENT_ID);
+  const customDetails = useRef<HTMLDetailsElement>(null);
+  const customCommand = useRef<HTMLInputElement>(null);
   const busy = pending !== null;
   const test = (request: SelectAgentRequest) =>
     void run(`test-${request.agentId}`, async () =>
@@ -49,12 +51,18 @@ export const ExternalAcpSettings = ({
         onStatus={onStatus}
         pending={pending}
         run={run}
-        onTest={(agentId) => test({ agentId })}
-        onSelect={(agentId) => select({ agentId })}
+        onTest={test}
+        onSelect={select}
+        onConfigure={() => {
+          if (customDetails.current) customDetails.current.open = true;
+          customCommand.current?.focus();
+        }}
       />
       {custom ? (
         <CustomAcpFields
           profile={custom}
+          detailsRef={customDetails}
+          commandRef={customCommand}
           busy={busy}
           testing={pending === `test-${CUSTOM_AGENT_ID}`}
           formId={formId}
@@ -69,6 +77,8 @@ export const ExternalAcpSettings = ({
 
 const CustomAcpFields = ({
   profile,
+  detailsRef,
+  commandRef,
   busy,
   testing,
   formId,
@@ -77,6 +87,8 @@ const CustomAcpFields = ({
   onSelect,
 }: {
   profile: AcpAgentProfile;
+  detailsRef: Ref<HTMLDetailsElement>;
+  commandRef: Ref<HTMLInputElement>;
   busy: boolean;
   testing: boolean;
   formId: string;
@@ -125,6 +137,7 @@ const CustomAcpFields = ({
   };
   return (
     <details
+      ref={detailsRef}
       className="rounded-md border border-border p-3"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
@@ -154,12 +167,24 @@ const CustomAcpFields = ({
         <Label htmlFor={`${id}-command`}>可执行命令或绝对路径</Label>
         <Input
           id={`${id}-command`}
+          ref={commandRef}
           name="command"
+          aria-describedby={
+            profile.launchHint ? `${id}-command-hint` : undefined
+          }
           disabled={busy}
           value={command}
           onChange={(event) => setCommand(event.target.value)}
           spellCheck={false}
         />
+        {profile.launchHint ? (
+          <p
+            id={`${id}-command-hint`}
+            className="text-xs text-muted-foreground"
+          >
+            {profile.launchHint}
+          </p>
+        ) : null}
         <Label htmlFor={`${id}-args`}>启动参数（每行一个）</Label>
         <Textarea
           id={`${id}-args`}

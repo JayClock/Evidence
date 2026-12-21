@@ -656,7 +656,11 @@ const EngineStatusBanner = ({ status }: { status: AiConfigStatus | null }) => {
   let readiness = '待配置';
   const active = status?.agents.find(({ id }) => id === status.activeAgentId);
   const model = status?.activeModelName ?? status?.activeModelId;
-  if (active?.kind === 'external' && isAcpAgentReady(active)) {
+  if (
+    status?.isConfigured &&
+    active?.kind === 'external' &&
+    isAcpAgentReady(active)
+  ) {
     engine = active.name;
     readiness = '本地 CLI · 已就绪';
   } else if (

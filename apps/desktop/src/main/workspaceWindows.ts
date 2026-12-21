@@ -349,11 +349,11 @@ export function createWorkspaceWindows(
       });
       return (result.data as { value: EvidenceMcpAppResult }).value;
     },
-    async resetModels({ rewarm = true } = {}) {
+    async resetModels() {
       await Promise.all(
         [...editors.values()].map(async (b) => {
           await request(b, 'agent.reset');
-          if (rewarm) await request(b, 'agent.warm');
+          await request(b, 'agent.warm');
         }),
       );
     },

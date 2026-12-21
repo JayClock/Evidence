@@ -1,32 +1,40 @@
-import { readyFile } from './localFiles.js';
+/* eslint-disable no-restricted-imports -- ACP runtime probing is process-local executable discovery. */
+import { constants } from 'node:fs';
+import { access, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import type { AcpLaunchSpec } from '@evidence/agent';
-import type { AcpDistributionKind } from '@evidence/desktop-contracts/aiConfig';
-import { managedDistribution, type AcpInstallerService } from './installer.js';
+import type { AcpRegistryRuntime } from '@evidence/desktop-contracts/aiConfig';
 import {
   isInternalEnv,
   isProviderEnv,
+  registryTarget,
   type AgentSettings,
-  type InstalledAgents,
   type RegistryEntry,
 } from './registrySchema.js';
 
 const isLangfuseEnv = (name: string) => /^LANGFUSE_/i.test(name);
+const readyFile = (file: string, executable = false) =>
+  access(file, executable ? constants.X_OK : constants.R_OK)
+    .then(() => stat(file))
+    .then(
+      (info) => info.isFile(),
+      () => false,
+    );
+const runtimeHints = {
+  npx: '缺少 npx，请安装 Node.js。',
+  uvx: '缺少 uvx，请安装 uv。',
+} satisfies Record<AcpRegistryRuntime, string>;
 
 // Probe each runtime once per status snapshot. A subsequent status read can
 // detect a newly installed runtime without restarting Evidence.
 export function createAcpLaunchResolver({
-  installer,
-  installed,
   platform = process.platform,
   inherited = process.env,
 }: {
-  installer: Pick<AcpInstallerService, 'target' | 'installedCommand'>;
-  installed: InstalledAgents;
   platform?: NodeJS.Platform;
   inherited?: NodeJS.ProcessEnv;
-}) {
+} = {}) {
   const win = platform === 'win32';
   const inheritedPath = Object.entries(inherited).find(
     ([name]) => name.toUpperCase() === 'PATH',
@@ -152,102 +160,52 @@ export function createAcpLaunchResolver({
         ? nodeShim(executable.command, profile.args ?? [], env)
         : { command: executable.command, args: profile.args, env };
     },
-    async registry(entry: RegistryEntry): Promise<RegistryLaunch> {
-      const local = Object.hasOwn(installed, entry.id)
-        ? installed[entry.id]
-        : undefined;
-      const diskCommand =
-        local && (await installer.installedCommand(entry.id, local));
-      const binary = managedDistribution(entry, installer.target);
-      const canUninstall = local !== undefined;
-      if (diskCommand && local)
-        return {
-          distributionKind: 'binary',
-          installStatus: 'installed',
-          canInstall: !!binary,
-          canUninstall,
-          installedVersion: local.version,
-          updateAvailable: local.version !== entry.version,
-          launch: {
-            command: diskCommand,
-            args: local.args,
-            env: makeEnv(local.env, true),
-          },
-        };
-      if (binary)
-        return {
-          distributionKind: 'binary',
-          installStatus: 'not-installed',
-          canInstall: true,
-          canUninstall,
-        };
-      const { npx, uvx } = entry.distribution;
-      const candidates = [
-        ['npx', npx],
-        ['uvx', uvx],
-      ] as const;
-      for (const [kind, dist] of candidates) {
+    async registry(
+      { distribution, repository }: RegistryEntry,
+      selected?: AcpRegistryRuntime,
+    ): Promise<RegistryLaunch> {
+      const runtimes = selected ? [selected] : (['npx', 'uvx'] as const);
+      const missing: string[] = [];
+      for (const kind of runtimes) {
+        const dist = distribution[kind];
         if (!dist) continue;
         const runtime = await runtimeFor(kind);
-        if (!runtime) continue;
+        if (!runtime) {
+          missing.push(runtimeHints[kind]);
+          continue;
+        }
         const args = [
           ...(kind === 'npx' ? ['-y'] : []),
           dist.package,
           ...(dist.args ?? []),
         ];
         const env = makeEnv(dist.env, true);
-        const launch = runtime.script
-          ? nodeShim(runtime.command, args, env)
-          : { command: runtime.command, args, env };
         return {
-          distributionKind: kind,
-          installStatus: 'runnable',
-          canInstall: false,
-          canUninstall,
-          launch,
+          registryRuntime: kind,
+          launch: runtime.script
+            ? nodeShim(runtime.command, args, env)
+            : { command: runtime.command, args, env },
         };
       }
-      const missing = npx ? 'npx' : uvx ? 'uvx' : undefined;
-      if (missing)
+      if (missing.length) return { launchHint: missing.join(' ') };
+      if (selected)
+        return { launchHint: `目录已不再提供 ${selected} 启动方式。` };
+      const target = registryTarget(platform);
+      if (target && distribution.binary?.[target])
         return {
-          distributionKind: missing,
-          installStatus: 'not-installed',
-          canInstall: false,
-          canUninstall,
-          installHint:
-            missing === 'npx'
-              ? '缺少 npx，请安装 Node.js。'
-              : '缺少 uvx，请安装 uv。',
+          launchHint: repository
+            ? '请参阅官方安装说明，再配置自定义 CLI 命令。'
+            : '已有兼容的本地程序时，请配置自定义 CLI 命令。',
         };
-      const declaredBinary = installer.target
-        ? entry.distribution.binary?.[installer.target]
-        : undefined;
-      return {
-        installStatus: 'unsupported-platform',
-        canInstall: false,
-        canUninstall,
-        distributionKind: declaredBinary ? 'binary' : undefined,
-        installHint: declaredBinary
-          ? declaredBinary.sha256
-            ? '不支持此安装包格式或启动文件。'
-            : '安装包缺少 SHA-256 摘要。'
-          : '不支持当前平台',
-      };
+      return { launchHint: '目录未提供适用于当前平台的启动方式。' };
     },
   };
 }
 
-interface RegistryLaunch {
-  distributionKind?: AcpDistributionKind;
-  installStatus:
-    | 'installed'
-    | 'runnable'
-    | 'not-installed'
-    | 'unsupported-platform';
-  installedVersion?: string;
-  updateAvailable?: boolean;
-  canInstall: boolean;
-  canUninstall: boolean;
-  installHint?: string;
-  launch?: AcpLaunchSpec;
-}
+type RegistryLaunch =
+  | {
+      registryRuntime: AcpRegistryRuntime;
+      launch: AcpLaunchSpec;
+      launchHint?: never;
+    }
+  | { registryRuntime?: never; launch?: never; launchHint: string };

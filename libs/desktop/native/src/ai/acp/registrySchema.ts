@@ -22,12 +22,15 @@ const externalProfile = z.strictObject({
   args,
   supportsMcpPassthrough: z.boolean(),
 });
+const registryRuntime = z.enum(['npx', 'uvx']).optional();
 export const selectAgentSchema = z.strictObject({
   agentId: text(100),
+  registryRuntime,
   profile: externalProfile.extend({ env: userEnv.optional() }).optional(),
 });
 export const agentSettingsSchema = z.strictObject({
   activeAgentId: text(100),
+  registryRuntime,
   custom: externalProfile.optional(),
 });
 export type AgentSettings = z.infer<typeof agentSettingsSchema>;
@@ -48,17 +51,6 @@ const reservedFile =
   /^(?:con|conin\$|conout\$|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?:\.|$)/i;
 const safeComponent = (value: string) =>
   !reservedFile.test(value) && !/[. ]$/.test(value);
-export function safeArchivePath(value: string) {
-  return (
-    value.length <= 4096 &&
-    !value.startsWith('/') &&
-    !/[\\:<>"|?*]/.test(value) &&
-    !Array.from(value).some((char) => char.charCodeAt(0) < 32) &&
-    value
-      .split('/')
-      .every((part) => part === '' || part === '.' || safeComponent(part))
-  );
-}
 export const registryAgentId = z
   .string()
   .max(100)
@@ -73,22 +65,6 @@ const version = z
   .max(128)
   .regex(/^[a-zA-Z0-9][a-zA-Z0-9._+-]*$/)
   .refine(safeComponent);
-const binaryLaunch = {
-  cmd: text(4096)
-    .transform((cmd) => cmd.replaceAll('\\', '/'))
-    .refine(safeArchivePath),
-  args,
-  env: registryEnv,
-};
-const binary = z.object({
-  archive: httpsUrl,
-  // Some upstream releases omit this; they remain visible but are not installable.
-  sha256: z
-    .string()
-    .regex(/^[a-f\d]{64}$/i)
-    .optional(),
-  ...binaryLaunch,
-});
 const npx = z.object({
   package: z
     .string()
@@ -112,7 +88,8 @@ export const registryEntrySchema = z.object({
   repository: httpsUrl.optional(),
   icon: httpsUrl.optional(),
   distribution: z.object({
-    binary: z.record(z.string(), binary).optional(),
+    // Only platform availability is shown for binaries. Archive metadata is ignored.
+    binary: z.record(z.string(), z.object({})).optional(),
     npx: npx.optional(),
     uvx: uvx.optional(),
   }),
@@ -128,17 +105,6 @@ export const registryCacheSchema = z.object({
   registryVersion: text(128),
   agents: z.array(registryEntrySchema).max(5000),
 });
-export const installedAgentsSchema = z.record(
-  registryAgentId,
-  z.object({
-    ...binaryLaunch,
-    version,
-    target: text(64),
-    installedAt: z.iso.datetime(),
-  }),
-);
-export type InstalledAgents = z.infer<typeof installedAgentsSchema>;
-
 export function registryTarget(
   platform = process.platform,
   arch: string = process.arch,

@@ -25,8 +25,13 @@ const exposed = vi.mocked(contextBridge.exposeInMainWorld);
 const api = exposed.mock.calls[0]?.[1] as EvidenceDesktopApi;
 
 describe('sandboxed preload bridge', () => {
+  it('does not expose managed installation or progress to the renderer', () => {
+    expect(api.aiConfig).not.toHaveProperty('installAgent');
+    expect(api.aiConfig).not.toHaveProperty('uninstallAgent');
+    expect(api.aiConfig).not.toHaveProperty('onInstallProgress');
+  });
+
   it.each([
-    [AI.installProgress, api.aiConfig.onInstallProgress],
     [AI.changed, api.aiConfig.onChanged],
     [WORKSPACE.appPreferencesChanged, api.settings.onAppPreferencesChanged],
     [WORKSPACE.persistenceStatus, api.projects.onPersistenceStatus],

@@ -47,8 +47,16 @@ Pi 的配置保存在应用数据目录下的 `pi-agent/`。已保存的 API Key
 | **OpenCode**    | `opencode`         | `acp`    |
 
 1. 先在系统终端安装对应 CLI 并完成账号登录，确保终端可直接调用该命令。
-2. 在配置弹窗切换到 **「本地 CLI 助手」**，找到对应预设并点击 **「测试连接」** 验证 ACP 握手（自定义可执行文件可手动填写路径与参数后在底部「保存并应用」）。
-3. 握手成功后点击该行 **「启用」** 即可切换引擎。
+2. 在配置弹窗切换到 **「本地 CLI 助手」**，确认目录条目显示的 `npx` 或 `uvx` 启动方式。点击 **「测试连接」** 验证 ACP 握手，或在自定义命令区域手动填写已存在的可执行文件路径与参数。
+3. 握手成功后点击该行 **「启用」** 即可切换引擎。首次使用 `npx` 或 `uvx` 时，Evidence 只调用系统运行时，不下载、解压、更新或卸载 ACP 程序。
+
+Evidence 不会读取历史托管安装记录，也不会自动使用同名助手。旧配置只有助手 ID 时，请在目录中重新确认 `npx` 或 `uvx`，或者手动配置本地命令。目录中的 binary 条目只提供官方安装说明和本地命令配置入口。
+
+### 历史托管文件
+
+ACP 配置和目录缓存位于 Electron `userData` 下的 `pi-agent/`。对应默认目录是 macOS 的 `~/Library/Application Support/Evidence Modeling/pi-agent/`，Windows 的 `%APPDATA%\\Evidence Modeling\\pi-agent\\`，以及 Linux 的 `~/.config/Evidence Modeling/pi-agent/`。目录名称以系统实际的 Electron `app.getPath('userData')` 为准。
+
+Evidence 不访问 `pi-agent/acp-agents/` 或其中的 `installed.json`。如果你确认不再需要旧托管文件，请退出 Evidence 后自行删除 `acp-agents/`。Evidence 不会迁移、删除或后台清理这些文件，也不会删除该目录下的其他用户文件。保留旧安装文件时，它们仍由你自行管理。
 
 ::: warning 引擎切换行为
 在对话运行期间切换助手引擎会取消当前轮次。「测试连接」只验证 ACP 握手，不会创建工作区会话，也不会验证 CLI 登录。进入工作区后，助手会尝试恢复上次的会话；如果历史会话已找不到，工作台会尝试打开新会话，不会改动工作区模型。
@@ -67,7 +75,7 @@ Pi 的配置保存在应用数据目录下的 `pi-agent/`。已保存的 API Key
 
 ### 迁移已有客户端
 
-旧的 `headless.js --mcp-stdio` 和 `--acp-builtin` 启动器已移除。受管条目用注册菜单预览并确认升级。自定义命令请手动迁至 `evidence mcp --stdio --bridge` 或 `evidence acp --stdio`。选择 **文件 → 恢复 MCP 注册…** 只恢复摘要匹配的受管条目。配置已被修改时，请先核对差异。回退应用时，桌面与随包 CLI 要一起回退。
+旧的 `headless.js --mcp-stdio` 和 `--acp-builtin` 启动器已移除。自定义命令请手动迁至 `evidence mcp --stdio --bridge` 或 `evidence acp --stdio`。MCP 注册文件由注册菜单逐项预览并确认，配置已被修改时请先核对差异。回退应用时，桌面与随包 CLI 要一起回退。
 
 独立建模时，先关闭该项目的编辑窗口，在项目根目录运行 `evidence mcp --stdio --workspace .`。进程退出后会释放写锁。截图等依赖画布的工具需连接已打开的编辑器。
 

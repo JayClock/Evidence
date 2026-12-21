@@ -118,6 +118,55 @@ describe('ACP Registry', () => {
     expect(fetcher).toHaveBeenCalledOnce();
   });
 
+  it('keeps cached mixed and binary-only entries during a refresh failure and ignores archives', async () => {
+    const dir = await directory();
+    const binary = {
+      'darwin-aarch64': {
+        cmd: './agent',
+        archive: 'https://releases.example.test/agent.zip',
+      },
+    };
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json({
+          ...doc,
+          agents: [
+            { ...entry, distribution: { ...entry.distribution, binary } },
+            { ...entry, id: 'binary-only', distribution: { binary } },
+          ],
+        }),
+      )
+      .mockRejectedValueOnce(new TypeError('offline'));
+    const registry = new AcpRegistryService(dir, url, fetcher);
+    await registry.refresh();
+    await registry.refresh();
+    const { agents, status } = await registry.getCatalog();
+    expect(
+      agents.map(({ id, distribution }) => ({ id, distribution })),
+    ).toEqual([
+      {
+        id: entry.id,
+        distribution: {
+          npx: entry.distribution.npx,
+          binary: { 'darwin-aarch64': {} },
+        },
+      },
+      { id: 'binary-only', distribution: { binary: { 'darwin-aarch64': {} } } },
+    ]);
+    expect(status).toMatchObject({
+      state: 'offline',
+      agentCount: 2,
+      error: '无法连接 ACP 注册表。',
+    });
+    expect(
+      fetcher.mock.calls.map(([request]) => (request as Request).url),
+    ).toEqual([url, url]);
+    expect(
+      await readFile(path.join(dir, 'acp-registry-cache.json'), 'utf8'),
+    ).not.toContain('agent.zip');
+  });
+
   it('follows a relative HTTPS redirect and sends requests in manual mode', async () => {
     const dir = await directory();
     const fetcher = vi
