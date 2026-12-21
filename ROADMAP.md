@@ -24,6 +24,11 @@ P0 至 P2 表示优先级。跟踪 Issue 记录范围、决策和验收标准。
 
 在[跟踪 Issue](https://github.com/JayClock/Evidence/issues?q=is%3Aissue+label%3Aroadmap)中补充使用场景，或按[贡献指南](CONTRIBUTING.md)认领子任务。尚未建立 Issue 的方向保留在本页。
 
+### P0 · 保障工作台可靠运行与安全升级
+
+- **桌面会话可靠性与异常恢复** [#12](https://github.com/JayClock/Evidence/issues/12)。在联调、AI 对话、审阅、保存和故事回放中切换目标、取消操作或断线时，旧回执不能覆盖新会话，已发送的写请求不得自动重放。保存失败时保留草稿，结果未知时提示用户核对后再恢复。
+- **跨平台发布可靠性与升级保障** [#18](https://github.com/JayClock/Evidence/issues/18)。在受支持的平台上用实际安装包验证新旧工作区的默认交付、桌面与 CLI 配套升级、前后端验收和下游 CI。演练发布中断与回退，保护用户文件，并公开迁移步骤、已验证范围和已知限制。
+
 ### P0 · 让团队接手当前交付
 
 - **按业务能力汇总验收证据** [#5](https://github.com/JayClock/Evidence/issues/5)。从一张能力卡分别查看服务端和客户端的通过、失败和缺失项，追溯到对应的故事步骤与运行报告。明确区分开发者自报的进度和实际验收结果。模型变更后，标出不再适用的回执，避免用旧结果放行。
@@ -67,6 +72,11 @@ P0 through P2 indicate priority. Tracking issues record scope, decisions and acc
 [Product Roadmap](https://github.com/users/JayClock/projects/2/views/1) · [Development Board](https://github.com/users/JayClock/projects/2/views/2) · [Release Planning](https://github.com/users/JayClock/projects/2/views/3)
 
 Add a scenario to a [tracking issue](https://github.com/JayClock/Evidence/issues?q=is%3Aissue+label%3Aroadmap) or follow the [contribution guide](CONTRIBUTING.en.md) to pick up a sub-issue. Early ideas can stay on this page until they need a tracking issue.
+
+### P0 · Keep desktop sessions reliable and upgrades safe
+
+- **Reliable desktop sessions and recovery** [#12](https://github.com/JayClock/Evidence/issues/12). Switching targets, cancelling or disconnecting during debugging, AI conversations, review, saving or story playback must never let stale results affect a new session or automatically replay writes. Preserve drafts after a failed save and prompt users to check uncertain outcomes before resuming.
+- **Cross-platform release readiness and upgrade safety** [#18](https://github.com/JayClock/Evidence/issues/18). Test installed builds on supported platforms with new and existing workspaces. Verify default deliverables, paired desktop and CLI upgrades, service and client acceptance, and downstream CI. Rehearse interrupted releases and rollback, protect user files and publish migration steps, verified scope and known limitations.
 
 ### P0 · Help teams pick up work in progress
 

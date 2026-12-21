@@ -6,6 +6,8 @@ Contributions to code, documentation, runnable examples, and modeling evaluation
 
 ## From issue to pull request
 
+**Track progress in GitHub Issues.** Update completed criteria, verification results, blockers and next steps on the relevant task. Link commits or PRs. Summarize decisions and release outcomes on the parent issue and show the current stage on the project board. Keep the roadmap focused on goals, priorities and issue links. Skip separate local progress logs.
+
 1. Search the [roadmap](ROADMAP.md#current-capabilities--upcoming-directions) and [tracking issues](https://github.com/JayClock/Evidence/issues?q=is%3Aissue+label%3Aroadmap). Add a reproducible scenario and expected outcome to the relevant issue. Use a [feature request](https://github.com/JayClock/Evidence/issues/new?template=feature_request.yml) for a new need and follow the [security policy](SECURITY.md) for private reports.
 2. Maintainers use the [roadmap template](.github/ISSUE_TEMPLATE/roadmap_item.yml) to describe a user outcome, scope, open questions and acceptance criteria. Apply `priority:P0` through `priority:P2` and the relevant `area:*` labels. Add the parent and its sub-issues to [Evidence Roadmap](https://github.com/users/JayClock/projects/2). Use Status for the current stage and assign a milestone once the release scope is known.
 3. Comment with your approach before picking up work. Use the [task template](.github/ISSUE_TEMPLATE/task.yml) for independently verifiable work. From the parent issue, choose **Add existing issue** to link it as a sub-issue. Record prerequisites and verification steps.

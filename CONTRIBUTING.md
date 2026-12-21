@@ -6,6 +6,8 @@
 
 ## 从 Issue 到 PR
 
+**进度统一记在 GitHub Issue。** 在对应任务下更新已完成的验收项、验证结果、阻塞原因和下一步，关联提交或 PR。父项汇总跨任务决策与发布结论，看板展示当前阶段。路线图保留产品目标、优先级和 Issue 链接，无需另建本地进度清单。
+
 1. 在[产品路线图](ROADMAP.md)和[跟踪 Issue](https://github.com/JayClock/Evidence/issues?q=is%3Aissue+label%3Aroadmap)中查找已有方向。补充可复现的场景和预期结果。新需求用[功能建议](https://github.com/JayClock/Evidence/issues/new?template=feature_request.yml)提交，安全问题请按[安全策略](SECURITY.md)私下报告。
 2. 维护者用[路线图模板](.github/ISSUE_TEMPLATE/roadmap_item.yml)记录一个用户可感知的目标、范围、待决问题和验收标准。用 `priority:P0` 至 `priority:P2` 标明优先级，用 `area:*` 标明影响范围。将父项和子任务加入 [Evidence Roadmap](https://github.com/users/JayClock/projects/2)，用 Status 记录阶段，确认发布范围后再分配 Milestone。
 3. 认领前先在 Issue 留言说明方案。需要分工时，用[任务模板](.github/ISSUE_TEMPLATE/task.yml)拆出可单独验证的工作，在父 Issue 下通过 **Add existing issue** 建立子任务关系。记录前置条件和验证方法。
