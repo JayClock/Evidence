@@ -1,4 +1,4 @@
-import { focusStep, selectStory } from '../actions/story.mjs';
+import { focusStep, selectStory, waitForStory } from '../actions/story.mjs';
 import { checkHandoffs } from '../actions/handoffs.mjs';
 import { freightCheck } from '../runtime/acceptance.mjs';
 
@@ -160,9 +160,7 @@ export default {
           .getByLabel('流程搜索结果')
           .getByRole('button', { name: '货物延迟送达与签收', exact: true }),
       );
-      await d.page
-        .locator('[data-flow-id="late-waybill-fulfillment"]')
-        .waitFor();
+      await waitForStory(d, 'late-waybill-fulfillment', '货物延迟送达与签收');
       await search.fill('');
       await d.check('桌面 · 卸货送达回执', async () => {
         const receipt = await document(

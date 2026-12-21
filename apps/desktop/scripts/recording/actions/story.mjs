@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict';
 
-export async function selectStory(d, id, title) {
+export async function waitForStory(d, id, title) {
   assert.match(id, /^[a-z0-9-]+$/);
+  await d.page.locator('[data-flow-id="' + id + '"]').waitFor();
+  // The canvas and title can switch while the CLI is still projecting steps.
+  await d.story
+    .and(d.page.locator('[aria-busy="false"]'))
+    .getByRole('heading', { level: 1, name: title, exact: true })
+    .waitFor({ timeout: 60000 });
+}
+
+export async function selectStory(d, id, title) {
   const rail = d.page.getByRole('complementary', { name: '业务流' });
   await d.click(rail.getByRole('treeitem', { name: title }));
-  await d.page.locator('[data-flow-id="' + id + '"]').waitFor();
-  await d.story
-    .getByRole('heading', { level: 1, name: title, exact: true })
-    .waitFor();
+  await waitForStory(d, id, title);
 }
 
 export async function focusStep(d, name) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readAcceptancePlan } from '../runtime/workspace.mjs';
-import { focusStep } from './story.mjs';
+import { focusStep, waitForStory } from './story.mjs';
 
 // The desk abbreviates references to document names. Check the exact source
 // steps separately, without presenting the exported plan as an HTTP result.
@@ -39,11 +39,7 @@ export async function selectJourney(d, id, title, expected) {
     });
     await d.click(rail.getByTitle(title, { exact: true }));
     await rail.getByRole('button', { name: title, pressed: true }).waitFor();
-    await d.page.locator('[data-flow-id="' + id + '"]').waitFor();
-    // The canvas switches before the CLI finishes projecting the journey.
-    await d.story
-      .getByRole('heading', { name: title, level: 1, exact: true })
-      .waitFor({ timeout: 60000 });
+    await waitForStory(d, id, title);
     const count = await d.story.locator('[data-story-step]').count();
     assert.ok(count > 0);
     const progress = d.story
