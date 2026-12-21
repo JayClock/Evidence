@@ -100,8 +100,8 @@ describe('EditorScreen', () => {
     ).toBeVisible();
   });
 
-  it('dismisses the AI dock target and keeps the story open', async () => {
-    readyProject();
+  it('keeps the story open and restores the draft only when its target is selected again', async () => {
+    const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
 
@@ -117,10 +117,15 @@ describe('EditorScreen', () => {
     });
     fireEvent.click(dismiss);
     expect(composer.queryByRole('button', { name: '移除对话对象' })).toBeNull();
+    expect(composer.getByRole('textbox', { name: '业务场景' })).toHaveValue('');
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
     expect(composer.getByRole('textbox', { name: '业务场景' })).toHaveValue(
       '核对报价',
     );
-    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
+    expect(api.calls.prompt).toHaveLength(0);
   });
 
   const modelWithContextRole = () => {
