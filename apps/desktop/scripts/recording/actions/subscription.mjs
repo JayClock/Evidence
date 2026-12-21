@@ -40,9 +40,10 @@ export async function selectJourney(d, id, title, expected) {
     await d.click(rail.getByTitle(title, { exact: true }));
     await rail.getByRole('button', { name: title, pressed: true }).waitFor();
     await d.page.locator('[data-flow-id="' + id + '"]').waitFor();
+    // The canvas switches before the CLI finishes projecting the journey.
     await d.story
       .getByRole('heading', { name: title, level: 1, exact: true })
-      .waitFor();
+      .waitFor({ timeout: 60000 });
     const count = await d.story.locator('[data-story-step]').count();
     assert.ok(count > 0);
     const progress = d.story
