@@ -809,6 +809,7 @@ const EditorWorkspace = ({
     );
   };
   const chainOwner = JSON.stringify([
+    state.persistenceId,
     selectedFlowId,
     lifecycle?.id,
     state.persistenceRevision,
@@ -847,7 +848,9 @@ const EditorWorkspace = ({
     flowProgress,
   } = useDeliveryChain({
     api: window.evidenceAPI.chainDebug,
+    workspaceId: state.persistenceId,
     enabled:
+      state.runtimeConnected &&
       engineering &&
       surfaces.chainSessionOpen &&
       !externalConflict &&

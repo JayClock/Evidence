@@ -76,7 +76,7 @@ function RunReceipts({
             {blocked.kind === 'preflight'
               ? '预检阻断'
               : blocked.kind === 'error'
-                ? '调用失败'
+                ? '未确认执行结果'
                 : '验收阻断'}{' '}
             · {blocked.message}
           </p>
@@ -223,7 +223,9 @@ export function ChainResponseDock({
                 {receipt.passed
                   ? '验收通过'
                   : receipt.status === undefined
-                    ? '调用失败'
+                    ? receipt.errored
+                      ? '结果未知'
+                      : '调用失败'
                     : '断言未通过'}
               </Badge>
               <Badge
@@ -241,7 +243,11 @@ export function ChainResponseDock({
             </>
           ) : (
             <span className="text-muted-foreground">
-              {busy ? '正在运行…' : '尚未运行'}
+              {report?.stop?.kind === 'error'
+                ? '结果待核对'
+                : busy
+                  ? '正在运行…'
+                  : '尚未运行'}
             </span>
           )}
         </div>

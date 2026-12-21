@@ -10,7 +10,13 @@ import {
 type DeliveryChainOptions = Parameters<typeof chainPlanOf>[0] &
   Pick<
     Parameters<typeof useChainSession>[0],
-    'api' | 'enabled' | 'navigationVersion' | 'focusEntity' | 'visible' | 'mode'
+    | 'api'
+    | 'workspaceId'
+    | 'enabled'
+    | 'navigationVersion'
+    | 'focusEntity'
+    | 'visible'
+    | 'mode'
   > & {
     flows: readonly FlowScenarioTrace[];
     stale: boolean;
@@ -18,6 +24,7 @@ type DeliveryChainOptions = Parameters<typeof chainPlanOf>[0] &
 
 export function useDeliveryChain({
   api,
+  workspaceId,
   enabled,
   navigationVersion,
   visible,
@@ -32,6 +39,7 @@ export function useDeliveryChain({
   const plan = chainPlanOf({ ...selection, analysis: current });
   const chain = useChainSession({
     api,
+    workspaceId,
     enabled: enabled && !stale,
     navigationVersion,
     visible,
@@ -43,28 +51,37 @@ export function useDeliveryChain({
   const flowOwner = selection.domain?.story?.id ?? selection.story?.flowId;
   const [archive, setArchive] = useState<{
     rootPath: string;
+    workspaceId?: string;
     environment: ChainSession['target'];
     resetVersion: number;
     report: ChainRunReport;
   }>();
   const currentArchive =
     archive?.rootPath === selection.rootPath &&
+    archive.workspaceId === workspaceId &&
     archive.environment === chain.target &&
     archive.resetVersion === chain.resetVersion &&
     archive.report.flowId === flowOwner
       ? archive
       : undefined;
   useLayoutEffect(() => {
-    if (chain.report?.stop && chain.report !== currentArchive?.report) {
+    if (
+      chain.report?.stop &&
+      chain.report.stop.kind !== 'error' &&
+      chain.report !== currentArchive?.report
+    ) {
       setArchive({
         rootPath: selection.rootPath,
+        workspaceId,
         environment: chain.target,
         resetVersion: chain.resetVersion,
         report: chain.report,
       });
     } else if (
       archive &&
-      (!currentArchive || (chain.report && !chain.report.stop))
+      (!currentArchive ||
+        (chain.report &&
+          (!chain.report.stop || chain.report.stop.kind === 'error')))
     ) {
       setArchive(undefined);
     }
@@ -75,6 +92,7 @@ export function useDeliveryChain({
     chain.target,
     currentArchive,
     selection.rootPath,
+    workspaceId,
   ]);
   const reports = current?.storyReadiness;
   const flowProgress = useMemo(
