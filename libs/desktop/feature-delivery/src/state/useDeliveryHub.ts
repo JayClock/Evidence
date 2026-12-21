@@ -1,5 +1,16 @@
 import type { EvidenceDesktopApi } from '@evidence/desktop-contracts/ipc';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { EditorClient } from '@evidence/model-session/view';
 import { diffDomainModels, type ModelDiff } from '@evidence/model-core';
 import type { DomainModelDocument } from '@evidence/schema';
@@ -15,86 +26,118 @@ export interface DeliveryHubController {
   session?: EditorClient;
 }
 
+const observersByClient = new WeakMap<QueryClient, Map<string, number>>();
+
+const baselineIds = new WeakMap<DomainModelDocument, number>();
+let nextBaselineId = 0;
+
+function baselineId(document: DomainModelDocument) {
+  const existing = baselineIds.get(document);
+  if (existing !== undefined) return existing;
+  const id = ++nextBaselineId;
+  baselineIds.set(document, id);
+  return id;
+}
+
 export const useDeliveryHub = (
   api: Pick<EvidenceDesktopApi['projects'], 'deliveryLivePreview'>,
   rootPath: string,
+  handle: string | undefined,
   session: EditorClient,
   baseDocument: DomainModelDocument,
-  settingsRevision?: number,
+  settingsRevision: number,
 ): DeliveryHubController => {
-  const [loading, setLoading] = useState(false);
-  const [stale, setStale] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [analysis, setAnalysis] = useState<LiveDeliveryPreview | null>(null);
-  const [modelDiff, setModelDiff] = useState<ModelDiff>();
-  const refreshPreview = useRef<(() => void) | null>(null);
+  const queryClient = useQueryClient();
+  const subscribe = useCallback(
+    (notify: () => void) =>
+      session.subscribe((event) => {
+        if (event.type === 'document-changed') notify();
+      }),
+    [session],
+  );
+  const revision = useSyncExternalStore(subscribe, session.revision);
+  const key = useMemo(
+    () =>
+      [
+        'delivery.preview',
+        handle,
+        rootPath,
+        revision,
+        settingsRevision,
+        baselineId(baseDocument),
+      ] as const,
+    [handle, rootPath, revision, settingsRevision, baseDocument],
+  );
+  const [settledKey, setSettledKey] = useState<typeof key>();
+  const ready = handle !== undefined && settledKey === key;
 
-  useLayoutEffect(() => {
-    setAnalysis(null);
-    setModelDiff(undefined);
-    let generation = 0;
-
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const run = async (
-      ticket: number,
-      revision: number,
-      document: DomainModelDocument,
-    ) => {
-      try {
-        const result = await api.deliveryLivePreview({
-          rootPath,
-          revision,
-          document,
-          baseDocument,
-        });
-        if (ticket !== generation) return;
-        if (!result.success) throw new Error(result.error);
-        if (result.analysis.revision !== revision)
-          throw new Error('API 预览版本不匹配。');
-
-        setModelDiff(diffDomainModels(baseDocument, document));
-        setAnalysis(result.analysis);
-        setStale(false);
-      } catch (cause) {
-        if (ticket !== generation) return;
-        const message = cause instanceof Error ? cause.message : String(cause);
-        setAnalysis(null);
-        setModelDiff(undefined);
-        setError(message);
-      } finally {
-        if (ticket === generation) setLoading(false);
-      }
-    };
-    const refresh = (notice: string | null = null) => {
-      const ticket = ++generation;
-      const revision = session.revision();
-      const document = session.getDocument();
-
-      setStale(true);
-      setLoading(true);
-      setError(notice);
-      clearTimeout(timer);
-      timer = setTimeout(() => void run(ticket, revision, document), 150);
-    };
-    const unsubscribe = session.subscribe((event) => {
-      if (event.type === 'document-changed') refresh();
-    });
-    refreshPreview.current = refresh;
-    refresh();
+  useEffect(() => {
+    if (handle === undefined) return;
+    const timer = setTimeout(() => setSettledKey(key), 150);
+    return () => clearTimeout(timer);
+  }, [handle, key]);
+  useEffect(() => {
+    if (handle === undefined) return;
+    let observers = observersByClient.get(queryClient);
+    if (!observers) {
+      observers = new Map();
+      observersByClient.set(queryClient, observers);
+    }
+    observers.set(handle, (observers.get(handle) ?? 0) + 1);
     return () => {
-      generation++;
-
-      refreshPreview.current = null;
-      clearTimeout(timer);
-      unsubscribe();
+      const remaining = observers.get(handle)! - 1;
+      if (remaining > 0) {
+        observers.set(handle, remaining);
+        return;
+      }
+      observers.delete(handle);
+      queryClient.removeQueries({ queryKey: ['delivery.preview', handle] });
     };
-  }, [api, rootPath, session, baseDocument, settingsRevision]);
-  const refresh = useCallback(() => refreshPreview.current?.(), []);
+  }, [queryClient, handle]);
+
+  const query = useQuery({
+    queryKey: key,
+    enabled: ready,
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    networkMode: 'always',
+    queryFn: async ({ signal }) => {
+      const result = await api.deliveryLivePreview({ rootPath, revision });
+      // IPC has no cancellation. Consume the signal only to discard local results.
+      signal.throwIfAborted();
+      if (!result.success) throw new Error(result.error);
+      if (
+        result.analysis.revision !== revision ||
+        session.revision() !== revision
+      )
+        throw new Error('API 预览版本不匹配。');
+      return result.analysis;
+    },
+  });
+  const loading =
+    handle !== undefined && (!ready || query.isPending || query.isFetching);
+  const analysis = ready && !query.isError ? (query.data ?? null) : null;
+  const document = session.getDocument();
+  const modelDiff = useMemo(
+    () => (analysis ? diffDomainModels(baseDocument, document) : undefined),
+    [analysis, baseDocument, document],
+  );
+  const refresh = useCallback(() => {
+    if (ready)
+      void queryClient.invalidateQueries(
+        { queryKey: key, exact: true },
+        { cancelRefetch: false },
+      );
+  }, [ready, key, queryClient]);
+
   return {
     loading,
-    stale,
-    error,
+    stale: loading || !analysis,
+    error: ready && query.isError ? query.error.message : null,
     analysis,
     modelDiff,
     refresh,

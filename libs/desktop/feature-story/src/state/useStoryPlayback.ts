@@ -34,7 +34,7 @@ export interface StoryPlaybackOptions {
   api: EvidenceStoryApi;
   rootPath: string;
   document: DomainModelDocument;
-  revision?: number;
+  revision: number;
   enabled: boolean;
   /** When supplied, the editor owns the cursor. A null step is the flow overview. */
   flowId?: string | null;
@@ -136,14 +136,16 @@ export const useStoryPlayback = ({
   useEffect(() => {
     if (!ready) return;
     let active = true;
-    void api.step({ rootPath, revision, document, flow, step }).then(
-      (data) => {
-        if (active) setDetail({ key: sandboxKey, data });
-      },
-      (cause) => {
-        if (active) setDetail({ key: sandboxKey, error: messageOf(cause) });
-      },
-    );
+    void api
+      .step({ rootPath, revision, flowId: flow.flowId, stepRef: step.ref })
+      .then(
+        (data) => {
+          if (active) setDetail({ key: sandboxKey, data });
+        },
+        (cause) => {
+          if (active) setDetail({ key: sandboxKey, error: messageOf(cause) });
+        },
+      );
     return () => {
       active = false;
     };
@@ -169,7 +171,6 @@ export const useStoryPlayback = ({
           const result = await api.load({
             rootPath,
             revision,
-            document,
             ...(preferredFlowId === undefined ? {} : { preferredFlowId }),
           });
           if (!active) return;
@@ -380,9 +381,8 @@ export const useStoryPlayback = ({
       const { evaluation } = await api.simulate({
         rootPath,
         revision,
-        document,
-        flow,
-        step,
+        flowId: flow.flowId,
+        stepRef: step.ref,
         triggerId: selected.id,
       });
       if (ticket === attempt.current) setTrial({ key: sandboxKey, evaluation });

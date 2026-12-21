@@ -13,6 +13,7 @@ describe('WorkbenchSaveStatus', () => {
     render(
       <WorkbenchSaveStatus
         {...callbacks()}
+        runtimeConnected
         persistence={{ kind: 'persisted' }}
         reloadError={null}
       />,
@@ -26,6 +27,7 @@ describe('WorkbenchSaveStatus', () => {
     render(
       <WorkbenchSaveStatus
         {...actions}
+        runtimeConnected
         persistence={{ kind: 'failed', error: 'disk error' }}
         reloadError={null}
       />,

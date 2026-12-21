@@ -32,6 +32,7 @@
     "@evidence/model-core": "workspace:*",
     "@evidence/model-session": "workspace:*",
     "@evidence/schema": "workspace:*",
+    "@tanstack/react-query": "^5.108.9",
     "lucide-react": "^1.72.0",
     "react": "^19.2.8",
     "tslib": "^2.3.0"

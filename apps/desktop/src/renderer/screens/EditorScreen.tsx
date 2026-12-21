@@ -31,7 +31,6 @@ import {
   isContextEntity,
   equalJsonData,
   type Assumption,
-  type DomainModelDocument,
 } from '@evidence/schema';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { WorkbenchSaveStatus } from '../components/WorkbenchSaveStatus';
@@ -111,32 +110,35 @@ import { useEditorDiagnostics } from './editor/useEditorDiagnostics';
 import { useWorkspaceCommands } from './editor/useWorkspaceCommands';
 import { domainStorySources } from './editor/domainStorySources';
 import { WorkbenchShortcutHelp } from './editor/WorkbenchShortcutHelp';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-export const EditorScreen = ({ rootPath }: { rootPath: string }) => (
-  <ProjectLoader key={rootPath} rootPath={rootPath}>
-    {({
-      project,
-      document,
-      snapshot,
-      persistenceId,
-      initialPrompt,
-      startAiDraft,
-    }) => (
-      <EditorWorkspace
-        project={project}
-        initialDocument={document}
-        snapshot={snapshot}
-        persistenceId={persistenceId}
-        initialPrompt={initialPrompt}
-        startAiDraft={startAiDraft}
-      />
-    )}
-  </ProjectLoader>
-);
+export const EditorScreen = ({ rootPath }: { rootPath: string }) => {
+  const [queryClient] = useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ProjectLoader key={rootPath} rootPath={rootPath}>
+        {({
+          project,
+          snapshot,
+          persistenceId,
+          initialPrompt,
+          startAiDraft,
+        }) => (
+          <EditorWorkspace
+            project={project}
+            snapshot={snapshot}
+            persistenceId={persistenceId}
+            initialPrompt={initialPrompt}
+            startAiDraft={startAiDraft}
+          />
+        )}
+      </ProjectLoader>
+    </QueryClientProvider>
+  );
+};
 
 interface EditorWorkspaceProps {
   project: EvidenceProjectSummary;
-  initialDocument: DomainModelDocument;
   persistenceId?: string;
   snapshot?: EditorSnapshot;
   initialPrompt?: string;
@@ -145,7 +147,6 @@ interface EditorWorkspaceProps {
 
 const EditorWorkspace = ({
   project,
-  initialDocument,
   snapshot,
   persistenceId,
   initialPrompt,
@@ -507,8 +508,9 @@ const EditorWorkspace = ({
   const delivery = useDeliveryHub(
     window.evidenceAPI.projects,
     project.rootPath,
+    state.runtimeConnected ? state.persistenceId : undefined,
     state.session,
-    initialDocument,
+    projection.baselineDocument,
     ai?.settingsRevision ?? 0,
   );
   const engineering = surfaces.canvasLens === 'engineering';
@@ -983,7 +985,7 @@ const EditorWorkspace = ({
     artifacts?.delivery.kind !== 'running' &&
     artifacts?.acceptance.kind !== 'running';
   const checkAgain = () => {
-    if (checking) return;
+    if (checking || !state.runtimeConnected) return;
     void sensors.refresh();
     delivery.refresh?.();
   };
@@ -1921,6 +1923,7 @@ ${intent.prompt}`,
         saveStatus={
           <WorkbenchSaveStatus
             persistence={persistence}
+            runtimeConnected={state.runtimeConnected}
             reloadError={state.reloadError}
             onReload={() => void reloadFromDisk()}
             onRetryPersistence={() => void flush()}
@@ -2997,7 +3000,11 @@ ${intent.prompt}`,
         }}
         tab={deliveryTab}
         onTabChange={setDeliveryTab}
-        hub={delivery}
+        hub={
+          state.runtimeConnected
+            ? delivery
+            : { ...delivery, error: state.reloadError }
+        }
         onGenerateStory={
           modelActionsBlocked
             ? undefined

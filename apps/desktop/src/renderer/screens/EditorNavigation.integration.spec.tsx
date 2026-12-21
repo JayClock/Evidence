@@ -49,7 +49,10 @@ describe('EditorScreen stage navigation', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
@@ -119,7 +122,10 @@ describe('EditorScreen stage navigation', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
@@ -301,8 +307,12 @@ describe('EditorScreen stage navigation', () => {
     await waitFor(() =>
       expect(within(trial).queryByText('正在推演…')).toBeNull(),
     );
-    expect(simulate.mock.calls[0]?.[0].step.stepId).toBe(
-      model.stories[0]!.steps[1]!.id,
+    const story = model.stories[0]!;
+    expect(simulate).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        flowId: story.id,
+        stepRef: `${story.id}#${story.steps[1]!.id}`,
+      }),
     );
     fireEvent.click(
       within(trial).getByRole('button', { name: '和 AI 一起续写异常分支' }),
@@ -491,7 +501,10 @@ describe('EditorScreen stage navigation', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
@@ -703,8 +716,10 @@ describe('EditorScreen stage navigation', () => {
       },
     ];
     const api = readyProject(model);
-    api.story.load = vi.fn(async ({ document, preferredFlowId }) => ({
-      ...projectModelStories(document ?? model, { preferredFlowId }),
+    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
+      ...projectModelStories(api.agentMock.liveModel()!.document, {
+        preferredFlowId,
+      }),
       snapshotId: crypto.randomUUID(),
     }));
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -823,13 +838,15 @@ describe('EditorScreen stage navigation', () => {
     const api = readyProject(model);
     let release: (() => void) | undefined;
     let waitForAlternate = false;
-    api.story.load = vi.fn(async ({ document, preferredFlowId }) => {
+    api.story.load = vi.fn(async ({ preferredFlowId }) => {
       if (waitForAlternate && preferredFlowId === alternate.id)
         await new Promise<void>((resolve) => {
           release = resolve;
         });
       return {
-        ...projectModelStories(document ?? model, { preferredFlowId }),
+        ...projectModelStories(api.agentMock.liveModel()!.document, {
+          preferredFlowId,
+        }),
         snapshotId: crypto.randomUUID(),
       };
     });
@@ -884,8 +901,10 @@ describe('EditorScreen stage navigation', () => {
     alternate.steps[1]!.values = {};
     model.stories.push(alternate);
     const api = readyProject(model);
-    api.story.load = vi.fn(async ({ document, preferredFlowId }) => ({
-      ...projectModelStories(document ?? model, { preferredFlowId }),
+    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
+      ...projectModelStories(api.agentMock.liveModel()!.document, {
+        preferredFlowId,
+      }),
       snapshotId: crypto.randomUUID(),
     }));
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -1315,7 +1334,10 @@ describe('EditorScreen stage navigation', () => {
       vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
         async (input) => ({
           success: true,
-          analysis: await livePreviewOf(input),
+          analysis: await livePreviewOf({
+            ...api.agentMock.liveModel()!,
+            ...input,
+          }),
         }),
       );
       const invoke = vi.spyOn(api.chainDebug, 'invoke');

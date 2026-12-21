@@ -31,7 +31,7 @@ export function useStoryComparisonState({
   const request = useMemo(
     () =>
       flowId && (variantId || checkpointId)
-        ? { document, rootPath, revision, flowId, variantId, checkpointId }
+        ? { rootPath, revision, flowId, variantId, checkpointId }
         : undefined,
     // Keep each retry distinct so earlier responses cannot become current.
     [document, rootPath, revision, flowId, variantId, checkpointId],

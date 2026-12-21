@@ -12,6 +12,7 @@ export function remoteProjection(
   initial: EditorSnapshot,
   bridge: Pick<ReturnType<typeof workspaceBridge>, 'request'>,
 ) {
+  let baselineDocument = initial.document;
   const port: EditorPort = {
     async snapshot() {
       const response = (await bridge.request(handle, 'workspace.snapshot')) as {
@@ -92,6 +93,9 @@ export function remoteProjection(
     get handle() {
       return handle;
     },
+    get baselineDocument() {
+      return baselineDocument;
+    },
     rebind(nextHandle: string, snapshot: EditorSnapshot) {
       if (
         nextHandle === handle ||
@@ -99,6 +103,7 @@ export function remoteProjection(
       )
         throw Error('INVALID_SNAPSHOT');
       handle = nextHandle;
+      baselineDocument = snapshot.document;
       projection.replaceBinding(snapshot);
     },
   };

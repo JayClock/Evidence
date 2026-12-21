@@ -78,10 +78,9 @@ describe('Editor playback', () => {
       delete step.asOf;
       const api = readyProject(model);
       const load = async ({
-        document,
         preferredFlowId,
       }: Parameters<typeof api.story.load>[0]) => {
-        const live = document ?? model;
+        const live = api.agentMock.liveModel()!.document;
         const readiness = (
           await livePreviewOf({
             rootPath: '/models/procurement',
@@ -320,8 +319,11 @@ describe('Editor playback', () => {
   it('shows scenes and What-If in the story rail without a canvas callout when stepping or clicking nodes', async () => {
     const doc = createDesktopStoryFixture({ withFixture: true });
     const api = readyProject(doc);
-    api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
-      storySnapshot(resolveStoryTraces(document!), preferredFlowId),
+    api.story.load = vi.fn(async ({ preferredFlowId }) =>
+      storySnapshot(
+        resolveStoryTraces(api.agentMock.liveModel()!.document),
+        preferredFlowId,
+      ),
     );
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
@@ -514,7 +516,10 @@ describe('Editor playback', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     api.chainDebug.startSession = vi.fn(
@@ -663,7 +668,10 @@ describe('Editor playback', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -732,8 +740,11 @@ describe('Editor playback', () => {
       label: '临时资料角色',
     });
     const api = readyProject(before);
-    api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
-      storySnapshot(resolveStoryTraces(document!), preferredFlowId),
+    api.story.load = vi.fn(async ({ preferredFlowId }) =>
+      storySnapshot(
+        resolveStoryTraces(api.agentMock.liveModel()!.document),
+        preferredFlowId,
+      ),
     );
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -750,24 +761,13 @@ describe('Editor playback', () => {
     document.entities.find(
       (e) => e.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     )!.label = '外部更新交付请求';
-    api.projects.open = vi.fn(async () => ({
-      success: true as const,
+    api.setReloadResult({
+      success: true,
       persistenceId: 'reloaded',
-      snapshot: {
-        flows: projectModelStories(document).flows,
-        revision: 0,
-        persistedRevision: 0,
-        document,
-        canUndo: false,
-        canRedo: false,
-        sourceDigest: 'new',
-        seq: 0,
-        checkpoints: [],
-      },
       project: projectSummary(),
       document,
       issues: [],
-    }));
+    });
     act(() => {
       api.emitPersistenceStatus({
         persistenceId: 'editor',
@@ -829,6 +829,32 @@ describe('Editor playback', () => {
     expect(
       palette.getByRole('option', { name: '待确认收件箱 · 口径与争议' }),
     ).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('loads structural step previews by exact flow and step references', async () => {
+    const api = readyProject();
+    const rootPath = '/models/procurement';
+    const opened = await api.projects.open(rootPath);
+    if (!opened.success || !opened.snapshot) throw Error('missing workspace');
+    const scope = { rootPath, revision: opened.snapshot.revision };
+    const { flows } = await api.story.load(scope);
+    const flow = flows[0]!;
+    const step = flow.steps[0]!;
+    const input = { ...scope, flowId: flow.flowId, stepRef: step.ref };
+
+    await expect(api.story.step(input)).resolves.toMatchObject({
+      preview: { flowKind: 'primary' },
+      triggers: expect.any(Array),
+    });
+    await expect(
+      api.story.step({ ...input, stepRef: step.stepId }),
+    ).rejects.toThrow('STEP_NOT_FOUND');
+    await expect(
+      api.story.step({ ...input, flowId: 'missing' }),
+    ).rejects.toThrow('STEP_NOT_FOUND');
+    await expect(
+      api.story.simulate({ ...input, triggerId: 'missing' }),
+    ).rejects.toThrow('TRIGGER_NOT_FOUND');
   });
 
   it('walks a structure with no authored story and simulates a missing confirmation without writing', async () => {
@@ -903,14 +929,20 @@ describe('Editor playback', () => {
         thinkingLevel: 'off',
         availableModels: [],
       });
-    api.story.load = vi.fn(async ({ document: model, preferredFlowId }) => {
-      const flows = resolveStoryTraces(model!);
+    api.story.load = vi.fn(async ({ preferredFlowId }) => {
+      const flows = resolveStoryTraces(api.agentMock.liveModel()!.document);
       const flow =
         flows.find(({ flowId }) => flowId === preferredFlowId) ?? flows[0]!;
       return {
         flows,
         snapshotId: crypto.randomUUID(),
-        selected: { flow, projection: projectStoryFacts(flow, model) },
+        selected: {
+          flow,
+          projection: projectStoryFacts(
+            flow,
+            api.agentMock.liveModel()!.document,
+          ),
+        },
       };
     });
     render(
@@ -1049,14 +1081,20 @@ describe('Editor playback', () => {
     const confirmedStory = '由采购方复核并出具补验回执，确认这个处置，请记录。';
     const followUp = '由谁复核，凭什么确认补验完成？';
     const api = readyProject(document);
-    api.story.load = async ({ document: model, preferredFlowId }) => {
-      const flows = resolveStoryTraces(model!);
+    api.story.load = async ({ preferredFlowId }) => {
+      const flows = resolveStoryTraces(api.agentMock.liveModel()!.document);
       const flow =
         flows.find(({ flowId }) => flowId === preferredFlowId) ?? flows[0]!;
       return {
         flows,
         snapshotId: crypto.randomUUID(),
-        selected: { flow, projection: projectStoryFacts(flow, model) },
+        selected: {
+          flow,
+          projection: projectStoryFacts(
+            flow,
+            api.agentMock.liveModel()!.document,
+          ),
+        },
       };
     };
     const prompt = api.agent.prompt;
@@ -1243,8 +1281,11 @@ describe('Editor playback', () => {
       'confirmation.confirmed_at <= request.expired_at + duration("24h")';
     const authorization = '双方已确认可在原期限后一日内签收，请修订完成规则。';
     const api = readyProject(document);
-    api.story.load = vi.fn(async ({ document: model, preferredFlowId }) =>
-      storySnapshot(resolveStoryTraces(model!), preferredFlowId),
+    api.story.load = vi.fn(async ({ preferredFlowId }) =>
+      storySnapshot(
+        resolveStoryTraces(api.agentMock.liveModel()!.document),
+        preferredFlowId,
+      ),
     );
     const prompt = api.agent.prompt;
     api.agent.prompt = async (input) => {
@@ -1323,10 +1364,9 @@ describe('Editor playback', () => {
       document.stories,
     );
     await waitFor(() =>
-      expect(
-        vi.mocked(api.story.load).mock.lastCall?.[0].document?.rules[0]
-          ?.expression,
-      ).toBe(expression),
+      expect(vi.mocked(api.story.load).mock.lastCall?.[0].revision).toBe(
+        api.agentMock.liveModel()!.revision,
+      ),
     );
     fireEvent.click(await pane.findByRole('button', { name: /^超时后才/ }));
     await act(async () => undefined);
@@ -1421,7 +1461,10 @@ describe('Editor playback', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
@@ -1478,8 +1521,10 @@ describe('Editor playback', () => {
     });
     model.domainStories = support.domainStories;
     const api = readyProject(model);
-    api.story.load = vi.fn(async ({ document, preferredFlowId }) => ({
-      ...projectModelStories(document ?? model, { preferredFlowId }),
+    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
+      ...projectModelStories(api.agentMock.liveModel()!.document, {
+        preferredFlowId,
+      }),
       snapshotId: crypto.randomUUID(),
     }));
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -1533,8 +1578,10 @@ describe('Editor playback', () => {
     }));
     model.stories.push(alternative);
     const api = readyProject(model);
-    api.story.load = vi.fn(async ({ document, preferredFlowId }) => ({
-      ...projectModelStories(document ?? model, { preferredFlowId }),
+    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
+      ...projectModelStories(api.agentMock.liveModel()!.document, {
+        preferredFlowId,
+      }),
       snapshotId: crypto.randomUUID(),
     }));
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -1626,7 +1673,7 @@ describe('Editor playback', () => {
     const step = api.story.step;
     let release: (() => void) | undefined;
     api.story.step = vi.fn(async (input) => {
-      if (input.step.sequence === 2)
+      if (input.stepRef === storySnapshot().selected!.flow.steps[1]!.ref)
         await new Promise<void>((resolve) => {
           release = resolve;
         });

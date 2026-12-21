@@ -11,6 +11,7 @@ navigation and manual step selection update the same editor cursor.
 const playback = useStoryPlayback({
   api: desktopApi.story,
   rootPath,
+  revision,
   document,
   enabled: selectedFlowId !== null && surface === 'canvas',
   flowId: selectedFlowId,

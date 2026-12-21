@@ -1,4 +1,5 @@
 import type { EvidenceDesktopApi } from '@evidence/desktop-contracts/ipc';
+import type { StorySnapshot } from '@evidence/desktop-contracts/story';
 import type { RuntimeEvent } from '../main/cliHost';
 import type { agentClient } from './agent';
 import type { workspaceBridge } from '../workspaceBridge';
@@ -16,39 +17,30 @@ export function workspaceQueries(
     return binding.revision;
   }
   const story: EvidenceDesktopApi['story'] = {
-    compare: async ({
-      rootPath,
-      revision: v,
-      flowId,
-      variantId,
-      checkpointId,
-    }) =>
-      query(rootPath, 'story.compare', {
-        revision: revision(rootPath, v),
-        flowId,
-        variantId,
-        checkpointId,
-      }),
-    step: async ({ rootPath, revision: v, flow, step }) =>
-      query(rootPath, 'story.step', {
-        revision: revision(rootPath, v),
-        flowId: flow.flowId,
-        stepRef: step.ref,
-      }),
-    simulate: async ({ rootPath, revision: v, flow, step, triggerId }) =>
-      query(rootPath, 'story.simulate', {
-        revision: revision(rootPath, v),
-        flowId: flow.flowId,
-        changes: { stepRef: step.ref, triggerId },
-      }),
-    async load({ rootPath, preferredFlowId, revision: v }) {
+    compare: ({ rootPath, revision, flowId, variantId, checkpointId }) =>
+      query(
+        rootPath,
+        'story.compare',
+        { revision, flowId, variantId, checkpointId },
+        revision,
+      ),
+    step: ({ rootPath, revision, flowId, stepRef }) =>
+      query(rootPath, 'story.step', { revision, flowId, stepRef }, revision),
+    simulate: ({ rootPath, revision, flowId, stepRef, triggerId }) =>
+      query(
+        rootPath,
+        'story.simulate',
+        { revision, flowId, changes: { stepRef, triggerId } },
+        revision,
+      ),
+    async load({ rootPath, preferredFlowId, revision }) {
       const generation = ++latest;
-      const data = await query<
-        Omit<Awaited<ReturnType<typeof story.load>>, 'snapshotId'>
-      >(rootPath, 'story.project', {
-        revision: revision(rootPath, v),
-        flowId: preferredFlowId,
-      });
+      const data = await query<Omit<StorySnapshot, 'snapshotId'>>(
+        rootPath,
+        'story.project',
+        { revision, flowId: preferredFlowId },
+        revision,
+      );
       if (generation !== latest) throw Error('STALE_RESPONSE');
       return { ...data, snapshotId: crypto.randomUUID() };
     },
@@ -58,9 +50,12 @@ export function workspaceQueries(
       try {
         return {
           success: true,
-          analysis: await query(rootPath, 'delivery.preview', {
-            revision: revision(rootPath, v),
-          }),
+          analysis: await query(
+            rootPath,
+            'delivery.preview',
+            { revision: v },
+            v,
+          ),
         };
       } catch (error) {
         return { success: false, revision: v, error: String(error) };

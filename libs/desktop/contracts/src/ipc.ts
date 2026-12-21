@@ -1,11 +1,7 @@
 import type { EvidenceChainDebugApi } from './chainDebug.js';
 import type { EvidenceAiConfigApi } from './aiConfig.js';
 import type { EvidenceSettingsApi } from './settings.js';
-import type {
-  LiveDeliveryInput,
-  LiveDeliveryResult,
-  ArtifactStatus,
-} from './delivery.js';
+import type { LiveDeliveryResult, ArtifactStatus } from './delivery.js';
 import type { EvidenceAgentApi } from './agentIpc.js';
 import type { EvidenceMcpApi } from './mcpIpc.js';
 import type { EvidenceStoryApi } from './story.js';
@@ -50,6 +46,12 @@ export const EVIDENCE_IPC_CHANNELS = {
 
   artifactStatus: 'evidence:project:artifact-status',
 } as const;
+
+/** Identifies a read against the workspace currently bound to this window. */
+export interface WorkspaceRevisionQuery {
+  readonly rootPath: string;
+  readonly revision: number;
+}
 
 export interface EvidenceDesktopApi {
   aiConfig: EvidenceAiConfigApi;
@@ -97,7 +99,7 @@ export interface EvidenceDesktopApi {
     ) => Promise<void>;
     /** Read-only authoring preview; it never triggers disk sync. */
     deliveryLivePreview: (
-      input: LiveDeliveryInput,
+      input: WorkspaceRevisionQuery,
     ) => Promise<LiveDeliveryResult>;
 
     readArtifactStatus: (

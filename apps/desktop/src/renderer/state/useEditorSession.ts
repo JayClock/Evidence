@@ -53,6 +53,7 @@ export interface EditorSessionState {
   persistence: PersistenceState;
   persistenceId: string | undefined;
   persistenceRevision: number;
+  runtimeConnected: boolean;
   reloadError: string | null;
 }
 
@@ -81,27 +82,35 @@ export const useEditorSession = (
       : { kind: 'persisted' },
   );
   const [reloadError, setReloadError] = useState<string | null>(null);
+  const [connected, setConnected] = useState(true);
   const loading = useRef(false);
   const disconnected = useRef(false);
   const refreshProjection = useCallback(async () => {
     if (disconnected.current) return;
+    const handle = projection.handle;
     try {
       await projection.refresh();
-      if (!disconnected.current) setReloadError(null);
+      if (!disconnected.current && projection.handle === handle)
+        setReloadError(null);
     } catch (error) {
-      if (!disconnected.current) setReloadError(errorMessage(error));
+      if (!disconnected.current && projection.handle === handle)
+        setReloadError(errorMessage(error));
     }
   }, [projection]);
   useLayoutEffect(() => {
     const api = window.evidenceAPI.projects;
     let generation = 0;
+    const bound = () =>
+      !disconnected.current && projection.handle === persistenceId;
     const refreshStatus = () => {
+      if (!bound()) return;
       const ticket = ++generation;
       void api
         .readPersistenceStatus(persistenceId)
         .then((next) => {
           if (
             next &&
+            bound() &&
             generation === ticket &&
             next.revision === session.revision()
           )
@@ -111,6 +120,7 @@ export const useEditorSession = (
     };
     const offStatus = api.onPersistenceStatus((next) => {
       if (
+        bound() &&
         next.persistenceId === persistenceId &&
         next.revision === session.revision()
       ) {
@@ -120,7 +130,7 @@ export const useEditorSession = (
     });
     const offSession = session.subscribe((event) => {
       forceRender((value) => value + 1);
-      if (event.type !== 'document-changed') return;
+      if (event.type !== 'document-changed' || !bound()) return;
       setStatus((prev) =>
         prev.kind === 'conflict'
           ? prev
@@ -139,14 +149,15 @@ export const useEditorSession = (
       };
       if (event.type === 'disconnected') {
         disconnected.current = true;
+        setConnected(false);
         projection.setLocked(true);
-        setReloadError('CLI 连接中断，未确认操作的结果未知，请重新打开项目。');
+        setReloadError('CLI 连接中断，未确认操作的结果未知，请重新加载项目。');
         return;
       }
-      if (event.sessionId === persistenceId)
-        void projection
-          .notify(event.seq, event.revision)
-          .catch((error) => setReloadError(errorMessage(error)));
+      if (bound() && event.sessionId === persistenceId)
+        void projection.notify(event.seq, event.revision).catch((error) => {
+          if (bound()) setReloadError(errorMessage(error));
+        });
     });
     refreshStatus();
     void refreshProjection();
@@ -173,7 +184,11 @@ export const useEditorSession = (
     }
   }, [session, projection, persistenceId]);
   const reloadFromDisk = useCallback(async () => {
-    if (loading.current || session.isDocumentLocked()) return;
+    if (
+      loading.current ||
+      (session.isDocumentLocked() && !disconnected.current)
+    )
+      return;
     loading.current = true;
     projection.setLocked(true);
     try {
@@ -186,6 +201,8 @@ export const useEditorSession = (
       if (!result.persistenceId || !result.snapshot)
         throw Error('缺少 CLI 编辑快照。');
       projection.rebind(result.persistenceId, result.snapshot);
+      disconnected.current = false;
+      setConnected(true);
       projection.setLocked(false);
       setReloadError(null);
       setStatus({ kind: 'persisted' });
@@ -203,18 +220,23 @@ export const useEditorSession = (
     ): Promise<AgentPromptResult> => {
       if (session.isDocumentLocked())
         return { success: false, error: '当前画布暂时不可编辑。' };
+      const handle = projection.handle;
+      const active = () =>
+        !disconnected.current && projection.handle === handle;
       projection.setLocked(true);
       const started = performance.now();
       let draft: ReturnType<typeof observeDraft>,
         response: AgentPromptResult | undefined;
       try {
         await projection.drain();
+        if (!active()) return { success: false, error: 'CLI 已断开连接。' };
         const review =
           input.focus?.kind === 'canvas'
             ? (input.focus.reviewDiscussion ?? input.focus.reviewExecution)
             : undefined;
         if (input.focus?.kind === 'canvas' && input.focus.reviewExecution)
           await projection.refresh();
+        if (!active()) return { success: false, error: 'CLI 已断开连接。' };
         const revision = review?.revision ?? input.revision;
         if (revision !== undefined && revision !== session.revision())
           return { success: false, error: '审阅版本已变化，请重新核对。' };
@@ -228,15 +250,17 @@ export const useEditorSession = (
             revision: session.revision(),
           });
         } finally {
-          if (review) await projection.refresh();
+          if (review && active()) await projection.refresh();
         }
-        if (!review) await projection.refresh();
+        if (!review && active()) await projection.refresh();
+        if (!active()) return { success: false, error: 'CLI 已断开连接。' };
         if (input.turnId && session.revision() > before)
           draft?.progress(input.turnId, session.getDocument().entities);
         return response;
       } finally {
         draft?.settle(response);
-        projection.setLocked(disconnected.current);
+        if (projection.handle === handle)
+          projection.setLocked(disconnected.current);
       }
     },
     [session, projection],
@@ -255,7 +279,7 @@ export const useEditorSession = (
       canRedo: session.canRedo(),
       validation: session.validate(),
     };
-  }, [project, projection, session, version]);
+  }, [connected, project, projection, session, version]);
   const { placement, canvas } = useCanvasProjection(
     snapshot.graph,
     collapsedContextIds,
@@ -269,12 +293,17 @@ export const useEditorSession = (
       persistence: status,
       persistenceId,
       pauseEdits: async () => {
+        const handle = projection.handle;
         projection.setLocked(true);
         await projection.drain();
-        return () => projection.setLocked(disconnected.current);
+        return () => {
+          if (projection.handle === handle)
+            projection.setLocked(disconnected.current);
+        };
       },
       prompt,
       persistenceRevision: session.revision(),
+      runtimeConnected: connected,
       reloadError,
     },
     flush,

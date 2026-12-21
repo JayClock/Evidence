@@ -24,7 +24,7 @@ it('follows local rule verdicts and cross-contract evidence through the projecte
   ).document;
   const before = JSON.stringify(document);
   const flows = resolveStoryTraces(document);
-  const api = installDesktopApi();
+  const api = installDesktopApi({ storySource: () => ({ document, flows }) });
   api.story.load = vi.fn(async ({ preferredFlowId }) =>
     storySnapshot(flows, preferredFlowId),
   );
@@ -34,6 +34,7 @@ it('follows local rule verdicts and cross-contract evidence through the projecte
       document,
       enabled: true,
       rootPath: '/test',
+      revision: 0,
     }),
   );
   const load = async () =>

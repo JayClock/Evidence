@@ -22,29 +22,39 @@ import {
 
 const setup = (enabled = true) => {
   vi.useFakeTimers();
-  const api = installDesktopApi();
   const flow = storyFlow();
+  let document = createDesktopFixture();
+  let flows: StorySnapshot['flows'] = [flow];
+  const api = installDesktopApi({ storySource: () => ({ document, flows }) });
   const load = vi.fn<(input: StoryLoadInput) => Promise<StorySnapshot>>(
     async () => storySnapshot([flow]),
   );
-  api.story.load = load;
+  api.story.load = async (input) => {
+    const result = await load(input);
+    flows = result.flows;
+    return result;
+  };
   const hook = renderHook<
     StoryPlaybackController,
     {
       document: DomainModelDocument;
       enabled: boolean;
+      revision?: number;
       flowId?: string;
       stepSequence?: number | null;
       onPositionChange?: (flowId: string, sequence: number) => void;
     }
   >(
-    (props) =>
-      useStoryPlayback({
+    (props) => {
+      document = props.document;
+      return useStoryPlayback({
         api: api.story,
         rootPath: '/models/test',
         ...props,
-      }),
-    { initialProps: { document: createDesktopFixture(), enabled } },
+        revision: props.revision ?? 0,
+      });
+    },
+    { initialProps: { document, enabled } },
   );
   const tick = async (ms = STORY_REFRESH_DELAY) =>
     act(async () => {
@@ -64,15 +74,26 @@ describe('story playback', () => {
     expect(load).toHaveBeenLastCalledWith(
       expect.objectContaining({ preferredFlowId: 'alternative' }),
     );
-    hook.rerender({ document: createDesktopFixture(), enabled: true });
+    hook.rerender({
+      document: createDesktopFixture(),
+      enabled: true,
+      revision: 1,
+    });
     await tick(STORY_REFRESH_DELAY - 1);
-    const edited = createDesktopFixture();
-    hook.rerender({ document: edited, enabled: true });
+    hook.rerender({
+      document: createDesktopFixture(),
+      enabled: true,
+      revision: 2,
+    });
     await tick(STORY_REFRESH_DELAY - 1);
     expect(load).toHaveBeenCalledTimes(2);
     await tick(1);
     expect(load).toHaveBeenCalledTimes(3);
-    expect(load.mock.lastCall?.[0].document).toBe(edited);
+    expect(load).toHaveBeenLastCalledWith({
+      rootPath: '/models/test',
+      revision: 2,
+      preferredFlowId: 'alternative',
+    });
   });
 
   it('starts at the first branch-owned evidence and rewinds there with inherited fixtures', async () => {

@@ -168,6 +168,95 @@ describe('editor live persistence', () => {
 
     expect(api.calls.persistence).toHaveLength(1);
   });
+  it('allows a disconnected session to reload only after a valid replacement and releases later edit locks', async () => {
+    const { api, document, project, hook, projection } = await setup();
+    const open = vi.spyOn(api.projects, 'open');
+    const oldHandle = projection.handle;
+    let releaseOldPause!: () => void;
+    await act(async () => {
+      releaseOldPause = await hook.result.current.state.pauseEdits();
+    });
+    act(() => api.disconnectRuntime());
+    expect(hook.result.current.state.runtimeConnected).toBe(false);
+    expect(projection.client.isDocumentLocked()).toBe(true);
+    expect(open).not.toHaveBeenCalled();
+    await expect(projection.client.undo()).rejects.toThrow(
+      'EDITOR_UNAVAILABLE',
+    );
+
+    api.setReloadResult({ success: false, error: 'CLI 未就绪' });
+    await act(async () => hook.result.current.reloadFromDisk());
+    expect(hook.result.current.state.reloadError).toBe('CLI 未就绪');
+    expect(hook.result.current.state.runtimeConnected).toBe(false);
+    expect(projection.handle).toBe(oldHandle);
+    expect(projection.baselineDocument).toBe(document);
+    expect(projection.client.isDocumentLocked()).toBe(true);
+
+    const reloaded = {
+      ...document,
+      manifest: { ...document.manifest, name: '从磁盘恢复' },
+    };
+    const request = vi.spyOn(api.projects, 'request');
+    api.setReloadResult({
+      success: true,
+      project,
+      document: reloaded,
+      issues: [],
+      persistenceId: 'recovered',
+    });
+    await act(async () => hook.result.current.reloadFromDisk());
+    expect(open.mock.calls).toEqual([
+      [project.rootPath, 'discard-pending'],
+      [project.rootPath, 'discard-pending'],
+    ]);
+    expect(hook.result.current.state).toMatchObject({
+      runtimeConnected: true,
+      persistenceId: 'recovered',
+      reloadError: null,
+      document: reloaded,
+    });
+    expect(api.calls.persistence).toEqual([]);
+    act(() =>
+      api.emitPersistenceStatus({
+        persistenceId: oldHandle,
+        revision: 0,
+        kind: 'conflict',
+        error: '旧会话',
+      }),
+    );
+    expect(hook.result.current.state.persistence.kind).toBe('persisted');
+    expect(projection.client.isDocumentLocked()).toBe(false);
+
+    let releasePause!: () => void;
+    await act(async () => {
+      releasePause = await hook.result.current.state.pauseEdits();
+    });
+    act(releaseOldPause);
+    expect(projection.client.isDocumentLocked()).toBe(true);
+    act(releasePause);
+    await act(async () => {
+      expect(
+        await hook.result.current.state.prompt(
+          { rootPath: project.rootPath, text: '取消提问' },
+          () => true,
+        ),
+      ).toMatchObject({ error: '访谈已取消。' });
+      expect(projection.client.isDocumentLocked()).toBe(false);
+      await projection.client.requestEdit({
+        operator: 'update_model_manifest',
+        input: { name: '恢复后编辑' },
+      });
+    });
+    expect(api.calls.prompt).toEqual([]);
+    expect(hook.result.current.state.document.manifest.name).toBe('恢复后编辑');
+    expect(projection.baselineDocument).toBe(reloaded);
+    expect(request).toHaveBeenCalledWith(
+      'recovered',
+      'model.apply',
+      expect.anything(),
+    );
+  });
+
   it('keeps the current canvas when disk reload fails', async () => {
     const { api, edit, hook } = await setup();
     await edit('本地修改');

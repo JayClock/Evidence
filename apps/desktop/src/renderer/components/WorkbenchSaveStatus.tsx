@@ -13,6 +13,7 @@ import {
 
 interface WorkbenchSaveStatusProps {
   persistence: import('@evidence/desktop-contracts/projects').PersistenceState;
+  runtimeConnected: boolean;
   reloadError: string | null;
   onReload: () => void;
   onRetryPersistence: () => void;
@@ -20,11 +21,14 @@ interface WorkbenchSaveStatusProps {
 
 export const WorkbenchSaveStatus = ({
   persistence,
+  runtimeConnected,
   reloadError,
   onReload,
   onRetryPersistence,
 }: WorkbenchSaveStatusProps) =>
-  persistence.kind === 'persisted' && !reloadError ? null : (
+  runtimeConnected &&
+  persistence.kind === 'persisted' &&
+  !reloadError ? null : (
     <div className="flex min-w-0 flex-wrap items-center gap-1 rounded-lg bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
       <span
         role="status"
@@ -33,27 +37,31 @@ export const WorkbenchSaveStatus = ({
           ('error' in persistence ? persistence.error : undefined)
         }
         className={
-          reloadError || persistence.kind === 'failed'
+          !runtimeConnected || reloadError || persistence.kind === 'failed'
             ? 'text-destructive'
             : persistence.kind === 'conflict'
               ? 'text-warning'
               : undefined
         }
       >
-        {reloadError
-          ? '重新加载失败'
-          : persistence.kind === 'failed'
-            ? '保存失败'
-            : persistence.kind === 'conflict'
-              ? '文件已在外部更新'
-              : '正在保存…'}
+        {!runtimeConnected
+          ? 'CLI 连接中断'
+          : reloadError
+            ? '重新加载失败'
+            : persistence.kind === 'failed'
+              ? '保存失败'
+              : persistence.kind === 'conflict'
+                ? '文件已在外部更新'
+                : '正在保存…'}
       </span>
-      {persistence.kind === 'failed' && (
+      {runtimeConnected && persistence.kind === 'failed' && (
         <Button size="xs" variant="ghost" onClick={onRetryPersistence}>
           重试保存
         </Button>
       )}
-      {(persistence.kind === 'conflict' || persistence.kind === 'failed') && (
+      {(!runtimeConnected ||
+        persistence.kind === 'conflict' ||
+        persistence.kind === 'failed') && (
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button size="xs">重新加载</Button>

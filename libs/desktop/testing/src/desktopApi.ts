@@ -25,6 +25,9 @@ import {
   previewJourneyStep,
   createDomainGraph,
   projectModelStories,
+  resolveStoryTraces,
+  synthesizeStructuralFlows,
+  type FlowScenarioTrace,
 } from '@evidence/model-core';
 import {
   unconfiguredAgentSessionState,
@@ -235,6 +238,8 @@ export interface DesktopApiMock extends EvidenceDesktopApi {
     modelChanged: string[];
     deliveryLivePreview: string[];
   };
+  disconnectRuntime: () => void;
+  setReloadResult: (result: OpenProjectResult) => void;
   emitArtifactStatus: (event: ArtifactStatus) => void;
   emitPersistenceStatus: (event: PersistenceStatus) => void;
   agentMock: AgentMockController;
@@ -262,6 +267,7 @@ export const installDesktopApi = ({
   },
   templates = defaultTemplates(),
   sensorReport = healthyReport(),
+  storySource,
   deliveryPreviewResult = {
     success: false,
     error: '测试没有配置交付预览。',
@@ -276,6 +282,10 @@ export const installDesktopApi = ({
   createResult?: CreateProjectResult;
   templates?: readonly ProjectTemplateMeta[];
   sensorReport?: SensorReport;
+  storySource?: () => {
+    document: DomainModelDocument;
+    flows?: readonly FlowScenarioTrace[];
+  };
   deliveryPreviewResult?:
     | { success: true; preview: DeliveryPreview }
     | { success: false; error: string };
@@ -315,8 +325,27 @@ export const installDesktopApi = ({
     for (const listener of persistenceListeners) listener(status);
   };
   let live: LiveModelInput | undefined;
+  let reloadResult: OpenProjectResult | undefined;
   const runtimeListeners = new Set<(event: unknown) => void>();
   let model: ReturnType<typeof createModelSession>;
+  function readStorySource() {
+    const source = storySource?.() ?? live;
+    if (!source) throw Error('SESSION_CLOSED');
+    return source;
+  }
+  function storyStep(flowId: string, stepRef: string) {
+    const source = readStorySource();
+    const { document } = source;
+    const matches = (candidate: FlowScenarioTrace) =>
+      candidate.flowId === flowId;
+    const flow =
+      ('flows' in source ? source.flows?.find(matches) : undefined) ??
+      resolveStoryTraces(document).find(matches) ??
+      synthesizeStructuralFlows(document, { gaps: [] }).find(matches);
+    const step = flow?.steps.find(({ ref }) => ref === stepRef);
+    if (!flow || !step) throw Error('STEP_NOT_FOUND');
+    return { document, flow, step };
+  }
   function snapshot() {
     if (!live) throw Error('SESSION_CLOSED');
     const checkpoints = model.getCheckpoints();
@@ -495,6 +524,13 @@ export const installDesktopApi = ({
     agentMock,
     mcpMock,
     emitPersistenceStatus,
+    disconnectRuntime: () => {
+      for (const listener of runtimeListeners)
+        listener({ type: 'disconnected' });
+    },
+    setReloadResult: (result) => {
+      reloadResult = result;
+    },
     emitArtifactStatus: (event) => {
       for (const listener of artifactListeners) listener(event);
     },
@@ -575,23 +611,25 @@ export const installDesktopApi = ({
       },
       saveDraft: async () => ({ success: false, canceled: true }),
       listTemplates: async () => ({ success: true, templates }),
-      open: async (rootPath) => {
+      open: async (rootPath, reload) => {
         calls.open.push(rootPath);
-        if (!openResult.success || !openResult.document.entities)
-          return openResult;
-        const persistenceId = openResult.persistenceId ?? 'editor';
-        if (!live) {
-          model = createModelSession({ document: openResult.document });
+        const replacement =
+          reload === 'discard-pending' ? reloadResult : undefined;
+        const result = replacement ?? openResult;
+        if (!result.success || !result.document.entities) return result;
+        const persistenceId = result.persistenceId ?? 'editor';
+        if (!live || replacement) {
+          model = createModelSession({ document: result.document });
           live = {
             rootPath,
             editorId: persistenceId,
             revision: 0,
-            document: openResult.document,
-            baseDocument: openResult.document,
+            document: result.document,
+            baseDocument: result.document,
           };
           calls.modelChanged.push(rootPath);
         }
-        return { ...openResult, persistenceId, snapshot: snapshot() };
+        return { ...result, persistenceId, snapshot: snapshot() };
       },
       onRuntimeEvent(listener) {
         runtimeListeners.add(listener);
@@ -775,8 +813,8 @@ export const installDesktopApi = ({
       },
     },
     story: {
-      async compare({ document, checkpointId, flowId, variantId }) {
-        if (!document) throw Error('MISSING_DOCUMENT');
+      async compare({ checkpointId, flowId, variantId }) {
+        const { document } = readStorySource();
         const project = (doc: typeof document, targetFlowId: string) =>
           projectModelStories(doc, { targetFlowId }).selected?.projection;
         if (variantId)
@@ -794,8 +832,8 @@ export const installDesktopApi = ({
             }
           : {};
       },
-      async step({ document, flow, step }) {
-        if (!document) throw Error('MISSING_DOCUMENT');
+      async step({ flowId, stepRef }) {
+        const { document, flow, step } = storyStep(flowId, stepRef);
         return {
           preview: previewJourneyStep(document, flow, step),
           triggers: buildDeterministicWhatIfTriggers(
@@ -805,8 +843,8 @@ export const installDesktopApi = ({
           ),
         };
       },
-      async simulate({ document, flow, step, triggerId }) {
-        if (!document) throw Error('MISSING_DOCUMENT');
+      async simulate({ flowId, stepRef, triggerId }) {
+        const { document, flow, step } = storyStep(flowId, stepRef);
         const graph = createDomainGraph(document);
         const trigger = buildDeterministicWhatIfTriggers(
           graph,
@@ -818,11 +856,9 @@ export const installDesktopApi = ({
           evaluation: evaluateWhatIfTrigger(graph, flow, step, trigger),
         };
       },
-      load: async ({ document, preferredFlowId }) => ({
+      load: async ({ preferredFlowId }) => ({
         snapshotId: 'test-story',
-        ...(document
-          ? projectModelStories(document, { preferredFlowId })
-          : { flows: [] }),
+        ...projectModelStories(readStorySource().document, { preferredFlowId }),
       }),
     },
     system: {

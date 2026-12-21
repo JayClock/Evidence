@@ -60,7 +60,6 @@ const setup = async ({
   drawerPlayback = (playback: StoryPlaybackController) => playback,
 } = {}) => {
   vi.useFakeTimers();
-  const api = installDesktopApi();
   const flow = {
     ...initialFlow,
     steps: initialFlow.steps.map((step) => {
@@ -74,17 +73,28 @@ const setup = async ({
       return { ...step, values };
     }),
   };
-  api.story.load = vi.fn(async ({ document, preferredFlowId }) => {
-    const branches = document
-      ? resolveStoryTraces(document).filter((s) => s.kind === 'breach_branch')
-      : [];
+  const document = empty ? createEmptyDomainModel() : model;
+  let source = document;
+  const api = installDesktopApi({
+    storySource: () => ({
+      document: source,
+      flows: [
+        flow,
+        ...resolveStoryTraces(source).filter((s) => s.kind === 'breach_branch'),
+      ],
+    }),
+  });
+  api.story.load = vi.fn(async ({ preferredFlowId }) => {
+    const document = source;
+    const branches = resolveStoryTraces(document).filter(
+      (s) => s.kind === 'breach_branch',
+    );
     const flows = empty ? [] : [flow, ...branches];
     const selected =
       flows.find((s) => s.flowId === preferredFlowId) ?? flows[0];
-    const review = document
-      ? projectModelStories(document, { targetFlowId: selected?.flowId })
-          .selected?.projection
-      : undefined;
+    const review = projectModelStories(document, {
+      targetFlowId: selected?.flowId,
+    }).selected?.projection;
     return {
       snapshotId: crypto.randomUUID(),
       flows,
@@ -100,7 +110,6 @@ const setup = async ({
       }),
     };
   });
-  const document = empty ? createEmptyDomainModel() : model;
   if (!withDeadline)
     for (const entity of document.entities)
       if (entity.kind === 'fulfillment_request')
@@ -115,11 +124,13 @@ const setup = async ({
   const onRehearsalPrefix = vi.fn();
   const Harness = () => {
     const [liveDocument, setLiveDocument] = useState(document);
+    source = liveDocument;
     const [lens, setLens] = useState(engineering);
     const playback = useStoryPlayback({
       api: window.evidenceAPI.story,
       rootPath: '/models/test',
       document: liveDocument,
+      revision: 0,
       enabled: true,
     });
     return (

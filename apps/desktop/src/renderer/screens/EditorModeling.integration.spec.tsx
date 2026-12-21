@@ -92,10 +92,10 @@ it.each([
   async ({ id, title, step }) => {
     const { document } = await loadStoryLensScenario('decisions');
     const api = readyProject(document);
-    api.story.load = async ({ document: live, preferredFlowId }) => ({
+    api.story.load = async ({ preferredFlowId }) => ({
       ...(await loadStorySnapshot({
         rootPath: commodityRfpRoot,
-        document: live ?? document,
+        document: api.agentMock.liveModel()!.document,
         preferredFlowId: preferredFlowId ?? directOrderId,
       })),
       snapshotId: crypto.randomUUID(),
@@ -155,10 +155,10 @@ it.each([
 it('traces a derived receipt amount through the contract and leaves it out of the request example', async () => {
   const { document } = await loadStoryLensScenario('normal');
   const api = readyProject(document);
-  api.story.load = async ({ document: live, preferredFlowId }) => ({
+  api.story.load = async ({ preferredFlowId }) => ({
     ...(await loadStorySnapshot({
       rootPath: commodityRfpRoot,
-      document: live ?? document,
+      document: api.agentMock.liveModel()!.document,
       preferredFlowId: preferredFlowId ?? directOrderId,
     })),
     snapshotId: crypto.randomUUID(),
@@ -166,7 +166,10 @@ it('traces a derived receipt amount through the contract and leaves it out of th
   vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
     async (input) => ({
       success: true,
-      analysis: await livePreviewOf(input),
+      analysis: await livePreviewOf({
+        ...api.agentMock.liveModel()!,
+        ...input,
+      }),
     }),
   );
   render(<EditorScreen rootPath="/models/procurement" />);
@@ -258,13 +261,19 @@ it('locks a derived request field from the central contract and supports undo', 
     },
   }).document;
   const api = readyProject(document);
-  api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
-    storySnapshot(resolveStoryTraces(document!), preferredFlowId),
+  api.story.load = vi.fn(async ({ preferredFlowId }) =>
+    storySnapshot(
+      resolveStoryTraces(api.agentMock.liveModel()!.document),
+      preferredFlowId,
+    ),
   );
   vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
     async (input) => ({
       success: true,
-      analysis: await livePreviewOf(input),
+      analysis: await livePreviewOf({
+        ...api.agentMock.liveModel()!,
+        ...input,
+      }),
     }),
   );
   render(<EditorScreen rootPath="/models/procurement" />);
@@ -388,8 +397,10 @@ describe('Editor modeling and patch review', () => {
   it('sends a second-example suggestion for the active business flow', async () => {
     const model = createDesktopStoryFixture();
     const api = readyProject(model);
-    api.story.load = vi.fn(async ({ document, preferredFlowId }) => ({
-      ...projectModelStories(document ?? model, { preferredFlowId }),
+    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
+      ...projectModelStories(api.agentMock.liveModel()!.document, {
+        preferredFlowId,
+      }),
       snapshotId: crypto.randomUUID(),
     }));
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -768,8 +779,10 @@ describe('Editor modeling and patch review', () => {
           targetRefs: [{ storyId: story.id }],
         });
       const api = readyProject(document);
-      api.story.load = vi.fn(async ({ document: live, preferredFlowId }) => ({
-        ...projectModelStories(live ?? document, { preferredFlowId }),
+      api.story.load = vi.fn(async ({ preferredFlowId }) => ({
+        ...projectModelStories(api.agentMock.liveModel()!.document, {
+          preferredFlowId,
+        }),
         snapshotId: crypto.randomUUID(),
       }));
       render(<EditorScreen rootPath="/models/procurement" />);
@@ -885,8 +898,10 @@ describe('Editor modeling and patch review', () => {
         },
       } as const satisfies OperatorCommand;
       const api = readyProject(document);
-      api.story.load = vi.fn(async ({ document: live, preferredFlowId }) => ({
-        ...projectModelStories(live ?? document, { preferredFlowId }),
+      api.story.load = vi.fn(async ({ preferredFlowId }) => ({
+        ...projectModelStories(api.agentMock.liveModel()!.document, {
+          preferredFlowId,
+        }),
         snapshotId: crypto.randomUUID(),
       }));
       let finish!: () => void;
@@ -1009,8 +1024,10 @@ describe('Editor modeling and patch review', () => {
     const first = story.steps[0]!;
     first.narration = '采购方签署《采购协议》。';
     const api = readyProject(model);
-    api.story.load = vi.fn(async ({ document: live, preferredFlowId }) => ({
-      ...projectModelStories(live ?? model, { preferredFlowId }),
+    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
+      ...projectModelStories(api.agentMock.liveModel()!.document, {
+        preferredFlowId,
+      }),
       snapshotId: crypto.randomUUID(),
     }));
     const targetStepRef = { storyId: story.id, stepId: first.id };
@@ -1128,14 +1145,19 @@ describe('Editor modeling and patch review', () => {
       },
     ];
     const api = readyProject(document);
-    api.story.load = vi.fn(async ({ document: live, preferredFlowId }) => ({
-      ...projectModelStories(live ?? document, { preferredFlowId }),
+    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
+      ...projectModelStories(api.agentMock.liveModel()!.document, {
+        preferredFlowId,
+      }),
       snapshotId: crypto.randomUUID(),
     }));
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -1192,7 +1214,10 @@ describe('Editor modeling and patch review', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     const submit = api.agent.prompt;
@@ -1370,8 +1395,10 @@ describe('Editor modeling and patch review', () => {
     };
     document.stories.push(alternate);
     const api = readyProject(document);
-    api.story.load = async ({ document: live, preferredFlowId }) => ({
-      ...projectModelStories(live ?? document, { preferredFlowId }),
+    api.story.load = async ({ preferredFlowId }) => ({
+      ...projectModelStories(api.agentMock.liveModel()!.document, {
+        preferredFlowId,
+      }),
       snapshotId: crypto.randomUUID(),
     });
     const prompt = api.agent.prompt;
@@ -2185,11 +2212,17 @@ describe('Editor modeling and patch review', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
-    api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
-      storySnapshot(resolveStoryTraces(document!), preferredFlowId),
+    api.story.load = vi.fn(async ({ preferredFlowId }) =>
+      storySnapshot(
+        resolveStoryTraces(api.agentMock.liveModel()!.document),
+        preferredFlowId,
+      ),
     );
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -2474,9 +2507,11 @@ describe('Editor modeling and patch review', () => {
     const deadline = '2026-04-01T12:00:00Z';
     const breachAsOf = '2026-04-02T12:00:00.000Z';
     const refundDeadline = '2026-04-04T12:00:00Z';
-    api.story.load = vi.fn(async ({ document: model, preferredFlowId }) => ({
+    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
       snapshotId: crypto.randomUUID(),
-      ...projectModelStories(model!, { preferredFlowId }),
+      ...projectModelStories(api.agentMock.liveModel()!.document, {
+        preferredFlowId,
+      }),
     }));
     const exceptionStory =
       '双方确认逾期未到账时，卖方提出退款请求，买方两天内退回货款，以退款确认收尾。请固化。';
@@ -2908,7 +2943,7 @@ describe('Editor modeling and patch review', () => {
       expect(api.calls.persistence).toHaveLength(persistedBefore + 1),
     );
     await canvas.findByRole('button', { name: '分支 · 退款请求' });
-    const after = vi.mocked(api.story.load).mock.lastCall![0].document!;
+    const after = api.agentMock.liveModel()!.document;
     const refund = after.entities.find(({ label }) => label === '退款请求')!;
     expect(refund).toMatchObject({
       name: 'Refund Request',

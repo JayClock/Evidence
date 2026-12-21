@@ -11,6 +11,7 @@
     },
     "desktop": {
       "dependencies": {
+        "@tanstack/react-query": "^5.108.9",
         "electron-squirrel-startup": "^1.0.1",
         "fflate": "^0.8.3",
         "lucide-react": "^1.72.0",
@@ -64,6 +65,7 @@
     },
     "desktop-feature-delivery": {
       "dependencies": {
+        "@tanstack/react-query": "^5.108.9",
         "lucide-react": "^1.72.0",
         "react": "^19.2.8",
         "tslib": "^2.3.0"

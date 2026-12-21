@@ -2,20 +2,14 @@ import type {
   WhatIfTrigger,
   WhatIfTriggerEvaluation,
 } from '@evidence/fulfillment';
-import type { FlowStepTrace, JourneyStepPreview } from '@evidence/model-core';
+import type { JourneyStepPreview } from '@evidence/model-core';
 import type {
   BusinessStoryProjection,
   FlowScenarioTrace,
 } from '@evidence/model-core';
-import type { DomainModelDocument } from '@evidence/schema';
+import type { WorkspaceRevisionQuery } from './ipc.js';
 
-export interface StoryModelInput {
-  readonly rootPath: string;
-  readonly revision?: number;
-  readonly document?: DomainModelDocument;
-}
-
-export interface StoryLoadInput extends StoryModelInput {
+export interface StoryLoadInput extends WorkspaceRevisionQuery {
   readonly preferredFlowId?: string;
 }
 
@@ -34,13 +28,13 @@ export interface Comparison {
   before?: BusinessStoryProjection;
   after?: BusinessStoryProjection;
 }
-export interface StoryStepInput extends StoryModelInput {
-  flow: FlowScenarioTrace;
-  step: FlowStepTrace;
+export interface StoryStepInput extends WorkspaceRevisionQuery {
+  readonly flowId: string;
+  readonly stepRef: string;
 }
 export interface EvidenceStoryApi {
   compare(
-    input: StoryModelInput & {
+    input: WorkspaceRevisionQuery & {
       flowId: string;
       variantId?: string;
       checkpointId?: string;

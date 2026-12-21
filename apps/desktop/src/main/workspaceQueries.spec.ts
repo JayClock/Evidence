@@ -9,6 +9,14 @@ import { workspaceQueries } from '../preload/queries';
 import { workspaceBridge } from '../workspaceBridge';
 import { createCliSupervisor } from './cliSupervisor';
 
+const deferred = <T>() => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((next) => {
+    resolve = next;
+  });
+  return { promise, resolve };
+};
+
 it('projects the saved workspace, runs steps in a window-owned chain, and rejects stale reads and foreign resets', async () => {
   const directory = path.resolve(
     import.meta.dirname,
@@ -58,7 +66,12 @@ it('projects the saved workspace, runs steps in a window-owned chain, and reject
     expect(flow.steps.length).toBeGreaterThan(1);
     expect(saved.selected?.projection.scenes.length).toBeGreaterThan(0);
     expect(
-      await story.step({ ...input, flow, step: flow.steps[0] }),
+      await story.step({
+        rootPath: root,
+        revision: 0,
+        flowId: flow.flowId,
+        stepRef: flow.steps[0]!.ref,
+      }),
     ).toHaveProperty('preview');
     await expect(
       story.load({ ...input, rootPath: '/foreign' }),
@@ -154,6 +167,90 @@ it('drops late projections, never transmits a caller-supplied model and keeps ea
   );
 });
 
+it('forwards only story locators and discards a receipt from a different revision or closed binding', async () => {
+  const invoke = vi.fn().mockResolvedValue({ revision: 7, data: {} });
+  const bridge = workspaceBridge(invoke, () => vi.fn());
+  const agent = agentClient(bridge);
+  const rootPath = '/fixture';
+  agent.bind(rootPath, 'old-handle', 7);
+  const { story, preview } = workspaceQueries(agent, bridge);
+  const input = {
+    rootPath,
+    revision: 7,
+    flowId: 'journey',
+    stepRef: 'story#step',
+  };
+  const extra = {
+    document: createEmptyDomainModel(),
+    flow: {},
+    step: {},
+    handle: 'foreign',
+  };
+  await story.step({ ...input, ...extra });
+  await story.simulate({ ...input, ...extra, triggerId: 'timeout' });
+  await story.compare({
+    ...input,
+    ...extra,
+    variantId: 'alternative',
+    checkpointId: 'checkpoint',
+  });
+  await story.load({ ...input, ...extra, preferredFlowId: 'journey' });
+  expect(invoke.mock.calls.slice(1)).toEqual([
+    [
+      'workspace:invoke',
+      'old-handle',
+      'story.step',
+      { revision: 7, flowId: 'journey', stepRef: 'story#step' },
+    ],
+    [
+      'workspace:invoke',
+      'old-handle',
+      'story.simulate',
+      {
+        revision: 7,
+        flowId: 'journey',
+        changes: { stepRef: 'story#step', triggerId: 'timeout' },
+      },
+    ],
+    [
+      'workspace:invoke',
+      'old-handle',
+      'story.compare',
+      {
+        revision: 7,
+        flowId: 'journey',
+        variantId: 'alternative',
+        checkpointId: 'checkpoint',
+      },
+    ],
+    [
+      'workspace:invoke',
+      'old-handle',
+      'story.project',
+      { revision: 7, flowId: 'journey' },
+    ],
+  ]);
+  invoke.mockResolvedValueOnce({ revision: 8, data: {} });
+  await expect(story.step(input)).rejects.toThrow('STALE_RESPONSE');
+  const old = deferred<unknown>();
+  invoke.mockReturnValueOnce(old.promise);
+  const pending = preview(input);
+  agent.bind(rootPath, 'new-handle', 7);
+  invoke.mockResolvedValueOnce({
+    revision: 7,
+    data: { revision: 7, modelDigest: 'new' },
+  });
+  await expect(preview(input)).resolves.toMatchObject({
+    success: true,
+    analysis: { modelDigest: 'new' },
+  });
+  old.resolve({ revision: 7, data: { revision: 7, modelDigest: 'old' } });
+  await expect(pending).resolves.toMatchObject({
+    success: false,
+    error: expect.stringContaining('STALE_RESPONSE'),
+  });
+});
+
 it('maps delivery preview results and retains the requested revision on failure', async () => {
   const invoke = vi
     .fn()
@@ -179,11 +276,13 @@ it('maps delivery preview results and retains the requested revision on failure'
     'delivery.preview',
     { revision: 7 },
   );
+  invoke.mockClear();
   expect(await preview({ ...input, revision: 6 })).toMatchObject({
     success: false,
     revision: 6,
     error: expect.stringContaining('REVISION_CONFLICT'),
   });
+  expect(invoke).not.toHaveBeenCalled();
   invoke.mockRejectedValueOnce(Error('offline'));
   expect(await preview(input)).toMatchObject({
     success: false,

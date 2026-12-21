@@ -22,6 +22,7 @@
     "@evidence/model-session": "workspace:*",
     "@evidence/protocol": "workspace:*",
     "@evidence/schema": "workspace:*",
+    "@tanstack/react-query": "^5.108.9",
     "electron-squirrel-startup": "^1.0.1",
     "fflate": "^0.8.3",
     "lucide-react": "^1.72.0",

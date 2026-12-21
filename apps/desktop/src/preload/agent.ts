@@ -153,13 +153,22 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
     root: string,
     method: Parameters<typeof bridge.request>[1],
     params: Record<string, unknown> = {},
+    expectedRevision?: number,
   ) {
     const binding = owner(root);
+    if (expectedRevision !== undefined && binding.revision !== expectedRevision)
+      throw Error('REVISION_CONFLICT');
     const result = (await bridge.request(binding.handle, method, params)) as {
       revision: number;
       data: T;
     };
-    if (owner(root) !== binding || result.revision < binding.revision)
+    if (
+      current !== binding ||
+      result.revision < binding.revision ||
+      (expectedRevision !== undefined &&
+        (binding.revision !== expectedRevision ||
+          result.revision !== expectedRevision))
+    )
       throw Error('STALE_RESPONSE');
     return result.data;
   }

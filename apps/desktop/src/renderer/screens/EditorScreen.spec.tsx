@@ -16,9 +16,11 @@ import { resolveStoryTraces } from '@evidence/model-core';
 import {
   candidateRoute,
   forbiddenRoleDefense,
+  liveDeliveryPreview,
   reviewNegativeAcceptanceFlow,
   reviewRoute,
 } from '@evidence/desktop-testing/liveDelivery';
+import type { LiveDeliveryResult } from '@evidence/desktop-contracts/delivery';
 import type {
   CallReceipt,
   ChainSnapshot,
@@ -580,7 +582,10 @@ describe('EditorScreen', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -654,6 +659,86 @@ describe('EditorScreen', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
+  it('keeps the visible delivery preview during refresh and clears it on a runtime disconnect while mounted', async () => {
+    const api = readyProject();
+    const preview = vi.spyOn(api.projects, 'deliveryLivePreview');
+    preview.mockResolvedValueOnce({
+      success: true,
+      analysis: liveDeliveryPreview(0),
+    });
+    let finishRefresh!: (result: LiveDeliveryResult) => void;
+    preview.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishRefresh = resolve;
+      }),
+    );
+    const start = vi.spyOn(api.chainDebug, 'startSession');
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    openDeliveryFromToolbar();
+    const panel = screen.getByRole('dialog', { name: '交付中心' });
+    const delivery = within(panel);
+    await waitFor(() =>
+      expect(delivery.getByRole('button', { name: '查看 JSON' })).toBeEnabled(),
+    );
+    const changes = delivery.getByRole('tab', { name: '会话变更' });
+    fireEvent.mouseDown(changes, { button: 0 });
+    const previous = await delivery.findByText('会话增量变更');
+    const recheck = delivery.getByRole('button', { name: '重新检查' });
+    fireEvent.click(recheck);
+    await waitFor(() => expect(preview).toHaveBeenCalledTimes(2));
+    expect(previous).toBeVisible();
+    expect(changes).toHaveAttribute('aria-selected', 'true');
+    expect(delivery.getByText(/当前显示上一次投影/)).toBeVisible();
+
+    act(() => api.disconnectRuntime());
+    expect(panel).toBeVisible();
+    expect(previous).not.toBeInTheDocument();
+    expect(delivery.getByRole('alert')).toHaveTextContent('CLI 连接中断');
+    await act(async () =>
+      finishRefresh({ success: true, analysis: liveDeliveryPreview(0) }),
+    );
+    expect(delivery.queryByText('会话增量变更')).not.toBeInTheDocument();
+    expect(preview).toHaveBeenCalledTimes(2);
+    expect(api.calls.persistence).toEqual([]);
+    expect(api.calls.prompt).toEqual([]);
+    expect(start).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
+    await closeWorkbenchDialog('交付中心');
+    const reloaded = createDesktopFixture();
+    const contract = reloaded.entities.find(
+      ({ id }) => id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+    )!;
+    contract.label = '磁盘上的新采购协议';
+    api.setReloadResult({
+      success: true,
+      project: projectSummary(),
+      document: reloaded,
+      persistenceId: 'recovered',
+      issues: [],
+    });
+    preview.mockResolvedValueOnce({
+      success: true,
+      analysis: liveDeliveryPreview(0),
+    });
+    fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
+    fireEvent.click(screen.getByRole('button', { name: '放弃修改并重新加载' }));
+    await waitFor(() =>
+      expect(screen.queryByText('CLI 连接中断')).not.toBeInTheDocument(),
+    );
+    openDeliveryFromToolbar();
+    await waitFor(() => expect(preview).toHaveBeenCalledTimes(3));
+    const recovered = within(
+      await screen.findByRole('dialog', { name: '交付中心' }),
+    );
+    expect(await recovered.findByText('模型变化 0')).toBeVisible();
+    expect(recovered.getByText('无业务对象、规则或故事变更。')).toBeVisible();
+    const locator = { rootPath: '/models/procurement', revision: 0 };
+    expect(preview.mock.calls).toEqual([[locator], [locator], [locator]]);
+    expect(api.calls.persistence).toEqual([]);
+  });
+
   it('shows a candidate contract during structural walkthrough without starting a session', async () => {
     const api = readyProject();
     const route = reviewRoute('candidate-request', 'request', {
@@ -662,7 +747,10 @@ describe('EditorScreen', () => {
     });
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => {
-        const analysis = await livePreviewOf(input);
+        const analysis = await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        });
         return {
           success: true,
           analysis: {
@@ -733,7 +821,10 @@ describe('EditorScreen', () => {
       vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
         async (input) => ({
           success: true,
-          analysis: await livePreviewOf(input),
+          analysis: await livePreviewOf({
+            ...api.agentMock.liveModel()!,
+            ...input,
+          }),
         }),
       );
       const start = vi.spyOn(api.chainDebug, 'startSession');
@@ -785,7 +876,10 @@ describe('EditorScreen', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     const step = stubChainStep(story);
@@ -854,7 +948,10 @@ describe('EditorScreen', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     const start = vi.spyOn(api.chainDebug, 'startSession').mockResolvedValue({
@@ -900,7 +997,10 @@ describe('EditorScreen', () => {
     let unbound = false;
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => {
-        const analysis = await livePreviewOf(input);
+        const analysis = await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        });
         if (!unbound) return { success: true, analysis };
         return {
           success: true,
@@ -965,7 +1065,10 @@ describe('EditorScreen', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     const start = vi.spyOn(api.chainDebug, 'startSession').mockResolvedValue({
@@ -1003,7 +1106,10 @@ describe('EditorScreen', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     api.chainDebug.startSession = vi.fn(async () => ({
@@ -1195,7 +1301,10 @@ describe('EditorScreen', () => {
     );
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => {
-        const analysis = await livePreviewOf(input);
+        const analysis = await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        });
         compiledRequest = analysis.acceptanceFlows
           .find(({ id }) => id === story.id)
           ?.steps.find(({ ref }) => ref === stepRef);
@@ -1445,7 +1554,10 @@ describe('EditorScreen', () => {
       vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
         async (input) => ({
           success: true,
-          analysis: await livePreviewOf(input),
+          analysis: await livePreviewOf({
+            ...api.agentMock.liveModel()!,
+            ...input,
+          }),
         }),
       );
       const story = document.stories[0]!;
@@ -1824,7 +1936,13 @@ describe('EditorScreen', () => {
         async (input) =>
           input.revision === 1 && failNextPreview
             ? { success: false, revision: 1, error: '联调投影失败' }
-            : { success: true, analysis: await livePreviewOf(input) },
+            : {
+                success: true,
+                analysis: await livePreviewOf({
+                  ...api.agentMock.liveModel()!,
+                  ...input,
+                }),
+              },
       );
       const invoke = vi.fn<typeof api.chainDebug.invoke>(
         async ({ stepRef }) => {
@@ -2388,8 +2506,6 @@ describe('EditorScreen', () => {
     expect(preview).toHaveBeenCalledExactlyOnceWith({
       rootPath: '/models/procurement',
       revision: 0,
-      baseDocument: expect.any(Object),
-      document: expect.any(Object),
     });
     expect(
       within(hub).getByRole('combobox', { name: '上下文边界' }),
@@ -2467,7 +2583,10 @@ describe('EditorScreen sensors', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     let finish!: (report: ReturnType<typeof healthyReport>) => void;
@@ -2524,7 +2643,10 @@ describe('EditorScreen sensors', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
       }),
     );
     const report = healthyReport({

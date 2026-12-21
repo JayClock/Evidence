@@ -133,12 +133,12 @@ async function setup(
     : scenario.document;
   options.prepare?.(document);
   const api = readyProject(document);
-  api.story.load = async ({ document: live, preferredFlowId }) => {
+  api.story.load = async ({ preferredFlowId }) => {
     await options.waitForStory;
     return {
       ...(await loadStorySnapshot({
         rootPath: commodityRfpRoot,
-        document: live ?? document,
+        document: api.agentMock.liveModel()!.document,
         preferredFlowId: preferredFlowId ?? directOrderId,
       })),
       snapshotId: crypto.randomUUID(),
@@ -148,9 +148,13 @@ async function setup(
     api.projects.deliveryLivePreview = async (input) => ({
       success: true,
       analysis: await previewDelivery({
+        ...api.agentMock.liveModel()!,
         ...input,
         rootPath: commodityRfpRoot,
-        document: storyLensPreviewDraft(scenario.scenario, input.document),
+        document: storyLensPreviewDraft(
+          scenario.scenario,
+          api.agentMock.liveModel()!.document,
+        ),
       }),
     });
   }
@@ -839,9 +843,7 @@ it('projects the combined invoice gap and only submits its scoped draft on user 
   await waitFor(() =>
     expect(preview.mock.calls.length).toBeGreaterThan(checked),
   );
-  expect(preview).toHaveBeenLastCalledWith(
-    expect.objectContaining({ rootPath, document, revision }),
-  );
+  expect(preview).toHaveBeenLastCalledWith({ rootPath, revision });
   expect(
     (await gap()).getByRole('button', { name: 'AI 补全示例单据' }),
   ).toBeVisible();
