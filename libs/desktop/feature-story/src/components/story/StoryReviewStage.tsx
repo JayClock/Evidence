@@ -1,5 +1,5 @@
 import {
-  useStoryComparison,
+  useStoryComparisonState,
   type StoryComparisonSource,
 } from '../../state/useStoryComparison';
 import { useMemo, type ReactNode } from 'react';
@@ -272,7 +272,7 @@ export const StoryReviewStage = ({
       return status ? [{ ...item, status }] : [];
     });
   }, [document.disputes, projectedDisputes]);
-  const pair = useStoryComparison({
+  const { data: pair } = useStoryComparisonState({
     ...source,
     flowId: selectedFlowId,
     checkpointId:

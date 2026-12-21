@@ -11,12 +11,14 @@
     },
     "desktop": {
       "dependencies": {
+        "@hookform/resolvers": "^7.0.24",
         "@tanstack/react-query": "^5.108.9",
         "electron-squirrel-startup": "^1.0.1",
         "fflate": "^0.8.3",
         "lucide-react": "^1.72.0",
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
+        "react-hook-form": "^7.94.0",
         "update-electron-app": "^3.3.0",
         "zod": "4.6.7"
       },
@@ -35,6 +37,7 @@
         "@tailwindcss/vite": "^4.1.15",
         "@testing-library/jest-dom": "^6.6.3",
         "@testing-library/react": "^16.3.0",
+        "@testing-library/user-event": "^14.6.15",
         "@types/node": "^22.20.1",
         "electron": "^38.4.0",
         "libavoid-js": "^0.5.0",
@@ -92,6 +95,7 @@
         "@headless-tree/core": "^1.8.1",
         "@headless-tree/react": "^1.8.1",
         "@lezer/highlight": "^1.2.5",
+        "@tanstack/react-query": "^5.108.9",
         "lucide-react": "^1.72.0",
         "react": "^19.2.8",
         "tslib": "^2.3.0"
@@ -128,8 +132,7 @@
         "react": "^19.2.8",
         "react-dom": "^19.3.1",
         "remark-gfm": "4.0.1",
-        "tslib": "^2.3.0",
-        "zustand": "^5.1.0"
+        "tslib": "^2.3.0"
       }
     },
     "desktop-ui-kit": {
@@ -149,6 +152,7 @@
         "@radix-ui/react-tabs": "^1.2.1",
         "@radix-ui/react-toggle-group": "^1.2.1",
         "@radix-ui/react-tooltip": "^1.4.1",
+        "@tanstack/react-hotkeys": "1.0.1",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "cmdk": "^1.1.1",

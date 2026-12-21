@@ -15,6 +15,10 @@ import {
   storySnapshot,
 } from '@evidence/desktop-testing/story';
 import { StoryVariationComparison } from './StoryVariationComparison';
+import {
+  deferredStoryRead,
+  storyQueryTestProvider,
+} from '../../../test-support/storyQueryProvider';
 
 const documentWithCandidates = () => {
   const document = createDesktopStoryFixture();
@@ -88,7 +92,13 @@ const documentWithCandidates = () => {
     document,
     compare,
     props: {
-      source: { document, compare, rootPath: '/workspace', revision: 1 },
+      source: {
+        document,
+        compare,
+        handle: 'comparison-test',
+        rootPath: '/workspace',
+        revision: 1,
+      },
       flows: [baseExample.trace, variant.trace, third.trace],
       baseStoryId: baseExample.trace.flowId,
       originStepRef: baseExample.trace.steps[0]!.ref,
@@ -137,6 +147,7 @@ it('shows the eight real procurement rows and compares the two payment values in
       variantStoryId={quoted.flow.flowId}
       originStepRef="direct-order#pay"
     />,
+    { wrapper: storyQueryTestProvider() },
   );
   await region().findByRole('radio', { name: '全部 8', checked: true });
   expect(region().getAllByRole('article')).toHaveLength(8);
@@ -208,7 +219,8 @@ it('opens the right-side field with its own occurrence and restores the same glo
     source: { ...props.source, compare },
     onViewConcept,
   };
-  const view = render(<StoryVariationComparison {...input} />);
+  const wrapper = storyQueryTestProvider();
+  const view = render(<StoryVariationComparison {...input} />, { wrapper });
   await region().findByRole('radio', { name: '全部 1' });
   fireEvent.click(region().getByRole('radio', { name: '变化点 1' }));
   fireEvent.click(region().getByRole('button', { name: '工程详情' }));
@@ -251,6 +263,7 @@ it('opens the right-side field with its own occurrence and restores the same glo
   view.unmount();
   const restored = render(
     <StoryVariationComparison {...input} restoreState={restoreState} />,
+    { wrapper, reactStrictMode: true },
   );
   await region().findByRole('radio', { name: '变化点 1', checked: true });
   expect(region().getByRole('button', { name: '工程详情' })).toHaveAttribute(
@@ -274,6 +287,7 @@ it('opens the right-side field with its own occurrence and restores the same glo
       source={{ ...input.source, revision: 2 }}
       restoreState={restoreState}
     />,
+    { wrapper },
   );
   await region().findByRole('radio', { name: '变化点 1', checked: true });
   expect(props.source.compare).toHaveBeenCalledTimes(2);
@@ -305,7 +319,8 @@ it('restores filters, expansion, local engineering, row offset and the exact vis
       };
     });
   const input = { ...props, source: { ...props.source, compare } };
-  const view = render(<StoryVariationComparison {...input} />);
+  const wrapper = storyQueryTestProvider();
+  const view = render(<StoryVariationComparison {...input} />, { wrapper });
   await region().findByRole('radio', { name: '单侧步骤 2' });
   fireEvent.click(region().getByRole('radio', { name: '共享履约 0' }));
   fireEvent.click(region().getByRole('button', { name: '查看全部' }));
@@ -353,6 +368,7 @@ it('restores filters, expansion, local engineering, row offset and the exact vis
       variantStoryId={target.variantStoryId}
       restoreState={target.restoreState}
     />,
+    { wrapper },
   );
   await region().findByRole('radio', { name: '单侧步骤 2', checked: true });
   expect(region().getByRole('button', { name: '工程详情' })).toHaveAttribute(
@@ -375,6 +391,7 @@ it('keeps the original step available when the App rejects a field location', as
   props.onVisit.mockReturnValueOnce(false);
   const view = render(
     <StoryVariationComparison {...props} variantStoryId="variant" />,
+    { wrapper: storyQueryTestProvider() },
   );
   await region().findByRole('radio', { name: '全部 1' });
   fireEvent.click(region().getByRole('button', { name: /系统字段/ }));
@@ -399,30 +416,43 @@ it('keeps the original step available when the App rejects a field location', as
   expect(region().queryByText('目标字段已变化，可查看这一步。')).toBeNull();
 });
 
-it('keeps a deleted explicit candidate awaiting reselection and never stages its draft', async () => {
-  const { props, compare } = documentWithCandidates();
-  const view = render(
-    <StoryVariationComparison {...props} variantStoryId="variant" />,
-  );
-  await region().findByRole('radio', { name: '全部 1' });
-  view.rerender(
-    <StoryVariationComparison
-      {...props}
-      source={{ ...props.source, revision: 2 }}
-      variantStoryId="variant"
-      flows={props.flows.filter(({ flowId }) => flowId !== 'variant')}
-    />,
-  );
-  expect(region().getByText(/所选第二例已不可用/)).toBeVisible();
-  expect(region().getByRole('button', { name: '复用履约' })).toBeDisabled();
-  expect(compare).toHaveBeenCalledTimes(1);
-  chooseOption(
-    region().getByRole('combobox', { name: '选择对照故事' }),
-    '目录签约',
-  );
-  expect(props.onSelect).toHaveBeenCalledWith(props.baseStoryId, 'third');
-  expect(props.onDraft).not.toHaveBeenCalled();
-});
+it.each([undefined, 'variant'])(
+  'drops a pending removed candidate (selection %s), waits for reselection and never stages its draft',
+  async (selection) => {
+    const { props, compare } = documentWithCandidates();
+    const original = compare.getMockImplementation()!;
+    const gate = deferredStoryRead<void>();
+    compare.mockImplementationOnce(async (input) => {
+      await gate.promise;
+      return original(input);
+    });
+    const view = render(
+      <StoryVariationComparison {...props} variantStoryId={selection} />,
+      { wrapper: storyQueryTestProvider() },
+    );
+    await act(async () => undefined);
+    expect(compare).toHaveBeenCalledOnce();
+    view.rerender(
+      <StoryVariationComparison
+        {...props}
+        source={{ ...props.source, revision: 2 }}
+        variantStoryId={selection}
+        flows={props.flows.filter(({ flowId }) => flowId !== 'variant')}
+      />,
+    );
+    await act(async () => gate.resolve());
+    expect(region().getByText(/所选第二例已不可用/)).toBeVisible();
+    expect(region().queryByRole('article')).toBeNull();
+    expect(region().getByRole('button', { name: '复用履约' })).toBeDisabled();
+    expect(compare).toHaveBeenCalledTimes(1);
+    chooseOption(
+      region().getByRole('combobox', { name: '选择对照故事' }),
+      '目录签约',
+    );
+    expect(props.onSelect).toHaveBeenCalledWith(props.baseStoryId, 'third');
+    expect(props.onDraft).not.toHaveBeenCalled();
+  },
+);
 
 it('disables candidate drafts during loading and failure, retries, and preserves unsent draft intent', async () => {
   const { document, props, compare } = documentWithCandidates();
@@ -433,10 +463,13 @@ it('disables candidate drafts during loading and failure, retries, and preserves
         reject = fail;
       }),
   );
-  const view = render(<StoryVariationComparison {...props} />);
+  const view = render(<StoryVariationComparison {...props} />, {
+    wrapper: storyQueryTestProvider(),
+  });
   expect(
     region().getByRole('button', { name: '抽离签约前渠道' }),
   ).toBeDisabled();
+  await act(async () => undefined);
   await act(async () => reject(new Error('暂不可用')));
   expect(region().getByRole('alert')).toHaveTextContent('暂不可用');
   expect(region().getByRole('button', { name: '复用履约' })).toBeDisabled();

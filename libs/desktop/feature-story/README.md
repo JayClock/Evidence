@@ -10,6 +10,7 @@ navigation and manual step selection update the same editor cursor.
 ```tsx
 const playback = useStoryPlayback({
   api: desktopApi.story,
+  handle,
   rootPath,
   revision,
   document,
@@ -20,10 +21,11 @@ const playback = useStoryPlayback({
 });
 ```
 
-The port is `EvidenceStoryApi` from `desktop-contracts/story`. Production code
-never reads `window.evidenceAPI`; tests can supply a plain scripted port. Agent
-DTOs come from its browser-safe entry, not the Node runtime. Renderer fixtures
-are shared through `desktop-testing`.
+The editor's `QueryClientProvider` supplies the cache for the `EvidenceStoryApi`
+port. Pass the active workspace handle and revision for each read. The editor
+calls `useStoryQueryScope` to release each revision's cache when its workspace
+closes, disconnects, or changes revision. Renderer fixtures are shared through
+`desktop-testing`.
 
 ```bash
 pnpm exec nx run-many -t test,typecheck,lint -p desktop-feature-story

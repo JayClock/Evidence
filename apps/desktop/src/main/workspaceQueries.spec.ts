@@ -222,7 +222,7 @@ it('carries prerequisite write protection from Desktop through the Runtime proto
   }
 });
 
-it('drops late projections, never transmits a caller-supplied model and keeps each request scoped to the bound handle', async () => {
+it('lets independent projections complete out of order within one bound revision', async () => {
   let release: (data: unknown) => void = () => undefined;
   const request = vi.fn(async (_channel: string, ...args: unknown[]) => {
     if (
@@ -242,7 +242,7 @@ it('drops late projections, never transmits a caller-supplied model and keeps ea
   const slow = story.load({ ...input, preferredFlowId: 'slow' });
   await expect(story.load(input)).resolves.toMatchObject({ flows: [] });
   release({ revision: 7, data: { flows: [] } });
-  await expect(slow).rejects.toThrow('STALE_RESPONSE');
+  await expect(slow).resolves.toMatchObject({ flows: [] });
   expect(request).toHaveBeenLastCalledWith(
     'workspace:invoke',
     'window',
@@ -319,6 +319,9 @@ it('forwards only story locators and discards a receipt from a different revisio
   const old = deferred<unknown>();
   invoke.mockReturnValueOnce(old.promise);
   const pending = preview(input);
+  const oldStory = deferred<unknown>();
+  invoke.mockReturnValueOnce(oldStory.promise);
+  const pendingStory = story.load(input);
   agent.bind(rootPath, 'new-handle', 7);
   invoke.mockResolvedValueOnce({
     revision: 7,
@@ -329,6 +332,8 @@ it('forwards only story locators and discards a receipt from a different revisio
     analysis: { modelDigest: 'new' },
   });
   old.resolve({ revision: 7, data: { revision: 7, modelDigest: 'old' } });
+  oldStory.resolve({ revision: 7, data: { flows: [] } });
+  await expect(pendingStory).rejects.toThrow('STALE_RESPONSE');
   await expect(pending).resolves.toMatchObject({
     success: false,
     error: expect.stringContaining('STALE_RESPONSE'),

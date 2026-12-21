@@ -877,10 +877,11 @@ describe('Editor playback', () => {
         expanded: false,
       }),
     );
-    fireEvent.click(screen.getByRole('button', { name: /未收到履约确认/ }));
-    await act(async () => undefined);
+    fireEvent.click(
+      await screen.findByRole('button', { name: /未收到履约确认/ }),
+    );
     expect(
-      screen.getByRole('region', { name: '后续故事中断' }),
+      await screen.findByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('仅标出受影响环节');
     fireEvent.click(screen.getByRole('button', { name: '清除异常高亮' }));
     expect(screen.queryByRole('region', { name: '后续故事中断' })).toBeNull();
@@ -968,8 +969,7 @@ describe('Editor playback', () => {
         expanded: false,
       }),
     );
-    fireEvent.click(sandbox.getByRole('button', { name: /^到期仍未/ }));
-    await act(async () => undefined);
+    fireEvent.click(await sandbox.findByRole('button', { name: /^到期仍未/ }));
     expect(api.calls.prompt).toHaveLength(0);
     expect(
       sandbox.queryByRole('button', { name: '和 AI 一起续写异常分支' }),
@@ -981,7 +981,7 @@ describe('Editor playback', () => {
       sandbox.getByRole('button', { name: '查看分支「仲裁移交」' }),
     ).toBeEnabled();
     expect(
-      sandbox.getByRole('region', { name: '后续故事中断' }),
+      await sandbox.findByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('第 3 步 · 交付确认');
     expect(
       screen.getByRole('button', { name: '定位第 3 步：交付确认' }),
@@ -996,12 +996,6 @@ describe('Editor playback', () => {
     fireEvent.click(
       sandbox.getByRole('button', { name: '查看分支「仲裁移交」' }),
     );
-    fireEvent.click(
-      await screen.findByRole('button', { name: '流程上下文与走查历史' }),
-    );
-    const parent = await screen.findByRole('button', {
-      name: '返回《采购履约流》',
-    });
     await waitFor(() =>
       expect(
         sandbox.getByRole('article', { name: '业务单据' }),
@@ -1012,7 +1006,12 @@ describe('Editor playback', () => {
         .getByRole('region', { name: '业务故事' })
         .querySelector('[aria-current="step"]'),
     ).toHaveTextContent('仲裁移交');
-    fireEvent.click(parent);
+    fireEvent.click(
+      await screen.findByRole('button', { name: '流程上下文与走查历史' }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: '返回《采购履约流》' }),
+    );
     await waitFor(() =>
       expect(
         sandbox.getByRole('article', { name: '业务单据' }),
@@ -1178,13 +1177,12 @@ describe('Editor playback', () => {
       }),
     );
     for (const name of [/^到期仍未/, /^超时后才/]) {
-      const card = pane.getByRole('button', { name });
+      const card = await pane.findByRole('button', { name });
       expect(card).toHaveTextContent(`《${label}》`);
       fireEvent.click(card);
-      await act(async () => undefined);
-      expect(card).toHaveAttribute('aria-pressed', 'true');
+      await waitFor(() => expect(card).toHaveAttribute('aria-pressed', 'true'));
       expect(
-        pane.getByRole('region', { name: '后续故事中断' }),
+        await pane.findByRole('region', { name: '后续故事中断' }),
       ).toHaveTextContent(`第 3 步 · ${label}`);
       expect(next).toBeDisabled();
     }
@@ -1338,9 +1336,8 @@ describe('Editor playback', () => {
       }),
     );
     fireEvent.click(await pane.findByRole('button', { name: /^超时后才/ }));
-    await act(async () => undefined);
     expect(
-      pane.getByRole('region', { name: '后续故事中断' }),
+      await pane.findByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('交付确认');
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
     fireEvent.keyDown(screen.getByRole('button', { name: '建模操作' }), {
@@ -1370,9 +1367,8 @@ describe('Editor playback', () => {
       ),
     );
     fireEvent.click(await pane.findByRole('button', { name: /^超时后才/ }));
-    await act(async () => undefined);
     expect(
-      pane.getByRole('region', { name: '后续故事中断' }),
+      await pane.findByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('交付确认');
     expect(dock).toHaveTextContent('双方同意的展期是多久？');
     expect(dock).toHaveTextContent(authorization);
@@ -1717,6 +1713,11 @@ describe('Editor playback', () => {
       )!;
       const canvas = container.querySelector('[data-region="canvas-stage"]');
       const originalStepRequests = step.mock.calls.length;
+      const expectedRef =
+        storySnapshot().selected!.flow.steps[expectedStep - 1]!.ref;
+      const alreadyRead = step.mock.calls.some(
+        ([request]) => request.stepRef === expectedRef,
+      );
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       try {
         const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -1755,11 +1756,10 @@ describe('Editor playback', () => {
           step.mock.calls
             .slice(originalStepRequests)
             .map(([request]) => request.stepRef),
-        ).toEqual(
-          expectedStep === initialStep
-            ? []
-            : [storySnapshot().selected!.flow.steps[expectedStep - 1]!.ref],
-        );
+        ).toEqual(alreadyRead ? [] : [expectedRef]);
+        expect(
+          screen.getByRole('article', { name: '业务单据' }),
+        ).toHaveTextContent(expectedStep === 1 ? '采购协议' : '交付请求');
         expect(startSession).not.toHaveBeenCalled();
         expect(invoke).not.toHaveBeenCalled();
         expect(api.calls.persistence).toHaveLength(0);

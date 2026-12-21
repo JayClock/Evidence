@@ -20,10 +20,11 @@ import {
   deliveryTimeoutRule,
 } from '@evidence/desktop-testing/story';
 import {
-  STORY_REFRESH_DELAY,
   useStoryPlayback,
   type StoryPlaybackController,
 } from '../../state/useStoryPlayback';
+import { STORY_REFRESH_DELAY } from '../../state/storyQueries';
+import { storyQueryTestProvider } from '../../../test-support/storyQueryProvider';
 import { StoryDrawer } from './StoryDrawer';
 import { STORY_REHEARSAL_INTERVAL } from '../../state/useStoryRehearsal';
 import type {
@@ -123,14 +124,18 @@ const setup = async ({
   const onGapSlot = vi.fn();
   const onRehearsalPrefix = vi.fn();
   const Harness = () => {
-    const [liveDocument, setLiveDocument] = useState(document);
+    const [{ liveDocument, revision }, setLiveModel] = useState({
+      liveDocument: document,
+      revision: 0,
+    });
     source = liveDocument;
     const [lens, setLens] = useState(engineering);
     const playback = useStoryPlayback({
       api: window.evidenceAPI.story,
+      handle: 'drawer-test',
       rootPath: '/models/test',
       document: liveDocument,
-      revision: 0,
+      revision,
       enabled: true,
     });
     return (
@@ -162,20 +167,20 @@ const setup = async ({
           onLocateComment={onLocateComment}
           commentListPosition={commentListPosition}
           onReviewDispute={(id, status) =>
-            setLiveDocument(
-              (current) =>
-                executeOperator(current, {
-                  operator: 'review_dispute',
-                  input: { id, status },
-                }).document,
-            )
+            setLiveModel((current) => ({
+              liveDocument: executeOperator(current.liveDocument, {
+                operator: 'review_dispute',
+                input: { id, status },
+              }).document,
+              revision: current.revision + 1,
+            }))
           }
           onReviewRequest={onReviewRequest}
         />
       </>
     );
   };
-  render(<Harness />);
+  render(<Harness />, { wrapper: storyQueryTestProvider() });
   await act(async () => {
     await vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY);
   });
@@ -364,7 +369,9 @@ describe('StoryDrawer', () => {
     fireEvent.click(clarify);
     expect(onGapSlot).toHaveBeenCalledExactlyOnceWith(slot);
     await act(async () => vi.advanceTimersByTimeAsync(20));
-    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: '下一步' })),
+    );
     expect(screen.getByText(/本步已就绪，等待前序第 2 步/)).toBeVisible();
   });
   it('proposes the whole ready rehearsal range without jumping to a step', async () => {
@@ -433,7 +440,7 @@ describe('StoryDrawer', () => {
       }),
     ).toBeVisible();
     const next = screen.getByRole('button', { name: /下一步/ });
-    fireEvent.click(next);
+    await act(async () => fireEvent.click(next));
     expect(currentStep()).toHaveAttribute('data-story-step', '2');
     expect(currentStep()?.querySelector('time')).toHaveAttribute(
       'datetime',
@@ -450,7 +457,7 @@ describe('StoryDrawer', () => {
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付请求',
     );
-    fireEvent.click(next);
+    await act(async () => fireEvent.click(next));
     expect(
       screen.getByRole('button', {
         name: /确认.*交付确认/,
@@ -551,7 +558,9 @@ describe('StoryDrawer', () => {
       receipt().queryByRole('heading', { name: /本次提交内容|系统自动核定/ }),
     ).toBeNull();
     expect(screen.queryByRole('note', { name: '违约处置分支说明' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: '下一步' })),
+    );
     expect(receipt().getByText('尚无示例填报明细。')).toBeVisible();
   });
 
@@ -588,7 +597,7 @@ describe('StoryDrawer', () => {
       },
     });
     const next = screen.getByRole('button', { name: '下一步' });
-    fireEvent.click(next);
+    await act(async () => fireEvent.click(next));
     const card = within(screen.getByRole('article', { name: '业务单据' }));
     expect(
       card.getByRole('heading', { name: '本次提交内容（供应方填报）' }),
@@ -612,7 +621,7 @@ describe('StoryDrawer', () => {
     );
     expect(card.getByText('合同金额')).toBeVisible();
     fireEvent.click(card.getByRole('button', { name: '收起' }));
-    fireEvent.click(next);
+    await act(async () => fireEvent.click(next));
     const nextReceipt = within(
       screen.getByRole('article', { name: '业务单据' }),
     );
@@ -1083,7 +1092,7 @@ it('keeps all journey acts visible while focusing a different step', async () =>
   ]);
   expect(screen.getByRole('article', { name: '业务单据' })).toBeVisible();
   const secondStep = screen.getByRole('button', { name: /发起.*交付请求/ });
-  fireEvent.click(secondStep);
+  await act(async () => fireEvent.click(secondStep));
   expect(secondStep).toHaveAttribute('aria-expanded', 'true');
   expect(currentStep()).toHaveAttribute('data-story-step', '2');
   expect(

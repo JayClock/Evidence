@@ -1,4 +1,6 @@
 export { useStoryPlayback } from './state/useStoryPlayback';
+export { useStoryComparisonRetention } from './state/useStoryComparison';
+export { useStoryQueryScope } from './state/storyQueries';
 export { disputeStepIn } from './state/disputeStepIn';
 export { DomainBoundaryZoomView } from './components/story/DomainBoundaryZoomView';
 export { ReadStoryPermissionsView } from './components/story/ReadStoryPermissionsView';

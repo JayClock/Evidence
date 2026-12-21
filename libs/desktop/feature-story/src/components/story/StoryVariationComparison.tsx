@@ -1,11 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   alignStoryVariations,
   variationExamples,
   type FlowScenarioTrace,
 } from '@evidence/model-core';
 import type { CanvasAiIntent } from '@evidence/desktop-contracts/canvas';
-import type { Comparison } from '@evidence/desktop-contracts/story';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import {
   projectVariationComparison,
@@ -19,19 +18,6 @@ import {
 import { VariationComparisonView } from './VariationComparisonView';
 
 export type { VariationComparisonRestoreState, VariationComparisonVisitTarget };
-
-// Keep the last glossary source per document so the return frame stays serializable.
-const glossaryComparisons = new WeakMap<
-  StoryComparisonSource['document'],
-  {
-    rootPath: string;
-    revision: number;
-    baseStoryId: string;
-    variantId: string;
-    compare: StoryComparisonSource['compare'];
-    data: Comparison;
-  }
->();
 
 export function StoryVariationComparison({
   source,
@@ -75,30 +61,26 @@ export function StoryVariationComparison({
   );
   const restored =
     restoreState?.baseStoryId === baseStoryId ? restoreState : undefined;
-  const selectedId = variantStoryId ?? restored?.variantStoryId;
-  const variantId =
-    selectedId === undefined
-      ? examples[0]?.id
-      : examples.find(({ id }) => id === selectedId)?.id;
+  const viewKey = JSON.stringify([source.handle, source.rootPath, baseStoryId]);
+  const [defaultCandidate, setDefaultCandidate] = useState({
+    viewKey,
+    id: examples[0]?.id,
+  });
+  if (
+    defaultCandidate.viewKey !== viewKey ||
+    (defaultCandidate.id === undefined && examples[0])
+  )
+    setDefaultCandidate({ viewKey, id: examples[0]?.id });
+  const selectedId =
+    variantStoryId ?? restored?.variantStoryId ?? defaultCandidate.id;
+  const variantId = examples.find(({ id }) => id === selectedId)?.id;
   const baseFlow = flows.find(({ flowId }) => flowId === baseStoryId);
   const variantFlow = flows.find(({ flowId }) => flowId === variantId);
   const invalidCandidate = selectedId !== undefined && !variantId;
-  const cached =
-    restored?.selected.action === 'glossary'
-      ? glossaryComparisons.get(source.document)
-      : undefined;
   const comparison = useStoryComparisonState({
     ...source,
-    flowId: baseStoryId,
-    variantId,
-    restoredComparison:
-      cached?.baseStoryId === baseStoryId &&
-      cached.variantId === variantId &&
-      cached.rootPath === source.rootPath &&
-      cached.revision === source.revision &&
-      cached.compare === source.compare
-        ? cached.data
-        : undefined,
+    flowId: baseFlow?.flowId,
+    variantId: variantFlow?.flowId,
   });
   const base =
     comparison.data?.before?.flowId === baseStoryId
@@ -162,7 +144,7 @@ export function StoryVariationComparison({
 
   return (
     <VariationComparisonView
-      key={JSON.stringify([source.rootPath, baseStoryId])}
+      key={viewKey}
       baseStoryId={baseStoryId}
       baseTitle={baseTitle}
       variantTitle={variantTitle}
@@ -170,9 +152,10 @@ export function StoryVariationComparison({
       variantId={variantId}
       invalidCandidate={invalidCandidate}
       rows={rows}
+      resultAvailable={!!base && !!variant}
       loading={comparison.loading}
       error={error}
-      onRetry={comparison.retry}
+      onRetry={source.handle === undefined ? undefined : comparison.retry}
       busy={busy}
       engineering={engineering}
       restoreState={
@@ -182,22 +165,7 @@ export function StoryVariationComparison({
       onBack={onBack}
       onSelect={(id) => onSelect(baseStoryId, id)}
       onVisit={onVisit}
-      onViewConcept={
-        onViewConcept &&
-        ((entityId, attribute, location, state) => {
-          if (comparison.data && variantId) {
-            glossaryComparisons.set(source.document, {
-              rootPath: source.rootPath,
-              revision: source.revision,
-              baseStoryId,
-              variantId,
-              compare: source.compare,
-              data: comparison.data,
-            });
-          }
-          onViewConcept(entityId, attribute, location, state);
-        })
-      }
+      onViewConcept={onViewConcept}
       onDraft={(task, variationKind) => {
         if (
           busy ||

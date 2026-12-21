@@ -1,5 +1,9 @@
 import { buildStoryToolGroups, readStoryTools } from './editor/storyToolGroups';
-import { useToolReturn, type ToolSource } from './editor/useToolReturn';
+import {
+  useToolReturn,
+  type GlossaryOrigin,
+  type ToolSource,
+} from './editor/useToolReturn';
 import {
   DeliveryStepContext,
   stepFindings,
@@ -52,7 +56,9 @@ import {
   StoryReviewStage,
   StoryReviewList,
   type TriageFilter,
+  useStoryComparisonRetention,
   useStoryNavigation,
+  useStoryQueryScope,
   useStoryReviewComments,
   buildStorySearchIndex,
   buildTriage,
@@ -185,6 +191,11 @@ const EditorWorkspace = ({
   );
   const { state, flush, reloadFromDisk, retryLayout, refreshProjection } =
     session;
+  const storyHandle =
+    state.runtimeConnected && state.persistence.kind !== 'conflict'
+      ? state.persistenceId
+      : undefined;
+  useStoryQueryScope(storyHandle, project.rootPath, state.persistenceRevision);
   const modeling = useEditorModeling(state, surfaces);
   const { liveModel, modelActionsBlocked } = modeling;
   const review = useEditorReview(state, surfaces, modeling);
@@ -200,6 +211,28 @@ const EditorWorkspace = ({
   const deliveryHandoff = useRef(false);
   const deliveryRequest = useRef(0);
   const tool = useToolReturn(liveModel.revision);
+  let comparisonReturn:
+    | Extract<GlossaryOrigin, { kind: 'comparison' }>
+    | undefined;
+  for (
+    let visit = tool.visit;
+    visit && visit.revision === state.persistenceRevision;
+    visit = visit.previous
+  ) {
+    const { target } = visit;
+    if (target.kind === 'glossary' && target.origin.kind === 'comparison') {
+      comparisonReturn = target.origin;
+      break;
+    }
+  }
+  useStoryComparisonRetention(
+    storyHandle,
+    state.rootPath,
+    state.persistenceRevision,
+    comparisonReturn?.stage.baseStoryId,
+    comparisonReturn?.state?.variantStoryId ??
+      comparisonReturn?.stage.variantStoryId,
+  );
   const glossaryPreview =
     tool.visit?.target.kind === 'sample'
       ? tool.visit.target.preview
@@ -556,6 +589,7 @@ const EditorWorkspace = ({
       : undefined;
   const comparisonSource = {
     compare: window.evidenceAPI.story.compare,
+    handle: storyHandle,
     rootPath: state.rootPath,
     revision: state.persistenceRevision,
     document: state.document,

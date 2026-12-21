@@ -541,16 +541,17 @@ describe('EditorScreen stage navigation', () => {
     );
   });
 
-  it('opens the right comparison field and restores its comparison control without starting acceptance', async () => {
+  it('restores the right comparison field and shows unavailable if the runtime disconnects', async () => {
     const { document } = await loadStoryLensScenario('normal');
     const api = readyProject(document);
     const startSession = vi.spyOn(api.chainDebug, 'startSession');
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    const compare = vi.spyOn(api.story, 'compare');
     render(<EditorScreen rootPath="/models/procurement" />);
     await selectStoryTool('双例同屏对照');
     const view = await screen.findByRole('region', { name: '双例同屏对照' });
     const label = '经询价报价签约 · 查词典 · 每件单价';
-    const source = within(view).getByRole('button', { name: label });
+    const source = await within(view).findByRole('button', { name: label });
     source.focus();
     fireEvent.click(source);
     const glossary = within(await findGlossary());
@@ -574,6 +575,24 @@ describe('EditorScreen stage navigation', () => {
     expect(
       returned.getByRole('button', { name: '直接签约 · 每件单价 · 查看字段' }),
     ).toHaveTextContent('15.00');
+    expect(returned.getByRole('radio', { name: '全部 8' })).toBeVisible();
+    expect(compare).toHaveBeenCalledOnce();
+
+    act(() => api.disconnectRuntime());
+    const unavailable = within(
+      screen.getByRole('region', { name: '双例同屏对照' }),
+    );
+    expect(unavailable.getByRole('alert')).toHaveTextContent(
+      '当前工作区不可用，无法读取双例比较。',
+    );
+    expect(unavailable.queryByText('此范围没有对应步骤')).toBeNull();
+    expect(unavailable.queryByRole('radio', { name: '全部 0' })).toBeNull();
+    expect(unavailable.queryByRole('article')).toBeNull();
+    expect(unavailable.queryByRole('button', { name: '重试' })).toBeNull();
+    expect(
+      unavailable.getByRole('button', { name: '复用履约' }),
+    ).toBeDisabled();
+    expect(compare).toHaveBeenCalledOnce();
     expect(startSession).not.toHaveBeenCalled();
     expect(invoke).not.toHaveBeenCalled();
     expect(api.calls.persistence).toHaveLength(0);

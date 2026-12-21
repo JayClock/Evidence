@@ -209,6 +209,7 @@ export const useEditorPlayback = (
   );
   const story = useStoryPlayback({
     api: window.evidenceAPI.story,
+    handle: state.runtimeConnected ? state.persistenceId : undefined,
     rootPath: project.rootPath,
     document: state.document,
     revision,
@@ -444,9 +445,11 @@ export const useEditorPlayback = (
       selectedFlowId,
     ],
   );
-  const anchor = story.forkedFrom;
+  const anchor = localFlows.find(
+    ({ flowId }) => flowId === selectedFlowId,
+  )?.forkedFrom;
   const parent =
-    anchor && story.flows.find((flow) => flow.flowId === anchor.storyId);
+    anchor && localFlows.find(({ flowId }) => flowId === anchor.storyId);
   const parentStep = parent?.steps.find(
     (step) => step.storyId === anchor?.storyId && step.stepId === anchor.stepId,
   );

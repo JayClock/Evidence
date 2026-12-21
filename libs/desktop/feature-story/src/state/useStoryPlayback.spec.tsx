@@ -1,7 +1,8 @@
-import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, renderHook, screen } from '@testing-library/react';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import type {
+  EvidenceStoryApi,
   StoryLoadInput,
   StorySnapshot,
 } from '@evidence/desktop-contracts/story';
@@ -15,10 +16,24 @@ import {
 import { executeOperator } from '@evidence/model-session';
 import { resolveStoryTraces } from '@evidence/model-core';
 import {
-  STORY_REFRESH_DELAY,
   useStoryPlayback,
   type StoryPlaybackController,
 } from './useStoryPlayback';
+import {
+  QueryClient,
+  focusManager,
+  onlineManager,
+} from '@tanstack/react-query';
+import { StrictMode, type PropsWithChildren } from 'react';
+import {
+  STORY_REFRESH_DELAY,
+  storyQueryScope,
+  useStoryQueryScope,
+} from './storyQueries';
+import {
+  deferredStoryRead,
+  storyQueryTestProvider,
+} from '../../test-support/storyQueryProvider';
 
 const setup = (enabled = true) => {
   vi.useFakeTimers();
@@ -49,12 +64,13 @@ const setup = (enabled = true) => {
       document = props.document;
       return useStoryPlayback({
         api: api.story,
+        handle: 'workspace-test',
         rootPath: '/models/test',
         ...props,
         revision: props.revision ?? 0,
       });
     },
-    { initialProps: { document, enabled } },
+    { initialProps: { document, enabled }, wrapper: storyQueryTestProvider() },
   );
   const tick = async (ms = STORY_REFRESH_DELAY) =>
     act(async () => {
@@ -65,7 +81,7 @@ const setup = (enabled = true) => {
 afterEach(() => vi.useRealTimers());
 
 describe('story playback', () => {
-  it('starts navigation immediately and only debounces rapid model edits', async () => {
+  it('negative control: navigation is immediate while rapid model edits stay debounced', async () => {
     const { hook, load, tick } = setup();
     await tick(0);
     expect(load).toHaveBeenCalledOnce();
@@ -94,6 +110,54 @@ describe('story playback', () => {
       revision: 2,
       preferredFlowId: 'alternative',
     });
+  });
+
+  it('ends the edit delay when a controlled step changes during a revision edit', async () => {
+    const { api, hook, load, flow, tick } = setup(false);
+    const [first, second] = flow.steps;
+    assert(first && second);
+    const step = vi.spyOn(api.story, 'step');
+    const props = {
+      document: createDesktopFixture(),
+      enabled: true,
+      revision: 7,
+      flowId: flow.flowId,
+      stepSequence: 1,
+    };
+    hook.rerender(props);
+    await tick();
+    expect(load).toHaveBeenCalledOnce();
+    expect(step).toHaveBeenCalledWith(
+      expect.objectContaining({
+        revision: 7,
+        flowId: flow.flowId,
+        stepRef: first.ref,
+      }),
+    );
+
+    hook.rerender({ ...props, revision: 8 });
+    await tick(50);
+    expect(load).toHaveBeenCalledOnce();
+    expect(step).toHaveBeenCalledOnce();
+
+    hook.rerender({ ...props, revision: 8, stepSequence: 2 });
+    await tick(0);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(load).toHaveBeenLastCalledWith({
+      rootPath: '/models/test',
+      revision: 8,
+      preferredFlowId: flow.flowId,
+    });
+    expect(step).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        revision: 8,
+        flowId: flow.flowId,
+        stepRef: second.ref,
+      }),
+    );
+    await tick(STORY_REFRESH_DELAY);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(step).toHaveBeenCalledTimes(2);
   });
 
   it('starts at the first branch-owned evidence and rewinds there with inherited fixtures', async () => {
@@ -285,7 +349,11 @@ describe('story playback', () => {
         },
       ]),
     );
-    hook.rerender({ document: createDesktopFixture(), enabled: true });
+    hook.rerender({
+      document: createDesktopFixture(),
+      enabled: true,
+      revision: 1,
+    });
     await tick();
     expect(load).toHaveBeenCalledTimes(2);
     expect(hook.result.current.step?.stepId).toBe(request.stepId);
@@ -298,12 +366,50 @@ describe('story playback', () => {
     const resolve: ((value: StorySnapshot) => void)[] = [];
     load.mockImplementation(() => new Promise((done) => resolve.push(done)));
     await tick();
-    hook.rerender({ document: createDesktopFixture(), enabled: true });
+    hook.rerender({
+      document: createDesktopFixture(),
+      enabled: true,
+      revision: 1,
+    });
     await act(async () => resolve[0]!(storySnapshot([storyFlow('旧版本')])));
     expect(hook.result.current.projection).toBeUndefined();
     await tick();
     await act(async () => resolve[1]!(storySnapshot([storyFlow('新版本')])));
     expect(hook.result.current.projection?.storyTitle).toBe('新版本');
+  });
+
+  it('ignores an obsolete step receipt and retries only the failed detail read', async () => {
+    const { api, flow, hook, load, tick } = setup(false);
+    const first = deferredStoryRead<never>();
+    const describeStep = api.story.step;
+    api.story.step = vi
+      .fn(describeStep)
+      .mockReturnValueOnce(first.promise)
+      .mockRejectedValueOnce(new Error('步骤暂不可读'));
+    const props = {
+      document: createDesktopFixture(),
+      enabled: true,
+      flowId: flow.flowId,
+    };
+    hook.rerender({ ...props, stepSequence: 1 });
+    await tick(0);
+    hook.rerender({ ...props, stepSequence: 2 });
+    await tick(0);
+    expect(api.story.step).toHaveBeenCalledTimes(2);
+    expect(api.story.step).toHaveBeenLastCalledWith({
+      rootPath: '/models/test',
+      revision: 0,
+      flowId: flow.flowId,
+      stepRef: flow.steps[1]!.ref,
+    });
+    await act(async () => first.reject(new Error('旧步骤')));
+    expect(hook.result.current.stepError).toBe('步骤暂不可读');
+    await tick();
+    expect(api.story.step).toHaveBeenCalledTimes(2);
+    await act(async () => hook.result.current.retry());
+    expect(hook.result.current.stepDetailReady).toBe(true);
+    expect(api.story.step).toHaveBeenCalledTimes(3);
+    expect(load).toHaveBeenCalledOnce();
   });
 
   it('reports a model read error and can retry to an empty model', async () => {
@@ -460,6 +566,105 @@ describe('story playback', () => {
     expect(hook.result.current.blockedScenes.size).toBe(0);
   });
 
+  it('shares in-flight reads between observers and drops close and disconnect results before a same-revision reopen', async () => {
+    const flow = storyFlow();
+    const document = createDesktopFixture();
+    const pendingProjection = deferredStoryRead<StorySnapshot>();
+    const pendingStep = deferredStoryRead<never>();
+    const rootPath = '/models/shared';
+    const { story: api } = installDesktopApi({
+      storySource: () => ({ document, flows: [flow] }),
+    });
+    api.load = vi
+      .fn<EvidenceStoryApi['load']>()
+      .mockReturnValueOnce(pendingProjection.promise)
+      .mockResolvedValueOnce(storySnapshot([flow]))
+      .mockResolvedValueOnce(
+        storySnapshot([{ ...flow, flowTitle: '重开后的故事' }]),
+      );
+    const originalStep = api.step;
+    api.step = vi.fn(originalStep).mockReturnValueOnce(pendingStep.promise);
+    const client = new QueryClient();
+    const Provider = storyQueryTestProvider(client);
+    const revision = 7;
+    const scope = (handle: string) =>
+      storyQueryScope(handle, rootPath, revision);
+    const Consumer = ({ handle, name }: { handle?: string; name: string }) => {
+      const story = useStoryPlayback({
+        api,
+        handle,
+        rootPath,
+        revision,
+        document,
+        enabled: true,
+        flowId: flow.flowId,
+        stepSequence: 1,
+      });
+      return (
+        <output aria-label={name}>
+          {story.error ?? story.projection?.storyTitle ?? '无结果'}
+        </output>
+      );
+    };
+    const Workspace = ({
+      children,
+      handle,
+    }: PropsWithChildren<{ handle?: string }>) => {
+      useStoryQueryScope(handle, rootPath, revision);
+      return children;
+    };
+    const tree = (handle?: string, showSecond = false) => (
+      <StrictMode>
+        <Provider>
+          <Workspace handle={handle}>
+            <Consumer handle={handle} name="第一视图" />
+            {showSecond && <Consumer handle={handle} name="第二视图" />}
+          </Workspace>
+        </Provider>
+      </StrictMode>
+    );
+    const view = render(tree('first', true));
+    await act(async () => undefined);
+    expect(api.load).toHaveBeenCalledOnce();
+    view.rerender(tree('first'));
+    await act(async () => pendingProjection.resolve(storySnapshot([flow])));
+    expect(screen.getByLabelText('第一视图')).toHaveTextContent(flow.flowTitle);
+    expect(api.load).toHaveBeenCalledOnce();
+    expect(api.step).toHaveBeenCalledOnce();
+
+    view.rerender(tree());
+    await act(async () => pendingStep.reject(new Error('断开后才返回')));
+    expect(screen.getByLabelText('第一视图')).toHaveTextContent('无结果');
+    expect(client.getQueriesData({ queryKey: scope('first') })).toEqual([]);
+    view.rerender(tree('second', true));
+    await act(async () => undefined);
+    expect(screen.getByLabelText('第二视图')).toHaveTextContent(flow.flowTitle);
+    expect(api.load).toHaveBeenCalledTimes(2);
+    expect(api.step).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+      onlineManager.setOnline(false);
+      onlineManager.setOnline(true);
+      focusManager.setFocused(undefined);
+    });
+    expect(api.load).toHaveBeenCalledTimes(2);
+    expect(api.step).toHaveBeenCalledTimes(2);
+
+    view.rerender(
+      <StrictMode>
+        <Provider />
+      </StrictMode>,
+    );
+    await act(async () => undefined);
+    expect(client.getQueriesData({ queryKey: scope('second') })).toEqual([]);
+    view.rerender(tree('third'));
+    await act(async () => undefined);
+    expect(screen.getByLabelText('第一视图')).toHaveTextContent('重开后的故事');
+    expect(api.load).toHaveBeenCalledTimes(3);
+    expect(api.step).toHaveBeenCalledTimes(3);
+  });
+
   it('uses the new application instance after switching during a pending trial', async () => {
     const { api, hook, flow, load, tick } = setup();
     const first = flow.steps[1]!;
@@ -486,9 +691,7 @@ describe('story playback', () => {
       return { evaluation: { trigger, breached: true, ruleOutcomes: [] } };
     });
     api.story.simulate = simulate;
-    act(() => {
-      void hook.result.current.selectWhatIfTrigger(trigger);
-    });
+    await act(async () => hook.result.current.selectWhatIfTrigger(trigger));
     expect(hook.result.current.whatIfRequests.map(({ ref }) => ref)).toEqual([
       first.ref,
       second.ref,
@@ -531,6 +734,7 @@ describe('story playback', () => {
     hook.rerender({
       document: structuredClone(document),
       enabled: true,
+      revision: 1,
     });
     expect(hook.result.current.activeWhatIfFocus).toBeNull();
     await tick();

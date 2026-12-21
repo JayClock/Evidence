@@ -470,10 +470,12 @@ describe('Editor modeling and patch review', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const input = screen.getByRole('textbox', { name: '业务场景' });
-    fireEvent.change(input, { target: { value: '留待下轮的问题' } });
+    fireEvent.change(input, { target: { value: '全局问题' } });
     fireEvent.click(
       screen.getByRole('button', { name: '交付请求（履约请求）' }),
     );
+    expect(input).toHaveValue('');
+    fireEvent.change(input, { target: { value: '留待下轮的问题' } });
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
     fireEvent.keyDown(screen.getByRole('button', { name: '建模操作' }), {
       key: 'Enter',
@@ -504,6 +506,10 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.prompt[1].turnId).not.toBe(first.turnId);
     // The original reply already matches while the regenerated turn is pending.
     await waitFor(() => expect(screen.getAllByText('已核对')).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: '移除对话对象' }));
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue(
+      '全局问题',
+    );
   });
 
   it('restores separate drafts and sends a glossary question in a read-only entity turn', async () => {
@@ -2924,10 +2930,9 @@ describe('Editor modeling and patch review', () => {
         expanded: false,
       }),
     );
-    fireEvent.click(story.getByRole('button', { name: /^到期仍未/ }));
-    await act(async () => undefined);
+    fireEvent.click(await story.findByRole('button', { name: /^到期仍未/ }));
     expect(
-      story.getByRole('region', { name: '后续故事中断' }),
+      await story.findByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('本流程后续步骤不受影响');
     expect(api.calls.prompt).toHaveLength(5);
     const persistedBefore = api.calls.persistence.length;
@@ -2996,18 +3001,22 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(
       await story.findByRole('button', { name: '查看分支「退款请求」' }),
     );
-    expect(
-      await story.findByRole('heading', { name: '退款请求' }),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        story.getByRole('article', { name: '业务单据' }),
+      ).toHaveTextContent('退款请求'),
+    );
     fireEvent.click(
       story.getByRole('button', { name: '流程上下文与走查历史' }),
     );
     fireEvent.click(
       await screen.findByRole('button', { name: '返回《买卖付款》' }),
     );
-    expect(
-      await story.findByRole('article', { name: '业务单据' }),
-    ).toHaveTextContent('付款申请');
+    await waitFor(() =>
+      expect(
+        story.getByRole('article', { name: '业务单据' }),
+      ).toHaveTextContent('付款申请'),
+    );
     expect(api.calls.prompt).toHaveLength(6);
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     await waitFor(() =>

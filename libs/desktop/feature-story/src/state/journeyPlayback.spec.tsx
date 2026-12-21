@@ -6,7 +6,9 @@ import {
 } from '@evidence/model-core';
 import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
 import { storySnapshot } from '@evidence/desktop-testing/story';
-import { STORY_REFRESH_DELAY, useStoryPlayback } from './useStoryPlayback';
+import { useStoryPlayback } from './useStoryPlayback';
+import { STORY_REFRESH_DELAY } from './storyQueries';
+import { storyQueryTestProvider } from '../../test-support/storyQueryProvider';
 
 afterEach(() => vi.useRealTimers());
 
@@ -28,14 +30,17 @@ it('follows local rule verdicts and cross-contract evidence through the projecte
   api.story.load = vi.fn(async ({ preferredFlowId }) =>
     storySnapshot(flows, preferredFlowId),
   );
-  const hook = renderHook(() =>
-    useStoryPlayback({
-      api: api.story,
-      document,
-      enabled: true,
-      rootPath: '/test',
-      revision: 0,
-    }),
+  const hook = renderHook(
+    () =>
+      useStoryPlayback({
+        api: api.story,
+        handle: 'journey-test',
+        document,
+        enabled: true,
+        rootPath: '/test',
+        revision: 0,
+      }),
+    { wrapper: storyQueryTestProvider() },
   );
   const load = async () =>
     act(async () => {

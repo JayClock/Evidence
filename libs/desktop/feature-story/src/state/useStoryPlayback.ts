@@ -1,28 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import {
   collectBlockedStorySteps,
   createDomainGraph,
   resolveStorySteps,
-  type DomainGraph,
   type FlowScenarioTrace,
   type FlowStepTrace,
   type StoryScene,
 } from '@evidence/model-core';
-import {
-  type WhatIfTriggerEvaluation,
-  type WhatIfTrigger,
-} from '@evidence/fulfillment';
+import type { WhatIfTrigger } from '@evidence/fulfillment';
 import type { DomainModelDocument, StoryStepAST } from '@evidence/schema';
 import { modeledStoryOutcomes, stepRef, storyForks } from './storyForks';
 import { isFulfillmentRequest } from '@evidence/schema';
 import { type WhatIfCapability, hasWhatIfBreach } from './whatIfCapability';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
-import type {
-  EvidenceStoryApi,
-  StorySnapshot,
-} from '@evidence/desktop-contracts/story';
-
-export const STORY_REFRESH_DELAY = 180;
+import type { EvidenceStoryApi } from '@evidence/desktop-contracts/story';
+import {
+  readStory,
+  storyQueryPolicy,
+  storyQueryScope,
+  storyReadError,
+  useStoryEditDelay,
+} from './storyQueries';
 const EMPTY_FLOWS: readonly FlowScenarioTrace[] = [];
 const EMPTY_SCENES: readonly StoryScene[] = [];
 const localStepsOf = (flow: FlowScenarioTrace | undefined) =>
@@ -32,6 +31,7 @@ const localStepsOf = (flow: FlowScenarioTrace | undefined) =>
 
 export interface StoryPlaybackOptions {
   api: EvidenceStoryApi;
+  handle: string | undefined;
   rootPath: string;
   document: DomainModelDocument;
   revision: number;
@@ -42,12 +42,10 @@ export interface StoryPlaybackOptions {
   onPositionChange?: (flowId: string, sequence: number) => void;
 }
 
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
-
 /** The stage, narration and sandbox share the same story snapshot. */
 export const useStoryPlayback = ({
   api,
+  handle,
   rootPath,
   document,
   revision,
@@ -57,56 +55,76 @@ export const useStoryPlayback = ({
   onPositionChange,
 }: StoryPlaybackOptions) => {
   const [localFlowId, setPreferredFlowId] = useState<string>();
-  const preferredFlowId =
-    flowId === undefined ? localFlowId : (flowId ?? undefined);
-  const controlled = stepSequence !== undefined;
-  const [refresh, setRefresh] = useState(0);
-  const navigationKey = useMemo(
-    () => ({}),
-    [api, rootPath, enabled, preferredFlowId, refresh],
-  );
-  const requestKey = useMemo(
-    () => ({ navigationKey, document, revision }),
-    [navigationKey, document, revision],
-  );
-  const lastRequest = useRef<typeof requestKey | undefined>(undefined);
-  const [status, setStatus] = useState<{
-    key: object;
-    loading: boolean;
-    error?: string;
-  }>();
-  const [loaded, setLoaded] = useState<{
-    key: object;
-    result: StorySnapshot;
-    graph: DomainGraph;
-  }>();
   const [position, setPosition] = useState<{
     flowId?: string;
     ref?: string;
     index: number;
   }>({ index: 0 });
-  const flows = loaded?.result.flows ?? EMPTY_FLOWS;
+  const preferredFlowId =
+    flowId === undefined ? localFlowId : (flowId ?? undefined);
+  const controlled = stepSequence !== undefined;
+  const activeHandle = enabled ? handle : undefined;
+  const scope = storyQueryScope(activeHandle, rootPath, revision);
+  const waitingForEdit = useStoryEditDelay(activeHandle, rootPath, revision, {
+    flowId: preferredFlowId,
+    step: controlled ? stepSequence : position.ref,
+  });
+  const project = useQuery({
+    ...storyQueryPolicy,
+    queryKey: [...scope, 'project', preferredFlowId],
+    enabled: !waitingForEdit,
+    queryFn:
+      activeHandle === undefined
+        ? skipToken
+        : ({ signal }) =>
+            readStory(signal, () =>
+              api.load({
+                rootPath,
+                revision,
+                ...(preferredFlowId === undefined ? {} : { preferredFlowId }),
+              }),
+            ),
+    placeholderData: (previous, previousQuery) =>
+      activeHandle !== undefined &&
+      previousQuery?.queryKey[1] === activeHandle &&
+      previousQuery.queryKey[2] === rootPath &&
+      previousQuery.queryKey[5] === preferredFlowId
+        ? previous
+        : undefined,
+  });
+  const flows = project.data?.flows ?? EMPTY_FLOWS;
+  const selected = project.data?.selected;
   const activeFlowId = controlled
     ? (flowId ?? undefined)
     : (flows.find(({ flowId }) => flowId === preferredFlowId)?.flowId ??
-      loaded?.result.selected?.flow.flowId);
-  const loading = enabled && (status?.key !== requestKey || status.loading);
-  const error = status?.key === requestKey ? status.error : undefined;
-  const stale = loaded?.key !== requestKey;
-  const selected = loaded?.result.selected;
+      selected?.flow.flowId);
+  const loading =
+    activeHandle !== undefined &&
+    (project.isPending ||
+      project.isFetching ||
+      (waitingForEdit && project.isPlaceholderData));
+  const error =
+    project.error === null ? undefined : storyReadError(project.error);
+  const stale =
+    !project.data || project.isPlaceholderData || loading || !!error;
+  if (!controlled && !stale && selected?.flow.flowId !== position.flowId)
+    setPosition({ flowId: selected?.flow.flowId, index: 0 });
   const matchesFlow = !controlled || selected?.flow.flowId === flowId;
   const flow = matchesFlow ? selected?.flow : undefined;
   const projection = matchesFlow ? selected?.projection : undefined;
   const localSteps = useMemo(() => localStepsOf(flow), [flow]);
+  const sameFlow = position.flowId === flow?.flowId;
   const matchingIndex =
-    position.ref === undefined
-      ? -1
-      : (localSteps.findIndex((step) => stepRef(step) === position.ref) ?? -1);
+    sameFlow && position.ref !== undefined
+      ? localSteps.findIndex((step) => stepRef(step) === position.ref)
+      : -1;
   const index = controlled
     ? (localSteps.findIndex((step) => step.sequence === stepSequence) ?? -1)
     : matchingIndex >= 0
       ? matchingIndex
-      : Math.min(position.index, Math.max(0, localSteps.length - 1));
+      : sameFlow
+        ? Math.min(position.index, Math.max(0, localSteps.length - 1))
+        : 0;
   const step = localSteps[index];
   const nextIndex = index + 1;
   const previousIndex = index - 1;
@@ -118,103 +136,39 @@ export const useStoryPlayback = ({
     projection?.acts?.find(({ stepIndexes }) =>
       stepIndexes.includes(step.sequence),
     );
-  const graph = loaded?.graph;
+  const hasProjection = project.data !== undefined;
+  const graph = useMemo(
+    () => (hasProjection ? createDomainGraph(document) : undefined),
+    [document, hasProjection],
+  );
   const forksByStep = useMemo(
     () => (flow ? storyForks(flows, flow) : undefined),
     [flows, flow],
   );
-  const flowReady =
-    enabled && !loading && !error && !stale && flow !== undefined;
+  const flowReady = activeHandle !== undefined && !stale && flow !== undefined;
   const ready = flowReady && step !== undefined;
-  const sandboxKey = useMemo(() => ({}), [requestKey, step]);
-  type Detail = Awaited<ReturnType<EvidenceStoryApi['step']>>;
-  const [detail, setDetail] = useState<{
-    key: object;
-    data?: Detail;
-    error?: string;
-  }>();
-  useEffect(() => {
-    if (!ready) return;
-    let active = true;
-    void api
-      .step({ rootPath, revision, flowId: flow.flowId, stepRef: step.ref })
-      .then(
-        (data) => {
-          if (active) setDetail({ key: sandboxKey, data });
-        },
-        (cause) => {
-          if (active) setDetail({ key: sandboxKey, error: messageOf(cause) });
-        },
-      );
-    return () => {
-      active = false;
-    };
-  }, [api, ready, rootPath, revision, document, flow, step, sandboxKey]);
-  const currentDetail =
-    ready && detail?.key === sandboxKey ? detail : undefined;
-  const journeyPreview = currentDetail?.data?.preview ?? null;
-  const projectedFlowId = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    setStatus({ key: requestKey, loading: true });
-    // Only coalesce edits. Opening, navigating and retrying run on the next tick.
-    const previous = lastRequest.current;
-    lastRequest.current = requestKey;
-    const editing =
-      previous?.navigationKey === requestKey.navigationKey &&
-      (previous.document !== document || previous.revision !== revision);
-    const delay = editing ? STORY_REFRESH_DELAY : 0;
-    const timer = setTimeout(() => {
-      void (async () => {
-        try {
-          const result = await api.load({
-            rootPath,
-            revision,
-            ...(preferredFlowId === undefined ? {} : { preferredFlowId }),
-          });
-          if (!active) return;
-          const flowId = result.selected?.flow.flowId;
-          if (!controlled && projectedFlowId.current !== flowId)
-            setPosition((current) =>
-              current.flowId === flowId
-                ? current
-                : {
-                    flowId,
-                    index: 0,
-                  },
-            );
-          projectedFlowId.current = flowId;
-          setLoaded({
-            key: requestKey,
-            result,
-            graph: createDomainGraph(document),
-          });
-          setStatus({ key: requestKey, loading: false });
-        } catch (cause) {
-          if (active)
-            setStatus({
-              key: requestKey,
-              loading: false,
-              error: messageOf(cause),
-            });
-        }
-      })();
-    }, delay);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [
-    api,
-    requestKey,
-    revision,
-    rootPath,
-    document,
-    enabled,
-    preferredFlowId,
-    controlled,
-  ]);
+  const activeStepFlowId = ready ? flow.flowId : undefined;
+  const activeStepRef = ready ? step.ref : undefined;
+  const detail = useQuery({
+    ...storyQueryPolicy,
+    queryKey: [...scope, 'step', activeStepFlowId, activeStepRef],
+    queryFn: ready
+      ? ({ signal }) =>
+          readStory(signal, () =>
+            api.step({
+              rootPath,
+              revision,
+              flowId: flow.flowId,
+              stepRef: step.ref,
+            }),
+          )
+      : skipToken,
+  });
+  const detailData =
+    ready && !detail.isFetching && !detail.isError ? detail.data : undefined;
+  const stepError =
+    ready && detail.error !== null ? storyReadError(detail.error) : undefined;
+  const journeyPreview = detailData?.preview ?? null;
 
   const moveTo = useCallback(
     (nextIndex: number) => {
@@ -235,14 +189,14 @@ export const useStoryPlayback = ({
   );
 
   const whatIfCapability = useMemo<WhatIfCapability | undefined>(() => {
-    if (!ready || !graph || !currentDetail?.data) return;
+    if (!ready || !graph || !detailData) return;
     if (!isFulfillmentRequest(graph.getEntity(step.entityId)))
       return { status: 'not_applicable' };
-    const { triggers } = currentDetail.data;
+    const { triggers } = detailData;
     return triggers.length
       ? { status: 'eligible', triggers }
       : { status: 'story_only' };
-  }, [ready, graph, step, currentDetail]);
+  }, [ready, graph, step, detailData]);
   const whatIfRequestOptions = useMemo(() => {
     if (!step || !graph || !flow) return;
     const requests = flow.steps.filter((candidate) =>
@@ -349,46 +303,78 @@ export const useStoryPlayback = ({
     ],
   );
 
-  const attempt = useRef(0);
-  const [trial, setTrial] = useState<{
-    key: object;
-    evaluation?: WhatIfTriggerEvaluation;
-    pendingId?: string;
-    discussing?: boolean;
-    error?: string;
-  }>();
-  const activeTrial = trial?.key === sandboxKey ? trial : undefined;
-  const activeEvaluation = activeTrial?.evaluation;
+  const sceneTarget = useMemo(
+    () => ({
+      activeHandle,
+      rootPath,
+      revision,
+      activeStepFlowId,
+      activeStepRef,
+    }),
+    [activeHandle, rootPath, revision, activeStepFlowId, activeStepRef],
+  );
+  type SandboxMode =
+    | { kind: 'discuss' }
+    | { kind: 'simulate'; triggerId: string };
+  const [sandbox, setSandbox] = useState<{
+    target: typeof sceneTarget;
+    mode?: SandboxMode;
+  }>({ target: sceneTarget });
+  if (sandbox.target !== sceneTarget) setSandbox({ target: sceneTarget });
+  const mode = sandbox.target === sceneTarget ? sandbox.mode : undefined;
+  const triggerId =
+    mode?.kind === 'simulate' &&
+    whatIfCapability?.status === 'eligible' &&
+    whatIfCapability.triggers.some(({ id }) => id === mode.triggerId)
+      ? mode.triggerId
+      : undefined;
+  const simulation = useQuery({
+    ...storyQueryPolicy,
+    queryKey: [
+      ...scope,
+      'simulate',
+      activeStepFlowId,
+      activeStepRef,
+      triggerId,
+    ],
+    queryFn:
+      ready && triggerId !== undefined
+        ? ({ signal }) =>
+            readStory(signal, () =>
+              api.simulate({
+                rootPath,
+                revision,
+                flowId: flow.flowId,
+                stepRef: step.ref,
+                triggerId,
+              }),
+            )
+        : skipToken,
+  });
+  const activeEvaluation =
+    triggerId && !simulation.isFetching && !simulation.isError
+      ? simulation.data?.evaluation
+      : undefined;
   const resetSceneTrial = useCallback(() => {
-    attempt.current++;
-    setTrial(undefined);
-  }, []);
-  const selectWhatIfTrigger = async (trigger: WhatIfTrigger) => {
-    if (!ready || !graph || whatIfCapability?.status !== 'eligible') return;
-    const selected = whatIfCapability.triggers.find(
-      ({ id }) => id === trigger.id,
+    setSandbox((current) =>
+      current.mode ? { target: current.target } : current,
     );
-    if (!selected) return;
+  }, []);
+  const selectWhatIfTrigger = (trigger: WhatIfTrigger) => {
     if (
-      selected.id === (activeTrial?.pendingId ?? activeEvaluation?.trigger.id)
-    ) {
-      resetSceneTrial();
+      whatIfCapability?.status !== 'eligible' ||
+      !whatIfCapability.triggers.some(({ id }) => id === trigger.id)
+    )
       return;
-    }
-    const ticket = ++attempt.current;
-    setTrial({ key: sandboxKey, pendingId: selected.id });
-    try {
-      const { evaluation } = await api.simulate({
-        rootPath,
-        revision,
-        flowId: flow.flowId,
-        stepRef: step.ref,
-        triggerId: selected.id,
+    if (trigger.id !== triggerId) {
+      setSandbox({
+        target: sceneTarget,
+        mode: { kind: 'simulate', triggerId: trigger.id },
       });
-      if (ticket === attempt.current) setTrial({ key: sandboxKey, evaluation });
-    } catch (cause) {
-      if (ticket === attempt.current)
-        setTrial({ key: sandboxKey, error: messageOf(cause) });
+    } else if (simulation.isError) {
+      void simulation.refetch({ cancelRefetch: false });
+    } else {
+      resetSceneTrial();
     }
   };
   const hasSandboxBreach = hasWhatIfBreach(activeEvaluation);
@@ -421,10 +407,10 @@ export const useStoryPlayback = ({
   }, [ready, whatIfCapability, flow, step, activeEvaluation]);
   // An open-ended interview uses the same composer as a selected hypothesis.
   const activeWhatIfFocus =
-    activeEvaluation || activeTrial?.discussing ? discussionFocus : null;
+    activeEvaluation || mode?.kind === 'discuss' ? discussionFocus : null;
   const beginWhatIfDiscussion = () => {
     if (discussionFocus && !activeEvaluation)
-      setTrial({ key: sandboxKey, discussing: true });
+      setSandbox({ target: sceneTarget, mode: { kind: 'discuss' } });
     return discussionFocus;
   };
   const blockedScenes = useMemo(() => {
@@ -495,11 +481,11 @@ export const useStoryPlayback = ({
     journeyPreview,
     projection,
     loading,
-    error: error ?? currentDetail?.error,
+    error: error ?? stepError,
     stale,
     ready,
-    stepError: currentDetail?.error,
-    stepDetailReady: currentDetail?.data !== undefined,
+    stepError,
+    stepDetailReady: detailData !== undefined,
     stepCount: localSteps.length,
     stepNumber: step ? index + 1 : 0,
     canPrevious: ready && previousIndex >= 0,
@@ -519,7 +505,11 @@ export const useStoryPlayback = ({
         moveTo(nextIndex);
       }
     },
-    retry: () => setRefresh((value) => value + 1),
+    retry: () => {
+      if (stepError) void detail.refetch({ cancelRefetch: false });
+      else if (activeHandle !== undefined && !waitingForEdit)
+        void project.refetch({ cancelRefetch: false });
+    },
     whatIfCapability,
     whatIfRequests: whatIfRequestOptions?.linked.length
       ? whatIfRequestOptions.linked
@@ -529,11 +519,14 @@ export const useStoryPlayback = ({
         ? whatIfRequestOptions.linked[0]
         : undefined,
     isWhatIfRequest,
-    pendingWhatIfTrigger: activeTrial?.pendingId,
+    pendingWhatIfTrigger: simulation.isFetching ? triggerId : undefined,
     jumpToStep,
     selectWhatIfTrigger,
     activeEvaluation,
-    evaluationError: activeTrial?.error,
+    evaluationError:
+      triggerId && simulation.error !== null
+        ? storyReadError(simulation.error)
+        : undefined,
     activeWhatIfFocus,
     beginWhatIfDiscussion,
     modeledOutcomes,

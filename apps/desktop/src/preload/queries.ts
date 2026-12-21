@@ -9,7 +9,6 @@ export function workspaceQueries(
   bridge: ReturnType<typeof workspaceBridge>,
 ) {
   const { owner, query } = agent;
-  let latest = 0;
   function revision(root: string, expected?: number) {
     const binding = owner(root);
     if (expected !== undefined && expected !== binding.revision)
@@ -34,14 +33,12 @@ export function workspaceQueries(
         revision,
       ),
     async load({ rootPath, preferredFlowId, revision }) {
-      const generation = ++latest;
       const data = await query<Omit<StorySnapshot, 'snapshotId'>>(
         rootPath,
         'story.project',
         { revision, flowId: preferredFlowId },
         revision,
       );
-      if (generation !== latest) throw Error('STALE_RESPONSE');
       return { ...data, snapshotId: crypto.randomUUID() };
     },
   };

@@ -68,6 +68,7 @@ export function VariationComparisonView({
   variantId,
   invalidCandidate,
   rows,
+  resultAvailable,
   loading,
   error,
   busy,
@@ -88,6 +89,7 @@ export function VariationComparisonView({
   variantId?: string;
   invalidCandidate: boolean;
   rows: readonly Row[];
+  resultAvailable: boolean;
   loading: boolean;
   error?: string;
   busy: boolean;
@@ -96,7 +98,7 @@ export function VariationComparisonView({
   originStepRef?: string;
   onBack: () => void;
   onSelect: (id: string) => void;
-  onRetry: () => void;
+  onRetry?: () => void;
   onVisit: (target: VariationComparisonVisitTarget) => boolean;
   onViewConcept?: (
     entityId: string,
@@ -160,7 +162,7 @@ export function VariationComparisonView({
       : firstKey
         ? [firstKey]
         : []);
-  const ready = !!variantId && !loading && !error;
+  const ready = !!variantId && resultAvailable && !loading && !error;
   const unverifiedCount = rows.filter(
     ({ classification }) => classification === 'unverified',
   ).length;
@@ -170,7 +172,8 @@ export function VariationComparisonView({
       : { base: baseTitle, variant: variantTitle ?? '对照例' };
 
   useLayoutEffect(() => {
-    back.current?.focus({ preventScroll: true });
+    if (!viewport.current?.contains(document.activeElement))
+      back.current?.focus({ preventScroll: true });
   }, []);
 
   useLayoutEffect(() => {
@@ -446,14 +449,16 @@ export function VariationComparisonView({
                   <p role="alert" className="text-destructive">
                     无法加载对照 · {error}
                   </p>
-                  <Button
-                    ref={retry}
-                    size="xs"
-                    variant="outline"
-                    onClick={onRetry}
-                  >
-                    重试
-                  </Button>
+                  {onRetry && (
+                    <Button
+                      ref={retry}
+                      size="xs"
+                      variant="outline"
+                      onClick={onRetry}
+                    >
+                      重试
+                    </Button>
+                  )}
                 </>
               )}
             </div>
