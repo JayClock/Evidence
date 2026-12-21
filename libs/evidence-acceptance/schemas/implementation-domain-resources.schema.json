@@ -108,9 +108,6 @@
         "reset": {
           "$ref": "#/$defs/__schema0"
         },
-        "bindingIndex": {
-          "$ref": "#/$defs/__schema0"
-        },
         "reads": {
           "type": "array",
           "items": {
@@ -250,7 +247,6 @@
       "required": [
         "seeds",
         "reset",
-        "bindingIndex",
         "reads"
       ],
       "additionalProperties": false

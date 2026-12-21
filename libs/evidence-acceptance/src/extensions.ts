@@ -14,14 +14,12 @@ import {
   type Projector,
   type Validator,
   type ImplementationContext,
-  type ImplementationSlice,
 } from '@evidence/acceptance-compiler';
 import {
   assembleImplementationArtifacts,
   implementationAssetsValidator,
   implementationSliceProjector,
   validateImplementationArtifacts,
-  verificationDigestForImplementation,
   type ImplementationArtifactReader,
   type ImplementationPublicationInput,
 } from './implementationArtifacts.js';
@@ -151,11 +149,12 @@ export function projectBrunoImplementation(
   input: unknown,
   delivery: BrunoDelivery,
   expectedSource?: AcceptancePlanSource,
+  context?: ImplementationContext,
 ): ProjectionResult {
   const plan = validateAcceptancePlan(input, expectedSource);
   return acceptanceExtensionRegistry.projectSync<ProjectionResult>(
     'bruno',
-    { plan, delivery },
+    { plan, delivery, context },
     brunoOptions(plan, ['bruno.collection', 'bruno.occurrence-binding']),
   ).output;
 }
@@ -195,21 +194,6 @@ export function projectImplementationArtifacts(
     acceptanceExtensionRegistry,
     input,
     tool,
-  );
-}
-
-export function projectImplementationVerificationDigest(
-  plan: AcceptancePlan,
-  delivery: ImplementationPublicationInput['delivery'],
-  context: ImplementationContext,
-  slice: ImplementationSlice,
-): string {
-  return verificationDigestForImplementation(
-    acceptanceExtensionRegistry,
-    plan,
-    delivery,
-    context,
-    slice,
   );
 }
 

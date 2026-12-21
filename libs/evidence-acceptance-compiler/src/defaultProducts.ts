@@ -368,7 +368,7 @@ export const defaultProductInventory = freezeContractData({
         file(`${implementationAssets}/manifest.json`),
         file(`${implementationAssets}/slices/*.json`, 'from-input'),
       ],
-      ['bruno.collection'],
+      ['acceptance.plan'],
       'P3',
       {
         kind: 'projector',
@@ -390,7 +390,6 @@ export const defaultProductInventory = freezeContractData({
         file(`${implementationAssets}/protocol.json`),
         file(`${implementationAssets}/domain-resources.json`),
         file(`${implementationAssets}/triage.json`),
-        file(`${implementationAssets}/bruno-tool-binding.json`),
       ],
       ['implementation.slices'],
       'P3',

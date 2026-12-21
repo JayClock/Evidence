@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { deliveryAssetPathSchema } from '@evidence/schema';
 import {
   acceptancePlanSchema,
   acceptanceTiers,
@@ -7,6 +8,7 @@ import {
 } from '@evidence/acceptance-compiler';
 
 export const brunoEnvironment = 'test';
+export const brunoToolBindingFile = 'bruno-tool-binding.json';
 export const brunoCommonFiles = [
   'bruno.json',
   'collection.bru',
@@ -14,11 +16,6 @@ export const brunoCommonFiles = [
 ] as const;
 
 const name = z.string().min(1);
-export const brunoAssetPathSchema = z
-  .string()
-  .regex(
-    /^(?!.*(?:^|\/)\.{1,2}(?:\/|$))[a-zA-Z0-9_%-][a-zA-Z0-9_.%-]*(?:\/[a-zA-Z0-9_%-][a-zA-Z0-9_.%-]*)*$/,
-  );
 const gateSchema = z.strictObject({
   flowCount: z.int().nonnegative(),
   requestCount: z.int().nonnegative(),
@@ -38,10 +35,10 @@ export const brunoOccurrenceBindingSchema = z.strictObject({
     z.strictObject({ status: z.literal('native-only'), reason: name }),
     z.strictObject({
       status: z.literal('available'),
-      folder: brunoAssetPathSchema,
-      file: brunoAssetPathSchema,
-      prefixFiles: z.array(brunoAssetPathSchema).nonempty(),
-      configFiles: z.array(brunoAssetPathSchema).nonempty(),
+      folder: deliveryAssetPathSchema,
+      file: deliveryAssetPathSchema,
+      prefixFiles: z.array(deliveryAssetPathSchema).nonempty(),
+      configFiles: z.array(deliveryAssetPathSchema).nonempty(),
       command: name,
     }),
   ]),

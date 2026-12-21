@@ -148,6 +148,19 @@ function createCli(context: CommandContext): CAC {
       ),
     );
   cli
+    .command(
+      'handoff <sliceKey>',
+      'Export one capability and its Bruno replay files',
+    )
+    .option('--out <dir>', 'New handoff directory')
+    .action(async (sliceKey: string, options: CommandOptions) =>
+      (await import('./commands/handoff.js')).handoffCommand(
+        sliceKey,
+        options,
+        context,
+      ),
+    );
+  cli
     .command('impact', 'Compare implementation slices from two saved models')
     .option('--baseline-workspace <dir>', 'Workspace with the earlier model')
     .action(async (options: CommandOptions) =>

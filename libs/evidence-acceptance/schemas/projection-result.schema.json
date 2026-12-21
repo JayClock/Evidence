@@ -361,6 +361,69 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "bySlice": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^cap-[a-z0-9-]{1,40}-[0-9a-f]{64}$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "cases": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "binding": {
+                              "$ref": "#/$defs/__schema9"
+                            },
+                            "detailReads": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/$defs/__schema9"
+                              }
+                            }
+                          },
+                          "required": [
+                            "binding",
+                            "detailReads"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "negatives": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/__schema9"
+                        }
+                      },
+                      "prefixes": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/__schema9"
+                        }
+                      },
+                      "prefixCommands": {
+                        "type": "object",
+                        "propertyNames": {
+                          "$ref": "#/$defs/__schema11"
+                        },
+                        "additionalProperties": {
+                          "$ref": "#/$defs/__schema12"
+                        },
+                        "description": "Commands keyed by the JSON-encoded [flowId, occurrenceId] pair"
+                      }
+                    },
+                    "required": [
+                      "cases",
+                      "negatives",
+                      "prefixes",
+                      "prefixCommands"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
               },
               "required": [
@@ -374,7 +437,8 @@
                 "isolation",
                 "limitations",
                 "gates",
-                "flows"
+                "flows",
+                "bySlice"
               ],
               "additionalProperties": false
             }
@@ -558,6 +622,35 @@
         "type": "string",
         "minLength": 1
       }
+    },
+    "__schema9": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "description": "Index into flows",
+          "$ref": "#/$defs/__schema10"
+        },
+        {
+          "description": "Index into the selected flow’s steps",
+          "$ref": "#/$defs/__schema10"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "__schema10": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema11": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema12": {
+      "type": "string",
+      "minLength": 1
     }
   }
 }

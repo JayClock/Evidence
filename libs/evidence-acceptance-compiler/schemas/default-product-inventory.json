@@ -289,7 +289,7 @@
       },
       "phase": "export",
       "requires": [
-        "bruno.collection"
+        "acceptance.plan"
       ],
       "resources": [
         {
@@ -340,10 +340,6 @@
         },
         {
           "path": ".evidence/delivery/implementation/triage.json",
-          "when": "always"
-        },
-        {
-          "path": ".evidence/delivery/implementation/bruno-tool-binding.json",
           "when": "always"
         }
       ],

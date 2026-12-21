@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { buildAcceptancePlan } from '@evidence/acceptance-compiler';
 import { expect, it } from 'vitest';
 import {
+  implementationByteDigest,
   projectImplementationArtifacts,
   readPublishedImplementation,
   type ImplementationArtifacts,
@@ -104,7 +105,8 @@ it('reads signing, rejection, HAL and polling evidence offline in Python (D1–D
       publishFixture('commodity-rfp', commodityRoot),
       publishFixture('lab-testing-commission', labRoot),
     ]);
-    const { stdout } = await run(process.env.PYTHON ?? 'python3', [
+    const python = process.env.PYTHON ?? 'python3';
+    const args = [
       '-I',
       '-B',
       reader,
@@ -114,7 +116,8 @@ it('reads signing, rejection, HAL and polling evidence offline in Python (D1–D
       commodityRoot,
       join(exampleRoot('commodity-rfp'), '.evidence', 'model'),
       labRoot,
-    ]);
+    ];
+    const { stdout } = await run(python, args);
     const evidence = JSON.parse(stdout);
     const direct = nativeSigning(commodity, 'direct-order');
     const quoted = nativeSigning(commodity, 'order-from-quotation');
@@ -224,6 +227,29 @@ it('reads signing, rejection, HAL and polling evidence offline in Python (D1–D
       'publication source',
       'file bytes',
     ]);
+    const manifest = structuredClone(commodity.manifest);
+    const entry = manifest.data.slices.find(
+      ({ sliceKey }) => sliceKey === direct.sliceKey,
+    )!;
+    const legacy = JSON.parse(commodity.files[entry.file]!);
+    legacy.bindings = { bruno: {} };
+    const cardBytes = JSON.stringify(legacy);
+    entry.byteDigest = implementationByteDigest(cardBytes);
+    const manifestBytes = JSON.stringify(manifest);
+    expect(() =>
+      readPublishedImplementation(
+        {
+          readImplementation: (file) =>
+            file === 'manifest.json' ? manifestBytes : cardBytes,
+        },
+        direct.identity,
+      ),
+    ).toThrow('SLICE_SHAPE');
+    await Promise.all([
+      writeFile(join(commodityRoot, entry.file), cardBytes),
+      writeFile(join(commodityRoot, 'manifest.json'), manifestBytes),
+    ]);
+    await expect(run(python, args)).rejects.toThrow('card identity');
   } finally {
     await rm(temporary, { recursive: true, force: true });
   }

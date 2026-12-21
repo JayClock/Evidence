@@ -272,3 +272,4 @@ export {
 export * from './contracts/workspacePolicy.js';
 export * from './contracts/implementationQuery.js';
 export * from './protocol/problem.js';
+export { deliveryAssetPathSchema } from './contracts/deliveryAssetPath.js';

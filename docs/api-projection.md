@@ -24,13 +24,13 @@ export, run `evidence context <capability> --audience frontend`.
 
 For incremental changes, compare `data.slices[].semanticDigest` by `sliceKey`
 and follow reverse `dependsOn` edges in both manifests. `verificationDigest`
-tracks verification inputs, `bindingDigest` tracks Bruno bindings, and
+tracks verification inputs, `toolDigests["bruno.collection"]` tracks Bruno bindings, and
 `byteDigest` identifies the published file bytes. Use `evidence diff` to check
 API compatibility separately.
 
-From the project root, copy the selected case’s command from the card’s
-`bindings.bruno.prefixCommands`, keyed by the JSON-encoded pair
-`[flowId, occurrenceId]`. Find negative cases in `bindings.bruno.negatives`
+From the project root, copy the selected case’s command from the mapping’s
+`data.bySlice[sliceKey].prefixCommands`, keyed by the JSON-encoded pair
+`[flowId, occurrenceId]`. Find negative cases in `data.bySlice[sliceKey].negatives`
 and map requests to obligations in `.evidence/acceptance/bruno-tool-binding.json`.
 Keep each flow isolated. Use `evidence test` for formal acceptance, including
 idempotency replay and concurrent requests. See the

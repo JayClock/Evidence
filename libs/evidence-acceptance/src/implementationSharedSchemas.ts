@@ -69,7 +69,6 @@ export const domainResourcesSchema = z.strictObject({
   data: z.strictObject({
     seeds: z.array(implementationSeedSchema),
     reset: name,
-    bindingIndex: name,
     reads: z.array(
       z.strictObject({
         routeId: name,

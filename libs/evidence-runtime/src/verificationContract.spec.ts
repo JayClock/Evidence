@@ -275,10 +275,10 @@ it('reports unresolved assumptions and stops before checking outputs or comparin
   expect(JSON.stringify(validation)).not.toContain('private-review-details');
 });
 
-it('binds the actual candidate publication and locates the changed copy of the Bruno binding', async () => {
+it('binds the actual candidate publication and locates the changed Bruno binding', async () => {
   const root = checkout();
   const before = await verifyContract(root, {});
-  const binding = `${paths.implementationDir}/bruno-tool-binding.json`;
+  const binding = `${paths.acceptanceDir}/bruno-tool-binding.json`;
   for (const file of [binding, openApiFile]) {
     const target = path.join(root, file);
     writeFileSync(target, readFileSync(target, 'utf8') + '\n');

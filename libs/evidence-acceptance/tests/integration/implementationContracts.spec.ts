@@ -7,13 +7,13 @@ import {
   acceptancePlanDigest,
   buildAcceptancePlan,
   buildImplementationContext,
-  implementationDetailOccurrences,
-  generateImplementationSliceSchema,
   implementationBatches,
+  implementationDetailOccurrences,
   implementationOccurrenceKey,
   implementationPrefixObligations,
   implementationSemanticDigest,
   implementationSliceKey,
+  implementationSliceSchema,
   implementationSourceLocationSchema,
   indexImplementationDetails,
   projectAcceptanceTests,
@@ -46,30 +46,41 @@ import {
   readWorkspaceConfig,
   resolveWorkspaceConfig,
 } from '@evidence/model-io';
-import { compactCanonicalJson, prettyCanonicalJson } from '@evidence/schema';
+import {
+  compactCanonicalJson,
+  generateContractSchema,
+  prettyCanonicalJson,
+} from '@evidence/schema';
 import {
   compareImplementationImpact,
-  generateBrunoToolBindingSchema,
-  generateImplementationDomainResourcesSchema,
-  generateImplementationManifestSchema,
-  generateImplementationProtocolSchema,
-  generateImplementationTriageSchema,
-  generatePublishedImplementationSliceSchema,
   implementationByteDigest,
   lookupImplementationSlices,
   projectBrunoImplementation,
   projectImplementationArtifacts,
+  readBrunoSlice,
   readPublishedImplementation,
   registeredExtensions,
   validateBrunoToolBinding,
   validateImplementationManifest,
-  validatePublishedImplementationSlice,
   verifyImplementationArtifacts,
   type ImplementationArtifactReader,
   type ImplementationArtifacts,
 } from '../../src/index.js';
-import { implementationVerificationDigest } from '../../src/implementationManifest.js';
-import { packedBrunoStep } from '../../src/renderers/bruno/packedBrunoBindings.js';
+import {
+  implementationManifestSchema,
+  implementationVerificationDigest,
+} from '../../src/implementationManifest.js';
+import {
+  domainResourcesSchema,
+  protocolSchema,
+  triageSchema,
+} from '../../src/implementationSharedSchemas.js';
+import { brunoSliceDigest } from '../../src/renderers/bruno/brunoSlices.js';
+import {
+  brunoToolBindingSchema,
+  packedBrunoStep,
+  type BrunoToolBinding,
+} from '../../src/renderers/bruno/packedBrunoBindings.js';
 import { prepareAcceptancePlan } from '../../src/runner/index.js';
 import { startChainSession } from '../../src/runner/chainSession.js';
 import {
@@ -87,6 +98,8 @@ const quote = {
   flowId: 'order-from-quotation',
   occurrenceId: 'order-from-quotation#sign',
 };
+const brunoProduct = 'bruno.collection';
+const brunoBindingFile = 'bruno-tool-binding.json';
 const totalField = 'total_amount_minor';
 const totalRule = 'rule.order-total';
 const signingExamples = [
@@ -166,6 +179,37 @@ function memoryReader(
     listBruno: () => Object.keys(source.brunoFiles),
     readOpenApi: (file) =>
       file === 'openapi.json' ? source.openApi : undefined,
+  };
+}
+
+function brunoForSlice(source: ImplementationArtifacts, sliceKey: string) {
+  const mapping = brunoToolBindingSchema.parse(
+    JSON.parse(source.brunoFiles[brunoBindingFile]!),
+  );
+  const resolved = readBrunoSlice(mapping, sliceKey);
+  if (!resolved) throw new Error(`Missing Bruno slice: ${sliceKey}`);
+  return resolved;
+}
+
+function withBrunoMapping(
+  source: ImplementationArtifacts,
+  binding: BrunoToolBinding,
+): ImplementationArtifacts {
+  const manifest = structuredClone(source.manifest);
+  const files = manifest.data.products[brunoProduct]!.files;
+  const bytes = prettyCanonicalJson(binding);
+  files[brunoBindingFile] = implementationByteDigest(bytes);
+  for (const entry of manifest.data.slices)
+    entry.toolDigests[brunoProduct] = brunoSliceDigest(
+      binding,
+      entry.sliceKey,
+      files,
+    );
+  return {
+    ...source,
+    manifest,
+    files: { ...source.files, 'manifest.json': prettyCanonicalJson(manifest) },
+    brunoFiles: { ...source.brunoFiles, [brunoBindingFile]: bytes },
   };
 }
 
@@ -274,14 +318,13 @@ it('binds required shared evidence to the selected source and the actual publish
   expectFinding(stale, protocol, 'IMPLEMENTATION_ASSET_IDENTITY');
 
   const manifest = structuredClone(original);
-  const { domainResources, triage, toolBinding } = manifest.data.shared;
+  const { domainResources, triage } = manifest.data.shared;
   const resources = JSON.parse(published[domainResources.file]!);
   resources.data.reset = 'Skip resetting the ledger.';
   files[domainResources.file] = prettyCanonicalJson(resources);
   const triageContents = JSON.parse(published[triage.file]!);
   triageContents.source.planDigest = digestOf('different plan');
   files[triage.file] = prettyCanonicalJson(triageContents);
-  files[toolBinding.file] = ` ${published[toolBinding.file]}`;
   for (const entry of Object.values(manifest.data.shared))
     entry.byteDigest = implementationByteDigest(files[entry.file]!);
   files['manifest.json'] = prettyCanonicalJson(manifest);
@@ -347,7 +390,7 @@ it('rejects well-shaped lookup, address, dependency, coverage and digest mutatio
   address.path = '/wrong-operation-address';
   address.pointer = openApiOperationPointer(address.path, address.method);
   address.status = address.status === 'exercised' ? 'unexercised' : 'exercised';
-  entry.bindingDigest = digestOf('forged binding');
+  entry.toolDigests[brunoProduct] = digestOf('forged tool projection');
   entry.verificationDigest = digestOf('forged verification');
   const story = data.stories.find(({ id }) => id === direct.flowId)!;
   const otherStory = data.stories.find(
@@ -377,17 +420,6 @@ it('rejects well-shaped lookup, address, dependency, coverage and digest mutatio
     )!;
   occurrenceRow[1] = data.slices.indexOf(other);
   occurrenceRow[3] = 0;
-  const directFlow = data.occurrenceIndex.flows.findIndex(
-    ({ id }) => id === direct.flowId,
-  );
-  const quoteFlow = data.occurrenceIndex.flows.findIndex(
-    ({ id }) => id === quote.flowId,
-  );
-  [data.bruno.layout.flows[directFlow], data.bruno.layout.flows[quoteFlow]] = [
-    data.bruno.layout.flows[quoteFlow]!,
-    data.bruno.layout.flows[directFlow]!,
-  ];
-  data.bruno.gates.full.requestCount++;
   const modifiedOpenApi = {
     ...input.delivery.openapi,
     info: { ...input.delivery.openapi.info, title: 'Different contract' },
@@ -418,8 +450,6 @@ it('rejects well-shaped lookup, address, dependency, coverage and digest mutatio
     entry.sliceKey,
     other.sliceKey,
     coverageEntry.sliceKey,
-    'Bruno metadata',
-    'Bruno layout',
   ]) {
     expect(report.findings).toContainEqual(
       expect.objectContaining({
@@ -434,21 +464,30 @@ it('rejects well-shaped lookup, address, dependency, coverage and digest mutatio
       code: 'IMPLEMENTATION_ASSET_IDENTITY',
     }),
   );
-  for (const digest of ['binding', 'verification']) {
-    expect(report.findings).toContainEqual(
-      expect.objectContaining({
-        file: entry.file,
-        reason: expect.stringContaining(`${digest} digest differs`),
-      }),
-    );
-  }
+  expect(report.findings).toContainEqual(
+    expect.objectContaining({
+      file: entry.file,
+      reason: expect.stringContaining('verification digest differs'),
+    }),
+  );
+  expect(report.findings).toContainEqual(
+    expect.objectContaining({
+      file: entry.file,
+      reason: expect.stringContaining('tool digest'),
+    }),
+  );
   expect(report.findings.map(({ code }) => code)).not.toContain(
     'IMPLEMENTATION_ASSET_BYTES',
   );
 }, 15_000);
 
 it('verifies canonical Bruno assets independently after the publication digests are refreshed', () => {
-  const tool = projectBrunoImplementation(input.plan, input.delivery);
+  const tool = projectBrunoImplementation(
+    input.plan,
+    input.delivery,
+    undefined,
+    context,
+  );
   const { files, binding } = tool.data;
   const requestAndFolder = (target: typeof direct) => {
     const flow = binding.data.flows.find(
@@ -495,7 +534,9 @@ it('verifies canonical Bruno assets independently after the publication digests 
   const extra = 'smoke/999-extra.bru';
   files[extra] = files[buy.request]!;
   const changed = projectImplementationArtifacts(input, tool);
-  expect(changed.manifest.data.bruno.byteDigests[auxiliary]).toBeUndefined();
+  const product = changed.manifest.data.products[brunoProduct]!;
+  expect(product.base).toBe('acceptance-root');
+  expect(product.files[auxiliary]).toBeUndefined();
   const report = verifyImplementationArtifacts(
     input,
     memoryReader(changed),
@@ -511,9 +552,7 @@ it('verifies canonical Bruno assets independently after the publication digests 
     'collection.bru',
     binding.data.environmentFile,
   ]) {
-    expect(changed.manifest.data.bruno.byteDigests[file]).toBe(
-      implementationByteDigest(files[file]!),
-    );
+    expect(product.files[file]).toBe(implementationByteDigest(files[file]!));
     expect(report.findings).toContainEqual(
       expect.objectContaining({ file, code: 'IMPLEMENTATION_ASSET_IDENTITY' }),
     );
@@ -555,74 +594,34 @@ it.each([
   'detail reads',
   'quotation detail reads',
   'folder configuration',
+  'gate configuration',
   'swapped signing bindings',
   'swapped sign commands',
-  'negative source occurrence',
-  'negative source and parent flow',
-  'negative source, parent flow and author',
   'cross-card detail source occurrence',
   'cross-card detail source flow with the same occurrence',
   'same-card forbidden-field source flow with the same occurrence',
   'native-only idempotency conflict source flow with the same occurrence',
 ] as const)(
-  'rejects a well-shaped card with wrong Bruno %s and freshly computed digests',
+  'rejects well-shaped Bruno mappings with incorrect %s and refreshed digests',
   (corruption) => {
-    const manifest = structuredClone(artifacts.manifest);
-    const { sliceKey } = readImplementationContext(context, direct).slice.data;
-    const entry = manifest.data.slices.find(
-      (item) => item.sliceKey === sliceKey,
-    )!;
-    const card = validatePublishedImplementationSlice(
-      JSON.parse(artifacts.files[entry.file]!),
+    const { slice } = readImplementationContext(context, direct);
+    const { sliceKey } = slice.data;
+    const binding = brunoToolBindingSchema.parse(
+      JSON.parse(artifacts.brunoFiles[brunoBindingFile]!),
     );
-    const bruno = card.bindings.bruno;
-    const directIndex = card.data.cases.findIndex(
-      ({ flowId, occurrenceId }) =>
-        flowId === direct.flowId && occurrenceId === direct.occurrenceId,
-    );
-    const directCase = bruno.cases[directIndex]!;
-    const { flow, step } = packedBrunoStep(bruno.flows, directCase.binding);
-    const negativeSource = corruption.startsWith('negative source');
-    const sharedOccurrence = corruption.endsWith(
-      'flow with the same occurrence',
-    );
-    const nativeOnly = corruption.startsWith('native-only');
-    const probeFlowId = nativeOnly
-      ? plan.data.flows.find(
-          ({ derivation }) =>
-            derivation?.rule === 'idempotency.conflict' &&
-            derivation.sourceFlowId === direct.flowId &&
-            derivation.sourceStepRef === direct.occurrenceId,
-        )!.id
-      : directForbidden;
-    if (sharedOccurrence) {
-      const published = readPublishedImplementation(
-        memoryReader(artifacts),
-        repeatedDirect,
-      );
-      const bindings = published.bindings.bruno.cases;
-      const original = bindings.find(
-        ({ binding }) =>
-          implementationOccurrenceKey(binding) ===
-          implementationOccurrenceKey(direct),
-      )!;
-      const repeated = bindings.find(
-        ({ binding }) =>
-          implementationOccurrenceKey(binding) ===
-          implementationOccurrenceKey(repeatedDirect),
-      )!;
-      expect(original.binding.entry.status).toBe('available');
-      expect(repeated.binding.entry.status).toBe('available');
-      const probe = original.inPlaceNegatives.find(
-        ({ flowId, occurrenceId }) =>
-          corruption.startsWith('cross-card')
-            ? occurrenceId.includes('cache-conditional-get')
-            : flowId === probeFlowId,
-      )!;
-      expect(probe.entry.status).toBe(nativeOnly ? 'native-only' : 'available');
-      expect(probe.negativeOf).toEqual(direct);
-      expect(repeated.inPlaceNegatives).not.toContainEqual(probe);
-    }
+    const { flows, bySlice } = binding.data;
+    const bruno = bySlice[sliceKey]!;
+    const findCase = (target: typeof direct) =>
+      bruno.cases.find(({ binding: ref }) => {
+        const { flow, step } = packedBrunoStep(flows, ref);
+        return (
+          flow.flowId === target.flowId &&
+          step.occurrenceId === target.occurrenceId
+        );
+      })!;
+    const directCase = findCase(direct);
+    const quoteCase = findCase(quote);
+    const { flow, step } = packedBrunoStep(flows, directCase.binding);
     switch (corruption) {
       case 'coverage':
         expect(step.unsupported.length).toBeGreaterThan(0);
@@ -634,49 +633,12 @@ it.each([
         break;
       case 'detail reads':
       case 'quotation detail reads': {
-        const target = corruption === 'detail reads' ? direct : quote;
-        const index = card.data.cases.findIndex(
-          (item) =>
-            implementationOccurrenceKey(item) ===
-            implementationOccurrenceKey(target),
-        );
-        const removed = bruno.cases[index]!.detailReads.pop();
-        if (!removed)
-          throw new Error('Expected a canonical detail read after signing');
-        const [flowIndex, stepIndex] = removed;
-        const refs = [
-          ...bruno.cases.flatMap(({ binding, detailReads }) => [
-            binding,
-            ...detailReads,
-          ]),
-          ...bruno.negatives,
-          ...bruno.prefixes,
-        ];
-        if (!refs.some(([f, s]) => f === flowIndex && s === stepIndex)) {
-          const { flow: detailFlow, step: detail } = packedBrunoStep(
-            bruno.flows,
-            removed,
-          );
-          detailFlow.steps.splice(stepIndex, 1);
-          for (const ref of refs)
-            if (ref[0] === flowIndex && ref[1] > stepIndex) ref[1]--;
-          if (detailFlow.entry.status === 'available') {
-            detailFlow.entry.requestFiles.length =
-              detailFlow.steps.at(-1)!.requestCount!;
-            delete bruno.prefixCommands[
-              implementationOccurrenceKey({
-                flowId: detailFlow.flowId,
-                occurrenceId: detail.occurrenceId,
-              })
-            ];
-          }
-        }
+        const cases = corruption === 'detail reads' ? directCase : quoteCase;
+        expect(cases.detailReads.pop()).toBeDefined();
         break;
       }
       case 'folder configuration': {
-        const other = bruno.flows.find(
-          ({ flowId }) => flowId === quote.flowId,
-        )!;
+        const other = packedBrunoStep(flows, quoteCase.binding).flow;
         if (
           flow.entry.status !== 'available' ||
           other.entry.status !== 'available'
@@ -686,163 +648,203 @@ it.each([
           other.entry.configFiles.at(-1)!;
         break;
       }
-      case 'swapped signing bindings': {
-        const quoteIndex = card.data.cases.findIndex(
-          (item) =>
-            implementationOccurrenceKey(item) ===
-            implementationOccurrenceKey(quote),
-        );
-        const quoteCase = bruno.cases[quoteIndex]!;
+      case 'gate configuration':
+        binding.data.gates.full.requestCount++;
+        break;
+      case 'swapped signing bindings':
         [directCase.binding, quoteCase.binding] = [
           quoteCase.binding,
           directCase.binding,
         ];
         break;
-      }
       case 'swapped sign commands': {
         const left = implementationOccurrenceKey(direct);
         const right = implementationOccurrenceKey(quote);
-        expect(bruno.prefixCommands[left]).not.toBe(
-          bruno.prefixCommands[right],
-        );
-        [bruno.prefixCommands[left], bruno.prefixCommands[right]] = [
-          bruno.prefixCommands[right]!,
-          bruno.prefixCommands[left]!,
+        const { prefixCommands } = bruno;
+        expect(prefixCommands[left]).not.toBe(prefixCommands[right]);
+        [prefixCommands[left], prefixCommands[right]] = [
+          prefixCommands[right]!,
+          prefixCommands[left]!,
         ];
         break;
       }
-      case 'cross-card detail source occurrence':
-      case 'cross-card detail source flow with the same occurrence': {
-        const probe = bruno.negatives
-          .map((ref) => packedBrunoStep(bruno.flows, ref).step)
-          .find(
-            ({ method, negativeOf, occurrenceId }) =>
-              method === 'GET' &&
-              negativeOf?.flowId === direct.flowId &&
-              negativeOf.occurrenceId === direct.occurrenceId &&
-              occurrenceId.includes('cache-conditional-get'),
-          );
-        if (!probe)
-          throw new Error('Expected a cross-card conditional detail GET');
+      default: {
+        const crossCard = corruption.startsWith('cross-card');
+        const nativeOnly = corruption.startsWith('native-only');
+        const sameOccurrence = corruption.endsWith('with the same occurrence');
+        const nativeFlowId = nativeOnly
+          ? plan.data.flows.find(
+              ({ derivation }) =>
+                derivation?.rule === 'idempotency.conflict' &&
+                derivation.sourceFlowId === direct.flowId &&
+                derivation.sourceStepRef === direct.occurrenceId,
+            )!.id
+          : undefined;
+        const resolved = readBrunoSlice(binding, sliceKey)!;
+        const original = resolved.cases.find(
+          ({ binding }) =>
+            implementationOccurrenceKey(binding) ===
+            implementationOccurrenceKey(direct),
+        )!;
+        const repeated = resolved.cases.find(
+          ({ binding }) =>
+            implementationOccurrenceKey(binding) ===
+            implementationOccurrenceKey(repeatedDirect),
+        )!;
+        const probe = original.inPlaceNegatives.find(
+          ({ flowId, occurrenceId }) =>
+            crossCard
+              ? occurrenceId.includes('cache-conditional-get')
+              : flowId === (nativeFlowId ?? directForbidden),
+        )!;
+        expect(probe.entry.status).toBe(
+          nativeOnly ? 'native-only' : 'available',
+        );
+        expect(probe.negativeOf).toEqual(direct);
+        expect(repeated.inPlaceNegatives).not.toContainEqual(probe);
         expect(
-          card.data.cases.some(
-            ({ occurrenceId }) => occurrenceId === probe.occurrenceId,
+          slice.data.cases.some(
+            ({ flowId, occurrenceId }) =>
+              flowId === probe.flowId && occurrenceId === probe.occurrenceId,
           ),
-        ).toBe(false);
-        probe.negativeOf = sharedOccurrence ? repeatedDirect : quote;
-        break;
-      }
-      case 'negative source occurrence':
-      case 'negative source and parent flow':
-      case 'negative source, parent flow and author':
-      case 'same-card forbidden-field source flow with the same occurrence':
-      case 'native-only idempotency conflict source flow with the same occurrence': {
-        const index = card.data.cases.findIndex(
-          ({ flowId }) =>
-            flowId === (sharedOccurrence ? probeFlowId : quoteForbidden),
-        );
-        const negative = card.data.cases[index]!;
-        expect(negative.negativeOf).toEqual(sharedOccurrence ? direct : quote);
-        const { step } = packedBrunoStep(
-          bruno.flows,
-          bruno.cases[index]!.binding,
-        );
-        expect(step.requestCount).toBe(
-          nativeOnly ? undefined : sharedOccurrence ? 1 : 5,
-        );
-        const target = sharedOccurrence ? repeatedDirect : direct;
-        negative.negativeOf = target;
-        negative.derivation!.sourceFlowId = target.flowId;
-        negative.derivation!.sourceStepRef = target.occurrenceId;
-        step.negativeOf = target;
-        if (corruption !== 'negative source occurrence')
-          negative.parentFlowId = target.flowId;
-        if (
-          sharedOccurrence ||
-          corruption === 'negative source, parent flow and author'
-        ) {
-          const { step: source } = card.data.cases.find(
-            (item) =>
-              implementationOccurrenceKey(item) ===
-              implementationOccurrenceKey(target),
+        ).toBe(!crossCard);
+        const selected = bruno.negatives
+          .map((ref) => packedBrunoStep(flows, ref))
+          .find(
+            ({ flow, step }) =>
+              flow.flowId === probe.flowId &&
+              step.occurrenceId === probe.occurrenceId,
           )!;
-          expect(
-            negative.step.route.operationId === source.route.operationId,
-          ).toBe(sharedOccurrence);
-          negative.step.provenance = {
-            ...source.provenance,
-            purpose: 'negative',
-          };
-        }
-        card.source.contentDigest = implementationSemanticDigest(
-          card.data,
-          card.source.policyDigest,
-        );
-        entry.semanticDigest = card.source.contentDigest;
-        break;
+        selected.step.negativeOf = sameOccurrence ? repeatedDirect : quote;
       }
     }
-    if (!negativeSource && corruption !== 'swapped signing bindings')
-      expect(validatePublishedImplementationSlice(card)).toEqual(card);
-    const bytes = `${compactCanonicalJson(card)}\n`;
-    entry.byteDigest = implementationByteDigest(bytes);
-    entry.bindingDigest = digestOf(bruno);
-    entry.verificationDigest = implementationVerificationDigest({
-      card: bruno,
-      bytes: manifest.data.bruno.byteDigests,
-    });
-    const files = {
-      ...artifacts.files,
-      [entry.file]: bytes,
-      'manifest.json': `${compactCanonicalJson(manifest)}\n`,
-    };
-    const reader = memoryReader({ ...artifacts, files });
-    if (corruption === 'swapped sign commands')
-      expect(() => readPublishedImplementation(reader, direct)).toThrow(
-        'PUBLISHED_SLICE_COMMAND',
-      );
-    if (
-      negativeSource ||
-      corruption === 'cross-card detail source occurrence' ||
-      sharedOccurrence
-    ) {
-      const reads: string[] = [];
-      expect(() =>
-        readPublishedImplementation(
-          {
-            readImplementation(file) {
-              reads.push(file);
-              return reader.readImplementation(file);
-            },
-          },
-          sharedOccurrence ? repeatedDirect : direct,
-        ),
-      ).toThrow('SLICE_NEGATIVE_SOURCE');
-      expect(reads).toEqual(['manifest.json', entry.file]);
+    expect(brunoToolBindingSchema.safeParse(binding).success).toBe(true);
+    const changed = withBrunoMapping(artifacts, binding);
+    if (corruption === 'swapped sign commands') {
+      expect(
+        compareImplementationImpact(artifacts.manifest, changed.manifest),
+      ).toMatchObject({
+        status: 'comparable',
+        direct: [],
+        verificationChanged: [sliceKey],
+        byteChanged: [],
+        assetBytesChanged: [`acceptance-root/${brunoBindingFile}`],
+      });
     }
-    if (corruption === 'negative inventory')
-      expect(() => readPublishedImplementation(reader, direct)).toThrow(
-        'PUBLISHED_SLICE_NEGATIVE',
-      );
-    if (corruption === 'swapped signing bindings')
-      expect(() => readPublishedImplementation(reader, direct)).toThrow(
-        'PUBLISHED_SLICE_BINDING',
-      );
+    const reader = memoryReader(changed);
+    const reads: string[] = [];
+    expect(
+      readPublishedImplementation(
+        {
+          readImplementation(file) {
+            reads.push(file);
+            return reader.readImplementation(file);
+          },
+        },
+        direct,
+      ),
+    ).toEqual(slice);
+    expect(reads).toEqual(['manifest.json', `slices/${sliceKey}.json`]);
     const result = verifyImplementationArtifacts(input, reader).data;
     expect(result.conclusion).toBe('failed');
     expect(result.findings).toContainEqual(
       expect.objectContaining({
-        file: entry.file,
-        code: negativeSource
-          ? 'SLICE_NEGATIVE_SOURCE'
-          : corruption === 'swapped signing bindings'
-            ? 'PUBLISHED_SLICE_BINDING'
-            : 'IMPLEMENTATION_ASSET_IDENTITY',
+        file: brunoBindingFile,
+        code: 'IMPLEMENTATION_ASSET_IDENTITY',
       }),
     );
     expect(result.findings.map(({ code }) => code)).not.toContain(
       'IMPLEMENTATION_ASSET_BYTES',
     );
+  },
+  15_000,
+);
+
+it.each([
+  'negative source occurrence',
+  'negative source and parent flow',
+  'negative source, parent flow and author',
+  'same-card forbidden-field source flow with the same occurrence',
+  'native-only idempotency conflict source flow with the same occurrence',
+] as const)(
+  'rejects offline card with a rebound %s after refreshing domain digests',
+  (corruption) => {
+    const manifest = structuredClone(artifacts.manifest);
+    const { sliceKey } = readImplementationContext(context, direct).slice.data;
+    const entry = manifest.data.slices.find(
+      (item) => item.sliceKey === sliceKey,
+    )!;
+    const card = validateImplementationSlice(
+      JSON.parse(artifacts.files[entry.file]!),
+    );
+    const sameOccurrence = corruption.endsWith('with the same occurrence');
+    const probeFlowId = corruption.startsWith('native-only')
+      ? plan.data.flows.find(
+          ({ derivation }) =>
+            derivation?.rule === 'idempotency.conflict' &&
+            derivation.sourceFlowId === direct.flowId &&
+            derivation.sourceStepRef === direct.occurrenceId,
+        )!.id
+      : sameOccurrence
+        ? directForbidden
+        : quoteForbidden;
+    const negative = card.data.cases.find(
+      ({ flowId }) => flowId === probeFlowId,
+    )!;
+    expect(negative.negativeOf).toEqual(sameOccurrence ? direct : quote);
+    const target = sameOccurrence ? repeatedDirect : direct;
+    negative.negativeOf = target;
+    negative.derivation!.sourceFlowId = target.flowId;
+    negative.derivation!.sourceStepRef = target.occurrenceId;
+    if (corruption !== 'negative source occurrence')
+      negative.parentFlowId = target.flowId;
+    if (
+      sameOccurrence ||
+      corruption === 'negative source, parent flow and author'
+    ) {
+      const { step: source } = card.data.cases.find(
+        (item) =>
+          implementationOccurrenceKey(item) ===
+          implementationOccurrenceKey(target),
+      )!;
+      expect(negative.step.route.operationId === source.route.operationId).toBe(
+        sameOccurrence,
+      );
+      negative.step.provenance = { ...source.provenance, purpose: 'negative' };
+    }
+    entry.semanticDigest = card.source.contentDigest =
+      implementationSemanticDigest(card.data, card.source.policyDigest);
+    entry.verificationDigest = implementationVerificationDigest(card);
+    const bytes = prettyCanonicalJson(card);
+    entry.byteDigest = implementationByteDigest(bytes);
+    const files = {
+      ...artifacts.files,
+      [entry.file]: bytes,
+      'manifest.json': prettyCanonicalJson(manifest),
+    };
+    const reader = memoryReader({ ...artifacts, files });
+    const reads: string[] = [];
+    const code = sameOccurrence
+      ? 'IMPLEMENTATION_ASSET_IDENTITY'
+      : 'SLICE_NEGATIVE_SOURCE';
+    expect(() =>
+      readPublishedImplementation(
+        {
+          readImplementation(file) {
+            reads.push(file);
+            return reader.readImplementation(file);
+          },
+        },
+        target,
+      ),
+    ).toThrow(code);
+    expect(reads).toEqual(['manifest.json', entry.file]);
+    expect(verifyImplementationArtifacts(input, reader).data).toMatchObject({
+      conclusion: 'failed',
+      findings: expect.arrayContaining([
+        expect.objectContaining({ file: entry.file, code }),
+      ]),
+    });
   },
   15_000,
 );
@@ -888,7 +890,7 @@ it('validates compact negative source references against the plan and offline ca
       },
     });
     expect(() => readPublishedImplementation(reader, direct)).toThrow(
-      'SLICE_NEGATIVE_SOURCE',
+      'IMPLEMENTATION_ASSET_IDENTITY',
     );
     expect(
       verifyImplementationArtifacts(input, reader).data.findings,
@@ -996,9 +998,10 @@ it('traces the purchase field and both signing obligations through live and publ
   expect(artifacts.manifest.source).toEqual(plan.source);
   expect(artifacts.manifest.data.planDigest).toBe(context.planDigest);
   const tool = validateBrunoToolBinding(
-    JSON.parse(artifacts.files['bruno-tool-binding.json']!),
+    JSON.parse(artifacts.brunoFiles[brunoBindingFile]!),
     plan,
     input.delivery,
+    context,
   );
   expect(tool.source).toMatchObject({ modelDigest: plan.source.modelDigest });
   expect(tool.data.planDigest).toBe(context.planDigest);
@@ -1082,8 +1085,7 @@ it('traces the purchase field and both signing obligations through live and publ
     },
     quote,
   );
-  const { bindings, ...semantic } = published;
-  expect(semantic).toEqual(first.slice);
+  expect(published).toEqual(first.slice);
   const forbiddenPrefixes = context.slices.flatMap(({ data }) =>
     data.derivedPrefixes.filter(({ flowId }) =>
       flowId.includes('input-forbidden-field-total_amount_minor'),
@@ -1133,12 +1135,13 @@ it('traces the purchase field and both signing obligations through live and publ
   );
   expect(directCase?.dependsOn).toEqual([]);
   expect(quoteCase?.dependsOn.length).toBeGreaterThan(0);
-  const directBinding = bindings.bruno.cases.find(
+  const bruno = readBrunoSlice(tool, sliceKey)!;
+  const directBinding = bruno.cases.find(
     ({ binding }) =>
       binding.flowId === direct.flowId &&
       binding.occurrenceId === direct.occurrenceId,
   )!;
-  const quoteBinding = bindings.bruno.cases.find(
+  const quoteBinding = bruno.cases.find(
     ({ binding }) =>
       binding.flowId === quote.flowId &&
       binding.occurrenceId === quote.occurrenceId,
@@ -1700,7 +1703,7 @@ it('keeps read-only navigation at zero HTTP and preserves a real Desktop chain r
     body: { [totalField]: 4500 },
   });
   expect(
-    readPublishedImplementation(reader, quote).bindings.bruno.cases.map(
+    brunoForSlice(artifacts, card.data.sliceKey).cases.map(
       ({ binding }) => binding.flowId,
     ),
   ).toContain(quote.flowId);
@@ -1851,6 +1854,9 @@ it('resolves every occurrence of the five-step forbidden-field flow by occurrenc
     'order-from-quotation#sign#discover',
   ]);
   const reader = memoryReader(artifacts);
+  const tool = brunoToolBindingSchema.parse(
+    JSON.parse(artifacts.brunoFiles[brunoBindingFile]!),
+  );
   for (const [index, step] of flow.steps.entries()) {
     const { occurrenceId } = step;
     const target = { flowId, occurrenceId };
@@ -1864,9 +1870,10 @@ it('resolves every occurrence of the five-step forbidden-field flow by occurrenc
     const match = live.occurrence ?? live.prefixOccurrence;
     expect(match).toMatchObject(target);
     expect(published.data).toEqual(live.slice.data);
+    const bruno = readBrunoSlice(tool, published.data.sliceKey)!;
     const bindings = [
-      ...published.bindings.bruno.cases.map(({ binding }) => binding),
-      ...published.bindings.bruno.prefixes,
+      ...bruno.cases.map(({ binding }) => binding),
+      ...bruno.prefixes,
     ];
     const key = implementationOccurrenceKey(target);
     const binding = bindings.find(
@@ -1875,10 +1882,8 @@ it('resolves every occurrence of the five-step forbidden-field flow by occurrenc
     expect(binding.obligationIds).toEqual(
       expected.map(({ obligationId }) => obligationId).sort(),
     );
-    const raw = JSON.parse(
-      artifacts.files[`slices/${published.data.sliceKey}.json`]!,
-    );
-    const command = raw.bindings.bruno.prefixCommands[key];
+    const command =
+      tool.data.bySlice[published.data.sliceKey]!.prefixCommands[key];
     if (binding.entry.status !== 'available')
       throw new Error(`expected executable ${occurrenceId}`);
     const { folder, prefixFiles } = binding.entry;
@@ -2158,11 +2163,9 @@ it('publishes the source-defined chapter POST without an authored operation or f
   const reader = memoryReader(output);
   const card = readPublishedImplementation(reader, target);
   expect(card.data).toEqual(slice.data);
-  expect(card.bindings.bruno).toMatchObject({
-    cases: [],
-    noEntryReason: expect.any(String),
-  });
-  expect(card.bindings.bruno).not.toHaveProperty('firstEntry');
+  const bruno = brunoForSlice(output, card.data.sliceKey);
+  expect(bruno).toMatchObject({ cases: [], noEntryReason: expect.any(String) });
+  expect(bruno).not.toHaveProperty('firstEntry');
   expect(verifyImplementationArtifacts(request, reader).data.findings).toEqual(
     [],
   );
@@ -2257,12 +2260,13 @@ it('enumerates independent reads, seed-based domain stories and optional non-POS
   const chapterCard = readPublishedImplementation(memoryReader(output), {
     sliceKey: chapterSlice.data.sliceKey,
   });
-  const chapterDetails = chapterCard.bindings.bruno.cases.find(
+  const bruno = brunoForSlice(output, chapterCard.data.sliceKey);
+  const chapterDetails = bruno.cases.find(
     ({ binding }) =>
       binding.flowId === 'column-lifecycle' &&
       binding.occurrenceId === 'column-lifecycle#chapter',
   )!;
-  const temporaryDetails = chapterCard.bindings.bruno.cases.find(
+  const temporaryDetails = bruno.cases.find(
     ({ binding }) =>
       binding.flowId === 'column-lifecycle' &&
       binding.occurrenceId === 'column-lifecycle#chapter-temp',
@@ -2376,7 +2380,7 @@ it('enumerates independent reads, seed-based domain stories and optional non-POS
   const available = readPublishedImplementation(memoryReader(output), {
     sliceKey: unexecuted.sliceKey,
   });
-  expect(available.bindings.bruno).toMatchObject({
+  expect(brunoForSlice(output, available.data.sliceKey)).toMatchObject({
     noEntryReason: expect.any(String),
     cases: [],
   });
@@ -2385,12 +2389,12 @@ it('enumerates independent reads, seed-based domain stories and optional non-POS
 it('rejects rebinding a negative to a repeated occurrence of the same operation and author offline', () => {
   const manifest = structuredClone(artifacts.manifest);
   for (const entry of manifest.data.slices) {
-    const card = validatePublishedImplementationSlice(
+    const card = validateImplementationSlice(
       JSON.parse(artifacts.files[entry.file]!),
     );
     const { cases } = card.data;
     const authored = cases.filter(({ origin }) => origin === 'authored');
-    for (const [index, probe] of cases.entries()) {
+    for (const probe of cases) {
       if (!probe.derivation || !probe.negativeOf) continue;
       const original = authored.find(
         (item) =>
@@ -2406,15 +2410,10 @@ it('rejects rebinding a negative to a repeated occurrence of the same operation 
       );
       if (!other) continue;
 
-      // Keep the actual replay prefix as independent evidence even when the
-      // authored provenance is identical on two executions of the operation.
+      // Make the authored provenance identical across the two executions while
+      // keeping the indexed derivation source tied to the original occurrence.
       other.step.provenance = original.step.provenance;
       const target = { flowId: other.flowId, occurrenceId: other.occurrenceId };
-      const bruno = card.bindings.bruno;
-      const { step } = packedBrunoStep(
-        bruno.flows,
-        bruno.cases[index]!.binding,
-      );
       const read = () => {
         card.source.contentDigest = implementationSemanticDigest(
           card.data,
@@ -2423,11 +2422,7 @@ it('rejects rebinding a negative to a repeated occurrence of the same operation 
         entry.semanticDigest = card.source.contentDigest;
         const bytes = `${compactCanonicalJson(card)}\n`;
         entry.byteDigest = implementationByteDigest(bytes);
-        entry.bindingDigest = digestOf(bruno);
-        entry.verificationDigest = implementationVerificationDigest({
-          card: bruno,
-          bytes: manifest.data.bruno.byteDigests,
-        });
+        entry.verificationDigest = implementationVerificationDigest(card);
         return readPublishedImplementation(
           {
             readImplementation: (file) => {
@@ -2443,7 +2438,6 @@ it('rejects rebinding a negative to a repeated occurrence of the same operation 
       expect(read().data.sliceKey).toBe(entry.sliceKey);
       probe.negativeOf = target;
       probe.derivation.sourceStepRef = target.occurrenceId;
-      step.negativeOf = target;
       expect(read).toThrow('SLICE_NEGATIVE_SOURCE');
       return;
     }
@@ -2504,7 +2498,10 @@ it('supports repeated operation instances, stable case-safe keys, and real depen
 
 it('requires portable model-relative source paths in both runtime and wire schemas', () => {
   const wire = new Ajv2020({ strict: false, validateFormats: false }).compile(
-    generateImplementationManifestSchema(),
+    generateContractSchema(
+      'implementation-manifest',
+      implementationManifestSchema,
+    ),
   );
   const check = (file: string, valid: boolean) => {
     const source = { file, pointer: '#' };
@@ -2537,46 +2534,47 @@ it('requires portable model-relative source paths in both runtime and wire schem
     check(file, false);
 });
 
-it('cross-validates versioned wire schemas and rejects structurally bad samples', () => {
+it('cross-validates the current wire schemas and rejects structurally bad samples', () => {
   const manifest = artifacts.manifest;
   const { slice: live } = readImplementationContext(context, direct);
-  const published = validatePublishedImplementationSlice(
+  const slice = validateImplementationSlice(
     JSON.parse(artifacts.files[`slices/${live.data.sliceKey}.json`]!),
   );
-  const { bindings: _bindings, ...slice } = published;
+  expect(slice).toEqual(live);
   const samples = [
     [
-      generateImplementationSliceSchema(),
+      generateContractSchema('implementation-slice', implementationSliceSchema),
       slice,
       '../../../evidence-acceptance-compiler/schemas/implementation-slice.schema.json',
     ],
     [
-      generateImplementationManifestSchema(),
+      generateContractSchema(
+        'implementation-manifest',
+        implementationManifestSchema,
+      ),
       manifest,
       '../../schemas/implementation-manifest.schema.json',
     ],
     [
-      generatePublishedImplementationSliceSchema(),
-      published,
-      '../../schemas/published-implementation-slice.schema.json',
-    ],
-    [
-      generateBrunoToolBindingSchema(),
-      JSON.parse(artifacts.files['bruno-tool-binding.json']!),
+      generateContractSchema('bruno-tool-binding', brunoToolBindingSchema),
+      JSON.parse(artifacts.brunoFiles[brunoBindingFile]!),
       '../../schemas/bruno-tool-binding.schema.json',
     ],
     [
-      generateImplementationProtocolSchema(),
+      generateContractSchema('implementation-protocol', protocolSchema),
       JSON.parse(artifacts.files['protocol.json']!),
       '../../schemas/implementation-protocol.schema.json',
     ],
     [
-      generateImplementationDomainResourcesSchema(),
+      generateContractSchema(
+        'implementation-domain-resources',
+        domainResourcesSchema,
+      ),
       JSON.parse(artifacts.files['domain-resources.json']!),
       '../../schemas/implementation-domain-resources.schema.json',
     ],
     [
-      generateImplementationTriageSchema(),
+      generateContractSchema('implementation-triage', triageSchema),
       JSON.parse(artifacts.files['triage.json']!),
       '../../schemas/implementation-triage.schema.json',
     ],
@@ -2662,8 +2660,8 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
     }),
   ).toThrow('IMPLEMENTATION_MANIFEST_SHAPE');
   expect(() =>
-    validatePublishedImplementationSlice({ ...published, bindings: {} }),
-  ).toThrow('PUBLISHED_SLICE_SHAPE');
+    validateImplementationSlice({ ...slice, bindings: { bruno: {} } }),
+  ).toThrow('SLICE_SHAPE');
   const protocol = JSON.parse(artifacts.files['protocol.json']!);
   expect(
     protocol.data.pipelineOrder.map(({ check }: { check: string }) => check),
@@ -2682,6 +2680,38 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
   ).toContain('zero-requests-executed');
 });
 
+it.each([false, true])(
+  'rejects the absent Bruno mapping even with a refreshed product inventory (%s)',
+  (removeFromInventory) => {
+    const { slice } = readImplementationContext(context, direct);
+    const manifest = structuredClone(artifacts.manifest);
+    const product = manifest.data.products[brunoProduct]!;
+    expect(product.files[brunoBindingFile]).toBe(
+      implementationByteDigest(artifacts.brunoFiles[brunoBindingFile]!),
+    );
+    expect(artifacts.files[brunoBindingFile]).toBeUndefined();
+    if (removeFromInventory) delete product.files[brunoBindingFile];
+    const files = {
+      ...artifacts.files,
+      'manifest.json': prettyCanonicalJson(manifest),
+    };
+    const brunoFiles = { ...artifacts.brunoFiles };
+    delete brunoFiles[brunoBindingFile];
+    const reader = memoryReader({ ...artifacts, manifest, files, brunoFiles });
+    expect(readPublishedImplementation(reader, direct)).toEqual(slice);
+    expect(verifyImplementationArtifacts(input, reader).data).toMatchObject({
+      conclusion: 'failed',
+      findings: expect.arrayContaining([
+        expect.objectContaining({
+          file: brunoBindingFile,
+          code: 'IMPLEMENTATION_ASSET_MISSING',
+        }),
+      ]),
+    });
+  },
+  15_000,
+);
+
 it('rejects wrong precise reference, wrong tool instance, reordered prefix and a missing card even with refreshed digests', () => {
   const reader = memoryReader(artifacts);
   expect(verifyImplementationArtifacts(input, reader).data).toMatchObject({
@@ -2689,7 +2719,7 @@ it('rejects wrong precise reference, wrong tool instance, reordered prefix and a
     findings: [],
   });
   const card = readPublishedImplementation(reader, direct);
-  const { bindings: _bindings, ...slice } = structuredClone(card);
+  const slice = structuredClone(card);
   slice.data.operations[0]!.pointer = slice.data.operations[1]!.pointer;
   slice.source.contentDigest = implementationSemanticDigest(
     slice.data,
@@ -2697,10 +2727,16 @@ it('rejects wrong precise reference, wrong tool instance, reordered prefix and a
   );
   expect(() => validateImplementationSlice(slice)).toThrow('SLICE_OPENAPI_REF');
   const plan = validateAcceptancePlan(input.plan);
-  const rawBinding = JSON.parse(artifacts.files['bruno-tool-binding.json']!);
-  const binding = validateBrunoToolBinding(rawBinding, plan, input.delivery);
+  const rawBinding = JSON.parse(artifacts.brunoFiles[brunoBindingFile]!);
+  const binding = validateBrunoToolBinding(
+    rawBinding,
+    plan,
+    input.delivery,
+    context,
+  );
   expect(binding).toEqual(
-    projectBrunoImplementation(plan, input.delivery).data.binding,
+    projectBrunoImplementation(plan, input.delivery, undefined, context).data
+      .binding,
   );
   const bad = structuredClone(binding);
   const source = bad.data.flows.find(({ flowId }) => flowId === direct.flowId)!;
@@ -2734,13 +2770,9 @@ it('rejects wrong precise reference, wrong tool instance, reordered prefix and a
   const entry = manifest.data.slices.find(
     ({ sliceKey }) => sliceKey === card.data.sliceKey,
   )!;
-  const rawCard = validatePublishedImplementationSlice(
-    JSON.parse(artifacts.files[entry.file]!),
-  );
-  const files = { ...artifacts.files };
   for (const corruption of ['reordered', 'wrong folder', 'repeated target']) {
-    const wrongCard = structuredClone(rawCard);
-    const wrong = wrongCard.bindings.bruno.flows.find(
+    const wrongBinding = structuredClone(binding);
+    const wrong = wrongBinding.data.flows.find(
       ({ flowId }) => flowId === target.flowId,
     )!;
     if (wrong.entry.status !== 'available')
@@ -2765,39 +2797,24 @@ it('rejects wrong precise reference, wrong tool instance, reordered prefix and a
     } else {
       requestFiles[requestFiles.length - 1] = requestFiles[0]!;
     }
-    files[entry.file] = prettyCanonicalJson(wrongCard);
-    entry.byteDigest = implementationByteDigest(files[entry.file]!);
-    entry.bindingDigest = digestOf(wrongCard.bindings.bruno);
-    entry.verificationDigest = implementationVerificationDigest({
-      card: wrongCard.bindings.bruno,
-      bytes: manifest.data.bruno.byteDigests,
-    });
-    files['manifest.json'] = prettyCanonicalJson(manifest);
-    const reads: string[] = [];
-    expect(
-      () =>
-        readPublishedImplementation(
-          {
-            readImplementation(file) {
-              reads.push(file);
-              return files[file];
-            },
-          },
-          direct,
-        ),
-      corruption,
-    ).toThrow('PUBLISHED_SLICE_LAYOUT');
-    expect(reads).toEqual(['manifest.json', entry.file]);
+    const changed = withBrunoMapping(artifacts, wrongBinding);
+    const reader = memoryReader(changed);
+    expect(readPublishedImplementation(reader, direct), corruption).toEqual(
+      card,
+    );
+    const result = verifyImplementationArtifacts(input, reader).data;
+    expect(result.conclusion, corruption).toBe('failed');
+    expect(result.findings, corruption).toContainEqual(
+      expect.objectContaining({
+        file: brunoBindingFile,
+        code: 'IMPLEMENTATION_ASSET_IDENTITY',
+      }),
+    );
+    expect(result.findings, corruption).not.toContainEqual(
+      expect.objectContaining({ code: 'IMPLEMENTATION_ASSET_BYTES' }),
+    );
   }
-  expect(
-    verifyImplementationArtifacts(input, memoryReader({ ...artifacts, files }))
-      .data.findings,
-  ).toContainEqual(
-    expect.objectContaining({
-      file: entry.file,
-      code: 'IMPLEMENTATION_ASSET_IDENTITY',
-    }),
-  );
+  const files = { ...artifacts.files };
   delete files[entry.file];
   manifest.data.slices = manifest.data.slices.filter(
     ({ sliceKey }) => sliceKey !== entry.sliceKey,
@@ -3010,7 +3027,12 @@ it('limits flow folder changes to its cards and applies shared collection change
     [`${signingExamples[0].folder}/folder.bru`, false],
     ['collection.bru', true],
   ] as const) {
-    const tool = projectBrunoImplementation(input.plan, input.delivery);
+    const tool = projectBrunoImplementation(
+      input.plan,
+      input.delivery,
+      undefined,
+      context,
+    );
     expect(tool.data.files[file]).toBeDefined();
     tool.data.files[file] += '\n';
     const updated = projectImplementationArtifacts(input, tool);
@@ -3019,7 +3041,7 @@ it('limits flow folder changes to its cards and applies shared collection change
     ).toMatchObject({
       status: 'comparable',
       direct: [],
-      assetBytesChanged: [`bruno/${file}`],
+      assetBytesChanged: [`acceptance-root/${file}`],
     });
     for (const [key, affected] of [
       [directKey, true],
@@ -3032,15 +3054,22 @@ it('limits flow folder changes to its cards and applies shared collection change
         ({ sliceKey }) => sliceKey === key,
       )!;
       expect(after.byteDigest).toBe(before.byteDigest);
-      expect(after.verificationDigest !== before.verificationDigest).toBe(
-        affected,
-      );
+      expect(after.semanticDigest).toBe(before.semanticDigest);
+      expect(after.verificationDigest).toBe(before.verificationDigest);
+      expect(
+        after.toolDigests[brunoProduct] !== before.toolDigests[brunoProduct],
+      ).toBe(affected);
     }
   }
 });
 
 it('reports verification changes for every user of a shared prefix and keeps formatting drift separate', () => {
-  const tool = projectBrunoImplementation(input.plan, input.delivery);
+  const tool = projectBrunoImplementation(
+    input.plan,
+    input.delivery,
+    undefined,
+    context,
+  );
   const flow = tool.data.binding.data.flows.find(
     ({ flowId }) => flowId === direct.flowId,
   )!;
@@ -3062,7 +3091,7 @@ it('reports verification changes for every user of a shared prefix and keeps for
     direct: [],
     verificationChanged: expect.arrayContaining([key]),
     byteChanged: [],
-    assetBytesChanged: [`bruno/${file}`],
+    assetBytesChanged: [`acceptance-root/${file}`],
   });
   if (impact.status === 'comparable')
     expect(impact.verificationChanged.length).toBeGreaterThan(1);

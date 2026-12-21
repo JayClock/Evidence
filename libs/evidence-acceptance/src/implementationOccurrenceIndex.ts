@@ -232,24 +232,41 @@ export function indexedImplementationSlice(
 }
 
 export function matchesIndexedImplementationOccurrences(
-  { flows, occurrenceIds, obligationSets }: OccurrenceIndex,
+  { flows, occurrenceIds, obligationSets, negativeSources }: OccurrenceIndex,
   sliceIndex: number,
   data: ImplementationSlice['data'],
 ) {
-  const expected = new Map<string, { routeId: string; checks: string[] }>();
+  const expected = new Map<
+    string,
+    { routeId: string; checks: string[]; negativeOf?: ImplementationOccurrence }
+  >();
   for (const { instance, obligations, routeId } of sliceOccurrences(data))
     expected.set(implementationOccurrenceKey(instance), {
       routeId,
       checks: obligationSuffixes(instance, obligations),
+      negativeOf: 'negativeOf' in instance ? instance.negativeOf : undefined,
     });
-  for (const { id: flowId, steps } of flows) {
-    for (const [occurrence, owner, checks, operation] of steps) {
+  for (const [flowIndex, { id: flowId, steps }] of flows.entries()) {
+    const negative = negativeSources[flowIndex];
+    for (const [
+      stepIndex,
+      [occurrence, owner, checks, operation],
+    ] of steps.entries()) {
       if (owner !== sliceIndex) continue;
       const key = implementationOccurrenceKey({
         flowId,
         occurrenceId: occurrenceIds[occurrence]!,
       });
       const occurrenceBinding = expected.get(key);
+      if (negative && negative[0] === stepIndex) {
+        const source = flows[negative[1]]!;
+        if (
+          occurrenceBinding?.negativeOf?.flowId !== source.id ||
+          occurrenceBinding.negativeOf.occurrenceId !==
+            occurrenceIds[source.steps[negative[2]]![0]]
+        )
+          return false;
+      } else if (occurrenceBinding?.negativeOf) return false;
       const routeId =
         operation === null ? 'api.root' : data.operations[operation]?.routeId;
       if (

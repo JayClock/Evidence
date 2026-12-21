@@ -32,10 +32,12 @@ import {
   parseSuite,
   readPublishedImplementation,
   validateImplementationManifest,
-  validatePublishedImplementationSlice,
 } from '@evidence/acceptance';
 import { createScalarDocumentationProjector } from './documentationProjector.js';
-import { readImplementationContext } from '@evidence/acceptance-compiler';
+import {
+  readImplementationContext,
+  validateImplementationSlice,
+} from '@evidence/acceptance-compiler';
 import { buildDelivery } from '@evidence/api';
 import { pointerTarget } from '@evidence/api/delivery';
 import { projectModelStories } from '@evidence/model-core';
@@ -87,14 +89,12 @@ it('exposes the versioned implementation projection to both readers without publ
   const authored = live.context.slices.find(({ data }) => data.firstCase)!;
   const target = authored.data.firstCase!;
   const { slice } = readImplementationContext(live.context, target);
-  const { bindings, ...published } = readPublishedImplementation(
+  const published = readPublishedImplementation(
     { readImplementation: (file) => staged.artifacts.files[file] },
     target,
   );
   expect(published).toEqual(slice);
-  expect(bindings.bruno.cases).toContainEqual(
-    expect.objectContaining({ binding: expect.objectContaining(target) }),
-  );
+  expect(published).not.toHaveProperty('bindings');
   expect(await readdir(workspace.root)).toEqual([]);
 });
 
@@ -178,7 +178,7 @@ it('detects a missing capability card and rebuilds the implementation tree from 
   await expect(readFile(brunoPath)).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
-it.each(['business data', 'Bruno binding'] as const)(
+it.each(['business data', 'verification inputs'] as const)(
   'preserves modified %s even when the old manifest repeats its new byte digest',
   async (change) => {
     const { document } = await readFixture();
@@ -193,11 +193,11 @@ it.each(['business data', 'Bruno binding'] as const)(
       ({ coverage }) => coverage === 'exercised',
     )!;
     const file = path.join(directory, entry.file);
-    const card = validatePublishedImplementationSlice(
+    const card = validateImplementationSlice(
       JSON.parse(await readFile(file, 'utf8')),
     );
     if (change === 'business data') card.data.summary = 'Local business edit';
-    else card.bindings.bruno.formalAcceptance = 'Local acceptance instructions';
+    else card.source.policyDigest = `sha256:${'1'.repeat(64)}`;
     const bytes = `${compactCanonicalJson(card)}\n`;
     entry.byteDigest = implementationByteDigest(bytes);
     const manifestBytes = `${compactCanonicalJson(manifest)}\n`;
@@ -221,7 +221,6 @@ it.each([
   ['protocol', 'credentials'],
   ['domainResources', 'reset'],
   ['triage', 'lookup'],
-  ['toolBinding', 'isolation'],
 ] as const)(
   'preserves edited %s during export and cleanup even with a refreshed byte digest',
   async (key, field) => {
@@ -236,10 +235,7 @@ it.each([
     const entry = manifest.data.shared[key];
     const file = path.join(directory, entry.file);
     const original = JSON.parse(await readFile(file, 'utf8'));
-    const format =
-      key === 'toolBinding'
-        ? (value: unknown) => `${compactCanonicalJson(value)}\n`
-        : prettyCanonicalJson;
+    const format = prettyCanonicalJson;
     const verify = await planWorkspaceDeliverables(workspace, document, {
       verify: true,
     });
@@ -590,9 +586,7 @@ it('represents an empty selected implementation scope explicitly', async () => {
   expect(staged.artifacts.manifest.data).toMatchObject({
     slices: [],
     emptyReason: expect.any(String),
-    bruno: {
-      gates: { full: { flowCount: 0, requestCount: 0, command: null } },
-    },
+    products: { 'bruno.collection': { files: expect.any(Object) } },
   });
   expect(
     Object.keys(staged.artifacts.files).some((file) =>

@@ -72,7 +72,7 @@ it('fails if the Bruno registration drops its declared output directory', () => 
           ...brunoProjector,
           descriptor: {
             ...brunoProjector.descriptor,
-            outputPaths: ['implementation/bruno-tool-binding.json'],
+            outputPaths: ['unrelated'],
           },
         },
       ],

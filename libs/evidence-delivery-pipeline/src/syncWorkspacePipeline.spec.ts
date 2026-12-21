@@ -265,7 +265,6 @@ it('refuses every missing staged resource before touching the previous delivery'
       ['implementationFiles', 'protocol.json'],
       ['implementationFiles', 'domain-resources.json'],
       ['implementationFiles', 'triage.json'],
-      ['implementationFiles', 'bruno-tool-binding.json'],
       [
         'implementationFiles',
         Object.keys(initial.plan.implementationFiles!).find((key) =>

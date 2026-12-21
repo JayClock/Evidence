@@ -8,6 +8,7 @@ import {
   readCompiledAcceptancePlan,
   type AcceptancePlan,
   type CompiledAcceptancePlan,
+  type ImplementationContext,
   type Projector,
   type SuiteProjection,
 } from '@evidence/acceptance-compiler';
@@ -31,7 +32,11 @@ import {
   type BrunoFlowLayout,
 } from './brunoLayout.js';
 import { indexPaths } from '../../implementationGuidance.js';
-import { brunoCommonFiles } from './brunoToolBindingSchema.js';
+import {
+  brunoCommonFiles,
+  brunoToolBindingFile,
+} from './brunoToolBindingSchema.js';
+import { buildBrunoSlices, checkBrunoSliceReferences } from './brunoSlices.js';
 
 import {
   brunoToolBindingSchema,
@@ -68,6 +73,7 @@ function buildBrunoProjection(
   plan: AcceptancePlan,
   layout: BrunoFlowLayout[],
   credentials: readonly BrunoCredential[],
+  context?: ImplementationContext,
 ) {
   const layouts = new Map(layout.map((entry) => [entry.flow.id, entry]));
   const obligations = Map.groupBy(
@@ -150,15 +156,19 @@ function buildBrunoProjection(
       ],
       gates: brunoGates(layout),
       flows,
+      bySlice: context
+        ? buildBrunoSlices(plan, context, {
+            flows,
+            cwd: indexPaths.acceptanceDir,
+            environment: brunoEnvironment,
+          })
+        : {},
     },
   };
   return binding;
 }
 
-export const brunoHandoffFiles = [
-  'README.md',
-  'bruno-tool-binding.json',
-] as const;
+export const brunoHandoffFiles = ['README.md', brunoToolBindingFile] as const;
 
 function renderBrunoHandoff(
   binding: BrunoToolBinding,
@@ -216,7 +226,7 @@ function renderBrunoHandoff(
       `${nativeOnly} flows require the native runner.`,
       ...limitations.map((limit) => `- ${limit}`),
       '',
-      `Use the failed request name and its assertion to locate the occurrence. From the project root, open \`${indexPaths.manifestFile}\` to find cards with runnable prefixes and negative cases. \`${indexPaths.triageFile}\` lists common failure causes.`,
+      `Use the failed request name and its assertion to locate the occurrence. From the project root, open \`${indexPaths.manifestFile}\` to find a capability's slice key. Look up that key under \`bySlice\` in \`${brunoHandoffFiles[1]}\` for runnable prefixes and negative cases. \`${indexPaths.triageFile}\` lists common failure causes.`,
       '',
     ].join('\n'),
     [brunoHandoffFiles[1]]: `${compactCanonicalJson(binding)}\n`,
@@ -227,10 +237,11 @@ export function assertBrunoHandoff(
   plan: AcceptancePlan,
   layout: BrunoFlowLayout[],
   files: Readonly<Record<string, string>>,
+  context?: ImplementationContext,
 ) {
   const credentials = brunoCredentialPlaceholders(layout, plan.data.execution);
   const expected = renderBrunoHandoff(
-    buildBrunoProjection(plan, layout, credentials),
+    buildBrunoProjection(plan, layout, credentials, context),
     credentials,
   );
   for (const file of brunoHandoffFiles)
@@ -244,6 +255,7 @@ export const brunoProjector: Projector<
   {
     readonly plan: AcceptancePlan | CompiledAcceptancePlan;
     readonly delivery?: BrunoRenderDelivery;
+    readonly context?: ImplementationContext;
   },
   ProjectionResult
 > = {
@@ -267,12 +279,12 @@ export const brunoProjector: Projector<
       },
     ],
     dependencies: [],
-    outputPaths: ['acceptance', 'implementation/bruno-tool-binding.json'],
+    outputPaths: ['acceptance'],
     stateGroups: ['bruno-acceptance-publication'],
     environments: [],
     requiresAuthorization: true,
   },
-  project({ plan, delivery }, context) {
+  project({ plan, delivery, context: implementationContext }, context) {
     const { id, implementationVersion, output } = this.descriptor;
     context.signal.throwIfAborted();
     const consumed =
@@ -303,7 +315,12 @@ export const brunoProjector: Projector<
       descriptor: { id, implementationVersion, output },
       input: context.input,
       provenance: context.provenance,
-      output: renderBrunoPlanCore(consumed.plan, consumed.suite, delivery),
+      output: renderBrunoPlanCore(
+        consumed.plan,
+        consumed.suite,
+        delivery,
+        implementationContext,
+      ),
       diagnostics: [],
     };
   },
@@ -320,11 +337,12 @@ function renderBrunoPlanCore(
   plan: AcceptancePlan,
   suite: SuiteProjection,
   delivery?: BrunoRenderDelivery,
+  context?: ImplementationContext,
 ): ProjectionResult {
   const projection = brunoProjectionOf(suite);
   const layout = layoutBrunoFlows(projection.flows);
   const credentials = brunoCredentialPlaceholders(layout, projection.execution);
-  const binding = buildBrunoProjection(plan, layout, credentials);
+  const binding = buildBrunoProjection(plan, layout, credentials, context);
   const files = renderBruno(
     projection,
     {
@@ -353,6 +371,7 @@ function renderBrunoPlanCore(
       },
     },
     plan,
+    context,
   );
 }
 
@@ -360,6 +379,7 @@ export function validateBrunoToolBinding(
   input: unknown,
   plan: AcceptancePlan,
   delivery: BrunoDelivery,
+  context?: ImplementationContext,
 ): BrunoToolBinding {
   const binding = readContract(
     brunoToolBindingSchema,
@@ -373,14 +393,19 @@ export function validateBrunoToolBinding(
     consumed.plan,
     layout,
     brunoCredentialPlaceholders(layout, consumed.suite.execution),
+    context,
   );
   if (
     !equalJsonData(binding.source, expected.source) ||
     binding.data.planDigest !== expected.data.planDigest
   )
     throw new Error('BRUNO_BINDING_SOURCE: acceptance plan identity differs');
-  const { flows, ...metadata } = binding.data;
-  const { flows: expectedFlows, ...expectedMetadata } = expected.data;
+  const { flows, bySlice, ...metadata } = binding.data;
+  const {
+    flows: expectedFlows,
+    bySlice: expectedSlices,
+    ...expectedMetadata
+  } = expected.data;
   if (flows.length !== expectedFlows.length)
     throw new Error('BRUNO_BINDING_OCCURRENCE: flow inventory differs');
   for (const [index, expectedFlow] of expectedFlows.entries())
@@ -390,5 +415,13 @@ export function validateBrunoToolBinding(
     throw new Error(
       'BRUNO_BINDING_CONFIGURATION: collection or gate identity differs',
     );
+  if (context) {
+    if (!equalJsonData(bySlice, expectedSlices))
+      throw new Error(
+        'BRUNO_BINDING_SLICE: implementation slice inventory differs',
+      );
+  } else {
+    checkBrunoSliceReferences(binding);
+  }
   return binding;
 }

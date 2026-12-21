@@ -17,7 +17,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   readAcceptanceSuite,
   validateImplementationManifest,
-  validatePublishedImplementationSlice,
+  validateImplementationSlice,
 } from '@evidence/acceptance';
 import {
   initializeWorkspace,
@@ -85,7 +85,6 @@ it('exports validated contracts and native acceptance together, deterministicall
   );
   expect(data.slices.length).toBeGreaterThan(0);
   expect(readdirSync(implementationDir).sort()).toEqual([
-    'bruno-tool-binding.json',
     'domain-resources.json',
     'manifest.json',
     'protocol.json',
@@ -288,7 +287,6 @@ it('verifies current default files one by one without repairing them or requesti
       '.evidence/delivery/implementation/protocol.json',
       '.evidence/delivery/implementation/domain-resources.json',
       '.evidence/delivery/implementation/triage.json',
-      '.evidence/delivery/implementation/bruno-tool-binding.json',
       '.github/workflows/evidence-contract-gate.yml',
       '.github/workflows/evidence-acceptance.yml',
       '.github/workflows/evidence-contract-fuzz.yml',
@@ -807,7 +805,7 @@ function expectUnpublishedReleaseLinks() {
   expect(manifest.data.slices.length).toBeGreaterThan(0);
   for (const { file, sliceKey } of manifest.data.slices) {
     const content = readFileSync(path.join(implementationDir, file), 'utf8');
-    const { data } = validatePublishedImplementationSlice(JSON.parse(content));
+    const { data } = validateImplementationSlice(JSON.parse(content));
     expect(data.sliceKey).toBe(sliceKey);
     for (const { operation, operationId, pointer } of data.operations) {
       expect(pointer).toMatch(/^#\/paths\//);
@@ -870,7 +868,7 @@ it('keeps current OpenAPI links when only the published topology was touched', a
   expect(manifest).toMatchObject({
     data: { openApiBase: 'release-root', openApi: { file: 'openapi.json' } },
   });
-  const card = validatePublishedImplementationSlice(
+  const card = validateImplementationSlice(
     JSON.parse(
       readFileSync(
         path.join(implementationDir, manifest.data.slices[0]!.file),

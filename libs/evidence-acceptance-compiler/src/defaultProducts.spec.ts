@@ -118,7 +118,6 @@ it('freezes the independently maintained product inventory at its cutover bounda
     '.evidence/delivery/implementation/protocol.json',
     '.evidence/delivery/implementation/domain-resources.json',
     '.evidence/delivery/implementation/triage.json',
-    '.evidence/delivery/implementation/bruno-tool-binding.json',
   ]);
   expect(
     byId.get('documentation.offline')?.resources.map(({ path }) => path),

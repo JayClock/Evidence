@@ -269,7 +269,11 @@ export async function planWorkspaceDeliverables(
       throw new Error(
         'DEFAULT_PRODUCT_INPUT: required acceptance verification input for .evidence/acceptance',
       );
-    assertAcceptanceDelivery(rendered.acceptanceInput.compiled, rendered.files);
+    assertAcceptanceDelivery(
+      rendered.acceptanceInput.compiled,
+      rendered.files,
+      rendered.acceptanceInput.context,
+    );
     if (!rendered.implementationInput || !rendered.implementationFiles)
       throw new Error(
         'DEFAULT_PRODUCT_INPUT: required implementation publication',

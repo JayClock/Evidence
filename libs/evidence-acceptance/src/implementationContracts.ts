@@ -1,4 +1,5 @@
 /** Browser-safe wire contracts for implementation manifest, cards and Bruno bindings. */
+export { validateImplementationSlice } from '@evidence/acceptance-compiler';
 export {
   generateProjectionResultSchema,
   projectionResultSchema,
@@ -12,15 +13,11 @@ export {
 } from './renderers/bruno/packedBrunoBindings.js';
 export {
   generateImplementationManifestSchema,
-  generatePublishedImplementationSliceSchema,
   implementationManifestSchema,
   lookupImplementationSlices,
   type ImplementationLookup,
-  publishedImplementationSliceSchema,
   validateImplementationManifest,
-  validatePublishedImplementationSlice,
   type ImplementationManifest,
-  type PublishedImplementationSlice,
 } from './implementationManifest.js';
 export {
   generateImplementationProtocolSchema,

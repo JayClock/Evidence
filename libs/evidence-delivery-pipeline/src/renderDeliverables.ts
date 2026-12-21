@@ -54,8 +54,9 @@ import {
 import {
   indexPaths,
   projectImplementationArtifacts,
-  projectImplementationVerificationDigest,
-  renderCompiledAcceptancePlan,
+  implementationVerificationDigest,
+  renderAcceptanceManifest,
+  suiteManifest,
   type ImplementationPublicationInput,
 } from '@evidence/acceptance';
 import {
@@ -258,9 +259,10 @@ export async function queryWorkspaceImplementation(
   });
   if (projected.kind !== 'live')
     throw new Error('Expected a live implementation projection');
-  const { context, delivery, plan } = projected;
-  return implementationView(context, request, (slice) =>
-    projectImplementationVerificationDigest(plan, delivery, context, slice),
+  return implementationView(
+    projected.context,
+    request,
+    implementationVerificationDigest,
   );
 }
 
@@ -342,21 +344,21 @@ export async function renderDeliverables(
           Buffer.from(releaseTopologyFile(delivery).content),
         ) === true),
   };
-  if (compiledAcceptance)
-    Object.assign(
-      files,
-      renderCompiledAcceptancePlan(compiledAcceptance, implementationDelivery),
-    );
-  const implementationInput: ImplementationPublicationInput | undefined =
-    compiledAcceptance && {
+  const implementationInput =
+    compiledAcceptance &&
+    ({
       model,
       plan: readCompiledAcceptancePlan(compiledAcceptance).plan,
       delivery: implementationDelivery,
       sourcePaths: options.sourcePaths,
       openApiPublication: openapiPublished ? 'release' : 'projection',
-    };
+    } satisfies ImplementationPublicationInput);
   const implementation =
     implementationInput && projectImplementationArtifacts(implementationInput);
+  if (implementation && implementationInput)
+    Object.assign(files, implementation.brunoFiles, {
+      [suiteManifest]: renderAcceptanceManifest(implementationInput.plan),
+    });
   const warnings: Diagnostic[] = delivery.diagnostics.filter(
     (issue) => issue.severity === 'warning',
   );
@@ -379,7 +381,10 @@ export async function renderDeliverables(
     documentationFiles,
     requiredReleaseFiles: options.openapi ? [openApiEntry] : [],
     publishedTargets,
-    acceptanceInput: compiledAcceptance && { compiled: compiledAcceptance },
+    acceptanceInput: compiledAcceptance && {
+      compiled: compiledAcceptance,
+      context: implementation!.context,
+    },
     pendingAssumptions,
     storyFiles: options.openapi
       ? registeredStoryReports(

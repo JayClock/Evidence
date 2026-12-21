@@ -40,7 +40,7 @@ function workspaceIndex(
         ? [
             `- Acceptance suite: \`${indexPaths.acceptanceDir}/evidence-acceptance.json\``,
             `- Bruno setup and assertion coverage: \`${indexPaths.acceptanceDir}/README.md\``,
-            `- Implementation cards and Bruno bindings: \`${implementationDir}/manifest.json\``,
+            `- Implementation cards: \`${implementationDir}/manifest.json\``,
             `- Troubleshooting: \`${implementationDir}/triage.json\``,
           ]
         : []),
@@ -81,8 +81,8 @@ Find the operation or story in \`${implementationDir}/manifest.json\` and open i
 
 ## Verification Rhythm
 
-1. From the project root, follow the selected occurrence in \`bindings.bruno\` and use its command under \`prefixCommands\`. Check the canonical GET separately when the prefix omits it.
-2. Use the smoke or full command under \`data.bruno.gates\` in the implementation manifest.
+1. From the project root, follow the selected occurrence in \`acceptance/bruno-tool-binding.json\` under \`data.bySlice[sliceKey]\` and use its command under \`prefixCommands\`. Check the canonical GET separately when the prefix omits it.
+2. Use the smoke or full command under \`data.gates\` in that same mapping.
 3. Run \`evidence export --verify\` for publication integrity and \`evidence test\` for formal acceptance.
 
 Keep request order within each flow and reset or isolate its ledger before each independent run. For another server, add \`--env-var host=http://127.0.0.1:<port>\` inside the generated command's parentheses.

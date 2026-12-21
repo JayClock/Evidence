@@ -1,5 +1,7 @@
 import {
+  compactCanonicalJson,
   contractSourceSchema,
+  deliveryAssetPathSchema,
   equalJsonData,
   generateContractSchema,
   readContract,
@@ -13,11 +15,13 @@ import {
   type AcceptanceTier,
   type AcceptanceObligation,
   type AcceptancePlan,
+  type ImplementationContext,
 } from '@evidence/acceptance-compiler';
 import {
-  brunoAssetPathSchema,
   brunoCommonFiles,
+  brunoToolBindingFile,
 } from './brunoToolBindingSchema.js';
+import { buildBrunoSlices, checkBrunoSliceReferences } from './brunoSlices.js';
 import { brunoToolBindingSchema } from './packedBrunoBindings.js';
 import { brunoInitialRequestRef } from './brunoProjection.js';
 import {
@@ -33,7 +37,7 @@ export const projectionResultSchema = z.strictObject({
   data: z.strictObject({
     format: z.literal('bruno'),
     binding: brunoToolBindingSchema,
-    files: z.record(brunoAssetPathSchema, z.string()),
+    files: z.record(deliveryAssetPathSchema, z.string()),
     diagnostics: z.array(
       z.strictObject({ code: z.string().min(1), message: z.string().min(1) }),
     ),
@@ -69,6 +73,7 @@ export function brunoObligationCoverage(
 export function readProjectionResult(
   input: unknown,
   plan: AcceptancePlan,
+  context?: ImplementationContext,
 ): ProjectionResult {
   const result = readContract(
     projectionResultSchema,
@@ -194,6 +199,21 @@ export function readProjectionResult(
   for (const file of required)
     if (!Object.hasOwn(files, file) || !files[file]?.length)
       throw new Error(`BRUNO_BINDING_FILE: ${file}`);
+  if (context) {
+    if (
+      !equalJsonData(
+        binding.data.bySlice,
+        buildBrunoSlices(plan, context, binding.data),
+      )
+    )
+      throw new Error(
+        'BRUNO_BINDING_SLICE: implementation slice inventory differs',
+      );
+  } else {
+    checkBrunoSliceReferences(binding);
+  }
+  if (files[brunoToolBindingFile] !== `${compactCanonicalJson(binding)}\n`)
+    throw new Error(`BRUNO_BINDING_FILE: ${brunoToolBindingFile}`);
   return result;
 }
 

@@ -1,6 +1,7 @@
 import {
   readCompiledAcceptancePlan,
   type CompiledAcceptancePlan,
+  type ImplementationContext,
 } from '@evidence/acceptance-compiler';
 import { brunoProjectionOf } from './bruno/brunoProjection.js';
 import { brunoStages, layoutBrunoFlows } from './bruno/brunoLayout.js';
@@ -13,6 +14,7 @@ import { renderAcceptanceManifest } from './suiteRenderer.js';
 export function assertAcceptanceDelivery(
   compiled: CompiledAcceptancePlan,
   files: Readonly<Record<string, string>>,
+  context?: ImplementationContext,
 ): void {
   function invalid(file: string): never {
     throw new Error(
@@ -31,7 +33,7 @@ export function assertAcceptanceDelivery(
   for (const { tier } of projection.stages)
     content(`${brunoStages[tier].folder}/folder.bru`);
   const layout = layoutBrunoFlows(projection.flows);
-  assertBrunoHandoff(plan, layout, files);
+  assertBrunoHandoff(plan, layout, files, context);
   for (const { folder, requestPaths } of layout) {
     content(`${folder}/folder.bru`);
     for (const request of requestPaths) content(request);

@@ -5,6 +5,7 @@ export {
 export {
   renderAcceptancePlan,
   renderCompiledAcceptancePlan,
+  renderAcceptanceManifest,
 } from './renderers/suiteRenderer.js';
 export { assertAcceptanceDelivery } from './renderers/acceptanceDelivery.js';
 export { indexPaths } from './implementationGuidance.js';
@@ -12,7 +13,6 @@ export * from './implementationContracts.js';
 export {
   projectBrunoImplementation,
   projectImplementationArtifacts,
-  projectImplementationVerificationDigest,
   registeredExtensions,
   renderBrunoPlan,
   verifyImplementationArtifacts,
@@ -28,7 +28,6 @@ export {
   type ImplementationArtifactReader,
   type ImplementationArtifacts,
   type ImplementationPublicationInput,
-  type ResolvedImplementationSlice,
 } from './implementationArtifacts.js';
 export {
   compareImplementationImpact,
@@ -71,3 +70,6 @@ export {
 } from './diff/oasdiffRunner.js';
 
 export * from './clientBinding.js';
+export { implementationVerificationDigest } from './implementationManifest.js';
+export { readBrunoSlice } from './renderers/bruno/brunoSlices.js';
+export { renderBrunoSliceHandoff } from './renderers/bruno/handoff.js';

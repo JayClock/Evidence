@@ -1092,7 +1092,7 @@ it.each(['bearer', 'apiKey'] as const)(
   },
 );
 
-it('preserves the published Bruno requests and runs the v1 disk plan against the procurement reference server', async () => {
+it('preserves the published Bruno requests and runs the disk plan against the procurement reference server', async () => {
   const files = renderAcceptancePlan(plan, { delivery: fixture.snapshot });
   const published = join(
     exampleRoot('commodity-rfp'),

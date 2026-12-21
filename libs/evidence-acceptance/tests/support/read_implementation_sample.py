@@ -51,9 +51,10 @@ class Publication:
         self.root = root
         self.manifest = self.read('manifest.json')
         require(self.manifest['kind'] == 'ImplementationManifest'
-                and 'schemaVersion' not in self.manifest, 'manifest shape')
+                and set(self.manifest) == {'kind', 'source', 'data'}, 'manifest shape')
         self.inventory = self.manifest['data']
-        require('sliceVersion' not in self.inventory, 'inventory shape')
+        require('sliceVersion' not in self.inventory and 'bruno' not in self.inventory,
+                'inventory shape')
         self.index = self.inventory['occurrenceIndex']
         self.flows = None
         self.obligations = None
@@ -79,8 +80,7 @@ class Publication:
         entry = self.inventory['slices'][owner]
         card = self.read(entry['file'], entry['byteDigest'])
         require(card['kind'] == 'ImplementationSlice'
-                and 'schemaVersion' not in card
-                and 'sliceVersion' not in card
+                and set(card) == {'kind', 'source', 'data'}
                 and card['source']['modelId'] == self.manifest['source']['modelId']
                 and card['source']['contentDigest'] == entry['semanticDigest'], 'card identity')
         data = card['data']
@@ -111,7 +111,8 @@ class Publication:
     def verify_case(self, case):
         if self.flows is None:
             plan = self.read('acceptance-plan.json')
-            require(plan['kind'] == 'AcceptancePlan' and 'schemaVersion' not in plan
+            require(plan['kind'] == 'AcceptancePlan'
+                    and set(plan) == {'kind', 'source', 'data'}
                     and plan['source'] == self.manifest['source'], 'plan source or shape')
             require(plan_digest(plan) == self.inventory['planDigest'], 'acceptance plan digest')
             self.flows = {flow['id']: flow for flow in plan['data']['flows']}

@@ -19,6 +19,7 @@ import {
   validateAcceptancePlan,
   type AcceptancePlan,
   type AcceptancePlanStep,
+  type ImplementationSlice,
 } from '@evidence/acceptance-compiler';
 import { buildDeliveryWithExamples, createHttpDispatcher } from '@evidence/api';
 import {
@@ -35,7 +36,7 @@ import {
   readPublishedImplementation,
   type ImplementationArtifacts,
 } from '../../src/index.js';
-import type { PublishedImplementationSlice } from '../../src/implementationContracts.js';
+import { implementationVerificationDigest } from '../../src/implementationManifest.js';
 import { loadExample } from '../support/fulfillmentExamples.js';
 
 const readerPath = fileURLToPath(
@@ -645,7 +646,7 @@ print(json.dumps({'reads': reads, 'socketEvents': sockets}))
   });
   const rawDirect = JSON.parse(
     commodity.output.files[directFile]!,
-  ) as PublishedImplementationSlice;
+  ) as ImplementationSlice;
   const requestCase = rawDirect.data.cases.find(
     ({ flowId, occurrenceId }) =>
       flowId === direct.flowId && occurrenceId === direct.occurrenceId,
@@ -664,6 +665,7 @@ print(json.dumps({'reads': reads, 'socketEvents': sockets}))
       );
     const bytes = JSON.stringify(rawDirect);
     entry.byteDigest = implementationByteDigest(bytes);
+    entry.verificationDigest = implementationVerificationDigest(rawDirect);
     writeBytes(requestOnly, directFile, bytes);
     writeJson(requestOnly, 'manifest.json', manifest);
     try {
@@ -725,7 +727,7 @@ print(json.dumps({'reads': reads, 'socketEvents': sockets}))
 function rejectsMutation(
   sample: Sample,
   target: { sliceKey: string; flowId: string; occurrenceId: string },
-  mutate: ((data: PublishedImplementationSlice['data']) => void) | undefined,
+  mutate: ((data: ImplementationSlice['data']) => void) | undefined,
   typescriptError: string,
   pythonError: string,
   mutateManifest?: (manifest: ImplementationArtifacts['manifest']) => void,
@@ -735,9 +737,7 @@ function rejectsMutation(
     ({ sliceKey }) => sliceKey === target.sliceKey,
   )!;
   const file = entry.file;
-  const raw = JSON.parse(
-    sample.output.files[file]!,
-  ) as PublishedImplementationSlice;
+  const raw = JSON.parse(sample.output.files[file]!) as ImplementationSlice;
   mutate?.(raw.data);
   raw.source.contentDigest = implementationSemanticDigest(
     raw.data,
@@ -746,6 +746,7 @@ function rejectsMutation(
   entry.semanticDigest = raw.source.contentDigest;
   const bytes = JSON.stringify(raw);
   entry.byteDigest = implementationByteDigest(bytes);
+  entry.verificationDigest = implementationVerificationDigest(raw);
   mutateManifest?.(manifest);
   expect(() =>
     readPublishedImplementation(
@@ -908,7 +909,7 @@ it('rejects rebound polling, lifecycle references, and result readers', () => {
 it('requires manifest rule ownership and declared request decisions with refreshed digests', () => {
   const facts = asynchronous(lab);
   const ruleRef = 'rule.report-issued';
-  const removeCompletion = (data: PublishedImplementationSlice['data']) => {
+  const removeCompletion = (data: ImplementationSlice['data']) => {
     data.rules = data.rules.filter(({ id }) => id !== ruleRef);
     const lifecycle = data.requestLifecycles.find(
       ({ requestRef }) => requestRef === facts.lifecycle.requestRef,

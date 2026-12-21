@@ -10,7 +10,6 @@ import {
   generateImplementationProtocolSchema,
   generateImplementationTriageSchema,
   generateProjectionResultSchema,
-  generatePublishedImplementationSliceSchema,
 } from './implementationContracts.js';
 
 export const generateSchemaArtifacts = () =>
@@ -23,5 +22,4 @@ export const generateSchemaArtifacts = () =>
     generateImplementationProtocolSchema(),
     generateImplementationTriageSchema(),
     generateProjectionResultSchema(),
-    generatePublishedImplementationSliceSchema(),
   );

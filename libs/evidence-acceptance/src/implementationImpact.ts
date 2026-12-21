@@ -1,3 +1,4 @@
+import { equalJsonData } from '@evidence/schema';
 import {
   reverseImplementationClosure,
   type ImplementationContext,
@@ -11,6 +12,7 @@ interface ImpactEntry {
   semanticDigest: string;
   verificationDigest?: string;
   byteDigest?: string;
+  toolDigests?: Record<string, string>;
 }
 
 export interface ImplementationImpact {
@@ -91,7 +93,8 @@ export function compareImplementationImpact(
       if (
         previous.verificationDigest &&
         current.verificationDigest &&
-        previous.verificationDigest !== current.verificationDigest
+        (previous.verificationDigest !== current.verificationDigest ||
+          !equalJsonData(previous.toolDigests, current.toolDigests))
       )
         verificationChanged.push(sliceKey);
       if (
@@ -106,8 +109,10 @@ export function compareImplementationImpact(
   if ('kind' in before && 'kind' in after) {
     const assets = ({ data }: ImplementationManifest) =>
       new Map([
-        ...Object.entries(data.bruno.byteDigests).map(
-          ([file, digest]) => [`bruno/${file}`, digest] as const,
+        ...Object.values(data.products).flatMap(({ base, files }) =>
+          Object.entries(files).map(
+            ([file, digest]) => [`${base}/${file}`, digest] as const,
+          ),
         ),
         ...Object.values(data.shared).map(
           ({ file, byteDigest }) =>

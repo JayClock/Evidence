@@ -1,7 +1,10 @@
 import { z } from 'zod';
-import { generateContractSchema } from '@evidence/acceptance-compiler';
+import { deliveryAssetPathSchema } from '@evidence/schema';
 import {
-  brunoAssetPathSchema,
+  generateContractSchema,
+  implementationSliceKeySchema,
+} from '@evidence/acceptance-compiler';
+import {
   brunoBindingEnvelope,
   brunoBindingMetadataSchema,
   brunoOccurrenceBindingSchema,
@@ -24,12 +27,12 @@ export const packedBrunoFlowsSchema = z.array(
       }),
       z.strictObject({
         status: z.literal('available'),
-        folder: brunoAssetPathSchema,
+        folder: deliveryAssetPathSchema,
         requestFiles: z
           .array(z.string().regex(/^\d{3,}-[a-z0-9_-]+\.bru$/))
           .nonempty()
           .describe('Ordered request filenames in the flow folder'),
-        configFiles: z.array(brunoAssetPathSchema).nonempty(),
+        configFiles: z.array(deliveryAssetPathSchema).nonempty(),
       }),
     ]),
     steps: z
@@ -51,9 +54,27 @@ export const packedBrunoFlowsSchema = z.array(
       .nonempty(),
   }),
 );
+const brunoSliceBindingSchema = z.strictObject({
+  cases: z.array(
+    z.strictObject({
+      binding: packedBrunoRefSchema,
+      detailReads: z.array(packedBrunoRefSchema),
+    }),
+  ),
+  negatives: z.array(packedBrunoRefSchema),
+  prefixes: z.array(packedBrunoRefSchema),
+  prefixCommands: z
+    .record(z.string().min(1), z.string().min(1))
+    .describe('Commands keyed by the JSON-encoded [flowId, occurrenceId] pair'),
+});
+export type BrunoSliceBinding = z.infer<typeof brunoSliceBindingSchema>;
+
 export const brunoToolBindingSchema = z.strictObject({
   ...brunoBindingEnvelope,
-  data: brunoBindingMetadataSchema.extend({ flows: packedBrunoFlowsSchema }),
+  data: brunoBindingMetadataSchema.extend({
+    flows: packedBrunoFlowsSchema,
+    bySlice: z.record(implementationSliceKeySchema, brunoSliceBindingSchema),
+  }),
 });
 export type BrunoToolBinding = z.infer<typeof brunoToolBindingSchema>;
 export const generateBrunoToolBindingSchema = () =>

@@ -45,11 +45,13 @@ jq '.data.cases[] | select(.flowId == "direct-order" or .flowId == "order-from-q
 
 先校验权限，再校验请求体。禁填字段反例提交 `total_amount_minor`，预期得到 `422` 与问题类型 `https://evidence.local/problems/input.forbiddenField`。用例有字段指针时核对指针，没有字段指针的 `403` 保留为操作级错误。异步场景可参考委托检测案例，从卡片和计划中找到 `202` 后的后续读取与完成条件，在约定范围内轮询该读取。
 
-通过 `data.batches` 和 `dependsOn` 查看前置。评估增量变更时，比较新旧清单的 `data.slices[].semanticDigest` 并分别沿反向 `dependsOn` 查找受影响切片。`verificationDigest` 记录验证输入，`bindingDigest` 记录 Bruno 绑定。另用 `evidence diff` 比较 API 兼容性。尚未发布卡片时，用 [`evidence context`](../reference/cli#context) 或 [MCP 实现上下文工具](../reference/mcp-tools) 读取已保存的模型。切换视角会改变返回的字段，`selection` 和 `verificationDigest` 保持一致。
+通过 `data.batches` 和 `dependsOn` 查看前置。评估增量变更时，比较新旧清单的 `data.slices[].semanticDigest` 并分别沿反向 `dependsOn` 查找受影响切片。`verificationDigest` 记录验证输入，`toolDigests["bruno.collection"]` 记录 Bruno 绑定。另用 `evidence diff` 比较 API 兼容性。尚未发布卡片时，用 [`evidence context`](../reference/cli#context) 或 [MCP 实现上下文工具](../reference/mcp-tools) 读取已保存的模型。切换视角会改变返回的字段，`selection` 和 `verificationDigest` 保持一致。
 
 ## 3. 交接 Bruno 并执行正式验收
 
-把整个 `.evidence/acceptance/` 集合和其中生成的 `README.md` 交给后端开发者，保留目录结构及 `environments/test.bru`。在项目根目录按 JSON 编码的 `[flowId, occurrenceId]` 从 `bindings.bruno.prefixCommands` 复制对应命令。通过 `bindings.bruno.negatives` 和 `bruno-tool-binding.json` 找到反例及按顺序执行的请求。生成的 README 给出角色引用、`primary` 或 `foreign` 位置及对应变量。每个必需变量添加一个 `--env-var "<名称>=$LOCAL_TEST_CREDENTIAL"`，外部主体位置使用独立的本地测试凭据。
+单独交接一项能力时，运行 `evidence handoff <sliceKey> --out <新目录>`，将卡片、复测命令和所需文件一起交给开发者。命令只读核验发布物，不执行验收。
+
+完整交接时，把整个 `.evidence/acceptance/` 集合和其中生成的 `README.md` 交给后端开发者，保留目录结构及 `environments/test.bru`。在项目根目录按 JSON 编码的 `[flowId, occurrenceId]` 从 `bruno-tool-binding.json` 的 `data.bySlice[sliceKey].prefixCommands` 复制对应命令。通过 `data.bySlice[sliceKey].negatives` 和 `bruno-tool-binding.json` 找到反例及按顺序执行的请求。生成的 README 给出角色引用、`primary` 或 `foreign` 位置及对应变量。每个必需变量添加一个 `--env-var "<名称>=$LOCAL_TEST_CREDENTIAL"`，外部主体位置使用独立的本地测试凭据。
 
 单独执行某条流程时，将 `BRUNO_FLOW_DIR` 设为 README 与映射中对应的层级及流程目录。在已导出的工作区根目录运行：
 
