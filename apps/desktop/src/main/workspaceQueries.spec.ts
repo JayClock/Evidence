@@ -340,6 +340,54 @@ it('forwards only story locators and discards a receipt from a different revisio
   });
 });
 
+it('rejects explicit sensor checks for an old revision or reopened handle before IPC and drops late sensor replies', async () => {
+  const report = { documentRevision: 7 };
+  const invoke = vi.fn().mockResolvedValue({ revision: 7, data: { report } });
+  const bridge = workspaceBridge(invoke, () => vi.fn());
+  const agent = agentClient(bridge);
+  const rootPath = '/fixture';
+  const first = { rootPath, persistenceId: 'first' };
+  agent.bind(rootPath, first.persistenceId, 7);
+  invoke.mockClear();
+  await expect(
+    agent.api.triggerSensors({ ...first, revision: 6 }),
+  ).rejects.toThrow('REVISION_CONFLICT');
+  expect(invoke).not.toHaveBeenCalled();
+  await expect(
+    agent.api.triggerSensors({ ...first, revision: 7 }),
+  ).resolves.toEqual(report);
+  expect(invoke).toHaveBeenCalledExactlyOnceWith(
+    'workspace:invoke',
+    'first',
+    'sensors.run',
+    { revision: 7, scope: undefined },
+  );
+
+  const late = deferred<unknown>();
+  invoke.mockReturnValueOnce(late.promise);
+  const pending = agent.api.latestReport(first);
+  agent.bind(rootPath, 'reopened', 7);
+  late.resolve({ revision: 7, data: { report } });
+  await expect(pending).rejects.toThrow('STALE_RESPONSE');
+  invoke.mockClear();
+  await expect(agent.api.latestReport(first)).rejects.toThrow(
+    'INVALID_WORKSPACE_HANDLE',
+  );
+  await expect(
+    agent.api.triggerSensors({ ...first, revision: 7 }),
+  ).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
+  expect(invoke).not.toHaveBeenCalled();
+  await expect(
+    agent.api.latestReport({ rootPath, persistenceId: 'reopened' }),
+  ).resolves.toEqual(report);
+  expect(invoke).toHaveBeenCalledExactlyOnceWith(
+    'workspace:invoke',
+    'reopened',
+    'sensors.latest',
+    {},
+  );
+});
+
 it('maps delivery preview results and retains the requested revision on failure', async () => {
   const invoke = vi
     .fn()

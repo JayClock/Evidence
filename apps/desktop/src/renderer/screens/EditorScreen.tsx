@@ -528,8 +528,18 @@ const EditorWorkspace = ({
   );
   const { revealOnGraph, focusNode, focusIssue, resolveIssueTarget } =
     navigation;
-  const { sensors, diagnosticsStale, diagnostics, syncStatus, artifacts } =
-    useEditorDiagnostics(state, liveModel.revision, ai?.settingsRevision ?? 0);
+  const {
+    sensors,
+    diagnosticsComplete,
+    diagnostics,
+    diagnosticsNotice,
+    syncStatus,
+    artifacts,
+  } = useEditorDiagnostics(
+    state,
+    liveModel.revision,
+    ai?.settingsRevision ?? 0,
+  );
   useMcpBridge();
   const { persistence } = state;
   const pendingPersistence = persistence.kind !== 'persisted';
@@ -889,7 +899,7 @@ const EditorWorkspace = ({
       graph: state.graph,
       validation: state.validation,
       analysis: currentAnalysis,
-      sensorIssues: diagnosticsStale ? undefined : sensors.report?.issues,
+      sensorIssues: sensors.issues,
       sync: deliverySync,
       acceptance: artifacts?.acceptance,
       flows: playback.localFlows,
@@ -1015,8 +1025,7 @@ const EditorWorkspace = ({
       ? '部分检查未能完成，请重新检查。'
       : null);
   const checkCurrent =
-    !diagnosticsStale &&
-    !checkError &&
+    diagnosticsComplete &&
     sensors.report?.passed === true &&
     artifacts?.delivery.kind !== 'running' &&
     artifacts?.acceptance.kind !== 'running';
@@ -2566,9 +2575,7 @@ ${intent.prompt}`,
               analysis={currentAnalysis}
               quickMutate={quickMutate}
               engineeringReadOnly={externalConflict || delivery.stale}
-              engineeringIssues={
-                diagnosticsStale ? undefined : sensors.report?.issues
-              }
+              engineeringIssues={sensors.issues}
               onFieldDraft={modeling.stageComposerDraft}
               onOpenDiagnostics={openStepDiagnostics}
               onOpenDeliveryRoute={(routeId) => {
@@ -2860,7 +2867,7 @@ ${intent.prompt}`,
               onOpenIssues={openCanvasIssues}
               quickMutate={quickMutate}
               routeLabels={routeLabels}
-              diagnosticsAvailable={!diagnosticsStale && !sensors.error}
+              diagnosticsAvailable={sensors.report !== null}
               onRetryLayout={retryLayout}
               onGraphStep={selectGraphStep}
               readingRouteLabel={readingRouteLabel}
@@ -3083,12 +3090,7 @@ ${intent.prompt}`,
                   readiness &&
                   !readiness.ownGaps.some((gap) => gap.category === 'example')
                 }
-                current={
-                  !!currentAnalysis &&
-                  !checking &&
-                  !diagnosticsStale &&
-                  !checkError
-                }
+                current={!!currentAnalysis && !checking && diagnosticsComplete}
                 pending={
                   inbox.filter(
                     (item) =>
@@ -3255,12 +3257,10 @@ ${intent.prompt}`,
         }
         projectName={state.project.name}
         graph={state.graph}
-        diagnostics={diagnosticsStale ? null : diagnostics}
-        routes={
-          !delivery.loading && !delivery.error && !externalConflict
-            ? currentAnalysis?.reviewRoutes
-            : undefined
-        }
+        diagnostics={sensors.report ? diagnostics : null}
+        diagnosticsComplete={diagnosticsComplete}
+        diagnosticsNotice={diagnosticsNotice}
+        routes={externalConflict ? undefined : currentAnalysis?.reviewRoutes}
         initiallyTechnical={engineering}
         flows={playback.localFlows}
         readStories={state.document.readStories}

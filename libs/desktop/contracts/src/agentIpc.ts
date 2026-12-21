@@ -100,10 +100,16 @@ export interface AgentEventPayload {
 
 export interface SensorReportPayload {
   rootPath: string;
+  persistenceId: string;
   report: SensorReport;
 }
 
-export interface SensorTriggerInput extends AgentProjectInput {
+export interface SensorReportInput extends AgentProjectInput {
+  persistenceId: string;
+}
+
+export interface SensorTriggerInput extends SensorReportInput {
+  revision: number;
   /** Context IDs to completeness-check; omitted means consistency only. */
   scopeRefs?: readonly string[];
 }
@@ -134,7 +140,7 @@ export interface EvidenceAgentApi {
     input: AgentProjectInput & { previewId: string },
   ) => Promise<void>;
   triggerSensors: (input: SensorTriggerInput) => Promise<SensorReport>;
-  latestReport: (input: AgentProjectInput) => Promise<SensorReport | null>;
+  latestReport: (input: SensorReportInput) => Promise<SensorReport | null>;
   /** Publishes the current selection so tools can read it. */
   publishCanvasContext: (input: CanvasContextRegistration) => Promise<void>;
   /** Subscribes to streamed agent activity; returns an unsubscribe. */

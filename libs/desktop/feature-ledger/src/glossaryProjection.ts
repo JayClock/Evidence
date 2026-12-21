@@ -572,10 +572,12 @@ export function indexGlossaryRoutes(
 export function indexGlossaryDiagnostics(
   diagnostics: DiagnosticIndex | null,
   entityId: string,
+  diagnosticsComplete = true,
 ) {
-  return diagnostics === null
-    ? 'unchecked'
-    : (diagnostics.get(entityId)?.severity ?? 'clear');
+  return (
+    diagnostics?.get(entityId)?.severity ??
+    (diagnostics && diagnosticsComplete ? 'clear' : 'unchecked')
+  );
 }
 
 export interface GlossaryStoryIndex {

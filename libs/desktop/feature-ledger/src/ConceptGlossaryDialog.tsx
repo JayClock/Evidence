@@ -74,6 +74,8 @@ interface ConceptGlossaryDialogProps {
   onCloseAutoFocus: (event: Event) => void;
   graph: DomainGraph;
   diagnostics: DiagnosticIndex | null;
+  diagnosticsComplete?: boolean;
+  diagnosticsNotice?: string | null;
   projectName: string;
   routes?: readonly LedgerRoute[];
   flows?: readonly FlowScenarioTrace[];
@@ -128,6 +130,7 @@ export function ConceptGlossaryDialog(props: ConceptGlossaryDialogProps) {
     revision,
     graph,
     diagnostics,
+    diagnosticsComplete = true,
     routes,
     flows = EMPTY_FLOWS,
     readStories,
@@ -152,6 +155,7 @@ export function ConceptGlossaryDialog(props: ConceptGlossaryDialogProps) {
         getProjection().objects,
         getStories(),
         getRoutes(),
+        diagnosticsComplete,
       ),
     );
     return (category: ListCategory, query: string, context: string | null) => {
@@ -167,7 +171,14 @@ export function ConceptGlossaryDialog(props: ConceptGlossaryDialogProps) {
         ? matches.filter((row) => row.category === category)
         : matches;
     };
-  }, [diagnostics, getProjection, getRoutes, getStories, graph]);
+  }, [
+    diagnostics,
+    diagnosticsComplete,
+    getProjection,
+    getRoutes,
+    getStories,
+    graph,
+  ]);
   const workspaceHistory = useMemo<WorkspaceHistory>(
     () => ({ requests: new Map(), recent: [] }),
     [workspaceId],
@@ -200,6 +211,8 @@ function GlossaryDialogSession({
   onClose,
   onCloseAutoFocus,
   diagnostics,
+  diagnosticsComplete = true,
+  diagnosticsNotice,
   projectName,
   routes,
   getProjection,
@@ -626,6 +639,13 @@ function GlossaryDialogSession({
             </Button>
           </div>
         </header>
+        <div aria-live="polite">
+          {session.engineering && diagnosticsNotice && (
+            <p className="px-3 pt-2 text-xs text-muted-foreground">
+              {diagnosticsNotice}
+            </p>
+          )}
+        </div>
         {!inList && (termNotice || comparisonNotice || occurrenceNotice) ? (
           <Alert className="mx-3 mt-2 shrink-0" role="status">
             <AlertDescription>
@@ -740,6 +760,7 @@ function GlossaryDialogSession({
                   occurrenceCounts={stories.definitionCounts}
                   routes={routeIndex}
                   diagnostics={diagnostics}
+                  diagnosticsComplete={diagnosticsComplete}
                   engineering={session.engineering}
                   compareTerm={compareTerm?.ref}
                   compareOpen={reading.compareOpen}

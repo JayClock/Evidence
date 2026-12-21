@@ -63,6 +63,7 @@ export interface GlossaryReaderProps extends GlossaryStoryActions {
   occurrence?: GlossaryOccurrence;
   routes?: ReadonlyMap<string, readonly GlossaryRoute[]>;
   diagnostics: DiagnosticIndex | null;
+  diagnosticsComplete?: boolean;
   engineering: boolean;
   compareTerm?: TermRef;
   compareOpen?: boolean;
@@ -509,14 +510,20 @@ function EngineeringRoutes({
 
 function ReaderCheck({
   diagnostics,
+  diagnosticsComplete,
   entityId,
   host,
 }: {
   diagnostics: DiagnosticIndex | null;
+  diagnosticsComplete: boolean;
   entityId: string;
   host: boolean;
 }) {
-  const gate = indexGlossaryDiagnostics(diagnostics, entityId);
+  const gate = indexGlossaryDiagnostics(
+    diagnostics,
+    entityId,
+    diagnosticsComplete,
+  );
   const issues = diagnostics?.get(entityId)?.issues;
   return (
     <Collapsible className="flex min-w-0 flex-col gap-1.5 text-control-xs text-muted-foreground">
@@ -560,6 +567,7 @@ export function GlossaryReader({
   occurrence,
   engineering,
   diagnostics,
+  diagnosticsComplete = true,
   routes,
   compareTerm,
   compareOpen,
@@ -725,6 +733,7 @@ export function GlossaryReader({
           <ReaderCheck
             key={entity.id}
             diagnostics={diagnostics}
+            diagnosticsComplete={diagnosticsComplete}
             entityId={entity.id}
             host={entry.kind === 'field'}
           />

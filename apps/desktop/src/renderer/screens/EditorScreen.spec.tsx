@@ -12,7 +12,7 @@ import {
   createDesktopStoryFixture,
   storySnapshot,
 } from '@evidence/desktop-testing/story';
-import { resolveStoryTraces } from '@evidence/model-core';
+import { resolveStoryTraces, type SensorReport } from '@evidence/model-core';
 import {
   candidateRoute,
   forbiddenRoleDefense,
@@ -40,6 +40,7 @@ import {
   openChainWorkbench,
   commandPatch,
   createReadyChainStoryFixture,
+  deferred,
   findGlossary,
   readyCanvas,
   readyProject,
@@ -1000,8 +1001,10 @@ describe('EditorScreen', () => {
     delete story.steps[1]!.asOf;
     const api = readyProject(document);
     let unbound = false;
+    const refreshing = deferred<void>();
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => {
+        if (unbound) await refreshing.promise;
         const analysis = await livePreviewOf({
           ...api.agentMock.liveModel()!,
           ...input,
@@ -1040,7 +1043,10 @@ describe('EditorScreen', () => {
     const recheck = delivery.getByRole('button', { name: '重新检查' });
     unbound = true;
     fireEvent.click(recheck);
-    expect(delivery.queryByRole('button', action)).toBeNull();
+    await waitFor(() =>
+      expect(delivery.queryByRole('button', action)).toBeNull(),
+    );
+    refreshing.resolve();
     await waitFor(() => expect(recheck).toBeEnabled());
     expect((await row()).queryByRole('button', action)).toBeNull();
     expect(
@@ -2593,6 +2599,147 @@ describe('EditorScreen', () => {
 });
 
 describe('EditorScreen sensors', () => {
+  const contractId = '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a';
+  const missingConfirmation: SensorReport['issues'][number] = {
+    issueId: 'check_fm:FM_INCONSISTENT:1',
+    severity: 'block',
+    source: 'check_fm',
+    code: 'FM_INCONSISTENT',
+    message: '采购协议缺少确认端',
+    targetNodeId: `${contractId}#signed_at`,
+    suggestion: '补齐履约配对。',
+  };
+
+  it('shares current route and diagnostic bindings across glossary and list without checking on navigation', async () => {
+    const viewport = vi
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockReturnValue(220);
+    onTestFinished(() => viewport.mockRestore());
+    const api = readyProject();
+    const initial = deferred<LiveDeliveryResult>();
+    const next = deferred<LiveDeliveryResult>();
+    const latest = deferred<SensorReport | null>();
+    const preview = vi
+      .spyOn(api.projects, 'deliveryLivePreview')
+      .mockReturnValueOnce(initial.promise)
+      .mockReturnValueOnce(next.promise);
+    const read = vi
+      .spyOn(api.agent, 'latestReport')
+      .mockReturnValue(latest.promise);
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: '1', metaKey: true });
+    const glossary = within(await findGlossary());
+    const dictionary = glossary.getByRole('searchbox', { name: '搜索词典' });
+    fireEvent.change(dictionary, { target: { value: '采购协议' } });
+    fireEvent.keyDown(dictionary, { key: 'Enter' });
+    fireEvent.click(glossary.getByRole('button', { name: '工程信息' }));
+    expect(glossary.getByText('接口绑定待确认')).toBeVisible();
+    expect(glossary.getByText('正在计算诊断…')).toBeVisible();
+    expect(glossary.getByText('待检查')).toBeVisible();
+    expect(glossary.queryByText('通过')).toBeNull();
+
+    await act(async () => latest.resolve(null));
+    expect(await glossary.findByText('当前版本尚无诊断结果。')).toBeVisible();
+    const disk = {
+      persistenceId: 'editor',
+      revision: 0,
+      sourceDigest: 'source',
+      delivery: { kind: 'running' },
+      acceptance: { kind: 'empty' },
+    } as const;
+    act(() =>
+      api.emitArtifactStatus({
+        ...disk,
+        sensors: { kind: 'failed', error: '检查器中断' },
+      }),
+    );
+    expect(await glossary.findByText('诊断失败：检查器中断')).toBeVisible();
+    act(() =>
+      api.agentMock.emitReport(
+        healthyReport({
+          documentRevision: 0,
+          unavailableSensors: ['audit_api'],
+          passed: false,
+          blockCount: 1,
+          issues: [missingConfirmation],
+        }),
+      ),
+    );
+    expect(
+      await glossary.findByText('部分检查未能完成，请重新检查。'),
+    ).toBeVisible();
+    expect(glossary.getByText('阻断')).toBeVisible();
+    fireEvent.click(glossary.getByRole('button', { name: '检查详情' }));
+    expect(glossary.getByText(missingConfirmation.message)).toBeVisible();
+    fireEvent.click(glossary.getByRole('radio', { name: '列表' }));
+    const list = glossary.getByRole('searchbox', { name: '搜索列表' });
+    fireEvent.change(list, { target: { value: '采购协议' } });
+    const rowOf = async (name: string) =>
+      within((await glossary.findByRole('button', { name })).closest('tr')!);
+    expect((await rowOf('采购协议')).getByText('阻断')).toBeVisible();
+    fireEvent.change(list, { target: { value: '交付请求' } });
+    const unexamined = await rowOf('交付请求');
+    expect(unexamined.getByText('待检查')).toBeVisible();
+    expect(unexamined.queryByText('通过')).toBeNull();
+    fireEvent.click(glossary.getByRole('radio', { name: '词典' }));
+
+    await act(async () =>
+      initial.resolve({
+        success: true,
+        analysis: {
+          ...liveDeliveryPreview(0),
+          reviewRoutes: [
+            reviewRoute('q3-contract', 'read', {
+              entityRef: contractId,
+              path: '/q3-contract',
+            }),
+          ],
+        },
+      }),
+    );
+    act(() => api.agentMock.emitReport(healthyReport({ documentRevision: 0 })));
+    expect(await glossary.findByText('/q3-contract')).toBeVisible();
+    expect(await glossary.findByText('通过')).toBeVisible();
+    fireEvent.click(glossary.getByRole('radio', { name: '列表' }));
+    fireEvent.change(glossary.getByRole('searchbox', { name: '搜索列表' }), {
+      target: { value: '采购协议' },
+    });
+    const row = await rowOf('采购协议');
+    expect(row.getByText('通过')).toBeVisible();
+    expect(row.getByText('GET /q3-contract')).toBeVisible();
+
+    await act(async () =>
+      api.mcpMock.requestWrite(
+        commandPatch(api.agentMock.liveModel()!.document, {
+          operator: 'update_model_manifest',
+          input: { name: '当前版本' },
+        }),
+      ),
+    );
+    expect(await row.findByText('待检查')).toBeVisible();
+    expect(
+      glossary.getByText('正在确认接口绑定，当前状态未知。'),
+    ).toBeVisible();
+    expect(row.queryByText('GET /q3-contract')).toBeNull();
+    const revision = api.agentMock.liveModel()!.revision;
+    await act(async () =>
+      next.resolve({ success: true, analysis: liveDeliveryPreview(revision) }),
+    );
+    expect(await row.findByText('未绑定')).toBeVisible();
+    fireEvent.click(glossary.getByRole('radio', { name: '词典' }));
+    expect(await glossary.findByText('未绑定接口')).toBeVisible();
+    expect(glossary.getByText('待检查')).toBeVisible();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(preview.mock.calls.map(([input]) => input.revision)).toEqual([
+      0,
+      revision,
+    ]);
+    expect(api.calls.triggerSensors).toEqual([]);
+    expect(api.calls.prompt).toEqual([]);
+    expect(api.calls.persistence).toHaveLength(1);
+  });
+
   it('announces delivery readiness after a check for the current revision', async () => {
     const api = readyProject();
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
@@ -2622,11 +2769,12 @@ describe('EditorScreen sensors', () => {
     await waitFor(() => expect(recheck).toBeEnabled());
     fireEvent.click(recheck);
     expect(entry).toHaveAccessibleName('交付');
-    expect(preflight.getByText('正在检查…')).toBeVisible();
+    expect(await preflight.findByText('正在检查…')).toBeVisible();
     await act(async () => finish(healthyReport({ documentRevision: 99 })));
     expect(entry).toHaveAccessibleName('交付');
     await waitFor(() => expect(recheck).toBeEnabled());
     fireEvent.click(recheck);
+    expect(await preflight.findByText('正在检查…')).toBeVisible();
     await act(async () =>
       finish(
         healthyReport({
@@ -2637,8 +2785,12 @@ describe('EditorScreen sensors', () => {
       ),
     );
     expect(entry).toHaveAccessibleName('交付');
+    expect(
+      await preflight.findByText('部分检查未能完成，请重新检查。'),
+    ).toBeVisible();
     await waitFor(() => expect(recheck).toBeEnabled());
     fireEvent.click(recheck);
+    expect(await preflight.findByText('正在检查…')).toBeVisible();
     await act(async () => finish(healthyReport({ documentRevision: 0 })));
     await waitFor(() => expect(entry).toHaveAccessibleName('交付就绪'));
     act(() =>
@@ -2653,71 +2805,70 @@ describe('EditorScreen sensors', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('shows the persisted verdict, opens the drawer and jumps to the finding', async () => {
-    const api = readyProject();
-    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
-      async (input) => ({
-        success: true,
-        analysis: await livePreviewOf({
-          ...api.agentMock.liveModel()!,
-          ...input,
+  it.each(['complete', 'partial'] as const)(
+    'shows a %s persisted verdict in delivery and jumps to its confirmed blocker',
+    async (coverage) => {
+      const api = readyProject();
+      vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+        async (input) => ({
+          success: true,
+          analysis: await livePreviewOf({
+            ...api.agentMock.liveModel()!,
+            ...input,
+          }),
         }),
-      }),
-    );
-    const report = healthyReport({
-      passed: false,
-      blockCount: 1,
-      isStageGateReady: false,
-      issues: [
-        {
-          issueId: 'check_fm:FM_INCONSISTENT:1',
-          severity: 'block',
-          source: 'check_fm',
-          code: 'FM_INCONSISTENT',
-          message: '采购协议缺少确认端',
-          targetNodeId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a#signed_at',
-          suggestion: '补齐履约配对。',
-        },
-      ],
-    });
-    render(<EditorScreen rootPath="/models/procurement" />);
-    await screen.findByLabelText('业务边界');
-    act(() =>
-      api.emitArtifactStatus({
-        persistenceId: 'editor',
-        revision: 0,
-        sourceDigest: 'disk',
-        delivery: { kind: 'running' },
-        acceptance: { kind: 'empty' },
-        sensors: { kind: 'checked', report },
-      }),
-    );
-    expect(screen.getByRole('radio', { name: '业务视角' })).toBeChecked();
-    const diagnostics = await screen.findByRole('button', {
-      name: '交付 · 1 项阻断',
-    });
-    expect(api.calls.triggerSensors).toEqual([]);
-    fireEvent.click(diagnostics);
-    const preflight = within(
-      await screen.findByRole('region', { name: '交付前检查' }),
-    );
-    expect(
-      preflight.getByRole('region', { name: '阻断交付' }),
-    ).toHaveTextContent('采购协议缺少确认端');
+      );
+      const report = healthyReport({
+        passed: false,
+        blockCount: 1,
+        isStageGateReady: false,
+        issues: [missingConfirmation],
+        unavailableSensors: coverage === 'partial' ? ['audit_api'] : [],
+      });
+      render(<EditorScreen rootPath="/models/procurement" />);
+      await screen.findByLabelText('业务边界');
+      act(() =>
+        api.emitArtifactStatus({
+          persistenceId: 'editor',
+          revision: 0,
+          sourceDigest: 'disk',
+          delivery: { kind: 'running' },
+          acceptance: { kind: 'empty' },
+          sensors: { kind: 'checked', report },
+        }),
+      );
+      expect(screen.getByRole('radio', { name: '业务视角' })).toBeChecked();
+      const diagnostics = await screen.findByRole('button', {
+        name: '交付 · 1 项阻断',
+      });
+      expect(api.calls.triggerSensors).toEqual([]);
+      fireEvent.click(diagnostics);
+      const preflight = within(
+        await screen.findByRole('region', { name: '交付前检查' }),
+      );
+      expect(
+        preflight.getByRole('region', { name: '阻断交付' }),
+      ).toHaveTextContent(missingConfirmation.message);
+      if (coverage === 'partial') {
+        expect(
+          preflight.getByText('部分检查未能完成，请重新检查。'),
+        ).toBeVisible();
+        expect(screen.queryByRole('button', { name: '交付就绪' })).toBeNull();
+      }
 
-    fireEvent.click(
-      await within(screen.getByRole('region', { name: '阻断交付' })).findByRole(
-        'button',
-        { name: '在工程视角定位' },
-      ),
-    );
+      fireEvent.click(
+        await within(
+          screen.getByRole('region', { name: '阻断交付' }),
+        ).findByRole('button', { name: '在工程视角定位' }),
+      );
 
-    expect(
-      await screen.findByRole('group', { name: '对象操作' }),
-    ).toHaveTextContent('采购协议');
-    expect(screen.getByRole('radio', { name: '工程视角' })).toBeChecked();
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
+      expect(
+        await screen.findByRole('group', { name: '对象操作' }),
+      ).toHaveTextContent('采购协议');
+      expect(screen.getByRole('radio', { name: '工程视角' })).toBeChecked();
+      expect(screen.queryByRole('dialog')).toBeNull();
+    },
+  );
 
   it('shows an MCP change in the glossary and removes it after undo', async () => {
     const api = readyProject();

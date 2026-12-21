@@ -54,6 +54,7 @@ export const projectObjectRows = (
   objects: readonly GlossaryObject[],
   stories: GlossaryStoryIndex,
   routesByEntity?: GlossaryRouteIndex,
+  diagnosticsComplete = true,
 ): SearchableLedgerRow[] => {
   const rows: SearchableLedgerRow[] = [];
   for (const { entity, context, fields, searchTerms } of objects) {
@@ -86,7 +87,11 @@ export const projectObjectRows = (
         .rulesReferencing(entity.id)
         .filter((rule) => rule.kind === 'invariant')
         .map(({ id, label, expression }) => ({ id, label, expression })),
-      gate: indexGlossaryDiagnostics(diagnostics, entity.id),
+      gate: indexGlossaryDiagnostics(
+        diagnostics,
+        entity.id,
+        diagnosticsComplete,
+      ),
     };
     rows.push({
       ...row,

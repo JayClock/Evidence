@@ -8,6 +8,14 @@ import { createDesktopFixture } from '@evidence/desktop-testing';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 export { commandPatch } from '@evidence/desktop-testing/desktopApi';
 
+export function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((next) => {
+    resolve = next;
+  });
+  return { promise, resolve };
+}
+
 export const readyProject = (document = createDesktopFixture()) =>
   installDesktopApi({
     openResult: {

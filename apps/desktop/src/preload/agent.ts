@@ -79,6 +79,7 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
       if (data.report)
         reports.emit({
           rootPath,
+          persistenceId: message.sessionId,
           report: data.report as unknown as SensorReportPayload['report'],
         });
     }
@@ -224,17 +225,27 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
         previewId,
       });
     },
-    async triggerSensors({ rootPath, scopeRefs }) {
+    async triggerSensors({ rootPath, persistenceId, revision, scopeRefs }) {
+      if (owner(rootPath).handle !== persistenceId)
+        throw Error('INVALID_WORKSPACE_HANDLE');
       return (
-        await query<SensorReportPayload>(rootPath, 'sensors.run', {
-          revision: owner(rootPath).revision,
-          scope: scopeRefs,
-        })
+        await query<{ report: SensorReportPayload['report'] }>(
+          rootPath,
+          'sensors.run',
+          { revision, scope: scopeRefs },
+          revision,
+        )
       ).report;
     },
-    async latestReport({ rootPath }) {
-      return (await query<SensorReportPayload>(rootPath, 'sensors.latest'))
-        .report;
+    async latestReport({ rootPath, persistenceId }) {
+      if (owner(rootPath).handle !== persistenceId)
+        throw Error('INVALID_WORKSPACE_HANDLE');
+      return (
+        await query<{ report: SensorReportPayload['report'] | null }>(
+          rootPath,
+          'sensors.latest',
+        )
+      ).report;
     },
     async publishCanvasContext({ rootPath, selection }) {
       await query(rootPath, 'agent.selection', { selection });

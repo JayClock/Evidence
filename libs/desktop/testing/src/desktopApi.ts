@@ -470,9 +470,13 @@ export const installDesktopApi = ({
     },
     emitReport: (report) => {
       latest = report;
-
+      if (!live?.editorId) return;
       for (const listener of reportListeners) {
-        listener({ rootPath, report });
+        listener({
+          rootPath: live.rootPath,
+          persistenceId: live.editorId,
+          report,
+        });
       }
     },
     liveModel: () => live,
