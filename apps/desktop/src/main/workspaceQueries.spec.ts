@@ -14,10 +14,12 @@ import { createCliSupervisor } from './cliSupervisor';
 
 const deferred = <T>() => {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((next) => {
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((next, fail) => {
     resolve = next;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 };
 
 it('projects the saved workspace, runs steps in a window-owned chain, and rejects stale reads and foreign resets', async () => {
@@ -313,6 +315,217 @@ it('cancels a dispatched chain write through the CLI without erasing its K3 reco
     }
   }
 }, 12000);
+
+function chainBridgeFixture() {
+  const events = new Set<(event: unknown) => void>();
+  const request = vi
+    .fn<(channel: string, ...args: unknown[]) => Promise<unknown>>()
+    .mockResolvedValue({ revision: 7, data: {} });
+  const bridge = workspaceBridge(request, (listener) => {
+    events.add(listener);
+    return () => events.delete(listener);
+  });
+  const agent = agentClient(bridge);
+  const { chainDebug } = workspaceQueries(agent, bridge);
+  const start = {
+    id: crypto.randomUUID(),
+    rootPath: '/fixture',
+    revision: 7,
+    flowId: 'journey',
+    target: { mode: 'stub' } as const,
+  };
+  const input = { id: start.id, stepRef: 'story#step' };
+  agent.bind(start.rootPath, 'old-handle', start.revision);
+  return {
+    agent,
+    chainDebug,
+    start,
+    input,
+    events,
+    request,
+    emit(event: unknown) {
+      for (const listener of events) listener(event);
+    },
+    lastTaskId() {
+      const params = request.mock.lastCall?.[3];
+      if (
+        !params ||
+        typeof params !== 'object' ||
+        !('taskId' in params) ||
+        typeof params.taskId !== 'string'
+      )
+        throw Error('Expected a chain invoke task ID');
+      return params.taskId;
+    },
+    stops: () =>
+      request.mock.calls.filter(([, , method]) => method === 'debug.stop'),
+  };
+}
+
+it.each(['accepted', 'rejected'] as const)(
+  'unsubscribes every pending invoke before stop is acknowledged and ignores a late %s invoke acknowledgement',
+  async (acknowledgement) => {
+    const {
+      agent,
+      chainDebug,
+      start,
+      input,
+      events,
+      request,
+      emit,
+      lastTaskId,
+      stops,
+    } = chainBridgeFixture();
+    await chainDebug.startSession(start);
+    request.mockResolvedValueOnce({ accepted: true });
+    const first = expect(chainDebug.invoke(input)).rejects.toThrow(
+      'CHAIN_EXPIRED',
+    );
+    const firstTask = lastTaskId();
+    const late = deferred<unknown>();
+    request.mockReturnValueOnce(late.promise);
+    const second = expect(chainDebug.invoke(input)).rejects.toThrow(
+      'CHAIN_EXPIRED',
+    );
+    const secondTask = lastTaskId();
+    await Promise.resolve();
+    expect(events.size).toBe(3);
+
+    const release = deferred<unknown>();
+    request.mockReturnValueOnce(release.promise);
+    const stopping = chainDebug.stopSession(input.id);
+    expect(events.size).toBe(1);
+    await Promise.all([first, second]);
+    await chainDebug.stopSession(input.id);
+    expect(stops()).toEqual([
+      ['workspace:invoke', 'old-handle', 'debug.stop', { chainId: input.id }],
+    ]);
+
+    agent.bind(start.rootPath, 'new-handle', start.revision);
+    await chainDebug.startSession(start);
+    const pending = chainDebug.invoke(input);
+    const newTask = lastTaskId();
+    if (acknowledgement === 'accepted') late.resolve({ accepted: true });
+    else late.reject(Error('late invoke rejection'));
+    release.resolve({});
+    await stopping;
+    const completion = {
+      type: 'completed',
+      revision: start.revision,
+      data: { receipt: { passed: true }, snapshot: { steps: [] } },
+    };
+    emit({ ...completion, sessionId: 'old-handle', taskId: firstTask });
+    emit({ type: 'cancelled', sessionId: 'old-handle', taskId: secondTask });
+    emit({ ...completion, sessionId: 'new-handle', taskId: secondTask });
+    emit({ ...completion, sessionId: 'old-handle', taskId: newTask });
+    expect(events.size).toBe(2);
+    emit({ ...completion, sessionId: 'new-handle', taskId: newTask });
+    await expect(pending).resolves.toEqual(completion.data);
+    expect(events.size).toBe(1);
+    expect(stops()).toHaveLength(1);
+  },
+);
+
+it('unsubscribes on disconnect and can reopen when the old handle has already been released', async () => {
+  const { agent, chainDebug, start, input, events, request, emit, stops } =
+    chainBridgeFixture();
+  await chainDebug.startSession(start);
+  const pending = [chainDebug.invoke(input), chainDebug.invoke(input)].map(
+    (result) => expect(result).rejects.toThrow('CLI_DISCONNECTED'),
+  );
+  expect(events.size).toBe(3);
+  emit({ type: 'disconnected' });
+  expect(events.size).toBe(1);
+  await Promise.all(pending);
+
+  agent.bind(start.rootPath, 'new-handle', start.revision);
+  request.mockRejectedValueOnce(
+    Error(
+      "Error invoking remote method 'workspace:invoke': Error: INVALID_WORKSPACE_HANDLE",
+    ),
+  );
+  await chainDebug.startSession(start);
+  expect(stops()).toEqual([
+    ['workspace:invoke', 'old-handle', 'debug.stop', { chainId: input.id }],
+  ]);
+  const refused = Error('invoke request rejected');
+  request.mockRejectedValueOnce(refused);
+  await expect(chainDebug.invoke(input)).rejects.toBe(refused);
+  expect(events.size).toBe(1);
+});
+
+it('rejects a terminal receipt whose workspace handle is no longer current', async () => {
+  const { agent, chainDebug, start, input, events, emit, lastTaskId } =
+    chainBridgeFixture();
+  await chainDebug.startSession(start);
+  const pending = expect(chainDebug.invoke(input)).rejects.toThrow(
+    'CHAIN_EXPIRED',
+  );
+  const taskId = lastTaskId();
+  agent.bind(start.rootPath, 'new-handle', start.revision);
+  emit({
+    type: 'completed',
+    sessionId: 'old-handle',
+    revision: start.revision,
+    taskId,
+    data: {},
+  });
+  await pending;
+  expect(events.size).toBe(1);
+});
+
+it('cancels the local invoke even when the runtime stop fails', async () => {
+  const { chainDebug, start, input, events, request, stops } =
+    chainBridgeFixture();
+  await chainDebug.startSession(start);
+  const pending = expect(chainDebug.invoke(input)).rejects.toThrow(
+    'CHAIN_EXPIRED',
+  );
+  const releaseError = Error('runtime release failed');
+  request.mockRejectedValueOnce(releaseError);
+  await expect(chainDebug.stopSession(input.id)).rejects.toBe(releaseError);
+  await pending;
+  expect(events.size).toBe(1);
+  await chainDebug.stopSession(input.id);
+  expect(stops()).toHaveLength(1);
+});
+
+it('drops a late start response when the same chain ID has already been reused', async () => {
+  const { chainDebug, start, request, stops } = chainBridgeFixture();
+  const late = deferred<unknown>();
+  request.mockReturnValueOnce(late.promise);
+  const starting = expect(chainDebug.startSession(start)).rejects.toThrow(
+    'CHAIN_EXPIRED',
+  );
+  await chainDebug.stopSession(start.id);
+  const reopened = { steps: [] };
+  request.mockResolvedValueOnce({ revision: start.revision, data: reopened });
+  await expect(chainDebug.startSession(start)).resolves.toEqual(reopened);
+  late.resolve({ revision: start.revision, data: {} });
+  await starting;
+  expect(stops()).toHaveLength(1);
+  await expect(chainDebug.resetSession(start.id)).resolves.toEqual({});
+});
+
+it.each([
+  { releaseCode: 'CHAIN_EXPIRED', alreadyReleased: true },
+  { releaseCode: 'runtime release failed', alreadyReleased: false },
+])(
+  'cleans up a failed start once when release returns $releaseCode',
+  async ({ releaseCode, alreadyReleased }) => {
+    const { chainDebug, start, request, stops } = chainBridgeFixture();
+    const startError = Error('runtime start failed');
+    const releaseError = Error(releaseCode);
+    request
+      .mockRejectedValueOnce(startError)
+      .mockRejectedValueOnce(releaseError);
+    await expect(chainDebug.startSession(start)).rejects.toBe(
+      alreadyReleased ? startError : releaseError,
+    );
+    await chainDebug.stopSession(start.id);
+    expect(stops()).toHaveLength(1);
+  },
+);
 
 it('lets independent projections complete out of order within one bound revision', async () => {
   let release: (data: unknown) => void = () => undefined;
