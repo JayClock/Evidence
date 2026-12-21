@@ -7,7 +7,7 @@ import {
 import {
   implementationOccurrenceKey,
   implementationOccurrenceSchema,
-} from './implementationSliceSchema.js';
+} from './implementationIdentity.js';
 import {
   clientObligationId,
   clientObligationIdSchema,

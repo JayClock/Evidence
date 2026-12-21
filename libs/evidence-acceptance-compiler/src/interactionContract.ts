@@ -7,7 +7,7 @@ import {
   implementationSliceKeySchema,
   implementationSourceLocationSchema,
   type ImplementationOccurrence,
-} from './implementationSliceSchema.js';
+} from './implementationIdentity.js';
 import { name } from './suiteProtocol.js';
 
 export const interactionJsonPointerSchema = z

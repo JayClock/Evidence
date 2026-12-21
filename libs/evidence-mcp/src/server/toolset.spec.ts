@@ -1,3 +1,4 @@
+import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
 import type { FlowReadinessInput } from '@evidence/model-core';
 import {
   createCapabilityModel,
@@ -8,8 +9,18 @@ import {
   MODEL_OPERATORS,
   prepareCommittedTransaction,
 } from '@evidence/model-session';
-import { readFileSync, readdirSync } from 'node:fs';
-import { assert, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  assert,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { z } from 'zod';
 
 import {
@@ -1090,6 +1101,69 @@ describe('createEvidenceTools', () => {
     });
     expect(contract.client.previewOpenApiContract).toHaveBeenCalledTimes(1);
     expect(contractResult.value).toMatchObject({ pathCount: 0 });
+  });
+
+  it('exposes the selected sign operation and its task scope to each audience', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'mcp-implementation-context-'));
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+    const document = createProcurementModel();
+    document.stories = [createPaymentStory()];
+    const client = createClient({
+      async readModelDiagnostics(request) {
+        if (request.method !== 'get_implementation_context')
+          throw Error(request.method);
+        const { target, audience } = request;
+        return {
+          value: await queryWorkspaceImplementation(root, document, {
+            target,
+            audience,
+          }),
+        };
+      },
+    });
+    const tool = createEvidenceTools(client).find(
+      ({ name }) => name === TOOL_NAMES.implementationContext,
+    )!;
+    const target = { flowId: 'payment', occurrenceId: 'payment#sign' };
+    const result = (await tool.run({ target, audience: 'full' })).value;
+    expect(result).toMatchObject({
+      audience: 'full',
+      selection: target,
+      card: {
+        data: {
+          cases: expect.arrayContaining([expect.objectContaining(target)]),
+        },
+      },
+      interactions: [expect.objectContaining({ occurrences: [target] })],
+    });
+    for (const [audience, responsibility] of [
+      ['frontend', 'client'],
+      ['backend', 'service'],
+      ['testing', 'verification'],
+    ] as const) {
+      const view = (await tool.run({ target, audience })).value;
+      expect(view).toMatchObject({
+        audience,
+        status: 'available',
+        selection: target,
+        full: { target, audience: 'full' },
+        tasks: expect.arrayContaining([
+          expect.objectContaining({ responsibility, occurrences: [target] }),
+        ]),
+        interactions: [expect.objectContaining({ occurrences: [target] })],
+        clientObligations: expect.any(Array),
+        gaps: expect.any(Array),
+      });
+      if (audience === 'testing') {
+        expect(view).toMatchObject({
+          data: {
+            obligations: expect.arrayContaining([
+              expect.objectContaining(target),
+            ]),
+          },
+        });
+      }
+    }
   });
 
   it('forwards the role and optional route to the read-only network tool', async () => {

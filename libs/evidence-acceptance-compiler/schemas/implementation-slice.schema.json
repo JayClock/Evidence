@@ -764,6 +764,291 @@
             "additionalProperties": false
           }
         },
+        "interactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "interactionId": {
+                "type": "string",
+                "pattern": "^interaction-[0-9a-f]{64}$"
+              },
+              "action": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "roleRefs": {
+                "minItems": 1,
+                "$ref": "#/$defs/__schema33"
+              },
+              "intent": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "prerequisites": {
+                "$ref": "#/$defs/__schema33"
+              },
+              "operationRefs": {
+                "$ref": "#/$defs/__schema33"
+              },
+              "occurrences": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema32"
+                }
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "fieldRef": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "user",
+                        "context",
+                        "resource",
+                        "service"
+                      ]
+                    },
+                    "valueType": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "unit": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "precision": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "requiredWhen": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "writable": {
+                      "type": "boolean"
+                    },
+                    "forbiddenReason": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "resourceRef": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "fieldRef",
+                    "source",
+                    "valueType",
+                    "required",
+                    "writable"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "outcomes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "accepted",
+                        "rejected",
+                        "pending",
+                        "terminal"
+                      ]
+                    },
+                    "factRef": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "service",
+                        "resource",
+                        "client"
+                      ]
+                    },
+                    "detailRefs": {
+                      "$ref": "#/$defs/__schema33"
+                    },
+                    "waitFor": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "factRef"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "failures": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "failureRef": {
+                          "$ref": "#/$defs/__schema0"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/__schema0"
+                        },
+                        "recoveryRefs": {
+                          "$ref": "#/$defs/__schema33"
+                        },
+                        "stop": {
+                          "$ref": "#/$defs/__schema34"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "field"
+                        },
+                        "pointer": {
+                          "$ref": "#/$defs/__schema35"
+                        }
+                      },
+                      "required": [
+                        "failureRef",
+                        "reason",
+                        "recoveryRefs",
+                        "stop",
+                        "kind",
+                        "pointer"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "failureRef": {
+                          "$ref": "#/$defs/__schema0"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/__schema0"
+                        },
+                        "recoveryRefs": {
+                          "$ref": "#/$defs/__schema33"
+                        },
+                        "stop": {
+                          "$ref": "#/$defs/__schema34"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "operation",
+                            "authorization",
+                            "conflict",
+                            "transport"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "failureRef",
+                        "reason",
+                        "recoveryRefs",
+                        "stop",
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "observations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "observationRef": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "observer": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "trigger": {
+                      "type": "string",
+                      "enum": [
+                        "entry",
+                        "before-action",
+                        "after-action",
+                        "after-wait",
+                        "failure"
+                      ]
+                    },
+                    "requirement": {
+                      "type": "string",
+                      "enum": [
+                        "visible",
+                        "available",
+                        "unavailable",
+                        "absent",
+                        "readable"
+                      ]
+                    },
+                    "factRef": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "target": {
+                      "$ref": "#/$defs/__schema35"
+                    },
+                    "expected": {
+                      "$ref": "#/$defs/__schema36"
+                    },
+                    "sources": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema37"
+                      }
+                    }
+                  },
+                  "required": [
+                    "observationRef",
+                    "observer",
+                    "trigger",
+                    "requirement",
+                    "factRef",
+                    "sources"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "sources": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema37"
+                }
+              },
+              "branchRef": {
+                "$ref": "#/$defs/__schema0"
+              }
+            },
+            "required": [
+              "interactionId",
+              "action",
+              "roleRefs",
+              "intent",
+              "prerequisites",
+              "operationRefs",
+              "occurrences",
+              "inputs",
+              "outcomes",
+              "failures",
+              "observations",
+              "sources"
+            ],
+            "additionalProperties": false
+          }
+        },
         "derivedPrefixes": {
           "type": "array",
           "items": {
@@ -785,7 +1070,7 @@
                 "minItems": 1,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema33"
+                  "$ref": "#/$defs/__schema39"
                 }
               }
             },
@@ -883,8 +1168,7 @@
                     "pattern": "^(?:(?!\\.)[^/\\\\:\\x00-\\x1f\\x7f]+\\/)+(?!\\.)[^/\\\\:\\x00-\\x1f\\x7f]+\\.json(?![\\s\\S])"
                   },
                   "pointer": {
-                    "type": "string",
-                    "pattern": "^#(?:\\/(?:[^~#]|~[01])*)?$"
+                    "$ref": "#/$defs/__schema38"
                   }
                 },
                 "required": [
@@ -962,7 +1246,7 @@
                     "$ref": "#/$defs/__schema0"
                   },
                   "targetSliceKey": {
-                    "$ref": "#/$defs/__schema34"
+                    "$ref": "#/$defs/__schema40"
                   },
                   "rel": {
                     "$ref": "#/$defs/__schema0"
@@ -1009,7 +1293,7 @@
                     "$ref": "#/$defs/__schema0"
                   },
                   "targetSliceKey": {
-                    "$ref": "#/$defs/__schema34"
+                    "$ref": "#/$defs/__schema40"
                   },
                   "rel": {
                     "$ref": "#/$defs/__schema0"
@@ -1189,6 +1473,7 @@
         "operations",
         "supportingReads",
         "cases",
+        "interactions",
         "derivedPrefixes",
         "prefixChecks",
         "coverage",
@@ -2082,11 +2367,87 @@
       "additionalProperties": false
     },
     "__schema33": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    },
+    "__schema34": {
+      "type": "boolean"
+    },
+    "__schema35": {
+      "type": "string",
+      "pattern": "^(?:\\/(?:[^~]|~[01])*)?$"
+    },
+    "__schema36": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema36"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema36"
+          }
+        }
+      ]
+    },
+    "__schema37": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "model",
+            "story",
+            "acceptance",
+            "implementation"
+          ]
+        },
+        "ref": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "pointer": {
+          "$ref": "#/$defs/__schema38"
+        },
+        "digest": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "additionalProperties": false
+    },
+    "__schema38": {
+      "type": "string",
+      "pattern": "^#(?:\\/(?:[^~#]|~[01])*)?$"
+    },
+    "__schema39": {
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
     },
-    "__schema34": {
+    "__schema40": {
       "$ref": "#/$defs/__schema2"
     }
   }

@@ -1,4 +1,4 @@
-"""Read the P1.2 sample contracts offline using only the Python standard library."""
+"""Read published implementation contracts offline using only the Python standard library."""
 
 import hashlib
 import json
@@ -59,11 +59,42 @@ class Publication:
         self.flows = None
         self.obligations = None
 
-    def read(self, file, digest=None):
-        content = (self.root / file).read_bytes()
+    def read(self, file, digest=None, *, root=None):
+        return json.loads(self.read_bytes(file, digest, root=root))
+
+    def read_bytes(self, file, digest=None, *, root=None):
+        content = ((self.root if root is None else root) / file).read_bytes()
         if digest is not None:
             require('sha256:' + hashlib.sha256(content).hexdigest() == digest, 'file bytes')
-        return json.loads(content)
+        return content
+
+    def interaction_delivery(self, acceptance_root):
+        require('batches' not in self.inventory, 'implementation batches belong to the plan')
+
+        def product(file, base, root):
+            entry = one(self.inventory['products'].values(),
+                        lambda item: file in item['files'], f'product reference for {file}')
+            require(entry['base'] == base, f'product base for {file}')
+            return self.read_bytes(file, entry['files'][file], root=root)
+
+        def implementation(file):
+            return product(file, 'implementation-root', self.root)
+
+        def acceptance(file):
+            return product(file, 'acceptance-root', acceptance_root)
+
+        def contract(content, kind):
+            value = json.loads(content)
+            require(set(value) == {'kind', 'source', 'data'} and value['kind'] == kind
+                    and value['source'] == self.manifest['source'], f'{kind} source or shape')
+            return value
+
+        plan = contract(implementation('plan.json'), 'ImplementationPlan')
+        scenes = contract(acceptance('interaction-acceptance.json'), 'InteractionAcceptancePlan')
+        template = contract(acceptance('client-binding.example.json'), 'ClientBindingTemplate')
+        require(template['data']['specificationDigest'] == plan_digest(scenes), 'template specification digest')
+        return (plan['data'], implementation('tasks.md').decode(),
+                implementation('interactions.md').decode(), scenes['data'], template['data'])
 
     def row(self, flow_id, occurrence_id):
         flow = one(self.index['flows'], lambda item: item['id'] == flow_id, 'flow reference')

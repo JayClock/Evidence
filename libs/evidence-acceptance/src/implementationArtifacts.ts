@@ -38,6 +38,8 @@ import {
   checkImplementationManifest,
   implementationManifestSchema,
   implementationVerificationDigest,
+  assignmentIndex,
+  serviceDigest,
   validateImplementationManifest,
   type ImplementationManifest,
 } from './implementationManifest.js';
@@ -55,7 +57,7 @@ export interface ImplementationArtifacts {
   context: ImplementationContext;
   manifest: ImplementationManifest;
   files: Readonly<Record<string, string>>;
-  brunoFiles: Readonly<Record<string, string>>;
+  acceptanceFiles: Readonly<Record<string, string>>;
   openApi: string;
 }
 
@@ -65,14 +67,14 @@ export interface ImplementationPublicationInput
 }
 
 export interface ImplementationArtifactReader {
-  diagnosticPath?(source: 'bruno' | 'openapi', file: string): string;
+  diagnosticPath?(source: 'acceptance' | 'openapi', file: string): string;
   readImplementation(file: string): string | Uint8Array | undefined;
-  readBruno(file: string): string | Uint8Array | undefined;
+  readAcceptance(file: string): string | Uint8Array | undefined;
   readOpenApi(file: string): string | Uint8Array | undefined;
   readModelSource?(file: string): string | Uint8Array | undefined;
   listImplementation?(): readonly string[];
-  /** Lists Bruno collection assets relative to the collection root. */
-  listBruno?(): readonly string[];
+  /** Lists implementation products relative to the acceptance root. */
+  listAcceptance?(): readonly string[];
 }
 
 type ImplementationValidationInput = {
@@ -113,6 +115,9 @@ export const implementationSliceProjector: Projector<
       'implementation/protocol.json',
       'implementation/domain-resources.json',
       'implementation/triage.json',
+      'implementation/plan.json',
+      'implementation/tasks.md',
+      'implementation/interactions.md',
     ],
     stateGroups: ['implementation-slice-publication'],
     environments: [],
@@ -264,6 +269,7 @@ function implementationSliceInventory({ data, source }: ImplementationSlice) {
     sliceKey: data.sliceKey,
     contextRef: data.identity.contextRef,
     semanticDigest: source.contentDigest,
+    serviceDigest: serviceDigest({ data, source, kind: 'ImplementationSlice' }),
     dependsOn: data.dependsOn,
     coverage: data.coverage.status,
     operations: data.operations.map(
@@ -308,6 +314,16 @@ function requestDecisionInventory({
   }));
 }
 
+function matchesAssignment(
+  entry: ImplementationManifest['data']['slices'][number],
+  expected: ReturnType<ReturnType<typeof assignmentIndex>>,
+) {
+  return (
+    entry.serviceTaskId === expected.serviceTaskId &&
+    equalJsonData(entry.taskIds, expected.taskIds) &&
+    equalJsonData(entry.clientObligationIds, expected.clientObligationIds)
+  );
+}
 function matchesSliceInventory(
   entry: ImplementationManifest['data']['slices'][number],
   slice: ImplementationSlice,
@@ -355,7 +371,8 @@ export function assembleImplementationArtifacts(
     context,
     tool,
   );
-  const files: Record<string, string> = {};
+  const files: Record<string, string> = { ...products.implementationFiles };
+  const assignments = assignmentIndex(context);
   const openApi = prettyCanonicalJson(input.delivery.openapi);
   const asset = (file: string, value: unknown, compact = false) => {
     const bytes = compact
@@ -371,6 +388,7 @@ export function assembleImplementationArtifacts(
     const { data } = slice;
     return {
       ...implementationSliceInventory(slice),
+      ...assignments(data.sliceKey),
       requestDecisions: requestDecisionInventory(data),
       verificationDigest: implementationVerificationDigest(slice),
       toolDigests: products.sliceDigests(data.sliceKey),
@@ -410,7 +428,6 @@ export function assembleImplementationArtifacts(
       excludedOperations: context.excludedOperations,
       slices,
       occurrenceIndex,
-      batches: context.batches,
       shared: {
         protocol: sharedAsset('protocol.json', shared.protocol),
         domainResources: sharedAsset(
@@ -423,7 +440,7 @@ export function assembleImplementationArtifacts(
     },
   });
   files['manifest.json'] = `${compactCanonicalJson(manifest)}\n`;
-  return { context, manifest, files, brunoFiles: products.files, openApi };
+  return { context, manifest, files, acceptanceFiles: products.files, openApi };
 }
 
 export function readPublishedImplementation(
@@ -825,7 +842,6 @@ function verifyImplementationArtifactsCore(
     const sourceInventory = {
       ...implementationLookups(context),
       excludedOperations: context.excludedOperations,
-      batches: context.batches,
       occurrenceIndex,
       emptyReason: context.slices.length
         ? undefined
@@ -850,11 +866,13 @@ function verifyImplementationArtifactsCore(
         'manifest.json',
         new Error('IMPLEMENTATION_ASSET_INVENTORY: slice inventory differs'),
       );
+    const assignments = assignmentIndex(context);
     for (const entry of inventory.data.slices) {
       const expected = expectedSlices.get(entry.sliceKey);
       if (
         expected &&
         (!matchesSliceInventory(entry, expected) ||
+          !matchesAssignment(entry, assignments(entry.sliceKey)) ||
           !equalJsonData(
             entry.requestDecisions,
             requestDecisionInventory(expected.data),
@@ -1003,7 +1021,19 @@ function verifyImplementationArtifactsCore(
         ),
       );
     }
+    for (const [file, content] of Object.entries(
+      products.implementationFiles,
+    )) {
+      const actual = reader.readImplementation(file);
+      if (actual === undefined)
+        finding(file, new Error(`IMPLEMENTATION_ASSET_MISSING: ${file}`));
+      else if (
+        implementationByteDigest(actual) !== implementationByteDigest(content)
+      )
+        finding(file, new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${file}`));
+    }
     const expectedImplementationFiles = new Set([
+      ...Object.keys(products.implementationFiles),
       'manifest.json',
       ...[...expectedSlices.keys()].map((key) => `slices/${key}.json`),
       ...Object.values(shared).map(({ file }) => file),
@@ -1012,10 +1042,12 @@ function verifyImplementationArtifactsCore(
       if (!expectedImplementationFiles.has(file))
         finding(file, new Error(`IMPLEMENTATION_ASSET_UNEXPECTED: ${file}`));
     const productFinding = (file: string, error: Error) =>
-      finding(reader.diagnosticPath?.('bruno', file) ?? file, error);
+      finding(reader.diagnosticPath?.('acceptance', file) ?? file, error);
     const byteDigests = Object.assign(
       {},
-      ...Object.values(manifest.data.products).map((x) => x.files),
+      ...Object.values(manifest.data.products)
+        .filter((p) => p.base === 'acceptance-root')
+        .map((x) => x.files),
     );
     for (const [file, expectedDigest] of Object.entries(products.byteDigests)) {
       if (byteDigests[file] !== expectedDigest)
@@ -1025,7 +1057,7 @@ function verifyImplementationArtifactsCore(
             `IMPLEMENTATION_ASSET_INVENTORY: product digest differs for ${file}`,
           ),
         );
-      const bytes = reader.readBruno(file);
+      const bytes = reader.readAcceptance(file);
       if (bytes === undefined) {
         productFinding(
           file,
@@ -1044,7 +1076,7 @@ function verifyImplementationArtifactsCore(
     }
     for (const file of new Set([
       ...Object.keys(byteDigests),
-      ...(reader.listBruno?.() ?? []),
+      ...(reader.listAcceptance?.() ?? []),
     ]))
       if (!Object.hasOwn(products.byteDigests, file))
         productFinding(

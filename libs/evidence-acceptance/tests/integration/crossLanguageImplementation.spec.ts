@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { buildAcceptancePlan } from '@evidence/acceptance-compiler';
+import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
 import { expect, it } from 'vitest';
+import type { ClientBindingTemplate } from '../../src/clientBinding.js';
 import {
   implementationByteDigest,
   projectImplementationArtifacts,
@@ -21,6 +23,9 @@ const reader = fileURLToPath(
 const field = 'total_amount_minor';
 const totalPath = '$["total_amount_minor"]';
 const problemType = 'https://evidence.local/problems/input.forbiddenField';
+const bindingFile = 'client-binding.example.json';
+const { acceptanceDir, implementationDir, modelDir, releaseDir } =
+  WORKSPACE_RELATIVE_PATHS;
 
 async function publishFixture(name: string, root: string) {
   const { document, snapshot, projection, deliveryPolicy } =
@@ -39,17 +44,22 @@ async function publishFixture(name: string, root: string) {
   const { openApiBase, openApi } = publication.manifest.data;
   if (openApiBase !== 'release-root')
     throw Error('Expected a released OpenAPI artifact');
-  await mkdir(join(root, 'slices'), { recursive: true });
+  const implementation = join(root, implementationDir);
+  const acceptance = join(root, acceptanceDir);
+  const release = join(root, releaseDir);
   await Promise.all([
-    ...Object.entries(publication.files)
-      .filter(
-        ([file]) =>
-          file === 'manifest.json' ||
-          file === publication.manifest.data.shared.protocol.file ||
-          file.startsWith('slices/'),
-      )
-      .map(([file, bytes]) => writeFile(join(root, file), bytes)),
-    writeFile(join(root, openApi.file), publication.openApi),
+    mkdir(join(implementation, 'slices'), { recursive: true }),
+    mkdir(acceptance, { recursive: true }),
+    mkdir(release, { recursive: true }),
+  ]);
+  await Promise.all([
+    ...Object.entries(publication.files).map(([file, bytes]) =>
+      writeFile(join(implementation, file), bytes),
+    ),
+    ...['interaction-acceptance.json', bindingFile].map((file) =>
+      writeFile(join(acceptance, file), publication.acceptanceFiles[file]!),
+    ),
+    writeFile(join(release, openApi.file), publication.openApi),
   ]);
   return publication;
 }
@@ -57,7 +67,10 @@ async function publishFixture(name: string, root: string) {
 function nativeSigning(publication: ImplementationArtifacts, flowId: string) {
   const identity = { flowId, occurrenceId: `${flowId}#sign` };
   const reader = {
-    readImplementation: (file: string) => publication.files[file],
+    readImplementation: (file: string) =>
+      file === 'manifest.json' || file.startsWith('slices/')
+        ? publication.files[file]
+        : undefined,
   };
   const card = readPublishedImplementation(reader, identity);
   const occurrence = card.data.cases.find(
@@ -96,7 +109,7 @@ function nativeSigning(publication: ImplementationArtifacts, flowId: string) {
   };
 }
 
-it('reads signing, rejection, HAL and polling evidence offline in Python (D1–D4)', async () => {
+it('reads signing handoff, rejection, HAL and polling evidence offline in Python', async () => {
   const temporary = await mkdtemp(join(tmpdir(), 'implementation-python-'));
   try {
     const commodityRoot = join(temporary, 'commodity');
@@ -114,7 +127,7 @@ it('reads signing, rejection, HAL and polling evidence offline in Python (D1–D
         new URL('../support/read_implementation_sample.py', import.meta.url),
       ),
       commodityRoot,
-      join(exampleRoot('commodity-rfp'), '.evidence', 'model'),
+      join(exampleRoot('commodity-rfp'), modelDir),
       labRoot,
     ];
     const { stdout } = await run(python, args);
@@ -172,6 +185,30 @@ it('reads signing, rejection, HAL and polling evidence offline in Python (D1–D
         },
       }),
     ]);
+    const [directHandoff, quotedHandoff] = evidence.signing.map(
+      (row: { handoff: Record<string, unknown> }) => row.handoff,
+    );
+    expect(directHandoff).toMatchObject({ prerequisites: [] });
+    expect(quotedHandoff).toMatchObject({
+      prerequisites: [
+        {
+          flowId: 'order-from-quotation',
+          occurrenceId: 'order-from-quotation-procurement-negotiation#quote',
+        },
+        {
+          flowId: 'order-from-quotation',
+          occurrenceId: 'order-from-quotation#sign#discover',
+        },
+      ],
+      batchId: directHandoff.batchId,
+      clientTaskId: directHandoff.clientTaskId,
+      serviceTaskId: directHandoff.serviceTaskId,
+      verificationTaskId: directHandoff.verificationTaskId,
+    });
+    expect(directHandoff.interactionId).not.toBe(quotedHandoff.interactionId);
+    expect(directHandoff.clientObligationId).not.toBe(
+      quotedHandoff.clientObligationId,
+    );
     for (const row of evidence.signing) {
       expect(row).toMatchObject({
         required: ['quantity', 'sku', 'unit_price_minor'],
@@ -184,6 +221,15 @@ it('reads signing, rejection, HAL and polling evidence offline in Python (D1–D
         },
         ruleSource: { file: 'rules/rule--order-total.json', pointer: '#' },
         rejectedInput: 'forbidden request field',
+        handoff: {
+          inputPointers: ['/quantity', '/sku', '/unit_price_minor'],
+          forbidden: {
+            id: 'service-id',
+            signed_at: 'service-time',
+            total_amount_minor: 'derived',
+          },
+          observations: [],
+        },
       });
     }
     expect(evidence.wholeProblem).toEqual({
@@ -227,6 +273,39 @@ it('reads signing, rejection, HAL and polling evidence offline in Python (D1–D
       'publication source',
       'file bytes',
     ]);
+    const implementation = join(commodityRoot, implementationDir);
+    const manifestPath = join(implementation, 'manifest.json');
+    const bindingPath = join(commodityRoot, acceptanceDir, bindingFile);
+    const template: ClientBindingTemplate = JSON.parse(
+      commodity.acceptanceFiles[bindingFile]!,
+    );
+    const [directBinding, quotedBinding] = [direct, quoted].map(
+      ({ identity }) =>
+        template.data.bindings.find(
+          (row) =>
+            row.flowId === identity.flowId &&
+            row.occurrenceId === identity.occurrenceId,
+        )!,
+    );
+    directBinding.clientObligationIds = quotedBinding.clientObligationIds;
+    const reboundBytes = JSON.stringify(template);
+    await writeFile(bindingPath, reboundBytes);
+    await expect(run(python, args)).rejects.toThrow('file bytes');
+
+    const reboundManifest = structuredClone(commodity.manifest);
+    const product = Object.values(reboundManifest.data.products).find(
+      ({ files }) => bindingFile in files,
+    )!;
+    product.files[bindingFile] = implementationByteDigest(reboundBytes);
+    await writeFile(manifestPath, JSON.stringify(reboundManifest));
+    await expect(run(python, args)).rejects.toThrow('binding obligations');
+
+    delete product.files[bindingFile];
+    await writeFile(manifestPath, JSON.stringify(reboundManifest));
+    await expect(run(python, args)).rejects.toThrow(
+      `product reference for ${bindingFile}`,
+    );
+
     const manifest = structuredClone(commodity.manifest);
     const entry = manifest.data.slices.find(
       ({ sliceKey }) => sliceKey === direct.sliceKey,
@@ -246,8 +325,9 @@ it('reads signing, rejection, HAL and polling evidence offline in Python (D1–D
       ),
     ).toThrow('SLICE_SHAPE');
     await Promise.all([
-      writeFile(join(commodityRoot, entry.file), cardBytes),
-      writeFile(join(commodityRoot, 'manifest.json'), manifestBytes),
+      writeFile(join(implementation, entry.file), cardBytes),
+      writeFile(manifestPath, manifestBytes),
+      writeFile(bindingPath, commodity.acceptanceFiles[bindingFile]!),
     ]);
     await expect(run(python, args)).rejects.toThrow('card identity');
   } finally {

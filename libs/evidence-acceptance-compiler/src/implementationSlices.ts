@@ -33,19 +33,27 @@ import type {
   AcceptancePlanSource,
   AcceptancePlanStep,
 } from './acceptancePlanSchema.js';
+import { compileInteractions } from './compileInteractions.js';
+import { compileImplementationPlans } from './compileImplementationPlan.js';
 import {
-  implementationBatches,
-  type ImplementationBatch,
-} from './implementationDependencies.js';
+  validateImplementationPlan,
+  type ImplementationPlan,
+} from './implementationPlan.js';
+import {
+  validateInteractionAcceptancePlan,
+  type InteractionAcceptancePlan,
+} from './interactionAcceptancePlan.js';
 import {
   implementationOccurrenceKey,
+  type ImplementationOccurrence,
+} from './implementationIdentity.js';
+import {
   implementationPrefixObligations,
   implementationSemanticDigest,
   implementationSliceKey,
   validateImplementationSlice,
   type ImplementationCase,
   type ImplementationDerivedPrefix,
-  type ImplementationOccurrence,
   type ImplementationOperation,
   type ImplementationPrefixCheck,
   type ImplementationSeed,
@@ -197,7 +205,8 @@ export interface ImplementationContext {
     ImplementationOperation,
     'routeId' | 'operationId' | 'path' | 'method' | 'pointer'
   > & { reason: string })[];
-  batches: ImplementationBatch[];
+  implementationPlan: ImplementationPlan;
+  interactionAcceptancePlan: InteractionAcceptancePlan;
   contexts: Pick<
     ImplementationContextInput['delivery']['contexts'][number],
     'id' | 'kind' | 'name'
@@ -703,7 +712,7 @@ export function buildImplementationContext({
     const unexercisedRouteIds = operations
       .filter(({ status }) => status === 'unexercised')
       .map(({ routeId }) => routeId);
-    const data = JSON.parse(
+    const facts = JSON.parse(
       compactCanonicalJson({
         sliceKey,
         identity,
@@ -769,7 +778,8 @@ export function buildImplementationContext({
             (item) => skipped.get(implementationOccurrenceKey(item)) ?? [],
           ),
       }),
-    ) as ImplementationSlice['data'];
+    ) as Omit<ImplementationSlice['data'], 'interactions'>;
+    const data = { ...facts, interactions: compileInteractions(model, facts) };
     const policyDigest = digestOf({
       clockHeader: plan.data.execution.acceptance.clockHeader,
       auth: {
@@ -807,15 +817,15 @@ export function buildImplementationContext({
     ...(model.domainStories ?? []),
     ...model.journeys,
   ];
-  return {
+  const context: Omit<
+    ImplementationContext,
+    'implementationPlan' | 'interactionAcceptancePlan'
+  > = {
     source: plan.source,
     planDigest: acceptancePlanDigest(plan),
     storyReadiness: plan.data.storyReadiness,
     slices,
     excludedOperations,
-    batches: implementationBatches(
-      new Map(slices.map(({ data }) => [data.sliceKey, data.dependsOn])),
-    ),
     contexts: contexts
       .map(({ id, kind, name }) => ({ id, kind, name }))
       .sort((a, b) => compareText(a.id, b.id)),
@@ -851,6 +861,14 @@ export function buildImplementationContext({
         }))
         .sort((a, b) => compareText(a.routeId, b.routeId)),
     },
+  };
+  const plans = compileImplementationPlans(model, context, plan);
+  return {
+    ...context,
+    implementationPlan: validateImplementationPlan(plans.implementationPlan),
+    interactionAcceptancePlan: validateInteractionAcceptancePlan(
+      plans.interactionAcceptancePlan,
+    ),
   };
 }
 

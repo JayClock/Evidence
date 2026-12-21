@@ -226,6 +226,7 @@ function renderBrunoHandoff(
       `${nativeOnly} flows require the native runner.`,
       ...limitations.map((limit) => `- ${limit}`),
       '',
+      'For client verification, read interaction-acceptance.json and copy client-binding.example.json outside the managed directory into the client project. Set kind to ClientBinding, supply build identity and locators, and check stable IDs after each export. Keep credentials separate.',
       `Use the failed request name and its assertion to locate the occurrence. From the project root, open \`${indexPaths.manifestFile}\` to find a capability's slice key. Look up that key under \`bySlice\` in \`${brunoHandoffFiles[1]}\` for runnable prefixes and negative cases. \`${indexPaths.triageFile}\` lists common failure causes.`,
       '',
     ].join('\n'),

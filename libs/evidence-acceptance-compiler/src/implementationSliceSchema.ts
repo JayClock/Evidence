@@ -1,3 +1,10 @@
+import {
+  implementationOccurrenceSchema,
+  implementationOccurrenceKey,
+  implementationSliceKeySchema,
+  implementationSourceLocationSchema,
+} from './implementationIdentity.js';
+import { interactionSchema, checkInteractions } from './interactionSpec.js';
 import { z } from 'zod';
 import { digestOf } from '@evidence/model-core';
 import { excerptOpenApiOperation } from '@evidence/api/delivery';
@@ -24,21 +31,6 @@ const flow = planData.flows.element.shape;
 const step = flow.steps.element;
 const jsonObject = z.record(z.string(), z.json());
 const names = z.array(name);
-export const implementationSliceKeySchema = z
-  .string()
-  .regex(/^cap-[a-z0-9-]{1,40}-[0-9a-f]{64}$/);
-export const implementationOccurrenceSchema = z.strictObject({
-  flowId: name,
-  occurrenceId: name,
-});
-export const implementationSourceLocationSchema = z.strictObject({
-  // A portable, model-root-relative JSON file. Names may contain Unicode and spaces.
-  file: z.string().regex(
-    // eslint-disable-next-line no-control-regex -- Filesystem control characters are unsafe in portable source references.
-    /^(?:(?!\.)[^/\\:\x00-\x1f\x7f]+\/)+(?!\.)[^/\\:\x00-\x1f\x7f]+\.json(?![\s\S])/,
-  ),
-  pointer: z.string().regex(/^#(?:\/(?:[^~#]|~[01])*)?$/),
-});
 export const implementationSeedSchema = flow.domainSeeds.element.extend({
   flowId: name,
   instanceId: name,
@@ -182,6 +174,7 @@ export const implementationSliceSchema = z.strictObject({
     operations: z.array(route).nonempty(),
     supportingReads: z.array(route),
     cases: z.array(implementationCaseSchema),
+    interactions: z.array(interactionSchema),
     derivedPrefixes: z.array(derivedPrefix),
     prefixChecks: z.array(prefixCheck),
     firstCase: implementationOccurrenceSchema.optional(),
@@ -239,9 +232,6 @@ export const implementationSliceSchema = z.strictObject({
 export type ImplementationSlice = z.infer<typeof implementationSliceSchema>;
 export type ImplementationCase = z.infer<typeof implementationCaseSchema>;
 export type ImplementationSeed = z.infer<typeof implementationSeedSchema>;
-export type ImplementationOccurrence = z.infer<
-  typeof implementationOccurrenceSchema
->;
 export type ImplementationOperation = z.infer<typeof route>;
 export type ImplementationDerivedPrefix = z.infer<typeof derivedPrefix>;
 export type ImplementationPrefixCheck = z.infer<typeof prefixCheck>;
@@ -271,11 +261,6 @@ export function implementationPrefixObligations(
     };
   });
 }
-
-export const implementationOccurrenceKey = ({
-  flowId,
-  occurrenceId,
-}: ImplementationOccurrence) => JSON.stringify([flowId, occurrenceId]);
 
 export function implementationSliceKey(
   identity: ImplementationSlice['data']['identity'],
@@ -316,6 +301,26 @@ export function validateImplementationSlice(
     new Set(data.dependsOn).size !== data.dependsOn.length
   )
     throw new Error(`SLICE_IDENTITY: ${data.sliceKey}`);
+  checkInteractions(data);
+  const authoredOccurrences = new Map(
+    data.cases
+      .filter((x) => x.origin === 'authored')
+      .map((x) => [implementationOccurrenceKey(x), x.step]),
+  );
+  for (const interaction of data.interactions) {
+    for (const ref of interaction.occurrences) {
+      const key = implementationOccurrenceKey(ref);
+      const step = authoredOccurrences.get(key);
+      if (
+        !step ||
+        !interaction.roleRefs.includes(step.actingRoleRef) ||
+        !interaction.operationRefs.includes(step.route.operationId) ||
+        interaction.action !== step.route.operationId
+      )
+        throw new Error(`SLICE_INTERACTION: ${key}`);
+      authoredOccurrences.delete(key);
+    }
+  }
   const operations = new Map(
     data.operations.map((operation) => [operation.routeId, operation]),
   );

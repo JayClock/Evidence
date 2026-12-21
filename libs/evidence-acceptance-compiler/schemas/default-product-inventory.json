@@ -347,6 +347,77 @@
     },
     {
       "availability": "current",
+      "cutover": "C3",
+      "id": "implementation.plan",
+      "implementation": {
+        "id": "implementation-slices",
+        "version": "2"
+      },
+      "inputs": [
+        {
+          "kind": "ImplementationContext"
+        }
+      ],
+      "output": {
+        "kind": "ImplementationPlan"
+      },
+      "phase": "export",
+      "requires": [
+        "implementation.slices"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/delivery/implementation/plan.json",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/delivery/implementation/tasks.md",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/delivery/implementation/interactions.md",
+          "when": "always"
+        }
+      ],
+      "scope": "tests"
+    },
+    {
+      "availability": "current",
+      "cutover": "C3",
+      "id": "interaction.acceptance",
+      "implementation": {
+        "id": "implementation-slices",
+        "version": "2"
+      },
+      "inputs": [
+        {
+          "kind": "ImplementationContext"
+        },
+        {
+          "kind": "AcceptancePlan"
+        }
+      ],
+      "output": {
+        "kind": "InteractionAcceptancePlan"
+      },
+      "phase": "export",
+      "requires": [
+        "implementation.plan"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/acceptance/interaction-acceptance.json",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/acceptance/client-binding.example.json",
+          "when": "always"
+        }
+      ],
+      "scope": "tests"
+    },
+    {
+      "availability": "current",
       "cutover": "P4",
       "id": "acceptance.plan-digests",
       "implementation": {
@@ -367,7 +438,8 @@
       "phase": "export",
       "requires": [
         "acceptance.plan",
-        "bruno.handoff"
+        "bruno.handoff",
+        "interaction.acceptance"
       ],
       "resources": [
         {

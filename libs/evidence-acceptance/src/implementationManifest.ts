@@ -3,8 +3,9 @@ import {
   acceptancePlanSchema,
   contractDigestSchema,
   generateContractSchema,
-  implementationBatches,
   implementationSliceKeySchema,
+  implementationTaskSchema,
+  clientObligationSchema,
   implementationSliceSchema,
   implementationSourceLocationSchema,
   readContract,
@@ -12,7 +13,7 @@ import {
 } from '@evidence/acceptance-compiler';
 import { digestOf } from '@evidence/model-core';
 import { openApiOperationPointer } from '@evidence/api/delivery';
-import { equalJsonData, deliveryAssetPathSchema } from '@evidence/schema';
+import { deliveryAssetPathSchema } from '@evidence/schema';
 import type { ImplementationSlice } from '@evidence/acceptance-compiler';
 import {
   implementationOccurrenceIndexSchema,
@@ -22,7 +23,6 @@ import {
 
 const name = z.string().min(1);
 const keys = z.array(implementationSliceKeySchema);
-const names = z.array(name);
 const digests = z.record(deliveryAssetPathSchema, contractDigestSchema);
 const location = implementationSourceLocationSchema;
 const sharedFile = z.strictObject({
@@ -99,6 +99,12 @@ const manifestData = z.strictObject({
       byteDigest: contractDigestSchema,
       semanticDigest: contractDigestSchema,
       verificationDigest: contractDigestSchema,
+      taskIds: z.array(implementationTaskSchema.shape.taskId).nonempty(),
+      serviceTaskId: implementationTaskSchema.shape.taskId,
+      clientObligationIds: z.array(
+        clientObligationSchema.shape.clientObligationId,
+      ),
+      serviceDigest: contractDigestSchema,
       toolDigests: z.record(name, contractDigestSchema),
       dependsOn: keys,
       coverage: z.enum(['exercised', 'unexercised']),
@@ -107,13 +113,6 @@ const manifestData = z.strictObject({
     }),
   ),
   occurrenceIndex: implementationOccurrenceIndexSchema,
-  batches: z.array(
-    z.strictObject({
-      id: name,
-      sliceKeys: keys.nonempty(),
-      dependsOn: names,
-    }),
-  ),
   shared: z.strictObject({
     protocol: sharedImplementationFile,
     domainResources: sharedImplementationFile,
@@ -121,7 +120,10 @@ const manifestData = z.strictObject({
   }),
   products: z.record(
     name,
-    z.strictObject({ base: z.literal('acceptance-root'), files: digests }),
+    z.strictObject({
+      base: z.enum(['acceptance-root', 'implementation-root']),
+      files: digests,
+    }),
   ),
 });
 
@@ -205,19 +207,14 @@ export function checkImplementationManifest(
     operations.add(operationId);
     addresses.add(address);
   }
-  if (
-    !equalJsonData(
-      data.batches,
-      implementationBatches(
-        new Map(
-          data.slices.map(({ sliceKey, dependsOn }) => [sliceKey, dependsOn]),
-        ),
-      ),
+  for (const { sliceKey, dependsOn, serviceTaskId, taskIds } of data.slices) {
+    if (
+      !taskIds.includes(serviceTaskId) ||
+      new Set(taskIds).size !== taskIds.length ||
+      dependsOn.some((key) => key === sliceKey || !sliceKeys.has(key))
     )
-  )
-    throw new Error(
-      'IMPLEMENTATION_MANIFEST_DEPENDENCY: invalid implementation batches',
-    );
+      throw new Error(`IMPLEMENTATION_MANIFEST_DEPENDENCY: ${sliceKey}`);
+  }
   for (const { sliceKeys: targets } of [
     ...data.contexts,
     ...data.stories,
@@ -246,6 +243,33 @@ export function checkImplementationManifest(
     throw new Error('IMPLEMENTATION_MANIFEST_SOURCE: invalid API file');
 }
 
+export function serviceDigest({ data, source }: ImplementationSlice) {
+  const { interactions: _interactions, ...facts } = data;
+  return digestOf({ data: facts, policyDigest: source.policyDigest });
+}
+export function assignmentIndex(
+  context: import('@evidence/acceptance-compiler').ImplementationContext,
+) {
+  const perSlice = Map.groupBy(
+    context.implementationPlan.data.tasks,
+    (t) => t.sliceKey,
+  );
+  return (key: string) => {
+    const tasks = perSlice.get(key)!;
+    const serviceTaskId = tasks.find(
+      (t) => t.responsibility === 'service',
+    )!.taskId;
+    const client = tasks.find((t) => t.responsibility === 'client');
+    return {
+      taskIds: tasks.map((t) => t.taskId),
+      serviceTaskId,
+      clientObligationIds:
+        client?.obligationRefs.flatMap((ref) =>
+          ref.kind === 'client' ? [ref.clientObligationId] : [],
+        ) ?? [],
+    };
+  };
+}
 export function implementationVerificationDigest({
   data,
   source,
@@ -257,6 +281,7 @@ export function implementationVerificationDigest({
     derivedPrefixes,
     prefixChecks,
     skippedDerivations,
+    interactions: data.interactions,
   });
 }
 

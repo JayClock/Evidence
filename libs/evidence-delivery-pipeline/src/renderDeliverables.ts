@@ -356,7 +356,7 @@ export async function renderDeliverables(
   const implementation =
     implementationInput && projectImplementationArtifacts(implementationInput);
   if (implementation && implementationInput)
-    Object.assign(files, implementation.brunoFiles, {
+    Object.assign(files, implementation.acceptanceFiles, {
       [suiteManifest]: renderAcceptanceManifest(implementationInput.plan),
     });
   const warnings: Diagnostic[] = delivery.diagnostics.filter(

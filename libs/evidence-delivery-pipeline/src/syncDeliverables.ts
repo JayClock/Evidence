@@ -284,7 +284,7 @@ export async function planWorkspaceDeliverables(
         {
           readImplementation: (file) => rendered.implementationFiles?.[file],
           listImplementation: () => Object.keys(rendered.implementationFiles!),
-          readBruno: (file) => rendered.files[file],
+          readAcceptance: (file) => rendered.files[file],
           readOpenApi: (file) =>
             openapi ? rendered.releaseFiles[file] : existingRelease?.bytes,
           ...(options.sourcePaths && {
@@ -402,10 +402,10 @@ export function verifyWorkspaceImplementation(
   checkWorkspacePath(workspace.root, directory, 'directory');
   return verifyImplementationArtifacts(plan.implementationInput, {
     diagnosticPath: (source, file) =>
-      `${source === 'bruno' ? WORKSPACE_RELATIVE_PATHS.acceptanceDir : WORKSPACE_RELATIVE_PATHS.releaseDir}/${file}`,
+      `${source === 'acceptance' ? WORKSPACE_RELATIVE_PATHS.acceptanceDir : WORKSPACE_RELATIVE_PATHS.releaseDir}/${file}`,
     readImplementation: (file) => read(directory, file),
     listImplementation: () => verifyDirectoryOutput(directory, {}).extraFiles,
-    readBruno: (file) => read(workspace.acceptance, file),
+    readAcceptance: (file) => read(workspace.acceptance, file),
     readOpenApi: (file) => read(workspace.release, file),
     ...(plan.implementationInput.sourcePaths && {
       readModelSource: (file) => read(workspace.model, file),
@@ -911,6 +911,8 @@ function checkImplementationOutput(
         ({ file, byteDigest }) => [file, byteDigest],
       ),
     );
+    for (const { base, files } of Object.values(data.products))
+      if (base === 'implementation-root') Object.assign(digests, files);
     const { staleFiles, extraFiles, missingFiles } = verifyDirectoryOutput(
       directory,
       {

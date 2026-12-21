@@ -17,9 +17,19 @@ export async function impactCommand(
   context: CommandContext,
 ) {
   const baseline = stringOption(options.baselineWorkspace);
+  const before = stringOption(options.baselineBinding),
+    after = stringOption(options.binding);
+  if (Boolean(before) !== Boolean(after))
+    throw new Error('Supply --baseline-binding and --binding together');
   const result = await implementationImpact(
     getWorkspace(context, options).root,
     baseline && path.resolve(context.cwd, baseline),
+    before && after
+      ? {
+          before: path.resolve(context.cwd, before),
+          after: path.resolve(context.cwd, after),
+        }
+      : undefined,
   );
   context.stdout(JSON.stringify(result));
   return result.status === 'comparable' ? 0 : 1;

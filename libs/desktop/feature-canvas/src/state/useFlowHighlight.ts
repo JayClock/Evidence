@@ -63,6 +63,7 @@ export function useFlowHighlight({
       id: step.stepId,
       workObjectRef: step.entityId,
       basedOn: [...step.basedOn],
+      observations: step.observations && [...step.observations],
       values: { ...step.values },
     }));
     return {

@@ -4,12 +4,22 @@ import {
   type ImplementationContext,
   type ImplementationSlice,
 } from '@evidence/acceptance-compiler';
-import { type ImplementationManifest } from './implementationManifest.js';
+import type { ClientBinding } from './clientBinding.js';
+import {
+  serviceDigest,
+  assignmentIndex,
+  implementationVerificationDigest,
+  type ImplementationManifest,
+} from './implementationManifest.js';
 
 interface ImpactEntry {
   sliceKey: string;
   dependsOn: readonly string[];
   semanticDigest: string;
+  serviceDigest: string;
+  taskIds: string[];
+  serviceTaskId: string;
+  clientObligationIds: string[];
   verificationDigest?: string;
   byteDigest?: string;
   toolDigests?: Record<string, string>;
@@ -26,6 +36,11 @@ export interface ImplementationImpact {
   byteChanged: string[];
   assetBytesChanged: string[];
   regressionCandidates: string[];
+  affectedTaskIds: string[];
+  clientObligationIds: string[];
+  bindingComparison:
+    | { status: 'not-compared' }
+    | { status: 'compared'; changedObligationIds: string[] };
 }
 
 type Snapshot = ImplementationManifest | ImplementationContext;
@@ -35,11 +50,18 @@ export type ImplementationImpactResult =
 
 function entries(snapshot: Snapshot): readonly ImpactEntry[] {
   if ('kind' in snapshot) return snapshot.data.slices;
-  return snapshot.slices.map(({ data, source }: ImplementationSlice) => ({
-    sliceKey: data.sliceKey,
-    dependsOn: data.dependsOn,
-    semanticDigest: source.contentDigest,
-  }));
+  const assignments = assignmentIndex(snapshot);
+  return snapshot.slices.map((slice: ImplementationSlice) => {
+    const { data, source } = slice;
+    return {
+      ...assignments(data.sliceKey),
+      serviceDigest: serviceDigest(slice),
+      verificationDigest: implementationVerificationDigest(slice),
+      sliceKey: data.sliceKey,
+      dependsOn: data.dependsOn,
+      semanticDigest: source.contentDigest,
+    };
+  });
 }
 
 function usesCurrentSliceContract(snapshot: Snapshot): boolean {
@@ -47,10 +69,13 @@ function usesCurrentSliceContract(snapshot: Snapshot): boolean {
     return (
       snapshot.kind === 'ImplementationManifest' &&
       !('schemaVersion' in snapshot) &&
-      !('sliceVersion' in snapshot.data)
+      !('sliceVersion' in snapshot.data) &&
+      !('batches' in snapshot.data) &&
+      snapshot.data.slices.every((s) => Array.isArray(s.taskIds))
     );
   return (
     !('sliceVersion' in snapshot) &&
+    !!snapshot.implementationPlan &&
     snapshot.slices.every((slice) => !('schemaVersion' in slice))
   );
 }
@@ -59,6 +84,7 @@ function usesCurrentSliceContract(snapshot: Snapshot): boolean {
 export function compareImplementationImpact(
   before: Snapshot | undefined,
   after: Snapshot,
+  bindings?: { before: ClientBinding; after: ClientBinding },
 ): ImplementationImpactResult {
   if (
     !before ||
@@ -94,7 +120,9 @@ export function compareImplementationImpact(
         previous.verificationDigest &&
         current.verificationDigest &&
         (previous.verificationDigest !== current.verificationDigest ||
-          !equalJsonData(previous.toolDigests, current.toolDigests))
+          (previous.toolDigests &&
+            current.toolDigests &&
+            !equalJsonData(previous.toolDigests, current.toolDigests)))
       )
         verificationChanged.push(sliceKey);
       if (
@@ -149,13 +177,63 @@ export function compareImplementationImpact(
   for (const key of regression)
     for (const prerequisite of newEntries.get(key)!.dependsOn)
       regression.add(prerequisite);
+  const affectedTaskIds = new Set<string>();
+  const clientObligationIds = new Set<string>();
+  for (const key of affected) {
+    const a = oldEntries.get(key),
+      b = newEntries.get(key);
+    const observationOnly =
+      a &&
+      b &&
+      a.serviceDigest === b.serviceDigest &&
+      a.semanticDigest !== b.semanticDigest;
+    for (const entry of [a, b])
+      if (entry) {
+        for (const id of entry.taskIds)
+          if (!observationOnly || id !== entry.serviceTaskId)
+            affectedTaskIds.add(id);
+        for (const id of entry.clientObligationIds) clientObligationIds.add(id);
+      }
+  }
+  const bindingComparison = bindings
+    ? compareBindings(bindings.before, bindings.after)
+    : { status: 'not-compared' as const };
+  if (bindingComparison.status === 'compared')
+    for (const id of bindingComparison.changedObligationIds)
+      clientObligationIds.add(id);
   return {
     status: 'comparable',
+    affectedTaskIds: [...affectedTaskIds].sort(),
+    clientObligationIds: [...clientObligationIds].sort(),
+    bindingComparison,
     direct,
     dependents,
     verificationChanged,
     byteChanged,
     assetBytesChanged,
     regressionCandidates: [...regression].sort(),
+  };
+}
+
+function compareBindings(before: ClientBinding, after: ClientBinding) {
+  function byObligation({ data }: ClientBinding) {
+    const entries = new Map<string, unknown>();
+    const { platform, identity, ready, build } = data;
+    for (const binding of data.bindings) {
+      const entry = { binding, platform, identity, ready, build };
+      for (const id of binding.clientObligationIds) {
+        if (entries.has(id)) throw new Error(`CLIENT_BINDING_DUPLICATE: ${id}`);
+        entries.set(id, entry);
+      }
+    }
+    return entries;
+  }
+  const a = byObligation(before),
+    b = byObligation(after);
+  return {
+    status: 'compared' as const,
+    changedObligationIds: [...new Set([...a.keys(), ...b.keys()])]
+      .filter((id) => !equalJsonData(a.get(id), b.get(id)))
+      .sort(),
   };
 }

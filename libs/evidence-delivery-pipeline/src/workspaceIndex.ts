@@ -40,6 +40,8 @@ function workspaceIndex(
         ? [
             `- Acceptance suite: \`${indexPaths.acceptanceDir}/evidence-acceptance.json\``,
             `- Bruno setup and assertion coverage: \`${indexPaths.acceptanceDir}/README.md\``,
+            `- Work by responsibility: \`${implementationDir}/tasks.md\` and \`${implementationDir}/plan.json\``,
+            `- Interaction requirements: \`${implementationDir}/interactions.md\`. Read \`${indexPaths.acceptanceDir}/interaction-acceptance.json\`, copy \`${indexPaths.acceptanceDir}/client-binding.example.json\` to the client project, change its kind to \`ClientBinding\` and supply build identity and locators. Compare stable IDs after each export.`,
             `- Implementation cards: \`${implementationDir}/manifest.json\``,
             `- Troubleshooting: \`${implementationDir}/triage.json\``,
           ]
@@ -81,7 +83,7 @@ Find the operation or story in \`${implementationDir}/manifest.json\` and open i
 
 ## Verification Rhythm
 
-1. From the project root, follow the selected occurrence in \`acceptance/bruno-tool-binding.json\` under \`data.bySlice[sliceKey]\` and use its command under \`prefixCommands\`. Check the canonical GET separately when the prefix omits it.
+1. From the project root, follow the selected occurrence in \`${indexPaths.acceptanceDir}/bruno-tool-binding.json\` under \`data.bySlice[sliceKey]\` and use its command under \`prefixCommands\`. Check the canonical GET separately when the prefix omits it.
 2. Use the smoke or full command under \`data.gates\` in that same mapping.
 3. Run \`evidence export --verify\` for publication integrity and \`evidence test\` for formal acceptance.
 

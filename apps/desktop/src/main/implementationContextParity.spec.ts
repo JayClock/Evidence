@@ -190,18 +190,12 @@ it('D5: keeps CLI, MCP, and Desktop implementation context in parity across all 
     coverage,
     selection,
   } = full;
-  const cases = full.card.data.cases.map(
-    ({ flowId, occurrenceId, obligations }) => ({
-      flowId,
-      occurrenceId,
-      obligations,
-    }),
-  );
-  const signingCase = cases.find(
+  const signingCase = full.card.data.cases.find(
     ({ flowId, occurrenceId }) =>
       flowId === target.flowId && occurrenceId === target.occurrenceId,
   );
-  expect(signingCase?.obligations).toContainEqual(
+  if (!signingCase) throw Error('Expected the selected signing case');
+  expect(signingCase.obligations).toContainEqual(
     expect.objectContaining({
       assertion: {
         kind: 'json-equal',
@@ -214,6 +208,14 @@ it('D5: keeps CLI, MCP, and Desktop implementation context in parity across all 
   expect(full.card.data.rules).toContainEqual(
     expect.objectContaining({ source: { file: movedRule, pointer: '#' } }),
   );
+  expect(full.interactions).toEqual([
+    expect.objectContaining({ occurrences: [target] }),
+  ]);
+  const responsibilities = {
+    frontend: 'client',
+    backend: 'service',
+    testing: 'verification',
+  } as const;
   for (const audience of ['frontend', 'backend', 'testing'] as const) {
     const view = await compareView({ target, audience });
     if (view.status !== 'available' || view.audience === 'full')
@@ -231,8 +233,27 @@ it('D5: keeps CLI, MCP, and Desktop implementation context in parity across all 
       coverage,
       selection,
       full: { target, audience: 'full' },
-      data: { cases },
+      omitted: ['card'],
+      interactions: full.interactions,
+      clientObligations: full.clientObligations,
+      gaps: full.gaps,
     });
+    expect(view.tasks.length).toBeGreaterThan(0);
+    expect(view.tasks).toEqual(
+      full.tasks.filter(
+        ({ responsibility }) => responsibility === responsibilities[audience],
+      ),
+    );
+    if (view.audience === 'backend') {
+      expect(view.data.cases).toEqual([signingCase]);
+      expect(view.data.rules).toContainEqual(
+        expect.objectContaining({ source: { file: movedRule, pointer: '#' } }),
+      );
+    }
+    if (view.audience === 'testing') {
+      expect(view.data.cases).toEqual([signingCase]);
+      expect(view.data.obligations).toEqual(signingCase.obligations);
+    }
     const continuation = view.full;
     if (!('flowId' in continuation.target))
       throw Error('Expected occurrence continuation');
@@ -240,6 +261,34 @@ it('D5: keeps CLI, MCP, and Desktop implementation context in parity across all 
       await compareView({ ...continuation, target: continuation.target }),
     ).toEqual(full);
   }
+
+  const direct = { flowId: 'direct-order', occurrenceId: 'direct-order#sign' };
+  const directView = await compareView({ target: direct, audience: 'testing' });
+  if (directView.status !== 'available' || directView.audience !== 'testing')
+    throw Error('Expected the direct signing test view');
+  expect(directView).toMatchObject({
+    source,
+    snapshot,
+    planDigest,
+    verificationDigest,
+    selection: direct,
+    interactions: [expect.objectContaining({ occurrences: [direct] })],
+  });
+  expect(directView.data.obligations).toContainEqual(
+    expect.objectContaining({
+      assertion: {
+        kind: 'json-equal',
+        target: '$["total_amount_minor"]',
+        expected: 4500,
+      },
+    }),
+  );
+  expect(
+    directView.data.obligations.every(
+      ({ flowId, occurrenceId }) =>
+        flowId === direct.flowId && occurrenceId === direct.occurrenceId,
+    ),
+  ).toBe(true);
 
   const swapped = { ...target, flowId: 'direct-order' };
   const cli = await queryCli(swapped, 'full');

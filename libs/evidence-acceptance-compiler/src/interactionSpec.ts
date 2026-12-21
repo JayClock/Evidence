@@ -7,7 +7,7 @@ import {
 import {
   implementationOccurrenceSchema,
   implementationSliceKeySchema,
-} from './implementationSliceSchema.js';
+} from './implementationIdentity.js';
 import {
   indexByIdentity,
   interactionId,
@@ -114,7 +114,13 @@ export function validateInteractionSpec(input: unknown): InteractionSpec {
     input,
     'INTERACTION_SPEC_SHAPE',
   );
-  const { sliceKey, interactions } = spec.data;
+  checkInteractions(spec.data);
+  return spec;
+}
+export function checkInteractions({
+  sliceKey,
+  interactions,
+}: Pick<InteractionSpec['data'], 'sliceKey' | 'interactions'>) {
   const byId = indexByIdentity(
     interactions,
     (interaction) => interaction.interactionId,
@@ -149,7 +155,6 @@ export function validateInteractionSpec(input: unknown): InteractionSpec {
           `INTERACTION_SPEC_REFERENCE: unknown observer for ${observationRef}`,
         );
   }
-  return spec;
 }
 
 export const generateInteractionSpecSchema = () =>

@@ -73,10 +73,12 @@ it('exports validated contracts and native acceptance together, deterministicall
     'README.md',
     'bruno-tool-binding.json',
     'bruno.json',
+    'client-binding.example.json',
     'collection.bru',
     'environments',
     'evidence-acceptance.json',
     'evidence-output-digests.json',
+    'interaction-acceptance.json',
   ]);
   const { data } = validateImplementationManifest(
     JSON.parse(
@@ -86,9 +88,12 @@ it('exports validated contracts and native acceptance together, deterministicall
   expect(data.slices.length).toBeGreaterThan(0);
   expect(readdirSync(implementationDir).sort()).toEqual([
     'domain-resources.json',
+    'interactions.md',
     'manifest.json',
+    'plan.json',
     'protocol.json',
     'slices',
+    'tasks.md',
     'triage.json',
   ]);
   expect(readdirSync(path.join(implementationDir, 'slices')).sort()).toEqual(
@@ -159,10 +164,12 @@ it('selects individual artifacts without stale mixed generations', async () => {
     'README.md',
     'bruno-tool-binding.json',
     'bruno.json',
+    'client-binding.example.json',
     'collection.bru',
     'environments',
     'evidence-acceptance.json',
     'evidence-output-digests.json',
+    'interaction-acceptance.json',
   ]);
 });
 
@@ -287,6 +294,11 @@ it('verifies current default files one by one without repairing them or requesti
       '.evidence/delivery/implementation/protocol.json',
       '.evidence/delivery/implementation/domain-resources.json',
       '.evidence/delivery/implementation/triage.json',
+      '.evidence/delivery/implementation/plan.json',
+      '.evidence/delivery/implementation/tasks.md',
+      '.evidence/delivery/implementation/interactions.md',
+      '.evidence/acceptance/interaction-acceptance.json',
+      '.evidence/acceptance/client-binding.example.json',
       '.github/workflows/evidence-contract-gate.yml',
       '.github/workflows/evidence-acceptance.yml',
       '.github/workflows/evidence-contract-fuzz.yml',

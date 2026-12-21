@@ -43,6 +43,8 @@ const expected = {
   'bruno.handoff': 'P4',
   'implementation.slices': 'P3',
   'implementation.shared': 'P3',
+  'implementation.plan': 'C3',
+  'interaction.acceptance': 'C3',
   'acceptance.plan-digests': 'P4',
   'documentation.offline': 'P5',
   'github.native-workflows': 'T1',

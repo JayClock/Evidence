@@ -163,6 +163,8 @@ function createCli(context: CommandContext): CAC {
   cli
     .command('impact', 'Compare implementation slices from two saved models')
     .option('--baseline-workspace <dir>', 'Workspace with the earlier model')
+    .option('--baseline-binding <file>', 'Client binding for the earlier model')
+    .option('--binding <file>', 'Client binding for the current model')
     .action(async (options: CommandOptions) =>
       (await import('./commands/context.js')).impactCommand(options, context),
     );

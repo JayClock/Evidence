@@ -34,7 +34,7 @@ beforeAll(async () => {
 it('copies unchanged request prefixes, independent detail reads and negative cases for both signing entries', () => {
   const bundle = renderBrunoSliceHandoff(sliceKey, {
     implementationFiles: publication.files,
-    acceptanceFiles: publication.brunoFiles,
+    acceptanceFiles: publication.acceptanceFiles,
   });
   const readme = bundle.get('README.md')!;
   expect(bundle.get('slice.json')).toBe(
@@ -50,7 +50,7 @@ it('copies unchanged request prefixes, independent detail reads and negative cas
   expect(readme).toContain('input-forbidden-field-total&#95;amount&#95;minor');
   expect(bundle.has('bruno-tool-binding.json')).toBe(false);
   for (const file of ['bruno.json', 'collection.bru', 'environments/test.bru'])
-    expect(bundle.get(file)).toBe(publication.brunoFiles[file]);
+    expect(bundle.get(file)).toBe(publication.acceptanceFiles[file]);
 
   const commands = readme.match(/^bru run .+$/gm)!;
   expect(commands).toContain(
@@ -65,20 +65,20 @@ it('copies unchanged request prefixes, independent detail reads and negative cas
     ),
   );
   for (const file of requested)
-    expect(bundle.get(file)).toBe(publication.brunoFiles[file]);
+    expect(bundle.get(file)).toBe(publication.acceptanceFiles[file]);
   const bundledRequests = [...bundle.keys()].filter((file) =>
     /\/\d+-[^/]+\.bru$/.test(file),
   );
   expect(new Set(bundledRequests)).toEqual(requested);
   expect(
-    Object.keys(publication.brunoFiles).some(
+    Object.keys(publication.acceptanceFiles).some(
       (file) => /^\d.*\/\d+-[^/]+\.bru$/.test(file) && !bundle.has(file),
     ),
   ).toBe(true);
 });
 
 it('rejects a missing prerequisite and a mapping that exchanges case identities', () => {
-  const acceptanceFiles = { ...publication.brunoFiles };
+  const acceptanceFiles = { ...publication.acceptanceFiles };
   const absent = '10-happy-path/flow-002/003-quote.bru';
   delete acceptanceFiles[absent];
   const implementationFiles = { ...publication.files };
@@ -86,7 +86,7 @@ it('rejects a missing prerequisite and a mapping that exchanges case identities'
   expect(() => renderBrunoSliceHandoff(sliceKey, input)).toThrow(
     `HANDOFF_ASSET_MISSING: ${absent}`,
   );
-  acceptanceFiles[absent] = publication.brunoFiles[absent]!;
+  acceptanceFiles[absent] = publication.acceptanceFiles[absent]!;
 
   const bindingPath = 'bruno-tool-binding.json';
   const binding: BrunoToolBinding = JSON.parse(acceptanceFiles[bindingPath]!);
