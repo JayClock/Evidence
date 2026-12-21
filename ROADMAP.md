@@ -6,15 +6,15 @@
 
 Evidence 已支持从业务原文起草模型、审阅假设和推演异常。团队可以从同一份模型导出 OpenAPI 3.1、实现任务和验收计划，用 `evidence impact` 分析变更影响，用 `evidence diff` 检查接口兼容性，再分别验收 HTTP 服务和 Web 客户端。详见[用 Evidence 驱动 AI Coding](apps/docs/how-to/ai-coding-workflow.md)。
 
-下一阶段优先解决交接问题。换一位开发者或开启新的 AI 会话后，接手者应能直接看出哪些业务约定已经验证、哪些仍有偏差、下一步可以做什么。业务方裁决规则，团队和外部编码助手组织实现，Evidence 提供契约和独立验收依据。
+下一阶段优先让团队能按业务能力接手验收规格。开发者和外部编码助手从一张能力卡就能查到服务端和客户端各自要满足哪些条件、预期结果是什么，以及这些要求来自哪条规则或哪个故事步骤。
 
-**交接成功的标准**是新会话无需读取原对话，就能在业务规则变更后找出受影响的任务、识别失效证据，并在授权测试部署上复测。服务端与客户端各自给出结论。
+**交接成功的标准**是业务规则变更后，新会话仅凭变更前后的交付物就能找出受影响的场景和验收条件，并用团队选定的工具复测，无需原对话或历史运行报告。
 
 ### 设计原则与范围
 
-- 业务方确认规则。模型、契约和独立验收结果之间可以相互追溯。
-- 工作区支持本地离线建模和 Git 协作。团队自主选择编程语言、框架、数据库和编码助手。
-- 通用 Agent 编排、项目管理和完整业务应用的代码生成交给下游工具。
+- 业务方确认规则。Evidence 从模型导出契约、验收条件和可执行计划。团队可以用自己的测试框架读取规格，也可以用 Evidence 的验证工具核对单次运行结果。
+- 开发团队自行拆分和分配任务、跟踪进度、安排自测与 QA、管理环境和历史报告，并决定发布门禁与放行标准。
+- 工作区支持本地离线建模和 Git 协作。团队自主选择编程语言、框架、数据库和编码助手。通用 Agent 编排和完整业务应用的代码生成交给下游工具。
 
 ### 如何跟踪进展
 
@@ -29,18 +29,18 @@ P0 至 P2 表示优先级。跟踪 Issue 记录范围、决策和验收标准。
 - **桌面会话可靠性与异常恢复** [#12](https://github.com/JayClock/Evidence/issues/12)。在联调、AI 对话、审阅、保存和故事回放中切换目标、取消操作或断线时，旧回执不能覆盖新会话，已发送的写请求不得自动重放。保存失败时保留草稿，结果未知时提示用户核对后再恢复。
 - **跨平台发布可靠性与升级保障** [#18](https://github.com/JayClock/Evidence/issues/18)。在受支持的平台上用实际安装包验证新旧工作区的默认交付、桌面与 CLI 配套升级、前后端验收和下游 CI。演练发布中断与回退，保护用户文件，并公开迁移步骤、已验证范围和已知限制。
 
-### P0 · 让团队接手当前交付
+### P0 · 让团队独立使用业务规格
 
-- **按业务能力汇总验收证据** [#5](https://github.com/JayClock/Evidence/issues/5)。从一张能力卡分别查看服务端和客户端的通过、失败和缺失项，追溯到对应的故事步骤与运行报告。明确区分开发者自报的进度和实际验收结果。模型变更后，标出不再适用的回执，避免用旧结果放行。
+- **按业务能力交付验收条件** [#5](https://github.com/JayClock/Evidence/issues/5)。按场景列出服务端和客户端的前置条件、输入、操作和可观察的预期结果，覆盖正常与异常路径。每项条件都有稳定标识，可追溯到规则和故事步骤。标出缺少可验证条件的规则，支持离线读取和比较规格变更。
 - **独立分发 MCP Server** [#6](https://github.com/JayClock/Evidence/issues/6)。在没有桌面窗口的 IDE、终端或 CI 中，外部助手显式绑定工作区后即可读取模型和实现上下文。受控写入仍须通过 Schema 校验，并留下可审阅、可追溯的补丁记录。
-- **按职责推荐下一项任务** [#7](https://github.com/JayClock/Evidence/issues/7)。结合实现计划、任务依赖和验收结果，列出前端、后端和测试人员可领取的任务。前置未满足时说明阻塞原因，验收失败时给出对应任务与复测入口。
+- **按职责查阅业务约束与验收条件** [#7](https://github.com/JayClock/Evidence/issues/7)。围绕同一业务场景，前端可查交互和字段要求，后端可查核算与拒绝规则，测试人员可查两侧验收条件和规格缺口。分别说明能力依赖与场景所需的测试数据，供团队安排工作。
 
 ### P1 · 追踪业务决策与实现偏差
 
 - **业务决策历史** [#8](https://github.com/JayClock/Evidence/issues/8)。从一条规则回查当时的争议、备选方案与选择依据。规则修订后，可以定位受影响的故事、实现任务和验收义务。
-- **对照业务约定与运行结果** [#9](https://github.com/JayClock/Evidence/issues/9)。按同一次业务调用并排展示预期值、服务端返回值和客户端可见值。能区分核算错误、展示错误和缺少观察证据。
-- **外部编码助手交接案例** [#10](https://github.com/JayClock/Evidence/issues/10)。用[商品询价与订单签约](examples/commodity-rfp/README.md)演示前后端分工、独立验收和失败修复。修改一条业务规则后，让新会话仅凭工作区交付物和验证报告找到受影响的任务并完成复测，无需原会话记录。
-- **OpenAPI 类型与 Mock 服务生成** [#11](https://github.com/JayClock/Evidence/issues/11)。从已审阅的 OpenAPI 3.1 契约和故事样例生成前后端类型与本地 Mock 服务，保留只读派生字段和 `422`、`409` 等错误场景。通过 `evidence export --verify` 检查生成物是否同步。
+- **对照业务约定与运行结果** [#9](https://github.com/JayClock/Evidence/issues/9)。仅对照同一次调用的预期值、服务端返回值和客户端可见值。指出核算或展示偏差，无法关联时说明缺少哪项观察。结论仅适用于本次调用。
+- **外部编码助手交接案例** [#10](https://github.com/JayClock/Evidence/issues/10)。用[商品询价与订单签约](examples/commodity-rfp/README.md)演示新会话如何独立读取验收规格。修改一条业务规则后，仅凭两版交付物定位受影响的条件，在授权测试部署上复现偏差、修复并复测。
+- **OpenAPI 类型与 Mock 服务生成** [#11](https://github.com/JayClock/Evidence/issues/11)。作为可选的下游集成，从已审阅的 OpenAPI 3.1 契约和故事样例生成前后端类型与本地 Mock 服务，保留只读派生字段和 `422`、`409` 等错误场景。通过 `evidence export --verify` 检查所选生成物是否同步。Mock 结果仅供开发调试。
 
 ### P2 · 简化下游工程起步
 
@@ -55,15 +55,15 @@ P0 至 P2 表示优先级。跟踪 Issue 记录范围、决策和验收标准。
 
 Evidence supports drafting models from business text, reviewing assumptions and simulating exceptions. Teams can export OpenAPI 3.1, implementation tasks and acceptance plans from one model, assess changes with `evidence impact`, check API compatibility with `evidence diff` and verify the HTTP service and Web client independently. See the [AI coding workflow](apps/docs/en/how-to/ai-coding-workflow.md).
 
-Our next priority is handoff. A developer or coding agent starting a fresh session should be able to see which business rules have been verified, where the software diverges and what to do next. Business stakeholders decide the rules. Teams and external coding agents organize implementation. Evidence supplies the contract and independent acceptance criteria.
+Our next priority is handing off acceptance criteria by business capability. A developer or coding agent should be able to open one capability card, identify what the service and client must each do, and trace the expected outcomes to the relevant rules and story steps.
 
-**A successful handoff** lets a fresh session identify affected tasks and stale evidence after a rule change, then rerun checks on an authorized test deployment without reading the original conversation. The service and client each get an independent verdict.
+**A successful handoff** lets a fresh session identify affected scenarios and criteria from the deliverables before and after a rule change, then rerun checks with the team's chosen tools. It requires no previous conversation or run history.
 
 ### Design principles and scope
 
-- Business stakeholders confirm the rules. Models, contracts and independent acceptance results must be traceable to one another.
-- Teams can model offline, collaborate through Git and choose their own languages, frameworks, databases and coding agents.
-- Downstream tools handle general agent orchestration, project management and generation of complete business applications.
+- Business stakeholders confirm the rules. Evidence derives contracts, acceptance criteria and executable plans from the model. Teams can read the specifications with their own test frameworks or use Evidence validators to check individual runs.
+- Development teams break down and assign work, track progress, organize developer testing and QA, manage environments and report history, and decide release gates and approvals.
+- Teams can model offline, collaborate through Git and choose their own languages, frameworks, databases and coding agents. Downstream tools handle general agent orchestration and generation of complete business applications.
 
 ### Tracking progress
 
@@ -78,18 +78,18 @@ Add a scenario to a [tracking issue](https://github.com/JayClock/Evidence/issues
 - **Reliable desktop sessions and recovery** [#12](https://github.com/JayClock/Evidence/issues/12). Switching targets, cancelling or disconnecting during debugging, AI conversations, review, saving or story playback must never let stale results affect a new session or automatically replay writes. Preserve drafts after a failed save and prompt users to check uncertain outcomes before resuming.
 - **Cross-platform release readiness and upgrade safety** [#18](https://github.com/JayClock/Evidence/issues/18). Test installed builds on supported platforms with new and existing workspaces. Verify default deliverables, paired desktop and CLI upgrades, service and client acceptance, and downstream CI. Rehearse interrupted releases and rollback, protect user files and publish migration steps, verified scope and known limitations.
 
-### P0 · Help teams pick up work in progress
+### P0 · Help teams use business specifications independently
 
-- **Acceptance evidence by capability** [#5](https://github.com/JayClock/Evidence/issues/5). Show passed, failed and missing checks separately for the service and client on each capability card. Link each result to its story step and run report. Distinguish self-reported progress from verified outcomes. Flag results that no longer apply after a model change and exclude them from approval decisions.
+- **Acceptance criteria by capability** [#5](https://github.com/JayClock/Evidence/issues/5). For each scenario, list preconditions, inputs, actions and observable outcomes for the service and client, including success and rejection paths. Give each criterion a stable ID and trace it to rules and story steps. Flag rules without verifiable criteria and support offline use and comparison across revisions.
 - **Standalone MCP server** [#6](https://github.com/JayClock/Evidence/issues/6). Let external agents explicitly bind a workspace and read the model and implementation context from an IDE, terminal or CI without a desktop window. Guarded writes must still pass schema validation and produce reviewable, traceable patches.
-- **Next tasks by role** [#7](https://github.com/JayClock/Evidence/issues/7). Use the implementation plan, dependencies and acceptance results to list ready tasks for frontend, backend and testing roles. Explain unmet prerequisites and link failed checks to the relevant tasks and rerun instructions.
+- **Business constraints and acceptance criteria by role** [#7](https://github.com/JayClock/Evidence/issues/7). For the same scenario, show frontend developers interactions and field requirements, backend developers calculation and rejection rules, and testers both sets of criteria and specification gaps. Distinguish capability dependencies from test data prerequisites so teams can plan their work.
 
 ### P1 · Trace decisions and identify implementation gaps
 
 - **Business decision history** [#8](https://github.com/JayClock/Evidence/issues/8). Trace a rule back to the original disagreement, alternatives and rationale. When the rule changes, identify affected stories, implementation tasks and acceptance obligations.
-- **Expected and observed behavior** [#9](https://github.com/JayClock/Evidence/issues/9). Compare the expected value, service response and user-visible value for the same operation occurrence. Distinguish calculation errors, display errors and missing observations.
-- **External coding agent handoff example** [#10](https://github.com/JayClock/Evidence/issues/10). Use the [commodity procurement example](examples/commodity-rfp/README.md) to demonstrate frontend and backend collaboration, independent acceptance and fixes. After a rule changes, a fresh session should identify affected tasks and rerun checks using only workspace deliverables and verification reports, without the original conversation.
-- **OpenAPI types and mock services** [#11](https://github.com/JayClock/Evidence/issues/11). Generate frontend and backend types and a local mock service from reviewed OpenAPI 3.1 contracts and story examples. Preserve read-only derived fields and error cases such as `422` and `409`. Detect stale outputs with `evidence export --verify`.
+- **Expected and observed behavior** [#9](https://github.com/JayClock/Evidence/issues/9). Compare the expected value, service response and user-visible value for a single invocation. Identify calculation or display errors and explain any missing or unmatched observations. Limit the conclusion to that invocation.
+- **External coding agent handoff example** [#10](https://github.com/JayClock/Evidence/issues/10). Use the [commodity procurement example](examples/commodity-rfp/README.md) to show how a fresh session can read the acceptance specification independently. After a rule changes, identify affected criteria from the two sets of deliverables alone, then reproduce the discrepancy, fix it and rerun checks on an authorized test deployment.
+- **OpenAPI types and mock services** [#11](https://github.com/JayClock/Evidence/issues/11). Offer optional downstream generation of frontend and backend types and a local mock service from reviewed OpenAPI 3.1 contracts and story examples. Preserve read-only derived fields and error cases such as `422` and `409`. Detect stale outputs selected for generation with `evidence export --verify`. Mock results are for development and debugging only.
 
 ### P2 · Simplify downstream implementation
 
