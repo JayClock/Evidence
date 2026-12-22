@@ -1,4 +1,3 @@
-import { renderCommand } from './commands/render.js';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { cac, type CAC, type Command } from 'cac';
@@ -288,7 +287,10 @@ function createCli(context: CommandContext): CAC {
       '--report <stage>',
       'Render one saved report instead of the publication',
     )
-    .action((options: CommandOptions) => renderCommand(options, context));
+    // Keep static model checks independent of the delivery runtime.
+    .action(async (options: CommandOptions) =>
+      (await import('./commands/render.js')).renderCommand(options, context),
+    );
   cli
     .command('export', 'Export OpenAPI 3.1 and HTTP acceptance suites')
     .ignoreOptionDefaultValue()

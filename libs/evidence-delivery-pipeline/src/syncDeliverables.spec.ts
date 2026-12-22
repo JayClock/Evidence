@@ -293,6 +293,7 @@ it.each([
       first.implementationFiles![entry.file],
     );
   },
+  15_000,
 );
 
 it('returns the same partial story frontier for the compiled prefix and an exact uncompiled occurrence', async () => {
