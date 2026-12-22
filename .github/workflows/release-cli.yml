@@ -42,7 +42,6 @@ jobs:
         run: node tools/cli-release/release.mjs verify
       - &install
         run: pnpm install --frozen-lockfile
-      - run: pnpm examples:fetch
       - run: pnpm boundaries:drill
       - run: pnpm c4:check
       - run: pnpm docs:check
@@ -92,7 +91,6 @@ jobs:
         with:
           node-version: '22'
           architecture: ${{ matrix.arch }}
-      - run: node tools/examples/fetch.mjs commodity-rfp
       - if: ${{ !matrix.alpine }}
         env:
           EXPECTED_TARGET: ${{ matrix.target }}
