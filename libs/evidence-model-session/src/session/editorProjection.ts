@@ -51,6 +51,7 @@ export type EditorClient = EditorView & {
   revision: () => number;
 };
 export interface EditorSnapshot {
+  sessionId?: string;
   flows?: readonly FlowScenarioTrace[];
   revision: number;
   persistedRevision: number;
@@ -79,22 +80,59 @@ export interface EditorPort {
   ) => Promise<{ revision: number }>;
 }
 /** Holds only server-issued snapshots. Focus and selection are local to this window. */
-export function createEditorProjection(
+export function createEditorProjection<Port extends EditorPort>(
   initial: EditorSnapshot,
-  port: EditorPort,
+  port: Port,
 ) {
   const listeners = new Set<(event: ModelSessionEvent) => void>();
   const emit = (event: ModelSessionEvent) => {
     for (const listener of listeners) listener(event);
   };
-  let state = initial,
+  let state = normalize(initial),
     graph: DomainGraph | undefined,
     disposed = false,
     locked = false;
-  let pending = Promise.resolve();
+  type Binding = {
+    port: Port;
+    pending: Promise<void>;
+    cancelRequests: Set<() => void>;
+    connected: boolean;
+  };
+  const createBinding = (port: Port): Binding => ({
+    port,
+    pending: Promise.resolve(),
+    cancelRequests: new Set(),
+    connected: true,
+  });
+  let binding = createBinding(port);
+  const isCurrent = (current: Binding) =>
+    current === binding && current.connected;
+  const assertCurrent = (current: Binding) => {
+    if (!isCurrent(current)) throw Error('SESSION_CLOSED');
+  };
+  function retireBinding() {
+    binding.connected = false;
+    for (const cancel of binding.cancelRequests) cancel();
+    binding.cancelRequests.clear();
+  }
+  async function request<T>(current: Binding, run: (port: Port) => Promise<T>) {
+    assertCurrent(current);
+    const invalidated = Promise.withResolvers<never>();
+    const cancel = () => invalidated.reject(Error('SESSION_CLOSED'));
+    current.cancelRequests.add(cancel);
+    try {
+      const execute = async () => run(current.port);
+      return await Promise.race([execute(), invalidated.promise]);
+    } catch (error) {
+      assertCurrent(current);
+      throw error;
+    } finally {
+      current.cancelRequests.delete(cancel);
+    }
+  }
   const getGraph = () => (graph ??= createDomainGraph(state.document));
   const selection = createModelSelection(getGraph, emit);
-  function normalize(snapshot: EditorSnapshot) {
+  function normalize(snapshot: EditorSnapshot): EditorSnapshot {
     const document = freeze(snapshot.document, true);
     if (snapshot.flows) freeze(snapshot.flows, true);
     return {
@@ -110,13 +148,13 @@ export function createEditorProjection(
       ),
     };
   }
-  state = normalize(initial);
   function adopt(
+    current: Binding,
     next: EditorSnapshot,
     action: 'commit' | 'undo' | 'redo' | 'reload',
   ) {
     if (
-      disposed ||
+      !isCurrent(current) ||
       next.seq < state.seq ||
       next.revision < state.revision ||
       next.persistedRevision < state.persistedRevision
@@ -132,23 +170,32 @@ export function createEditorProjection(
       };
       return;
     }
-    state = normalize(next);
+    publish(current, normalize(next), action);
+  }
+  function publish(
+    current: Binding,
+    next: EditorSnapshot,
+    action: 'commit' | 'undo' | 'redo' | 'reload',
+  ) {
+    state = next;
     graph = undefined;
     selection.reconcile(next.document);
-    const checkpoint = state.checkpoints.at(-1);
+    if (!isCurrent(current)) return;
+    const checkpoint = next.checkpoints.at(-1);
     if (action === 'reload') emit({ type: 'document-changed', action });
     else
       emit({
         type: 'document-changed',
         action,
         transactions: [],
-        ...(checkpoint?.afterDocument === state.document && { checkpoint }),
+        ...(checkpoint?.afterDocument === next.document && { checkpoint }),
       });
-    emit({
-      type: 'history-changed',
-      canUndo: state.canUndo,
-      canRedo: state.canRedo,
-    });
+    if (isCurrent(current))
+      emit({
+        type: 'history-changed',
+        canUndo: next.canUndo,
+        canRedo: next.canRedo,
+      });
   }
   const view: EditorView = {
     ...selection.actions,
@@ -166,58 +213,84 @@ export function createEditorProjection(
       };
     },
   };
-  const refresh = async () => adopt(await port.snapshot(), 'reload');
-  const enqueue = <T>(run: () => Promise<T>) => {
-    const result = pending.then(run);
-    pending = result.then(
+  async function refresh(current: Binding) {
+    if (!isCurrent(current)) return;
+    try {
+      const next = await request(current, (port) => port.snapshot());
+      adopt(current, next, 'reload');
+    } catch (error) {
+      if (isCurrent(current)) throw error;
+    }
+  }
+  const enqueue = <T>(current: Binding, run: () => Promise<T>) => {
+    const result = current.pending.then(run);
+    current.pending = result.then(
       () => undefined,
       () => undefined,
     );
     return result;
   };
+  function updateLock(value: boolean) {
+    if (value === locked) return;
+    locked = value;
+    emit({ type: 'document-lock-changed', locked });
+  }
   return {
     view,
     state: () => state,
-    replaceBinding(snapshot: EditorSnapshot) {
+    boundPort: () => binding.port,
+    replaceBinding(snapshot: EditorSnapshot, port: Port) {
       if (!locked || disposed) throw Error('EDITOR_UNAVAILABLE');
-      state = normalize(snapshot);
-      graph = undefined;
-      selection.reconcile(snapshot.document);
-      emit({ type: 'document-changed', action: 'reload' });
-      emit({
-        type: 'history-changed',
-        canUndo: snapshot.canUndo,
-        canRedo: snapshot.canRedo,
-      });
+      const next = normalize(snapshot);
+      retireBinding();
+      binding = createBinding(port);
+      publish(binding, next, 'reload');
     },
-    refresh,
-    drain: () => pending,
+    disconnect() {
+      retireBinding();
+      if (!disposed) updateLock(true);
+    },
+    refresh: () => refresh(binding),
+    drain: () => (binding.connected ? binding.pending : Promise.resolve()),
+    async readAtRevision<T>(run: (port: Port, revision: number) => Promise<T>) {
+      const current = binding;
+      const revision = state.revision;
+      const value = await request(current, (port) => run(port, revision));
+      assertCurrent(current);
+      if (revision !== state.revision) throw Error('REVISION_CONFLICT');
+      return value;
+    },
     notify(seq: number, revision: number) {
-      return enqueue(async () => {
-        if (disposed || seq <= state.seq) return;
-        if (seq !== state.seq + 1 || revision > state.revision) await refresh();
+      const current = binding;
+      if (!current.connected) return Promise.resolve();
+      return enqueue(current, async () => {
+        if (!isCurrent(current) || seq <= state.seq) return;
+        if (seq !== state.seq + 1 || revision > state.revision)
+          await refresh(current);
         else state = { ...state, seq };
       });
     },
     submit(intent: EditorIntent, expectedRevision?: number) {
       if (locked || disposed)
         return Promise.reject(Error('EDITOR_UNAVAILABLE'));
+      const current = binding;
       const command = structuredClone(intent);
-      return enqueue(async () => {
-        if (disposed) throw Error('SESSION_CLOSED');
+      return enqueue(current, async () => {
+        assertCurrent(current);
         const expected = expectedRevision ?? state.revision;
         if (state.revision !== expected) throw Error('REVISION_CONFLICT');
         try {
-          const receipt = await port.submit(
-            command,
-            expected,
-            crypto.randomUUID(),
+          const receipt = await request(current, (port) =>
+            port.submit(command, expected, crypto.randomUUID()),
           );
+          assertCurrent(current);
           if (receipt.revision === expected) return false;
-          const snapshot = await port.snapshot();
+          const snapshot = await request(current, (port) => port.snapshot());
+          assertCurrent(current);
           if (snapshot.revision < receipt.revision)
             throw Error('STALE_SNAPSHOT');
           adopt(
+            current,
             snapshot,
             command.method === 'model.undo'
               ? 'undo'
@@ -225,21 +298,22 @@ export function createEditorProjection(
                 ? 'redo'
                 : 'commit',
           );
+          assertCurrent(current);
           return true;
         } catch (error) {
-          await refresh().catch(() => undefined);
+          assertCurrent(current);
+          await refresh(current).catch(() => undefined);
+          assertCurrent(current);
           throw error;
         }
       });
     },
     setLocked(value: boolean) {
-      if (value !== locked) {
-        locked = value;
-        emit({ type: 'document-lock-changed', locked });
-      }
+      if (binding.connected) updateLock(value);
     },
     dispose() {
       disposed = true;
+      retireBinding();
       listeners.clear();
     },
   };
