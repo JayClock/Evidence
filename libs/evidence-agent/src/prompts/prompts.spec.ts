@@ -95,6 +95,19 @@ describe('evidence modeling instructions', () => {
     expect(WORKFLOW_PROMPT).not.toContain('story-suggestions');
   });
 
+  it('reconciles matching suggestions with the existing model before a first draft', () => {
+    expect(STORMING_PROMPT).toMatch(
+      /get_modeling_bootstrap_context[^。]+businessBrief/,
+    );
+    expect(STORMING_PROMPT).toMatch(
+      /model\.entities[^。]+model\.rules[^。]+model\.briefMentions[^。]+。[^。]+复用[^。]+只创建缺失项/,
+    );
+    expect(STORMING_PROMPT).toMatch(/matches 和 patterns[^。]+建议/);
+    expect(STORMING_PROMPT).toMatch(/材料与现有模型互相冲突[^。]+保留现有模型/);
+    expect(STORMING_PROMPT).toMatch(/缺少依据[^。]+期限[^。]+assumptions/);
+    expect(STORMING_PROMPT).toMatch(/没有命中[^。]+继续起草/);
+  });
+
   it('asks for coherent samples and all review comments in one turn', () => {
     expect(
       EVIDENCE_SYSTEM_PROMPT.split(STORY_SAMPLE_INSTRUCTIONS),

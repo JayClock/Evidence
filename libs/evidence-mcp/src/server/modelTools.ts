@@ -25,7 +25,7 @@ import {
   deriveContextMapGraph,
   aggregateTree,
   inspectModelHealth,
-  matchBusinessArchetype,
+  matchBusinessPatterns,
   type DomainGraph,
 } from '@evidence/model-core';
 import {
@@ -606,12 +606,12 @@ export const createModelTools = (
   return [
     define({
       name: MODEL_TOOL_NAMES.matchBusinessArchetype,
-      label: '匹配业务骨架',
-      description: '从标准案例中查找最接近的业务链和常见待确认口径。',
+      label: '匹配业务范式与履约模式',
+      description:
+        '仅根据 summary 返回内置业务范式、履约模式、命中依据与待确认问题。此工具不读取工作区。',
       parameters: z.strictObject({ summary: z.string().trim().min(1) }),
       readOnly: true,
-      run: async ({ summary }) =>
-        json({ matches: matchBusinessArchetype(summary) }),
+      run: async ({ summary }) => json(matchBusinessPatterns(summary)),
     }),
     define({
       name: MODEL_TOOL_NAMES.inspectContextMap,

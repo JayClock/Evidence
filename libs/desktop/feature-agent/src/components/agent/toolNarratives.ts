@@ -39,7 +39,16 @@ function focusSummary(args: Args, result: unknown): string | undefined {
 function matchSummary(_args: Args, result: unknown): string | undefined {
   const matches = field(result, 'matches');
   if (!Array.isArray(matches)) return undefined;
-  return matches.length ? `命中 ${matches.length} 个范式` : '未命中标准范式';
+  const patterns = field(result, 'patterns');
+  if (!Array.isArray(patterns)) {
+    return matches.length ? `命中 ${matches.length} 个范式` : '未命中标准范式';
+  }
+  const counts = [];
+  if (matches.length) counts.push(`${matches.length} 个范式`);
+  if (patterns.length) counts.push(`${patterns.length} 个履约模式`);
+  return counts.length
+    ? `命中 ${counts.join('、')}`
+    : '未匹配到业务范式或履约模式';
 }
 
 function searchSummary(_args: Args, result: unknown): string | undefined {
@@ -92,7 +101,7 @@ const narratives = {
   get_app_state: read('核对工作区状态', '正在核对工作区状态…', '已就绪'),
   get_modeling_bootstrap_context: read(
     '读取建模起点',
-    '正在了解画布、业务模型与业务范式…',
+    '正在读取画布、现有模型与匹配建议…',
     '已读取',
     matchSummary,
   ),
@@ -110,8 +119,8 @@ const narratives = {
     '已截取视图',
   ),
   match_business_archetype: read(
-    '匹配业务范式',
-    '正在匹配相似业务范式…',
+    '匹配业务范式与履约模式',
+    '正在匹配业务范式与履约模式…',
     '已匹配',
     matchSummary,
   ),

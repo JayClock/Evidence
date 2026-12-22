@@ -23,7 +23,7 @@ covers:
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `get_app_state`                  | 确认打开的工作区、画布选区、传感器状态与 MCP 连接。                                                                                                                                            |
 | `get_canvas_screenshot`          | 按 1:1 渲染当前画布或指定对象为 PNG，不含编辑器辅助线。                                                                                                                                        |
-| `get_modeling_bootstrap_context` | 当前选区、模型摘要及可选业务范式匹配。                                                                                                                                                         |
+| `get_modeling_bootstrap_context` | 当前焦点、实体、规则和故事摘要，可选业务材料匹配。                                                                                                                                             |
 | `get_focus_context`              | 当前选区或显式指定的建模焦点。                                                                                                                                                                 |
 | `search_model_entities`          | 用 `query` 模糊匹配 key、英文 name 或中文 label，按 `category`、`kind`、`contextRef` 筛选。返回简要对象及 UUID，`total` 是截断前的匹配数，`limit` 默认 20、最大 100。                          |
 | `get_domain_model`               | 返回实体、关系、规则和故事。指定 `contextRef` 时只保留以该上下文为主或步骤引用该上下文实体的故事，保留这些故事的完整定义。可用 `includeRules: false` 或 `includeStories: false` 省略对应集合。 |
@@ -38,7 +38,7 @@ covers:
 | `get_aggregate_tree`          | 查看聚合路径、写权限和归属角色。                                                                                                                                                                             |
 | `list_domain_stories`         | 查看领域生命周期和操作步骤，可按 `contextRef` 筛选。                                                                                                                                                         |
 | `get_implementation_context`  | 按切片键、操作、流程与调用实例或义务查阅能力和任务。`frontend` 查字段责任、角色可读结果与后续操作，`backend` 查服务规则，`testing` 查 HTTP 义务，`full` 查完整卡。                                           |
-| `match_business_archetype`    | 将业务描述与标准履约骨架和常见待确认口径匹配。                                                                                                                                                               |
+| `match_business_archetype`    | 根据业务材料给出内置业务范式、履约模式、命中依据与待确认问题。                                                                                                                                               |
 | `inspect_story`               | 不传 `storyId` 时列出故事摘要、分叉树和问题计数；传入时返回原始故事、解析后的步骤和前提数据以及诊断。可用 `includeResolvedSteps: false` 或 `includeDrift: false` 跳过对应计算。                              |
 | `evaluate_rule_or_scenario`   | `mode: 'rule'` 通过 `ruleId` 查看规则 AST 和输入引用，也可传以规则绑定为键的 `inputs` 试算；规则绑定业务时钟时需提供 `asOf`。`mode: 'scenario'` 只接收 `storyId`，在内存中试跑故事并返回各步的规则结果和值。 |
 | `scan_model_health`           | 检查权责、异常处置、标的物与跨合同协作，发现项不阻塞保存或交付。                                                                                                                                             |
@@ -59,7 +59,7 @@ covers:
 | 模型资料     | `update_model_manifest`                                                                                                           |
 | 审阅与变化点 | `record_assumptions`、`resolve_assumptions`、`upsert_dispute_playbacks`、`spawn_variation_story`、`roleify_and_invert_dependency` |
 
-实体引用接受业务键或 UUID，模型以 UUID 保存引用。用 `get_modeling_bootstrap_context` 一次读取当前选区、模型摘要以及 `businessBrief` 对应的范式。`get_focus_context` 省略 `target` 或传 `null` 时读取当前焦点。显式目标只传一项：`target.kind` 为 `entities`、`relationship`、`gap_slot` 或 `story_review`，分别携带 `nodeRefs`、`edgeRef`、`gapSlotFocus` 或 `storyReviewFocus`。例如 `{"target":{"kind":"entities","nodeRefs":["contract.procurement"]}}`。
+实体引用接受业务键或 UUID，模型以 UUID 保存引用。`get_focus_context` 省略 `target` 或传 `null` 时读取当前焦点。显式目标只传一项：`target.kind` 为 `entities`、`relationship`、`gap_slot` 或 `story_review`，分别携带 `nodeRefs`、`edgeRef`、`gapSlotFocus` 或 `storyReviewFocus`。例如 `{"target":{"kind":"entities","nodeRefs":["contract.procurement"]}}`。
 
 用 `grow_contract` 建立渠道和合同，`signedFromProposalRef` 连接终局方案与合同。用 `grow_fulfillment` 同批写入履约对、完成规则与已确认的违约救济：内嵌履约对先写 `result`，再写 `request`。`result.kind` 为 `confirmation` 时，可省略 `request.responsibleRoleRef`，由根合同推得对端；为 `proof_role` 时仍须显式指定请求角色。用 `breachOutcomes` 从正常 `requestRef` 衍生违约处置。
 
@@ -72,6 +72,24 @@ covers:
 ```json
 { "entities": [{ "ref": "proposal.subscription", "label": "企业软件年费报价", "notes": "价格按年计算。" }] }
 ```
+
+## 匹配业务材料 {#business-pattern-matching}
+
+用 `get_modeling_bootstrap_context` 对照当前工作区查看匹配建议，或用 `match_business_archetype` 独立匹配同一份材料。两者都是只读工具。以下是使用相同材料的两组 MCP `tools/call` 参数。
+
+```json
+{ "name": "get_modeling_bootstrap_context", "arguments": { "businessBrief": "先询价租设备，按月结算用量，退租检查后退押金" } }
+```
+
+```json
+{ "name": "match_business_archetype", "arguments": { "summary": "先询价租设备，按月结算用量，退租检查后退押金" } }
+```
+
+提供材料时，两种调用在响应顶层返回相同的匹配字段，包括 `matchVersion: 2`、`catalogVersion: 1` 和去掉首尾空白的 `businessBrief`。`matches` 最多返回三个业务范式，每项带有 `archetypeId`、`title`、`spine` 和 `assumption`。旧字段 `matches[].example` 已弃用，在第 2 版为兼容保留。客户端使用 `archetypeId` 作为稳定标识。`patterns` 最多返回六个履约模式，每项带有 `patternId`、`title`、`spine`、可能涉及的角色 `roles` 和待确认问题 `questions`。两类候选都带有 `source: "builtin"`、命中短语 `evidence` 和适用理由 `reason`。顶层 `questions` 汇总间接线索、材料内冲突和待核对的缺口。
+
+建模起点额外返回 `focus` 以及 `model` 中已有的实体、规则和故事摘要。`model.briefMentions` 列出与材料文本重合的对象和规则 ID，也包含这些对象关联的规则，供对照模型核实。省略 `businessBrief` 或传 `null` 时只返回 `focus` 和 `model`，不含 `briefMentions`。独立匹配必须传 `summary`。两个工具都拒绝空字符串和纯空白字符串。材料有效但未命中时，候选数组为空，可以根据材料继续起草。
+
+写入前按业务键或 UUID 复用已有对象，并核对已有规则。候选与材料或已确认事实有出入时，以材料和已确认事实为准。材料和现有模型有出入时，指出冲突的事实或规则，保留原模型，等用户确认适用口径。将缺失信息记成待审阅假设。主体、价格、期限、权责和验收结果都需要业务依据。
 
 ## 架构边界与使用准则
 
