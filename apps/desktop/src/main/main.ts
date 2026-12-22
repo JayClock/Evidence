@@ -44,6 +44,7 @@ import {
   ownsEditorProject,
   setDevelopmentDockIcon,
   takeEditorInitialPrompt,
+  viewMenu,
 } from './windows';
 
 const isMac = process.platform === 'darwin';
@@ -288,7 +289,7 @@ const startApplication = async (): Promise<void> => {
         ],
       },
       { role: 'editMenu' },
-      { role: 'viewMenu' },
+      viewMenu(persistence.reloadWindow),
       { role: 'windowMenu' },
     ]),
   );

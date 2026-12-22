@@ -18,6 +18,7 @@ const setup = async (document = createDesktopFixture()) => {
   const opened = await api.projects.open(project.rootPath);
   if (!opened.success || !opened.snapshot) throw Error('no snapshot');
   const projection = remoteProjection('editor', opened.snapshot, api.projects);
+  const subscribe = vi.spyOn(api.projects, 'onRuntimeEvent');
   const hook = renderHook(() => useEditorSession(project, projection));
   const edit = (label: string) =>
     act(async () => {
@@ -28,7 +29,7 @@ const setup = async (document = createDesktopFixture()) => {
         },
       });
     });
-  return { api, document, project, hook, edit, projection };
+  return { api, document, project, hook, edit, projection, subscribe };
 };
 describe('editor live persistence', () => {
   it('adopts an agent checkpoint once and requests restore against the confirmed version', async () => {
@@ -265,6 +266,60 @@ describe('editor live persistence', () => {
       'model.apply',
       expect.anything(),
     );
+  });
+
+  it('restores the latest accepted draft and save failure on a canceled close without replay', async () => {
+    const { api, hook, projection, subscribe } = await setup();
+    const runtime = subscribe.mock.calls[0]?.[0];
+    if (!runtime) throw Error('Missing subscription');
+    const request = api.projects.request;
+    let closing = true;
+    api.projects.request = async (...args) => {
+      if (closing && args[1] === 'workspace.snapshot')
+        throw Error('WORKSPACE_CLOSE_IN_PROGRESS');
+      return request(...args);
+    };
+    await act(async () => {
+      await expect(
+        projection.client.requestEdit({
+          operator: 'update_model_manifest',
+          input: { name: '已接收的草稿' },
+        }),
+      ).rejects.toThrow('WORKSPACE_CLOSE_IN_PROGRESS');
+      await projection.drain();
+    });
+    expect(hook.result.current.state.runtimeConnected).toBe(true);
+    closing = false;
+    api.projects.readPersistenceStatus = async () => ({
+      persistenceId: 'editor',
+      revision: 1,
+      seq: 2,
+      kind: 'failed',
+      error: 'disk full',
+    });
+    await act(async () =>
+      runtime({ type: 'closeCancelled', sessionId: 'editor' }),
+    );
+    expect(hook.result.current.state.document.manifest.name).toBe(
+      '已接收的草稿',
+    );
+    expect(hook.result.current.state.persistence.kind).toBe('failed');
+    expect(projection.client.isDocumentLocked()).toBe(false);
+    expect(api.calls.persistence).toHaveLength(1);
+    expect(api.calls.flushPersistence).toEqual([]);
+    await act(async () => hook.result.current.flush());
+    expect(api.calls.flushPersistence).toEqual(['editor']);
+  });
+
+  it('blocks a native reload while disconnected and releases the unload guard on unmount', async () => {
+    const { hook, api } = await setup();
+    const reload = () =>
+      window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    expect(reload()).toBe(true);
+    act(() => api.disconnectRuntime());
+    expect(reload()).toBe(false);
+    hook.unmount();
+    expect(reload()).toBe(true);
   });
 
   it.each(['reject', 'resolve'])(

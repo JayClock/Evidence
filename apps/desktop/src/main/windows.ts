@@ -195,3 +195,34 @@ export function ownsEditorProject(
 export const listEditorWindows = (): readonly BrowserWindow[] => [
   ...editorWindows.values(),
 ];
+
+export function viewMenu(
+  reload: (contents: WebContents, ignoreCache: boolean) => void,
+): Electron.MenuItemConstructorOptions {
+  const refresh = (ignoreCache: boolean) => {
+    const window = BrowserWindow.getFocusedWindow();
+    if (window) reload(window.webContents, ignoreCache);
+  };
+  return {
+    role: 'viewMenu',
+    submenu: [
+      {
+        label: '重新载入',
+        accelerator: 'CommandOrControl+R',
+        click: () => refresh(false),
+      },
+      {
+        label: '强制重新载入',
+        accelerator: 'CommandOrControl+Shift+R',
+        click: () => refresh(true),
+      },
+      { role: 'toggleDevTools' },
+      { type: 'separator' },
+      { role: 'resetZoom' },
+      { role: 'zoomIn' },
+      { role: 'zoomOut' },
+      { type: 'separator' },
+      { role: 'togglefullscreen' },
+    ],
+  };
+}

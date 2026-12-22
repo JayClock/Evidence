@@ -88,7 +88,20 @@ export const useEditorSession = (
     const subscription = next.subscribe(setSave);
     const stop = session.subscribe(() => forceRender((value) => value + 1));
     actor.current = next.start();
+    const protectDraft = (event: BeforeUnloadEvent) => {
+      const current = next.getSnapshot();
+      if (
+        !current.matches({ connected: 'ready' }) ||
+        current.context.status.kind !== 'persisted' ||
+        session.isDocumentLocked()
+      ) {
+        event.preventDefault();
+        event.returnValue = false;
+      }
+    };
+    window.addEventListener('beforeunload', protectDraft);
     return () => {
+      window.removeEventListener('beforeunload', protectDraft);
       actor.current = null;
       stop();
       subscription.unsubscribe();

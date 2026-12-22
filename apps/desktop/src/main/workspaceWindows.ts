@@ -143,12 +143,13 @@ export function createWorkspaceWindows(
     if (
       !window ||
       !b ||
-      !window.lifecycle.state().matches('idle') ||
       !owns(sender, b.root) ||
       (handle !== undefined && handle !== b.handle)
     )
       throw Error(invalidHandle);
     if (!supervisor.connected(b.handle)) throw Error(resultUnknown);
+    if (!window.lifecycle.state().matches('idle'))
+      throw Error('WORKSPACE_CLOSE_IN_PROGRESS');
     return b;
   }
   function request(
@@ -277,11 +278,21 @@ export function createWorkspaceWindows(
       !sender.isDestroyed() && BrowserWindow.fromWebContents(sender);
     return window && !window.isDestroyed() ? window : undefined;
   }
-  async function recover(b: Binding, error: unknown): Promise<CloseRecovery> {
-    const detail = failure(error).error;
+  async function recover(
+    b: Binding,
+    error: unknown,
+    copyError?: unknown,
+  ): Promise<CloseRecovery> {
+    const cause = failure(error).error;
+    const detail =
+      copyError === undefined
+        ? cause
+        : `另存副本失败，请重新选择目录。${failure(copyError).error}`;
     const unknown =
-      !supervisor.connected(b.handle) || detail.includes(resultUnknown);
-    const conflict = /SOURCE_CHANGED|REVISION_CONFLICT/.test(detail);
+      !supervisor.connected(b.handle) ||
+      cause.includes(resultUnknown) ||
+      detail.includes(resultUnknown);
+    const conflict = /SOURCE_CHANGED|REVISION_CONFLICT/.test(cause);
     const choices: CloseRecovery[] = ['return'];
     const buttons = ['返回编辑器'];
     if (!unknown && !conflict) {
@@ -317,7 +328,21 @@ export function createWorkspaceWindows(
     editor: EditorWindow,
     windowLeaving: boolean,
   ) {
+    const started = editor.lifecycle
+      .state()
+      .can({ type: 'close', windowLeaving });
     const closed = await editor.lifecycle.close(windowLeaving);
+    if (
+      !closed &&
+      started &&
+      !sender.isDestroyed() &&
+      editor.binding &&
+      supervisor.connected(editor.binding.handle)
+    )
+      sender.send(runtimeChannels.event, {
+        type: 'closeCancelled',
+        sessionId: editor.binding.handle,
+      });
     if (closed && editors.get(sender) === editor) {
       if (windowLeaving) parentFor(sender)?.close();
       if (editor.lifecycle.state().matches('released')) editors.delete(sender);
@@ -327,6 +352,13 @@ export function createWorkspaceWindows(
   function observe(sender: WebContents) {
     if (observed.has(sender)) return;
     observed.add(sender);
+    // A native reload must not replace a disconnected canvas. Only the
+    // completed close flow may override the renderer's beforeunload guard.
+    sender.on('will-prevent-unload', (event) => {
+      const editor = editors.get(sender);
+      if (!editor || editor.lifecycle.state().matches('released'))
+        event.preventDefault();
+    });
     const window = BrowserWindow.fromWebContents(sender);
     window?.on('close', (event) => {
       const editor = editors.get(sender);
@@ -520,7 +552,8 @@ export function createWorkspaceWindows(
           await release(entry.binding, discard, windowLeaving);
           delete entry.binding;
         },
-        recover: (error) => recover(entry.binding!, error),
+        recover: (error, copyError) =>
+          recover(entry.binding!, error, copyError),
         async flush() {
           await request(entry.binding!, 'workspace.flush');
         },
@@ -721,6 +754,19 @@ export function createWorkspaceWindows(
           await request(owner(binding.sender, binding.handle), 'agent.warm');
         }),
       );
+    },
+    reloadWindow(sender: WebContents, ignoreCache: boolean) {
+      // Chromium ignores beforeunload until the first user gesture.
+      const editor = editors.get(sender);
+      if (
+        editor &&
+        (!editor.lifecycle.state().matches('idle') ||
+          !editor.binding ||
+          !supervisor.connected(editor.binding.handle))
+      )
+        return;
+      if (ignoreCache) sender.reloadIgnoringCache();
+      else sender.reload();
     },
     hasPending: () => editors.size > 0,
     drain: () => drain(),

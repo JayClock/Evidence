@@ -22,7 +22,7 @@ export type CloseRecovery = 'return' | 'retry' | 'copy' | 'discard';
 type WindowOperations = {
   open: (intent: OpenWorkspace) => Promise<OpenProjectResult>;
   close: (intent: CloseWindow, discard: boolean) => Promise<void>;
-  recover: (error: unknown) => Promise<CloseRecovery>;
+  recover: (error: unknown, copyError?: unknown) => Promise<CloseRecovery>;
   flush: () => Promise<void>;
   copy: () => Promise<boolean>;
 };
@@ -32,6 +32,7 @@ type WindowContext = {
   closing?: CloseWindow;
   result?: OpenProjectResult;
   closeError?: unknown;
+  copyError?: unknown;
 };
 const windowMachine = setup({
   types: {
@@ -54,8 +55,12 @@ const windowMachine = setup({
     >(({ input }) => input.run(input.intent, input.discard)),
     recover: fromPromise<
       CloseRecovery,
-      { choose: WindowOperations['recover']; error: unknown }
-    >(({ input }) => input.choose(input.error)),
+      {
+        choose: WindowOperations['recover'];
+        error: unknown;
+        copyError?: unknown;
+      }
+    >(({ input }) => input.choose(input.error, input.copyError)),
     flush: fromPromise<void, WindowOperations['flush']>(({ input }) => input()),
     copy: fromPromise<boolean, WindowOperations['copy']>(({ input }) =>
       input(),
@@ -137,11 +142,13 @@ const windowMachine = setup({
             input: ({ context }) => ({
               choose: context.operations.recover,
               error: context.closeError,
+              copyError: context.copyError,
             }),
             onDone: [
               {
                 guard: ({ event }) => event.output === 'retry',
                 target: 'retrying',
+                actions: assign({ copyError: undefined }),
               },
               {
                 guard: ({ event }) => event.output === 'copy',
@@ -150,6 +157,7 @@ const windowMachine = setup({
               {
                 guard: ({ event }) => event.output === 'discard',
                 target: 'discarding',
+                actions: assign({ copyError: undefined }),
               },
               { target: '#workspaceWindow.idle' },
             ],
@@ -172,12 +180,16 @@ const windowMachine = setup({
             src: 'copy',
             input: ({ context }) => context.operations.copy,
             onDone: [
-              { guard: ({ event }) => event.output, target: 'discarding' },
+              {
+                guard: ({ event }) => event.output,
+                target: 'discarding',
+                actions: assign({ copyError: undefined }),
+              },
               { target: '#workspaceWindow.idle' },
             ],
             onError: {
               target: 'recovering',
-              actions: assign({ closeError: ({ event }) => event.error }),
+              actions: assign({ copyError: ({ event }) => event.error }),
             },
           },
         },
@@ -197,7 +209,11 @@ const windowMachine = setup({
           },
         },
       },
-      exit: assign({ closing: undefined, closeError: undefined }),
+      exit: assign({
+        closing: undefined,
+        closeError: undefined,
+        copyError: undefined,
+      }),
     },
     released: { type: 'final' },
   },

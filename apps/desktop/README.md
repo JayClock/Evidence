@@ -228,7 +228,8 @@ or a global CLI. Each window receives an opaque handle. Edits carry the expected
 revision and an operation ID. Only the runtime holds the workspace write lock.
 
 If the host disconnects, the canvas stays locked and unconfirmed writes have an
-unknown outcome. **重新加载** compares the canvas revision with a read-only copy
+unknown outcome. The View menu and its reload shortcuts cannot replace a
+disconnected canvas. **重新加载** compares the canvas revision with a read-only copy
 of the project on disk. Use **复制画布草稿** to keep the current model as JSON.
 Cancel to stay on the canvas, or choose **放弃修改并重新加载** to adopt the
 checked version. If the files change again, inspect them again. Reconnecting

@@ -71,6 +71,7 @@ const observe = fromCallback<Event, Binding>(({ input, sendBack }) => {
       sendBack({ type: 'STATUS', status: value });
   };
   const failed = (cause: unknown) => {
+    if (errorMessage(cause).includes('WORKSPACE_CLOSE_IN_PROGRESS')) return;
     if (lostBinding(cause)) sendBack({ type: 'DISCONNECT', handle });
     else sendBack({ type: 'REFRESH', handle, error: errorMessage(cause) });
   };
@@ -92,7 +93,18 @@ const observe = fromCallback<Event, Binding>(({ input, sendBack }) => {
     };
     if (event.sessionId !== handle) return;
     if (event.type === 'disconnected') sendBack({ type: 'DISCONNECT', handle });
-    else void projection.notify(event.seq, event.revision).catch(failed);
+    else if (event.type === 'closeCancelled') {
+      // A write may have reached Runtime while its snapshot was refused.
+      const revision = projection.client.revision();
+      void projection.refresh().then(() => {
+        // A changed document has already triggered its own status read.
+        if (
+          projection.handle === handle &&
+          projection.client.revision() === revision
+        )
+          read();
+      }, failed);
+    } else void projection.notify(event.seq, event.revision).catch(failed);
   });
   read();
   // Cover the gap between the opening snapshot and subscription.
@@ -241,6 +253,13 @@ export const editorPersistence = setup({
               }),
             },
             onError: [
+              {
+                guard: ({ event }) =>
+                  errorMessage(event.error).includes(
+                    'WORKSPACE_CLOSE_IN_PROGRESS',
+                  ),
+                target: 'ready',
+              },
               {
                 guard: ({ event }) => lostBinding(event.error),
                 target: '#editorPersistence.disconnected',

@@ -883,6 +883,20 @@ it('keeps the conflicted draft when copy is canceled and saves it separately on 
       }),
     );
     expect(projects.hasPending()).toBe(true);
+    mocks.confirmClose
+      .mockResolvedValueOnce({ response: 1 })
+      .mockResolvedValueOnce({ response: 0 });
+    mocks.pickDirectory.mockResolvedValueOnce({
+      canceled: false,
+      filePaths: [root],
+    });
+    expect(await projects.drain()).toBe(false);
+    expect(mocks.confirmClose).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        buttons: ['返回编辑器', '另存副本', '放弃并关闭'],
+        detail: expect.stringContaining('另存副本失败'),
+      }),
+    );
     mocks.confirmClose.mockResolvedValueOnce({ response: 1 });
     mocks.pickDirectory.mockResolvedValueOnce({
       canceled: false,
@@ -935,12 +949,27 @@ it('keeps a disconnected editor on canceled quit and requires explicit discard t
       throw Error('Editor did not open');
     const host = await supervisor.start();
     if (!host.pid) throw Error('No CLI PID');
+    const reload = vi.fn();
+    const reloadIgnoringCache = vi.fn();
+    const contents = Object.assign(sender, {
+      reload,
+      reloadIgnoringCache,
+    }) as unknown as WebContents;
+    projects.reloadWindow(contents, false);
+    expect(reload).toHaveBeenCalledOnce();
     process.kill(host.pid, 'SIGKILL');
     await host.exit;
     expect(sender.send).toHaveBeenCalledWith(runtimeChannels.event, {
       type: 'disconnected',
       sessionId: opened.persistenceId,
     });
+    projects.reloadWindow(contents, false);
+    projects.reloadWindow(contents, true);
+    expect(reload).toHaveBeenCalledOnce();
+    expect(reloadIgnoringCache).not.toHaveBeenCalled();
+    const overrideUnload = vi.fn();
+    sender.emit('will-prevent-unload', { preventDefault: overrideUnload });
+    expect(overrideUnload).not.toHaveBeenCalled();
     projects.registerQuit();
     const beforeQuit = mocks.appEvents.get('before-quit')!;
     const preventDefault = vi.fn();
@@ -967,6 +996,8 @@ it('keeps a disconnected editor on canceled quit and requires explicit discard t
     beforeQuit({ preventDefault });
     await vi.waitFor(() => expect(mocks.quit).toHaveBeenCalledOnce());
     expect(projects.hasPending()).toBe(false);
+    sender.emit('will-prevent-unload', { preventDefault: overrideUnload });
+    expect(overrideUnload).toHaveBeenCalledOnce();
     expect(preventDefault).toHaveBeenCalledTimes(3);
     beforeQuit({ preventDefault });
     expect(preventDefault).toHaveBeenCalledTimes(3);
@@ -1174,8 +1205,23 @@ it('remembers only successful CLI creates and opens and preserves starter files'
     if (!host) throw Error('CLI supervisor missing');
     vi.spyOn(host, 'close').mockRejectedValueOnce(new Error('save failed'));
     mocks.fromWebContents.mockReturnValueOnce({ isDestroyed: () => false });
-    mocks.confirmClose.mockResolvedValueOnce({ response: 0 });
-    expect(await projects.drain()).toBe(false);
+    const choice = Promise.withResolvers<{ response: number }>();
+    mocks.confirmClose.mockReturnValueOnce(choice.promise);
+    const draining = projects.drain();
+    await expect(
+      invoke(
+        runtimeChannels.invoke,
+        sender,
+        reopened.persistenceId,
+        'workspace.snapshot',
+      ),
+    ).rejects.toThrow('WORKSPACE_CLOSE_IN_PROGRESS');
+    choice.resolve({ response: 0 });
+    expect(await draining).toBe(false);
+    expect(sender.send).toHaveBeenCalledWith(runtimeChannels.event, {
+      type: 'closeCancelled',
+      sessionId: reopened.persistenceId,
+    });
     expect(mocks.confirmClose).toHaveBeenCalledOnce();
     expect(projects.hasPending()).toBe(true);
     await rename(1, 'saved on quit');
