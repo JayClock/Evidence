@@ -4,6 +4,8 @@
 
 Each business workspace has its model and exported story report. A full export publishes self-contained OpenAPI 3.1, an offline Scalar reference, one card per capability, tasks, operation guidance, an HTTP acceptance plan and a Bruno handoff. Start at the workspace’s `.evidence/INDEX.md`.
 
+For verified story steps and applicability, use the online handbook to [browse patterns by business intent](https://evidence-modeling.github.io/Evidence/en/concepts/business-patterns#patterns) or [look up patterns by example](https://evidence-modeling.github.io/Evidence/en/guide/examples#patterns-by-example).
+
 ## Get the examples
 
 Open your own workspace or create a project from a built-in desktop template. For a published model, choose **Code → Download ZIP** from the relevant repository below or clone it directly. Open the folder containing `.evidence/` in the desktop app. Order evolution includes two workspaces, `v1` and `v2`, in a single repository.

@@ -26,6 +26,7 @@ import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { loadNxGraph } from '../architecture/check-c4-drift.mjs';
 import { checkPencil } from './check-pencil.mjs';
 import { checkWorkbench } from './workbench-contract.mjs';
+import { checkPatternIndex } from './pattern-index.mjs';
 import { checkDesignTokens, designContract } from './design-tokens.mjs';
 
 export const DOCS_DIR = path.join('apps', 'docs');
@@ -903,6 +904,14 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
     sidebarLinks,
     matchCoverFiles,
   });
+  const lockFile = path.join(rootDir, 'examples.lock.json');
+  if (existsSync(lockFile) || docPages.has('concepts/business-patterns.md')) {
+    try {
+      checkPatternIndex(docPages, JSON.parse(readFileSync(lockFile, 'utf8')));
+    } catch (error) {
+      errors.push(`Business pattern index: ${error.message}`);
+    }
+  }
   if (repoMarkdownPaths.includes('DESIGN.md')) {
     const read = (file) => readFileSync(path.join(rootDir, file), 'utf8');
     try {

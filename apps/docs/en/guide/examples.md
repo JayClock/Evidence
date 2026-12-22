@@ -26,6 +26,21 @@ pnpm examples:fetch --check commodity-rfp
 
 The fetch command checks out the selected commit under `examples/`. `--check` compares the local HEAD and working tree to the pin without accessing the network. A clean checkout at the pinned commit stays on its current branch. Updating to a different commit requires a clean, detached HEAD. The procurement pin predates the Spring Boot application, and an existing local checkout may contain a newer revision. Use the [current procurement README](https://github.com/evidence-modeling/example-commodity-rfp#readme) for the application.
 
+## Patterns by example {#patterns-by-example}
+
+These associations point to evidence in the pinned stories. Follow a pattern for its scope, questions to resolve, and story steps. [Browse patterns by business intent](../concepts/business-patterns#patterns)
+
+- `column-subscription` · [Conditional refund](../concepts/business-patterns#conditional-refund)
+- `commodity-rfp` · [Request a quote](../concepts/business-patterns#request-quote) · [Sign directly](../concepts/business-patterns#direct-contract) · [Validity window](../concepts/business-patterns#validity-window)
+- `freight-dispatch` · [Cross-contract reference](../concepts/business-patterns#cross-contract-reference)
+- `home-renovation` · [Validity window](../concepts/business-patterns#validity-window)
+- `insurance-claim` · [Third-party verification](../concepts/business-patterns#third-party-verification)
+- `lab-testing-commission` · [Asynchronous fulfillment](../concepts/business-patterns#async-fulfillment)
+- `network` · [Request a quote](../concepts/business-patterns#request-quote) · [Validity window](../concepts/business-patterns#validity-window) · [Staged fulfillment](../concepts/business-patterns#staged-delivery)
+- `saas-usage-billing` · [Periodic billing](../concepts/business-patterns#periodic-billing)
+- `sprint-delivery` · [Itemized fulfillment](../concepts/business-patterns#itemized-delivery)
+- `venue-booking-cancellation` · [Conditional refund](../concepts/business-patterns#conditional-refund)
+
 ## Business Examples
 
 | Level                                                      | Workspace                                                                                                                              | Patterns & Verification Focus                                                                                                                                                                                                                                                                                                                        |
