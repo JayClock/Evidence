@@ -99,6 +99,10 @@ it('does not substitute another occurrence or a positive intent for an invalid e
     />
   );
   const { rerender } = render(show('late#1', 'removed-case'));
+  expect(screen.getByText('所选验收用例已失效，请重新选择。')).toBeVisible();
+  expect(
+    screen.queryByRole('complementary', { name: '场景示例与变更' }),
+  ).toBeNull();
   const debug = () => screen.queryByRole('button', { name: /联调|复测反例/ });
   expect(debug()).toBeNull();
   rerender(show('late#deleted'));
@@ -195,6 +199,46 @@ it('shows only authored stories in the story bar and previews derived checks by 
   expect(details.getByLabelText('预期 ProblemDetails')).toHaveTextContent(
     'role.forbidden',
   );
+});
+
+it('requires reselection when a chosen derived check is removed even with another case available', () => {
+  const analysis = flowReviewPreview();
+  const other = {
+    ...forbiddenRoleDefense,
+    id: 'another',
+    title: '另一条校验',
+    actingRoleLabel: '其他访客',
+  };
+  const view = (cases: (typeof forbiddenRoleDefense)[]) => (
+    <FlowReviewWorkspace
+      analysis={{
+        ...analysis,
+        preview: { ...analysis.preview, negativeDefenses: { ship: cases } },
+      }}
+      filter="all"
+      onFilter={vi.fn()}
+      mode="derived"
+      onMode={vi.fn()}
+      onSelectNegative={vi.fn()}
+      onShowReads={vi.fn()}
+      activeStoryId={null}
+      onSelectStory={vi.fn()}
+      selectedRouteId="ship"
+      onReturnToStories={vi.fn()}
+      onSelectRoute={vi.fn()}
+      stale={false}
+    />
+  );
+  const { rerender } = render(view([other, forbiddenRoleDefense]));
+  const list = () =>
+    within(screen.getByRole('region', { name: '自动派生校验清单' }));
+  fireEvent.click(list().getByRole('button', { name: /无权角色尝试调用/ }));
+  expect(screen.getByText('访客')).toBeVisible();
+  rerender(view([other]));
+  expect(screen.getByText('所选验收用例已失效，请重新选择。')).toBeVisible();
+  expect(screen.queryByLabelText('预期 ProblemDetails')).toBeNull();
+  fireEvent.click(list().getByRole('button', { name: /另一条校验/ }));
+  expect(screen.getByText('其他访客')).toBeVisible();
 });
 
 it('reviews repeated journey calls by act and updates evidence without changing the route', () => {

@@ -7,7 +7,7 @@ import {
   createPaymentStory,
 } from '@evidence/model-core/testing';
 import { chooseOption } from '@evidence/desktop-testing/select';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import {
   act,
   fireEvent,
@@ -989,11 +989,16 @@ it('opens the exact contract field and restores the originating call, filters an
   const state = props.onCaptureConceptState.mock.calls[0]![0];
   rerender(<div />);
   rerender(
-    <DeliverySheet
-      {...props}
-      open
-      restoreConceptState={{ requestId: 2, state }}
-    />,
+    <StrictMode>
+      <DeliverySheet
+        {...props}
+        open
+        restoreConceptState={{
+          requestId: 2,
+          state: { ...state, checksExpanded: true },
+        }}
+      />
+    </StrictMode>,
   );
   expect(search()).toHaveValue('quantity');
   expect(rules()).toHaveAttribute('open');
@@ -1123,6 +1128,23 @@ it('returns to the selected OpenAPI case and closes the execution path when load
   expect(screen.getByRole('button', { name: '打开联调' })).toBeDisabled();
   expect(onTabChange).not.toHaveBeenCalled();
   expect(debug).toHaveBeenCalledOnce();
+});
+
+it('asks for a new case if the requested OpenAPI counterexample disappeared', () => {
+  const analysis = previewWithRefundAcceptance();
+  const debug = vi.fn();
+  render(
+    <DeliveryHarness
+      hub={controller({ analysis })}
+      pendingPersistence={false}
+      externalChange={false}
+      onDebugStep={debug}
+      openTarget={{ routeId: 'refund', caseId: 'removed' }}
+    />,
+  );
+  expect(screen.getByText('所选验收用例已失效，请重新选择。')).toBeVisible();
+  expect(screen.queryByRole('button', { name: '打开联调' })).toBeNull();
+  expect(screen.queryByLabelText('预期 ProblemDetails')).toBeNull();
 });
 
 it('returns to the same Bruno filter and exact negative case after handoff', () => {

@@ -37,6 +37,12 @@ import { RouteContractInspector } from './RouteContractInspector';
 import { RouteEvidencePane } from './RouteEvidencePane';
 import { RouteNegativeChecks } from './RouteNegativeChecks';
 
+const missingCase = (
+  <p role="status" className="bg-surface p-4 text-xs text-muted-foreground">
+    所选验收用例已失效，请重新选择。
+  </p>
+);
+
 const reviewColumns =
   'grid content-start gap-px bg-border @min-[56rem]/delivery-main:grid-cols-[minmax(0,min(27%,20.75rem))_minmax(0,1fr)_minmax(0,min(28%,21.25rem))]';
 
@@ -60,6 +66,7 @@ function DerivedDefenseReview({
   });
   const node =
     routes.find(({ route }) => route.id === selection.routeId) ?? routes[0];
+  if (!node && selection.caseId !== undefined) return missingCase;
   if (!node)
     return (
       <p className="bg-surface p-5 text-xs text-muted-foreground">
@@ -67,7 +74,12 @@ function DerivedDefenseReview({
       </p>
     );
   const cases = node.negativeCases.filter(({ origin }) => origin === 'derived');
-  const active = cases.find(({ id }) => id === selection.caseId) ?? cases[0];
+  const active =
+    selection.caseId === undefined
+      ? cases[0]
+      : node.route.id === selection.routeId
+        ? cases.find(({ id }) => id === selection.caseId)
+        : undefined;
   return (
     <div className={reviewColumns}>
       <nav
@@ -108,14 +120,18 @@ function DerivedDefenseReview({
           }
         />
       </section>
-      <RouteEvidencePane
-        node={node}
-        activeStoryId={null}
-        activeStepId={null}
-        negativeCase={active}
-        stale={stale}
-        comparable={comparable}
-      />
+      {selection.caseId !== undefined && !active ? (
+        missingCase
+      ) : (
+        <RouteEvidencePane
+          node={node}
+          activeStoryId={null}
+          activeStepId={null}
+          negativeCase={active}
+          stale={stale}
+          comparable={comparable}
+        />
+      )}
     </div>
   );
 }
@@ -482,16 +498,20 @@ export function FlowReviewWorkspace({
                 selectedNegativeId={negativeCase?.id}
                 onSelectNegative={setSelectedNegativeId}
               />
-              <RouteEvidencePane
-                node={selected}
-                activeStoryId={result.story?.storyId ?? null}
-                activeStepId={selectedStep?.ref ?? null}
-                journeyStep={journeyStep}
-                acceptanceStatus={acceptanceStatus}
-                stale={stale}
-                comparable={analysis.diff !== null}
-                negativeCase={negativeCase}
-              />
+              {selectedNegativeId !== undefined && !negativeCase ? (
+                missingCase
+              ) : (
+                <RouteEvidencePane
+                  node={selected}
+                  activeStoryId={result.story?.storyId ?? null}
+                  activeStepId={selectedStep?.ref ?? null}
+                  journeyStep={journeyStep}
+                  acceptanceStatus={acceptanceStatus}
+                  stale={stale}
+                  comparable={analysis.diff !== null}
+                  negativeCase={negativeCase}
+                />
+              )}
             </>
           ) : (
             <div className="bg-surface p-5 text-xs text-muted-foreground @min-[56rem]/delivery-main:col-span-2">
