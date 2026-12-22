@@ -89,7 +89,7 @@ Changes to prompts in `libs/evidence-agent`, default model presets, or the Pi ru
 
 `pnpm install` sets up local Git hooks in development. If installation skips lifecycle scripts in an existing checkout, run `pnpm prepare`. On commit, `pre-commit` checks formatting and lints affected projects without rewriting files. It checks uncommitted changes, including unstaged edits. The `commit-msg` hook validates the message. If formatting fails, run `pnpm format`, review the changes, then stage them again. Run `pnpm format:check` to check the whole workspace.
 
-Before a push, the hooks lint and typecheck changes against `origin/main` and verify module boundaries and C4 architecture. To run the Nx checks early, use `pnpm affected:check --base=origin/main`. Override the hook's base with `NX_BASE` as needed. For a WIP branch, `SKIP_PRE_PUSH=1 git push` skips the local push checks; PR CI still validates formatting, commit messages, and workspace-wide static quality.
+Before a push, the hooks lint and typecheck changes against `origin/main` and verify module boundaries and C4 architecture. To run the Nx checks early, use `pnpm affected:check --base=origin/main`. Override the hook's base with `NX_BASE` as needed. For a WIP branch, `SKIP_PRE_PUSH=1 git push` skips the local push checks; PR CI still validates formatting, commit messages, global consistency, and static tasks for affected projects.
 
 1. **Conventional Commits**: Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(story): ...`, `fix(cli): ...`, `docs(site): ...`, `ci(docs): ...`). Desktop releases derive `apps/desktop/CHANGELOG.md` from these commit types.
 2. **Keep Docs in Sync**:

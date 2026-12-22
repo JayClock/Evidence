@@ -213,9 +213,10 @@ pnpm add --filter @evidence/desktop zustand     # add a dep to one project
 pnpm add -Dw vitest                          # add root dev tooling
 
 nx graph                                     # dependency graph
-nx run-many --target=lint --all              # what `pnpm lint` runs
-nx run-many --target=build --all             # the app and every library
-nx run-many --target=test --all              # every Vitest project
+nx run-many --target=lint                    # what `pnpm lint` runs
+nx run-many --target=build                   # the app and every library
+nx run-many --target=test                    # every Vitest project
+***
 nx affected --target=test --base=main        # only what a branch touched
 ```
 

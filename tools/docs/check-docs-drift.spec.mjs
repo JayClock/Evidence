@@ -759,7 +759,7 @@ test('Rule 5: validates fenced code block nx commands and ignores builtins/prose
       '```sh',
       'pnpm nx graph',
       'pnpm exec nx sync:check',
-      'pnpm nx run-many --target=test --all',
+      'pnpm nx run-many --target=test',
       'pnpm nx test evidence-schema # comment',
       'nx run cli:build',
       'pnpm exec nx run-many -t lint,test -p evidence-schema',

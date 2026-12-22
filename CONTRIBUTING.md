@@ -89,7 +89,7 @@ pnpm docs:dev           # 本地预览中英双语文档站
 
 开发环境中，`pnpm install` 会自动安装本地 Git Hooks。已有工作区若安装时跳过了生命周期脚本，可运行 `pnpm prepare` 补装。提交时，`pre-commit` 会只读检查未提交改动的格式，并运行受影响项目的 Lint（包括未暂存的改动）；`commit-msg` 校验提交信息。格式检查未通过时，运行 `pnpm format`，确认改动后重新暂存；`pnpm format:check` 可检查全仓格式。
 
-推送前会按 `origin/main` 运行增量 Lint 和类型检查，并验证模块边界和 C4 架构。可提前运行 `pnpm affected:check --base=origin/main`，或用 `NX_BASE` 指定其他基线。WIP 分支需要临时跳过推送检查时，可用 `SKIP_PRE_PUSH=1 git push`；PR 的 CI 仍会校验格式、提交信息和全仓静态质量。
+推送前会按 `origin/main` 运行增量 Lint 和类型检查，并验证模块边界和 C4 架构。可提前运行 `pnpm affected:check --base=origin/main`，或用 `NX_BASE` 指定其他基线。WIP 分支需要临时跳过推送检查时，可用 `SKIP_PRE_PUSH=1 git push`；PR 的 CI 仍会校验格式、提交信息、全局一致性以及受影响项目的静态任务。
 
 1. **Commit 信息规范**：遵循 [Conventional Commits](https://www.conventionalcommits.org/)（如 `feat(story): ...`、`fix(cli): ...`、`docs(site): ...`、`ci(docs): ...`）。Nx 发版流程依赖提交类型生成 `apps/desktop/CHANGELOG.md`。
 2. **文档同步义务**：

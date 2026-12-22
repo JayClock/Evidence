@@ -40,6 +40,22 @@
           "{workspaceRoot}/examples.lock.json"
         ]
       },
+      "replay-check": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "dependsOn": [
+          "build"
+        ],
+        "inputs": [
+          "{projectRoot}/**/*",
+          "{workspaceRoot}/tools/evals/**/*",
+          "{workspaceRoot}/examples.lock.json"
+        ],
+        "options": {
+          "command": "node --test tools/evals/*.test.mjs libs/evidence-evals/scripts/p5/*.test.mjs",
+          "cwd": "."
+        }
+      },
       "eval-regression": {
         "command": "promptfoo eval -c libs/evidence-evals/promptfoo/regression.yaml -o dist/evals/regression.json",
         "dependsOn": [

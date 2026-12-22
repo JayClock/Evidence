@@ -147,6 +147,19 @@
         "command": "node tests/packaged-smoke.mjs",
         "cwd": "apps/desktop"
       }
+    },
+    "recording-check": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": [
+        "{projectRoot}/scripts/recording/**/*",
+        "{workspaceRoot}/tools/examples/**/*",
+        "{workspaceRoot}/examples.lock.json"
+      ],
+      "options": {
+        "command": "node --test scripts/recording/tests/*.test.mjs scripts/recording/live/*.test.mjs",
+        "cwd": "apps/desktop"
+      }
     }
   }
 }

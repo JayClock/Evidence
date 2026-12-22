@@ -127,6 +127,16 @@
           }
         ],
         "cache": false
+      },
+      "smoke": {
+        "dependsOn": [
+          "build"
+        ],
+        "executor": "nx:run-commands",
+        "cache": false,
+        "options": {
+          "command": "node apps/cli/dist/cli.js --help && node apps/cli/dist/cli.js --version"
+        }
       }
     }
   },
