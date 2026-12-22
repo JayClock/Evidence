@@ -9,8 +9,8 @@ nxTargets:
   - cli:build
   - evidence-acceptance:test
 covers:
-  - examples/commodity-rfp/.evidence/model/model.json
-  - examples/commodity-rfp/reference-server/server.spec.mjs
+  - examples.lock.json
+  - tools/examples/fetch.mjs
 ---
 
 # End-to-End Walkthrough: Delivering a Verifiable Backend with Evidence + AI Coding
@@ -40,6 +40,7 @@ Now run the same delivery against the `.evidence/` workspace exported from `exam
 ### Step 1: Verify the Publication
 
 ```sh
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence check --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --verify
@@ -79,7 +80,7 @@ In the desktop Engineering Lens (`Shift+D`), select the matching story step and 
 
 ### Step 4: Replay the Full Plan and Verify Export Integrity
 
-Use the [procurement reference client](https://github.com/JayClock/Evidence/blob/main/examples/commodity-rfp/README.md#运行-web-客户端验收) to check the displayed amount and actual submitted fields. It collects client evidence independently of the HTTP replay below.
+Use role-specific HAL links and field ownership to [write tests in the product repository](../how-to/ai-coding-workflow) for submitted fields and the chosen amount format. The HTTP replay below checks service calculations and rejections.
 
 ```sh
 pnpm example:commodity-rfp:accept

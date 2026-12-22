@@ -79,4 +79,4 @@ export EVIDENCE_OTEL_CAPTURE_CONTENT=1
 
 ### 查看评测运行
 
-在评测终端配置两项 Langfuse 密钥并使用 `--no-cache`。Promptfoo 会打印 Experiment 链接，展开单条 trial 可查看各轮、模型调用和工具节点。只上报评测轨迹元数据时设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=0`；断言分数和脱敏后的原因仍会发送。没有密钥时，用 `pnpm evals:view` 在本地查看。详见 [评测说明](https://github.com/JayClock/Evidence/blob/main/libs/evidence-evals/README.md)。
+在评测终端配置两项 Langfuse 密钥并使用 `--no-cache`。Promptfoo 会打印 Experiment 链接，展开单条 trial 可查看各轮、模型调用和工具节点。只上报评测轨迹元数据时设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=0`；断言分数和脱敏后的原因仍会发送。没有密钥时，用 `pnpm evals:view` 在本地查看。详见 [评测说明](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-evals/README.md)。

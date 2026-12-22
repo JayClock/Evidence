@@ -9,8 +9,8 @@ nxTargets:
   - cli:build
   - evidence-acceptance:test
 covers:
-  - examples/commodity-rfp/.evidence/model/model.json
-  - examples/commodity-rfp/reference-server/server.spec.mjs
+  - examples.lock.json
+  - tools/examples/fetch.mjs
 ---
 
 # 端到端实录：用 Evidence + AI Coding 交付可验证后端
@@ -40,6 +40,7 @@ covers:
 ### 第一步：核对发布产物
 
 ```sh
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence check --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --verify
@@ -79,7 +80,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 
 ### 第四步：回放完整计划并核验产物
 
-要核对真实客户端的金额呈现和实际提交字段，请运行 [采购参考客户端](https://github.com/JayClock/Evidence/blob/main/examples/commodity-rfp/README.md#运行-web-客户端验收)。它与以下 HTTP 回放分别取证。
+前端团队可以根据角色、HAL 动作和字段责任，在[产品仓库编写测试](../how-to/ai-coding-workflow)，核对实际提交的字段和所选页面的金额格式。以下 HTTP 回放核对服务端的计算与拒收行为。
 
 ```sh
 pnpm example:commodity-rfp:accept

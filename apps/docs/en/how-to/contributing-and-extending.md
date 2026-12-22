@@ -18,7 +18,7 @@ covers:
 
 # Contributing & Extending Evidence
 
-This guide walks through adding new Nx packages, extending the MCP tool surface, and adding Promptfoo evaluation cases to Evidence. For local setup and commit conventions, pair this with [`CONTRIBUTING.en.md`](https://github.com/JayClock/Evidence/blob/main/CONTRIBUTING.en.md) and [`docs/workspace-layout.md`](https://github.com/JayClock/Evidence/blob/main/docs/workspace-layout.md).
+This guide walks through adding new Nx packages, extending the MCP tool surface, and adding Promptfoo evaluation cases to Evidence. For local setup and commit conventions, pair this with [`CONTRIBUTING.en.md`](https://github.com/evidence-modeling/Evidence/blob/main/CONTRIBUTING.en.md) and [`docs/workspace-layout.md`](https://github.com/evidence-modeling/Evidence/blob/main/docs/workspace-layout.md).
 
 ## 1. Adding a New Nx Library
 
@@ -28,7 +28,7 @@ All shared libraries live under `libs/` (or `libs/desktop/` for desktop-specific
 
 After generating a TypeScript or React library with Nx, verify all four workspace invariants:
 
-1. **Four-Dimensional Boundary Tags (`nx.tags`)**: [`eslint.config.mjs`](https://github.com/JayClock/Evidence/blob/main/eslint.config.mjs) enforces one-way dependencies across four tag axes:
+1. **Four-Dimensional Boundary Tags (`nx.tags`)**: [`eslint.config.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/eslint.config.mjs) enforces one-way dependencies across four tag axes:
    - `type:*`: `type:lib` (libraries cannot import `type:app`).
    - `layer:*`: inward-to-outward rings `schema` → `domain` → `io` → `projection` → `orchestration` (or desktop `contract` / `service` / `ui` / `feature`).
    - `platform:*`: `universal` (zero `node:*` or DOM imports) | `node` | `browser` (cannot import `electron`, `@modelcontextprotocol/sdk`, or Pi SDK).
@@ -52,8 +52,8 @@ Model write operators and read-only inspection tools share one registry so the d
 
 1. **Define a Shared Input Contract**: place reusable Zod input schemas in `libs/evidence-schema/src/contracts/` and export them from the package root with `.strict()` validation.
 2. **Register the Tool Implementation**:
-   - Define domain writes in [`operators/registry.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-session/src/operators/registry.ts). The MCP tool registry exposes them automatically with write annotations and submits them via `commitOperator`. Define framework-independent read tools in [`server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts).
-   - For desktop host queries or projection previews, add the tool to `TOOL_NAMES` and `createEvidenceTools` in [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts) with `READ_ONLY` annotations.
+   - Define domain writes in [`operators/registry.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-model-session/src/operators/registry.ts). The MCP tool registry exposes them automatically with write annotations and submits them via `commitOperator`. Define framework-independent read tools in [`server/modelTools.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts).
+   - For desktop host queries or projection previews, add the tool to `TOOL_NAMES` and `createEvidenceTools` in [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts) with `READ_ONLY` annotations.
 3. **Add Tests and Update Reference Docs**: add input-rejection and transaction tests in `libs/evidence-mcp/src/server/toolset.spec.ts` and `libs/evidence-mcp/src/server/operatorParity.spec.ts`, and document the new tool in `apps/docs/en/reference/mcp-tools.md` (and its Chinese mirror).
 
 ```sh
@@ -77,6 +77,7 @@ When changing agent prompts, tool descriptions, or model presets, capture key sc
 pnpm nx test evidence-evals
 
 # Full model capability / regression evals (requires OPENAI_API_KEY or a local endpoint)
+pnpm examples:fetch
 pnpm evals:capability
 pnpm evals:regression
 ```
@@ -88,6 +89,9 @@ pnpm evals:regression
 Before opening a pull request, run the offline verification and anti-drift gates:
 
 ```sh
+pnpm examples:fetch
+pnpm examples:fetch --check
+
 # 1. Lint, typecheck, and negative module-boundary verification
 pnpm check
 pnpm boundaries:drill
@@ -95,7 +99,7 @@ pnpm boundaries:drill
 # 2. LikeC4 model, official bilingual interactive sites, and static PNGs
 pnpm c4:check && pnpm c4:test
 
-# 3. Verify all 7 graded examples and byte-exact deliverables
+# 3. Check all example models and byte-exact deliverables
 pnpm nx build cli
 pnpm examples:verify
 

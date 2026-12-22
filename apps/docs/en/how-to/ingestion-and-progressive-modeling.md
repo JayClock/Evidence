@@ -52,4 +52,4 @@ The Delivery button shows real modeling blockers or the current flow’s ready-s
 
 When the draft is ready, use **Save to Local Project…** in the editor header and choose a directory or code repository. Choose another directory if it already contains an Evidence workspace. Use the engineering lens (`Shift+D`) and Delivery Center for modeling gaps, CEL, API contracts, and negative cases such as 422 or 409 responses.
 
-Try the three sample inputs in separate drafts. [Ingestion playground](https://github.com/JayClock/Evidence/tree/main/examples/workflows/ingestion-playground)
+Try the three sample inputs in separate drafts. [Ingestion playground](https://github.com/evidence-modeling/example-ingestion-playground)

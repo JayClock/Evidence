@@ -68,33 +68,19 @@ class Publication:
             require('sha256:' + hashlib.sha256(content).hexdigest() == digest, 'file bytes')
         return content
 
-    def interaction_delivery(self, acceptance_root):
+    def interaction_delivery(self):
         require('batches' not in self.inventory, 'implementation batches belong to the plan')
 
-        def product(file, base, root):
+        def implementation(file):
             entry = one(self.inventory['products'].values(),
                         lambda item: file in item['files'], f'product reference for {file}')
-            require(entry['base'] == base, f'product base for {file}')
-            return self.read_bytes(file, entry['files'][file], root=root)
+            require(entry['base'] == 'implementation-root', f'product base for {file}')
+            return self.read_bytes(file, entry['files'][file])
 
-        def implementation(file):
-            return product(file, 'implementation-root', self.root)
-
-        def acceptance(file):
-            return product(file, 'acceptance-root', acceptance_root)
-
-        def contract(content, kind):
-            value = json.loads(content)
-            require(set(value) == {'kind', 'source', 'data'} and value['kind'] == kind
-                    and value['source'] == self.manifest['source'], f'{kind} source or shape')
-            return value
-
-        plan = contract(implementation('plan.json'), 'ImplementationPlan')
-        scenes = contract(acceptance('interaction-acceptance.json'), 'InteractionAcceptancePlan')
-        template = contract(acceptance('client-binding.example.json'), 'ClientBindingTemplate')
-        require(template['data']['specificationDigest'] == plan_digest(scenes), 'template specification digest')
-        return (plan['data'], implementation('tasks.md').decode(),
-                implementation('interactions.md').decode(), scenes['data'], template['data'])
+        plan = json.loads(implementation('plan.json'))
+        require(set(plan) == {'kind', 'source', 'data'} and plan['kind'] == 'ImplementationPlan'
+                and plan['source'] == self.manifest['source'], 'ImplementationPlan source or shape')
+        return (plan['data'], implementation('tasks.md').decode(), implementation('interactions.md').decode())
 
     def row(self, flow_id, occurrence_id):
         flow = one(self.index['flows'], lambda item: item['id'] == flow_id, 'flow reference')
@@ -139,15 +125,17 @@ class Publication:
         require(decisions == entry.get('requestDecisions'), 'request decisions differ')
         return data, case, operation
 
+    def load_plan(self, plan):
+        require(plan['kind'] == 'AcceptancePlan'
+                and set(plan) == {'kind', 'source', 'data'}
+                and plan['source'] == self.manifest['source'], 'plan source or shape')
+        require(plan_digest(plan) == self.inventory['planDigest'], 'acceptance plan digest')
+        self.flows = {flow['id']: flow for flow in plan['data']['flows']}
+        self.obligations = {item['obligationId']: item for item in plan['data']['obligations']}
+
     def verify_case(self, case):
         if self.flows is None:
-            plan = self.read('acceptance-plan.json')
-            require(plan['kind'] == 'AcceptancePlan'
-                    and set(plan) == {'kind', 'source', 'data'}
-                    and plan['source'] == self.manifest['source'], 'plan source or shape')
-            require(plan_digest(plan) == self.inventory['planDigest'], 'acceptance plan digest')
-            self.flows = {flow['id']: flow for flow in plan['data']['flows']}
-            self.obligations = {item['obligationId']: item for item in plan['data']['obligations']}
+            self.load_plan(self.read('acceptance-plan.json'))
         require(case['step'] == self.step(case['flowId'], case['occurrenceId']), 'rebound occurrence')
         for item in case['obligations']:
             require(item == self.obligations[item['obligationId']], 'obligation binding')

@@ -15,16 +15,16 @@ covers:
 
 Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定为 `CEL`。完整的 10 份正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
 
-- [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
-- [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
-- [`relationship.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/relationship.schema.json)
-- [`rule.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/rule.schema.json)
-- [`story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
-- [`domain-story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/domain-story.schema.json)
-- [`journey.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/journey.schema.json)
-- [`workspace-config.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/workspace-config.schema.json)
-- [`compiled-model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/compiled-model.schema.json)（`evidence compile` 输出的编译文档快照）
-- [`traceability.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/traceability.schema.json)（`evidence lineage` 输出的属性追溯图）
+- [`model.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
+- [`entity.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
+- [`relationship.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/relationship.schema.json)
+- [`rule.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/rule.schema.json)
+- [`story.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
+- [`domain-story.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/domain-story.schema.json)
+- [`journey.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/journey.schema.json)
+- [`workspace-config.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/workspace-config.schema.json)
+- [`compiled-model.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/compiled-model.schema.json)（`evidence compile` 输出的编译文档快照）
+- [`traceability.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/traceability.schema.json)（`evidence lineage` 输出的属性追溯图）
 
 ## 1. 模型清单（`model.json`）
 
@@ -111,6 +111,7 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定�
 - `prerequisites` 填写 `{ storyId, stepId?, alias? }`。锚点限制前置重放的范围，别名隔离重复实例。用 `storyId#stepId` 或 `alias#stepId` 引用前置凭证。
 - 中途委托时，用本地 `role.evidence` 作为槽位。履行故事通过 `inputs: [{ id, entityRef }]` 声明入参，并在 `basedOn` 或 `pathParameters.stepRef` 引用入参 ID。
 - `fixtures` 为演练预置领域参与方。`values`、`asOf` 和 `expect` 描述业务样本与成功响应，不用来定义技术拒收。
+- 角色权限和查阅故事说明谁能读取哪些结果。旧的步骤字段 `observations` 会触发校验错误。按[迁移说明](./workspace-layout#迁移已有工作区)交接页面测试要求，征得同意后再改动模型源文件。
 
 ## 6. 领域生命周期故事（`domain-stories/domain-story--*.json`）
 
@@ -121,7 +122,7 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定�
 - 创建根时用 `create`。创建子实体时，`parentStepRef` 指向先前的父实例步骤。`read`、`update`、`replace`、`delete` 用 `targetStepRef` 指向之前仍然存在的实例。读取和删除不传输入。参与方属性上的 `immutable: true` 禁止调用方在任何请求体中传入该字段。凭证属性不能使用此标记。
 - `precondition` 用 `trigger.event: "before_write"` 比较 `previous` 和 `next`，创建时前者为 `null`，删除时后者为 `null`。`invariant` 用 `trigger.event: "on_write"` 在提交前检查候选聚合树。两者的 `trigger.subjectRef` 都填写领域参与方 UUID。把 `column` 绑定到专栏，就能用 `column.status == 'published' ? size(column.chapters) >= 1 : true` 要求发布时至少有一章。
 
-可参考[完整出版故事](https://github.com/JayClock/Evidence/blob/main/examples/column-subscription/.evidence/model/domain-stories/domain-story--column-lifecycle.json)。验收编译器会捕获生成的 ID 和聚合最新的强 `ETag`，供后续写入使用。
+可参考[完整出版故事](https://github.com/evidence-modeling/example-column-subscription/blob/main/.evidence/model/domain-stories/domain-story--column-lifecycle.json)。验收编译器会捕获生成的 ID 和聚合最新的强 `ETag`，供后续写入使用。
 
 ## 7. 组合旅程（`journeys/*.json`）
 

@@ -40,6 +40,10 @@ pnpm api:setup
 
 ---
 
+### 找不到示例工作区或版本不匹配
+
+刚克隆的 Evidence 仓库用 `examples.lock.json` 记录示例版本。在根目录运行 `pnpm examples:fetch` 获取示例，再用 `pnpm examples:fetch --check` 检查本地改动和提交版本。只有工作区干净且 HEAD 处于分离状态的仓库才会切换提交。若已手动检出分支，先在示例仓库的分支上保存改动，再切换到分离 HEAD 状态并重新获取。
+
 ## 模型检查、导出与故事报告
 
 ### 4. `evidence export --verify` 返回产物不一致

@@ -46,7 +46,6 @@ const common = {
 const sliceKey = `cap-order-${digest}`;
 const full = { target: { sliceKey }, audience: 'full' } as const;
 const interactionId = `interaction-${digest}`;
-const clientObligationId = `client-obligation-${digest}`;
 const sources = [
   { kind: 'story', ref: 'stories/purchase.json', pointer: '#/steps/0' },
 ] satisfies AvailableView['interactions'][number]['sources'];
@@ -68,30 +67,23 @@ const interactions = [
         required: true,
         writable: true,
       },
+      {
+        fieldRef: 'total_minor',
+        source: 'service',
+        valueType: 'integer',
+        required: false,
+        writable: false,
+        forbiddenReason: 'derived',
+      },
     ],
     outcomes: [
+      { kind: 'accepted', factRef: 'order.total_minor', source: 'service' },
       { kind: 'pending', factRef: 'wait-for-approval', waitFor: '审核完成' },
     ],
     failures: [],
-    observations: [],
     sources,
   },
 ] satisfies AvailableView['interactions'];
-const clientObligations = [
-  {
-    clientObligationId,
-    interactionId,
-    occurrence,
-    observer: '采购方',
-    observationRef: 'show-total',
-    observationKind: 'visibility',
-    timing: 'after-action',
-    factRef: 'total_minor',
-    evidence: 'real-client',
-    sourceObligationRefs: ['http-status-submit'],
-    sources,
-  },
-] satisfies AvailableView['clientObligations'];
 const cardData = {
   sliceKey,
   identity: { contextRef: 'purchase', capabilityRef: 'order', kind: 'write' },
@@ -99,13 +91,63 @@ const cardData = {
   coverage: { status: 'exercised', unexercisedRouteIds: [] },
   entityRefs: ['order'],
   dependsOn: [],
-  operations: [],
+  operations: [
+    {
+      ...target,
+      routeId: 'submit',
+      method: 'POST',
+      path: '/orders',
+      itemPath: '/orders/{id}',
+      pointer: '#/paths/~1orders/post',
+      operation: {},
+      references: {},
+      contextRef: 'purchase',
+      entityRef: 'order',
+      purpose: 'submit',
+      allowedRoles: ['采购方'],
+      contract: {
+        fields: [{ name: 'quantity' }],
+        derived: [{ name: 'total_minor' }],
+        stamped: [],
+        serviceIds: [],
+        serviceValues: [],
+        outputFields: [{ name: 'total_minor' }],
+        forbiddenFields: [{ name: 'total_minor', reason: 'derived' }],
+        capabilities: [],
+        ruleRefs: {
+          guards: [],
+          derivations: [],
+          invariants: [],
+          completions: [],
+          breaches: [],
+        },
+        contractRef: null,
+        requestRef: null,
+        confirmationRef: null,
+        shape: 'collection',
+        parameterEntityRefs: {},
+        lineageRefs: [],
+        causalPredecessors: [],
+        exposure: 'external',
+      },
+      activatedByStories: [occurrence.flowId],
+      status: 'exercised',
+    },
+  ],
   supportingReads: [],
   cases: [],
   derivedPrefixes: [],
   prefixChecks: [],
   rules: [],
-  navigation: [],
+  navigation: [
+    {
+      kind: 'action',
+      sourceRouteId: 'submit',
+      targetRouteId: 'cancel',
+      rel: 'ev:cancel',
+      hrefTemplate: '/orders/{id}/cancel',
+    },
+  ],
   requestLifecycles: [],
   asyncSeams: [],
   variationPoints: [],
@@ -114,7 +156,6 @@ const cardData = {
 } satisfies ImplementationSlice['data'] & { interactions: typeof interactions };
 const testingData = {
   ...cardData,
-  scenes: [],
   obligations: [
     {
       ...occurrence,
@@ -139,8 +180,9 @@ const taskResponsibilities = {
 
 function availableView(
   audience: Audience = 'full',
-  objective = '提交订单表单',
+  objective = '提交采购订单',
 ): AvailableView {
+  const responsibility = taskResponsibilities[audience];
   const identity = {
     ...common,
     storyReadiness: [],
@@ -158,7 +200,7 @@ function availableView(
       {
         taskId: `implementation-task-${digest}`,
         sliceKey,
-        responsibility: taskResponsibilities[audience],
+        responsibility,
         objective,
         operationRefs: [target.operationId],
         interactionRefs: [interactionId],
@@ -166,19 +208,25 @@ function availableView(
         requires: [],
         scenarioPrerequisites: [],
         resources: [],
-        completionCriteria: ['可提交有效订单'],
-        obligationRefs: [{ kind: 'client', clientObligationId }],
+        completionCriteria: [
+          responsibility === 'verification'
+            ? 'http-status-submit'
+            : target.operationId,
+        ],
+        obligationRefs:
+          responsibility === 'client'
+            ? []
+            : [{ kind: 'acceptance', obligationId: 'http-status-submit' }],
         gaps: [],
         sources,
       },
     ],
     interactions,
-    clientObligations,
     gaps: [
       {
-        source: 'client-acceptance',
-        kind: 'missing-observation',
-        message: '撤销后缺少界面反馈的观察要求',
+        source: 'implementation',
+        kind: 'missing-source',
+        message: '撤销订单缺少业务依据',
         refs: [interactionId],
       },
     ],
@@ -204,7 +252,7 @@ function availableView(
       data: { ...cardData, obligations: testingData.obligations },
     };
   }
-  return { ...narrowed, audience, data: { ...cardData, scenes: [] } };
+  return { ...narrowed, audience, data: cardData };
 }
 
 function deferredView() {
@@ -224,7 +272,7 @@ function renderPanel(props: PanelProps) {
   });
 }
 
-it('shows selected work, interaction requirements, sources and separate acceptance evidence', async () => {
+it('shows frontend call constraints and role-readable results separately from HTTP checks', async () => {
   const read = vi.fn<Reader['read']>(async ({ audience }) =>
     availableView(audience),
   );
@@ -233,24 +281,35 @@ it('shows selected work, interaction requirements, sources and separate acceptan
   expect(read).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('实现上下文'));
 
-  expect(await screen.findByText('客户端 · 提交订单表单')).toBeVisible();
+  expect(await screen.findByText('客户端 · 提交采购订单')).toBeVisible();
   expect(screen.getByRole('heading', { name: '关联任务' })).toBeVisible();
-  expect(screen.getByRole('heading', { name: '交互要求' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: '业务调用' })).toBeVisible();
   expect(screen.getByText(/quantity · 用户输入 · 必填/)).toBeVisible();
   expect(
     screen.getByText(/待完成 · wait-for-approval · 等待 审核完成/),
   ).toBeVisible();
   expect(screen.getByText('stories/purchase.json#/steps/0')).toBeVisible();
   expect(screen.getByRole('heading', { name: '验收缺口' })).toBeVisible();
-  expect(screen.getByText(/撤销后缺少界面反馈的观察要求/)).toBeVisible();
+  expect(screen.getByText(/撤销订单缺少业务依据/)).toBeVisible();
+
+  fireEvent.click(screen.getByRole('radio', { name: '前端' }));
+  expect(await screen.findByText('POST /orders')).toBeVisible();
+  expect(screen.getByText('允许角色 · 采购方')).toBeVisible();
+  expect(screen.getByText(/HAL 关系.*动作 ev:cancel/)).toBeVisible();
+  expect(screen.getByText('完成条件 · submit-order')).toBeVisible();
+  expect(screen.getByText(/禁填 · total_minor · 服务端/)).toBeVisible();
+  expect(screen.getByText('purchase / submit')).toBeVisible();
+  expect(
+    screen.getByText('已接受 · 可读结果 · order.total_minor'),
+  ).toBeVisible();
+  expect(screen.queryByRole('heading', { name: 'HTTP 义务' })).toBeNull();
 
   fireEvent.click(screen.getByRole('radio', { name: '测试' }));
   expect(
     await screen.findByRole('heading', { name: 'HTTP 义务' }),
   ).toBeVisible();
   expect(screen.getByText('http-status-submit')).toBeVisible();
-  expect(screen.getByRole('heading', { name: '客户端义务' })).toBeVisible();
-  expect(screen.getByText(/可见性 · total_minor · 采购方/)).toBeVisible();
+  expect(screen.queryByRole('heading', { name: '调用与查阅' })).toBeNull();
   expect(screen.getByText(/选择「完整」续查/)).toBeVisible();
 
   fireEvent.click(screen.getByText('原始 JSON'));
@@ -260,7 +319,7 @@ it('shows selected work, interaction requirements, sources and separate acceptan
   expect(JSON.parse(raw.textContent ?? '')).toEqual(availableView('testing'));
   fireEvent.click(screen.getByRole('radio', { name: '完整' }));
   await waitFor(() => expect(read).toHaveBeenLastCalledWith(full));
-  await screen.findByText('客户端 · 提交订单表单');
+  await screen.findByText('客户端 · 提交采购订单');
   expect(screen.queryByRole('heading', { name: 'HTTP 义务' })).toBeNull();
 
   const nextTarget = { operationId: 'cancel-order' };
@@ -288,9 +347,9 @@ it('isolates pending results across views and snapshot revisions', async () => {
     target,
   });
   fireEvent.click(screen.getByText('实现上下文'));
-  await screen.findByText('客户端 · 提交订单表单');
+  await screen.findByText('客户端 · 提交采购订单');
   fireEvent.click(screen.getByRole('radio', { name: '前端' }));
-  expect(screen.queryByText(/提交订单表单/)).toBeNull();
+  expect(screen.queryByText(/提交采购订单/)).toBeNull();
   fireEvent.click(screen.getByRole('radio', { name: '后端' }));
   await waitFor(() =>
     expect(readPrevious).toHaveBeenLastCalledWith({

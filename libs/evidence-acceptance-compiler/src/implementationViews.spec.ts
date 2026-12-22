@@ -12,12 +12,7 @@ import {
   type ImplementationSlice,
 } from './implementationSliceSchema.js';
 import { implementationView } from './implementationViews.js';
-import {
-  clientObligationId,
-  implementationTaskId,
-  interactionId,
-} from './interactionContract.js';
-import type { ClientObligation } from './interactionAcceptancePlan.js';
+import { implementationTaskId, interactionId } from './interactionContract.js';
 import type { Interaction } from './interactionSpec.js';
 
 const direct = { flowId: 'direct', occurrenceId: 'sign' };
@@ -123,14 +118,6 @@ const quotedCase = caseAt(quoted, 15000);
 const conflictCase = { ...caseAt(conflict, 15000), negativeOf: quoted };
 const [directHttp] = directCase.obligations;
 const [quotedHttp] = quotedCase.obligations;
-const observation = {
-  observationRef: 'total-visible',
-  observer: 'buyer',
-  trigger: 'after-action',
-  requirement: 'visible',
-  factRef: 'order.total',
-  sources: [storySource],
-} as const;
 const interaction: Interaction = {
   interactionId: interactionId({
     sliceKey,
@@ -165,35 +152,9 @@ const interaction: Interaction = {
       stop: true,
     },
   ],
-  observations: [{ ...observation, sources: [storySource] }],
   sources: [storySource],
 };
 
-function observedTotal(
-  occurrence: ImplementationOccurrence,
-  source: AcceptanceObligation,
-): ClientObligation {
-  const identity = {
-    interactionId: interaction.interactionId,
-    occurrence,
-    observer: observation.observer,
-    observationRef: observation.observationRef,
-  };
-  return {
-    ...identity,
-    clientObligationId: clientObligationId(identity),
-    observationKind: 'value',
-    timing: 'after-action',
-    factRef: observation.factRef,
-    expected: source.assertion.expected,
-    sourceObligationRefs: [source.obligationId],
-    evidence: 'real-client',
-    sources: [storySource],
-  };
-}
-
-const directClient = observedTotal(direct, directHttp!);
-const quotedClient = observedTotal(quoted, quotedHttp!);
 const source = {
   kind: 'live',
   modelId: 'orders',
@@ -201,9 +162,9 @@ const source = {
   policyDigest: 'policy',
 } as const;
 const quotedGap = {
-  kind: 'missing-scene',
-  message: 'Quote lookup needs an executable observation',
-  refs: [interaction.interactionId, implementationOccurrenceKey(quoted)],
+  kind: 'missing-source',
+  message: 'The quotation lacks a calculation source',
+  refs: [interaction.interactionId, quotedHttp!.obligationId],
 } as const;
 const blockedGap = {
   kind: 'uncompiled',
@@ -238,7 +199,7 @@ const card = {
       ...operation,
       contract: {
         ruleRefs: { derivations: operation === signOperation ? [rule.id] : [] },
-        outputFields: [],
+        outputFields: [{ name: 'total' }],
       },
     })),
     supportingReads: [],
@@ -288,15 +249,12 @@ const tasks: ImplementationTask[] = (
     requires: [],
     resources: ['order'],
     completionCriteria:
-      responsibility === 'client'
-        ? [directClient.clientObligationId, quotedClient.clientObligationId]
-        : [],
+      responsibility === 'verification'
+        ? [directHttp!.obligationId, quotedHttp!.obligationId]
+        : scope.operationRefs,
     obligationRefs:
       responsibility === 'client'
-        ? [directClient, quotedClient].map(({ clientObligationId }) => ({
-            kind: 'client',
-            clientObligationId,
-          }))
+        ? []
         : [directHttp!, quotedHttp!].map(({ obligationId }) => ({
             kind: 'acceptance',
             obligationId,
@@ -309,6 +267,7 @@ const readTask = {
   ...tasks[1]!,
   occurrences: [],
   operationRefs: [readOperation.operationId],
+  completionCriteria: [readOperation.operationId],
   interactionRefs: [],
   scenarioPrerequisites: [],
   obligationRefs: [],
@@ -328,31 +287,11 @@ const context = {
   slices: [card],
   storyReadiness: [{ storyId: blocked.flowId, steps: [uncompiledStep] }],
   implementationPlan: {
-    data: { tasks: [...tasks, readTask], gaps: [blockedGap] },
-  },
-  interactionAcceptancePlan: {
-    data: {
-      clientObligations: [directClient, quotedClient],
-      obligationIds: [directHttp!.obligationId, quotedHttp!.obligationId],
-      scenes: [directClient, quotedClient].map((obligation) => ({
-        sceneId: `scene-${obligation.occurrence.flowId}`,
-        interactionId: interaction.interactionId,
-        occurrence: obligation.occurrence,
-        roleRefs: ['buyer'],
-        prerequisites:
-          obligation === quotedClient ? interaction.prerequisites : [],
-        inputs: [],
-        actions: [{ kind: 'invoke', actionRef: 'signOrder' }],
-        clientObligationRefs: [obligation.clientObligationId],
-        terminationConditions: ['order.total'],
-        sources: [storySource],
-      })),
-      gaps: [quotedGap],
-    },
+    data: { tasks: [...tasks, readTask], gaps: [blockedGap, quotedGap] },
   },
 } as unknown as ImplementationContext;
 
-it('scopes shared tasks, prerequisites, observations, and gaps by the exact instance pair', () => {
+it('scopes shared tasks, prerequisites, results and gaps by the exact instance pair', () => {
   const verify = vi.fn(() => 'verification');
   const frontend = implementationView(
     context,
@@ -388,10 +327,8 @@ it('scopes shared tasks, prerequisites, observations, and gaps by the exact inst
       responsibility: 'client',
       occurrences: [direct],
       scenarioPrerequisites: [],
-      completionCriteria: [directClient.clientObligationId],
-      obligationRefs: [
-        { kind: 'client', clientObligationId: directClient.clientObligationId },
-      ],
+      completionCriteria: [signOperation.operationId],
+      obligationRefs: [],
       sources: [storySource],
     }),
   ]);
@@ -399,17 +336,14 @@ it('scopes shared tasks, prerequisites, observations, and gaps by the exact inst
     expect.objectContaining({
       occurrences: [direct],
       prerequisites: [],
-      outcomes: [expect.objectContaining({ kind: 'accepted' })],
-      failures: [],
-      observations: [
-        expect.objectContaining({ expected: 4500, sources: [storySource] }),
+      outcomes: [
+        expect.objectContaining({ kind: 'accepted', factRef: 'order' }),
+        expect.objectContaining({ kind: 'accepted', factRef: 'order.total' }),
       ],
+      failures: [],
     }),
   ]);
-  expect(frontend.data.scenes.map(({ occurrence }) => occurrence)).toEqual([
-    direct,
-  ]);
-  expect(frontend.clientObligations).toEqual([directClient]);
+  expect(frontend.data.operations).toMatchObject([signOperation]);
   expect(frontend.gaps).toEqual([]);
   expect(backend.data).toMatchObject({
     cases: [quotedCase],
@@ -427,16 +361,18 @@ it('scopes shared tasks, prerequisites, observations, and gaps by the exact inst
     'verification',
   ]);
   expect(testing.data.obligations).toEqual([quotedHttp]);
-  expect(testing.data.scenes).toMatchObject([
-    { occurrence: quoted, prerequisites: ['quote', 'lookup'] },
-  ]);
-  expect(testing.clientObligations).toEqual([quotedClient]);
+  expect(testing.tasks[0]).toMatchObject({
+    completionCriteria: [quotedHttp!.obligationId],
+    obligationRefs: [
+      { kind: 'acceptance', obligationId: quotedHttp!.obligationId },
+    ],
+  });
   expect(testing.interactions[0]).toMatchObject({
     outcomes: [expect.objectContaining({ kind: 'pending' })],
     failures: interaction.failures,
-    observations: [{ expected: 15000 }],
+    prerequisites: [quote.occurrenceId],
   });
-  expect(testing.gaps).toEqual([{ ...quotedGap, source: 'client-acceptance' }]);
+  expect(testing.gaps).toEqual([{ ...quotedGap, source: 'implementation' }]);
   expect(testing.selection).toMatchObject({
     ...quoted,
     obligationId: quotedHttp!.obligationId,
@@ -466,7 +402,6 @@ it('covers both entrances for an operation and returns only the independent read
   expect(sign).toMatchObject({
     selection: { operationId: 'signOrder' },
     interactions: [interaction],
-    clientObligations: [directClient, quotedClient],
     data: {
       cases: [directCase, quotedCase, conflictCase],
       derivedPrefixes: [expect.objectContaining(prefix)],
@@ -480,7 +415,6 @@ it('covers both entrances for an operation and returns only the independent read
   expect(read).toMatchObject({
     tasks: [readTask],
     interactions: [],
-    clientObligations: [],
     gaps: [],
     data: {
       operations: [readOperation],
@@ -498,10 +432,9 @@ it('covers both entrances for an operation and returns only the independent read
     card,
     tasks: [...tasks, readTask],
     interactions: [interaction],
-    clientObligations: [directClient, quotedClient],
     gaps: [
       { ...blockedGap, source: 'implementation' },
-      { ...quotedGap, source: 'client-acceptance' },
+      { ...quotedGap, source: 'implementation' },
     ],
   });
 });
@@ -519,7 +452,6 @@ it('retains exact derived-prefix obligations and uncompiled step details', () =>
   expect(replay).toMatchObject({
     selection: { ...prefix, obligationIds: [prefixId] },
     interactions: [],
-    clientObligations: [],
     gaps: [],
     data: {
       cases: [],

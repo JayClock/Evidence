@@ -17,9 +17,9 @@ covers:
 Hand-drawn architecture diagrams and prose specs silently rot during large refactors. Evidence treats architecture as code and enforces a **four-layer anti-drift system**, assigning each level of detail to the mechanism best suited to keep it honest:
 
 | Layer                         | Source of Truth                                                | Sync Trigger                                                                 | Automated Gate                                                                                                                                                                                                            |
-| :---------------------------- | :------------------------------------------------------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ----------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **L1–L3 C4 Model & Diagrams** | `docs/architecture/*.c4` + `docs/architecture/i18n.zh-CN.json` | Run `pnpm exec nx sync` when the architecture or package dependencies change | `pnpm c4:check` detects project, tag, dependency, and translation drift. `pnpm docs:build` generates and verifies the official bilingual sites and PNGs in the ignored `apps/docs/.vitepress/dist/diagrams/c4/` directory |
-| **Examples & CLI Contracts**  | `examples/*` + `apps/docs/`                                    | Model, projection, or CLI edits                                              | `docs.yml` verifies examples, runs reference-server acceptance, and builds the site; `ci.yml` does not repeat the example matrix                                                                                          |
+| **Examples & CLI Contracts**  | `examples.lock.json` + `apps/docs/`                            | Model, projection, or CLI edits                                              | `docs.yml` verifies examples, runs reference-server acceptance, and builds the site; `ci.yml` does not repeat the example matrix                                                                                          |
 | **4D Package Boundaries**     | `eslint.config.mjs` + `nx.tags`                                | Every PR                                                                     | `ci.yml` executes `pnpm boundaries:drill` and `nx lint`                                                                                                                                                                   |
 | **L4 Code Index**             | `openwiki/` (+ `.claims/` provenance)                          | After major refactors via `openwiki-update.yml`                              | `openwiki code --update` diffs commit history incrementally rather than duplicating file internals in user docs                                                                                                           |
 
@@ -29,10 +29,10 @@ Hand-drawn architecture diagrams and prose specs silently rot during large refac
 
 All architectural diagrams derive from one validated LikeC4 project:
 
-- [`likec4.config.json`](https://github.com/JayClock/Evidence/blob/main/docs/architecture/likec4.config.json): LikeC4 project manifest.
-- [`specification.c4`](https://github.com/JayClock/Evidence/blob/main/docs/architecture/specification.c4): Declares element kinds (`person`, `system`, `externalSystem`, `container`, `storage`, `subsystem`, `component`), relationship types (`inproc`, `ipc`, `mcp`, `http`, `fs`, `llm`, `otlp`, `subprocess`, `testdep`), and semantic color tokens.
+- [`likec4.config.json`](https://github.com/evidence-modeling/Evidence/blob/main/docs/architecture/likec4.config.json): LikeC4 project manifest.
+- [`specification.c4`](https://github.com/evidence-modeling/Evidence/blob/main/docs/architecture/specification.c4): Declares element kinds (`person`, `system`, `externalSystem`, `container`, `storage`, `subsystem`, `component`), relationship types (`inproc`, `ipc`, `mcp`, `http`, `fs`, `llm`, `otlp`, `subprocess`, `testdep`), and semantic color tokens.
 - `model-context.c4` / `model-core-libs.c4` / `model-desktop-libs.c4`: Models runtime containers alongside all product Nx projects and their exact workspace dependencies, tagged with `metadata` (`nxProject`, `layer`, `platform`, `scope`, `surface`).
-- [`views.c4`](https://github.com/JayClock/Evidence/blob/main/docs/architecture/views.c4): Projects L1 (`index`), L2 (`containers`), three L3 component views (`core-pipeline`, `agent-mcp`, `desktop-workbench`), and two dynamic sequence views (`flow-schema-to-acceptance`, `flow-desktop-mcp-write`).
+- [`views.c4`](https://github.com/evidence-modeling/Evidence/blob/main/docs/architecture/views.c4): Projects L1 (`index`), L2 (`containers`), three L3 component views (`core-pipeline`, `agent-mcp`, `desktop-workbench`), and two dynamic sequence views (`flow-schema-to-acceptance`, `flow-desktop-mcp-write`).
 
 Preview and edit interactively locally:
 
@@ -55,7 +55,7 @@ Nx keeps the LikeC4 model snapshot synchronized. The documentation build invokes
 
 ## 3. Offline Nx Drift Gate in CI (`pnpm c4:check`)
 
-[`tools/architecture/check-c4-drift.mjs`](https://github.com/JayClock/Evidence/blob/main/tools/architecture/check-c4-drift.mjs) runs offline inside both `ci.yml` and `docs.yml`, failing if any of five invariants break:
+[`tools/architecture/check-c4-drift.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/tools/architecture/check-c4-drift.mjs) runs offline inside both `ci.yml` and `docs.yml`, failing if any of five invariants break:
 
 1. **Source-to-Snapshot Parity**: `.c4`, `likec4.config.json`, or `i18n.zh-CN.json` files edited without running `pnpm exec nx sync`.
 2. **Bilingual Model & Reference Parity**: Every view, element, relation, technology, and document language entry has a `zh-CN` translation. The docs build generates and validates official interactive and PNG output for every view.
@@ -70,6 +70,6 @@ Nx keeps the LikeC4 model snapshot synchronized. The documentation build invokes
 1. **Mid-refactor**: Change code, schemas, and tests first; avoid rewriting long prose guides while interfaces are still shifting.
 2. **Pre-merge stabilization**:
    - Run `pnpm exec nx sync` to update the LikeC4 model and inspect which module boundaries or flows changed;
-   - Run `pnpm c4:check`, `pnpm boundaries:drill`, and `pnpm examples:verify`;
+   - Run `pnpm c4:check`, `pnpm boundaries:drill`, `pnpm examples:fetch` and `pnpm examples:verify`;
    - Update only the affected module docs under `apps/docs/architecture/` and `apps/docs/en/architecture/`, then verify `pnpm docs:build`;
    - After merging, optionally trigger `OpenWiki Update` (`.github/workflows/openwiki-update.yml`) to refresh L4 source summaries.

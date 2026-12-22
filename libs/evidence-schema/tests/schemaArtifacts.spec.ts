@@ -155,6 +155,7 @@ describe('published FM JSON Schemas', () => {
     expect(validate(withStep({ expect: { items: 1 } }))).toBe(false);
     expect(validate(withStep({ values: [] }))).toBe(false);
     expect(validate(withStep({ inputs: {} }))).toBe(false);
+    expect(validate(withStep({ observations: [] }))).toBe(false);
     expect(validate(withStep({ inputs: {}, expectedStatus: 422 }))).toBe(false);
     expect(validate(withStep({ asOf: '2026-01-15T09:30Z' }))).toBe(false);
     expect(validate({ ...story, kind: 'breach_branch' })).toBe(false);

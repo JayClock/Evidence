@@ -44,7 +44,6 @@ const expected = {
   'implementation.slices': 'P3',
   'implementation.shared': 'P3',
   'implementation.plan': 'C3',
-  'interaction.acceptance': 'C3',
   'acceptance.plan-digests': 'P4',
   'documentation.offline': 'P5',
   'github.native-workflows': 'T1',
@@ -54,7 +53,6 @@ const expected = {
   'verify.managed-artifacts': 'K2.1',
   'verify.api-compatibility': 'K2.1',
   'verify.acceptance': 'K2.1',
-  'verify.client': 'C4',
   'verify.contract-fuzz': 'K2.1',
   'verify.implementation-assets': 'P3',
   'verify.report': 'T1',
@@ -109,6 +107,14 @@ it('freezes the independently maintained product inventory at its cutover bounda
   expect(byId.get('openapi.single')?.resources.map(({ path }) => path)).toEqual(
     ['.evidence/delivery/release/openapi.json'],
   );
+  expect(byId.get('story.reports')?.resources.map(({ path }) => path)).toEqual([
+    '.evidence/stories/stories.json',
+    '.evidence/stories/story.md',
+    '.evidence/stories/journeys.md',
+  ]);
+  expect(
+    byId.get('workspace.index')?.resources.map(({ path }) => path),
+  ).toEqual(['.evidence/markdown.json', '.evidence/INDEX.md']);
   expect(
     byId.get('implementation.slices')?.resources.map(({ path }) => path),
   ).toEqual([

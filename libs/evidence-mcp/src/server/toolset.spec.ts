@@ -1151,10 +1151,21 @@ describe('createEvidenceTools', () => {
           expect.objectContaining({ responsibility, occurrences: [target] }),
         ]),
         interactions: [expect.objectContaining({ occurrences: [target] })],
-        clientObligations: expect.any(Array),
         gaps: expect.any(Array),
       });
-      if (audience === 'testing') {
+      if (audience === 'frontend') {
+        expect(view).toMatchObject({
+          data: {
+            operations: [{ method: 'POST', operationId: expect.any(String) }],
+          },
+          tasks: expect.arrayContaining([
+            expect.objectContaining({
+              obligationRefs: [],
+              completionCriteria: expect.arrayContaining([expect.any(String)]),
+            }),
+          ]),
+        });
+      } else {
         expect(view).toMatchObject({
           data: {
             obligations: expect.arrayContaining([

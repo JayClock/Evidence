@@ -79,4 +79,4 @@ Filter for zero scores or `eval-candidate`. Open the relevant observation in Lan
 
 ### Inspect evaluations
 
-Set both Langfuse keys in the eval shell and run with `--no-cache`. Promptfoo prints an Experiment link where each trial opens a trace with turns, model calls, and tool spans. Set `EVIDENCE_OTEL_CAPTURE_CONTENT=0` to omit trace content; assertion scores and redacted reasons are still sent. Without keys, use `pnpm evals:view` locally. See the [evaluation guide](https://github.com/JayClock/Evidence/blob/main/libs/evidence-evals/README.md).
+Set both Langfuse keys in the eval shell and run with `--no-cache`. Promptfoo prints an Experiment link where each trial opens a trace with turns, model calls, and tool spans. Set `EVIDENCE_OTEL_CAPTURE_CONTENT=0` to omit trace content; assertion scores and redacted reasons are still sent. Without keys, use `pnpm evals:view` locally. See the [evaluation guide](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-evals/README.md).

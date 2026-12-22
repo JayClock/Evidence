@@ -193,10 +193,7 @@ export const selectScope = (
             (step) =>
               members.has(step.actorRef) &&
               members.has(step.workObjectRef) &&
-              (!step.targetActorRef || members.has(step.targetActorRef)) &&
-              step.observations?.every(({ observerRef }) =>
-                members.has(observerRef),
-              ) !== false,
+              (!step.targetActorRef || members.has(step.targetActorRef)),
           ) &&
           (story.inputs ?? []).every(({ entityRef }) =>
             members.has(entityRef),

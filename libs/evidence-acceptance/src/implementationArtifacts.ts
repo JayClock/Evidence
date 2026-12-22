@@ -39,7 +39,6 @@ import {
   implementationManifestSchema,
   implementationVerificationDigest,
   assignmentIndex,
-  serviceDigest,
   validateImplementationManifest,
   type ImplementationManifest,
 } from './implementationManifest.js';
@@ -269,7 +268,6 @@ function implementationSliceInventory({ data, source }: ImplementationSlice) {
     sliceKey: data.sliceKey,
     contextRef: data.identity.contextRef,
     semanticDigest: source.contentDigest,
-    serviceDigest: serviceDigest({ data, source, kind: 'ImplementationSlice' }),
     dependsOn: data.dependsOn,
     coverage: data.coverage.status,
     operations: data.operations.map(
@@ -320,8 +318,7 @@ function matchesAssignment(
 ) {
   return (
     entry.serviceTaskId === expected.serviceTaskId &&
-    equalJsonData(entry.taskIds, expected.taskIds) &&
-    equalJsonData(entry.clientObligationIds, expected.clientObligationIds)
+    equalJsonData(entry.taskIds, expected.taskIds)
   );
 }
 function matchesSliceInventory(
@@ -504,6 +501,7 @@ export function checkPublishedImplementationAssets(
   reader: Pick<ImplementationArtifactReader, 'readImplementation'>,
   manifest: ImplementationManifest,
   missingFiles: ReadonlySet<string>,
+  onCard?: (card: ImplementationSlice) => void,
 ): void {
   for (const key of sharedImplementationKeys) {
     const { file } = manifest.data.shared[key];
@@ -518,8 +516,9 @@ export function checkPublishedImplementationAssets(
     );
   }
   for (const [index, { file }] of manifest.data.slices.entries()) {
-    if (!missingFiles.has(file))
-      readCheckedImplementationCard(reader, manifest, index);
+    if (missingFiles.has(file)) continue;
+    const card = readCheckedImplementationCard(reader, manifest, index);
+    onCard?.(card);
   }
 }
 

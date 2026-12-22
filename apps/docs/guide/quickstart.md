@@ -7,24 +7,26 @@ nxProjects:
 nxTargets:
   - cli:build
 covers:
-  - examples/commodity-rfp/.evidence/model/model.json
+  - examples.lock.json
+  - tools/examples/fetch.mjs
 ---
 
 # 五分钟快速体验商品询价
 
 本教程用已完成的示例 `examples/commodity-rfp` 回答一个具体问题：**供应商给 12 件商品报了每件 1,250 分，谁来核定订单总价，下游又凭什么确认收款、交货与开票？**
 
-前四步全程离线运行，无需配置 AI 密钥或外部数据库；文末的 HTTP 黑盒验收可直接使用案例内置的零依赖参考后端。
+安装依赖并获取示例后，模型检查与故事推演可以离线运行，无需配置 AI 密钥或外部数据库。文末的 HTTP 黑盒验收使用示例自带的本地参考服务。
 
 ## 第一步：构建 CLI 并探查模型
 
-如果你尚未安装依赖，请先完成 [安装与环境准备](./installation)。在仓库根目录执行：
+根据[安装与环境准备](./installation)克隆 Evidence 并安装依赖。下文所有 `pnpm` 命令均在 Evidence 根目录执行。第一条命令会按 `examples.lock.json` 指定的版本获取[商品询价示例仓库](https://github.com/evidence-modeling/example-commodity-rfp)。
 
 ::: tip 运行方式选择
-本快速体验命令基于克隆仓库后的本地 CLI 构建运行（`pnpm nx build cli`）。你也可以通过 `npm install -g @jayclock/evidence-cli` 使用已发布的独立 CLI，或从 [GitHub Releases](https://github.com/JayClock/Evidence/releases) 下载独立桌面安装包。
+只看模型时，可以单独克隆示例，或选择 **Code → Download ZIP** 下载并解压。在[桌面端](https://github.com/evidence-modeling/Evidence/releases)打开包含 `.evidence/` 的目录，或用 [npm CLI](./installation) 的 `--workspace` 指向该目录。下文的参考服务脚本需要 Evidence 源码环境。
 :::
 
 ```sh
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence inspect --workspace examples/commodity-rfp
 ```
@@ -77,18 +79,19 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 打开 `examples/commodity-rfp/` 下的导出目录，体会模型与实现如何解耦：
 
-| 文件                                               | 作用                                                                                                                     |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `.evidence/INDEX.md`                               | 供编码助手按需导航的工作区入口（配合 `AGENTS.md` 受管区块与 `.evidence/delivery/implementation/slices/*.json` 切片卡）。 |
-| `.evidence/delivery/release/openapi.json`          | 面向后端实现方的自包含 OpenAPI 3.1 规格（派生字段如 `total_amount_minor` 不会出现在签约请求体中）。                      |
-| `.evidence/acceptance/evidence-acceptance.json`    | 编译后的 `AcceptancePlan`，包含请求序列、前置步骤、状态码及金额断言。                                                    |
-| `.evidence/delivery/docs/index.html`               | 用 Scalar 离线查阅接口，保留同目录资源。                                                                                 |
-| `.evidence/delivery/implementation/manifest.json`  | 定位单张能力卡与共用协议、排查文件。                                                                                     |
-| `.evidence/delivery/implementation/tasks.md`       | 领取客户端、服务端和验证任务，进入 `interactions.md` 看交互。                                                            |
-| `.evidence/acceptance/interaction-acceptance.json` | 查客户端验收义务，按 [绑定和预检说明](../reference/cli#verify) 准备运行。                                                |
-| `.evidence/delivery/release/interaction-map.json`  | 查看哪些角色能发起询价、各状态可出现的 HAL 链接和错误码分类。                                                            |
-| `.evidence/stories/story.md`                       | 逐步核对业务故事及其对应的 `operationId` 和 HAL 关系。                                                                   |
-| `.evidence/stories/journeys.md`                    | 本例使用固定的询价报价前置，未单独声明旅程。可在专栏订阅示例查看分幕旅程。                                               |
+| 文件                                              | 作用                                                                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `.evidence/INDEX.md`                              | 供编码助手按需导航的工作区入口（配合 `AGENTS.md` 受管区块与 `.evidence/delivery/implementation/slices/*.json` 切片卡）。 |
+| `.evidence/delivery/release/openapi.json`         | 面向后端实现方的自包含 OpenAPI 3.1 规格（派生字段如 `total_amount_minor` 不会出现在签约请求体中）。                      |
+| `.evidence/acceptance/evidence-acceptance.json`   | 编译后的 `AcceptancePlan`，包含请求序列、前置步骤、状态码及金额断言。                                                    |
+| `.evidence/delivery/docs/index.html`              | 用 Scalar 离线查阅接口，保留同目录资源。                                                                                 |
+| `.evidence/delivery/implementation/manifest.json` | 定位单张能力卡与共用协议、排查文件。                                                                                     |
+| `.evidence/delivery/implementation/tasks.md`      | 领取前端对接、服务实现和验证任务，进入 `interactions.md` 查业务调用。                                                    |
+| `.evidence/markdown.json`                         | 按范围和输入摘要[离线重建 Markdown](../reference/cli#render)。                                                           |
+| `.evidence/stories/stories.json`                  | 查阅生成故事和旅程文档所用的发布数据。                                                                                   |
+| `.evidence/delivery/release/interaction-map.json` | 查看哪些角色能发起询价、各状态可出现的 HAL 链接和错误码分类。                                                            |
+| `.evidence/stories/story.md`                      | 逐步核对业务故事及其对应的 `operationId` 和 HAL 关系。                                                                   |
+| `.evidence/stories/journeys.md`                   | 本例使用固定的询价报价前置，未单独声明旅程。可在专栏订阅示例查看分幕旅程。                                               |
 
 ## 第四步：在桌面工作台核对同一笔订单
 

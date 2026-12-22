@@ -12,7 +12,9 @@ on:
       - 'libs/evidence-fulfillment/**'
       - 'libs/evidence-model-session/**'
       - 'libs/evidence-evals/**'
-      - 'examples/**'
+      - 'examples.lock.json'
+      - 'tools/examples/fetch.mjs'
+      - 'tools/example-workspaces.mjs'
       - '.github/workflows/agent-evals.yml'
       - 'pnpm-lock.yaml'
   workflow_dispatch:
@@ -72,9 +74,13 @@ jobs:
       - name: Summarize the PR scope
         if: always()
         run: |
-          file="$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/status.json"
-          if [[ -f "$file" ]]; then
-            jq '{runId, revision, stage, gate, batches: [.batches[] | {name, exitCode}]}' "$file" >> "$GITHUB_STEP_SUMMARY"
+          dir="$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if [[ -f "$dir/status.json" ]]; then
+            jq '{runId, revision, stage, gate, batches: [.batches[] | {name, exitCode}]}' "$dir/status.json" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ -f "$dir/projects.log" ]]; then
+            # Only expose failed Nx task names from the private batch log.
+            awk '/^Failed tasks:/{failed=1} failed && /^- (cli|evidence-[a-z-]+):(build|test)$/{print $2}' "$dir/projects.log"
           fi
 
   controlled:

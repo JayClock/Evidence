@@ -15,7 +15,7 @@ export function startAutoUpdates(enabled = true) {
   try {
     // The updater logs async autoUpdater errors (including unsigned macOS apps).
     const { stopUpdates } = updateElectronApp({
-      repo: 'JayClock/Evidence',
+      repo: 'evidence-modeling/Evidence',
       logger: console,
     });
     app.once('will-quit', stopUpdates);

@@ -165,7 +165,7 @@ const config = {
       setupIcon: asset('icon.ico'),
       // Squirrel requires a public URL for the Control Panel icon.
       iconUrl:
-        'https://raw.githubusercontent.com/JayClock/Evidence/main/apps/desktop/build-assets/icon.ico',
+        'https://raw.githubusercontent.com/evidence-modeling/Evidence/main/apps/desktop/build-assets/icon.ico',
       ...(WINDOWS_CERT_FILE &&
         WINDOWS_CERT_PASSWORD && {
           certificateFile: WINDOWS_CERT_FILE,
@@ -179,7 +179,7 @@ const config = {
   ],
   publishers: [
     new PublisherGithub({
-      repository: { owner: 'JayClock', name: 'Evidence' },
+      repository: { owner: 'evidence-modeling', name: 'Evidence' },
       draft: true,
       prerelease: process.env.RELEASE_PRERELEASE === 'true',
       tagPrefix: 'v',

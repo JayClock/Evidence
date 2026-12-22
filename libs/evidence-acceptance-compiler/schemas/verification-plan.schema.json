@@ -18,7 +18,6 @@
           "enum": [
             "contract",
             "acceptance",
-            "client",
             "regression",
             "dod",
             "contract-fuzz",
@@ -36,83 +35,6 @@
         },
         "target": {
           "$ref": "#/$defs/__schema5"
-        },
-        "client": {
-          "type": "object",
-          "properties": {
-            "specificationDigest": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "bindingDigest": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "build": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "$ref": "#/$defs/__schema3"
-                },
-                "version": {
-                  "$ref": "#/$defs/__schema3"
-                },
-                "digest": {
-                  "$ref": "#/$defs/__schema2"
-                }
-              },
-              "required": [
-                "id",
-                "version",
-                "digest"
-              ],
-              "additionalProperties": false
-            },
-            "selection": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "obligationId": {
-                    "type": "string",
-                    "pattern": "^client-obligation-[0-9a-f]{64}$"
-                  },
-                  "sceneId": {
-                    "$ref": "#/$defs/__schema3"
-                  },
-                  "observationRef": {
-                    "$ref": "#/$defs/__schema3"
-                  },
-                  "occurrence": {
-                    "type": "object",
-                    "properties": {
-                      "flowId": {
-                        "$ref": "#/$defs/__schema6"
-                      },
-                      "occurrenceId": {
-                        "$ref": "#/$defs/__schema6"
-                      }
-                    },
-                    "required": [
-                      "flowId",
-                      "occurrenceId"
-                    ],
-                    "additionalProperties": false
-                  }
-                },
-                "required": [
-                  "obligationId",
-                  "sceneId",
-                  "observationRef",
-                  "occurrence"
-                ],
-                "additionalProperties": false
-              }
-            }
-          },
-          "required": [
-            "specificationDigest",
-            "selection"
-          ],
-          "additionalProperties": false
         },
         "delegatedTargets": {
           "type": "object",
@@ -228,7 +150,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema7"
+            "$ref": "#/$defs/__schema6"
           }
         },
         "output": {
@@ -410,10 +332,6 @@
       "format": "uri"
     },
     "__schema6": {
-      "type": "string",
-      "minLength": 1
-    },
-    "__schema7": {
       "type": "object",
       "properties": {
         "taskId": {
@@ -423,7 +341,6 @@
             "managed-artifacts",
             "api-compatibility",
             "acceptance",
-            "client",
             "contract-fuzz",
             "implementation-assets",
             "report"
@@ -438,7 +355,6 @@
               "managed-artifacts",
               "api-compatibility",
               "acceptance",
-              "client",
               "contract-fuzz",
               "implementation-assets",
               "report"

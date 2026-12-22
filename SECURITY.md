@@ -16,7 +16,7 @@ Security fixes are prioritized for the following branches and releases:
 
 **Please do not report security vulnerabilities through public GitHub Issues or Pull Requests.**
 
-Report vulnerabilities privately through [GitHub Security Advisories](https://github.com/JayClock/Evidence/security/advisories/new). Include:
+Report vulnerabilities privately through [GitHub Security Advisories](https://github.com/evidence-modeling/Evidence/security/advisories/new). Include:
 
 - Affected component (Desktop workbench, CLI, MCP stdio bridge, ACP harness, OTLP/Langfuse telemetry, or release artifacts)
 - Exact version, commit SHA, or release tag, plus OS and Node.js version
@@ -41,7 +41,7 @@ When deploying or operating Evidence, keep these architectural boundaries in min
 
 **请勿通过公开的 GitHub Issue 或 Pull Request 披露安全漏洞。**
 
-请通过 [GitHub Security Advisories](https://github.com/JayClock/Evidence/security/advisories/new) 提交私密漏洞报告，并附上：
+请通过 [GitHub Security Advisories](https://github.com/evidence-modeling/Evidence/security/advisories/new) 提交私密漏洞报告，并附上：
 
 - 受影响模块（桌面工作台、CLI、MCP stdio 桥接、ACP 运行时、OTLP/Langfuse 遥测或安装包产物）
 - 版本号或提交哈希、操作系统与 Node.js 版本

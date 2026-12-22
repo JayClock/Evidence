@@ -568,6 +568,15 @@ describe('static extension registry', () => {
       },
     ],
     [
+      'an HTTP result and receipt from another occurrence',
+      'VALIDATION_REPORT_OCCURRENCE',
+      (value: ValidationReport) => {
+        const occurrence = { flowId: 'other', occurrenceId: 'receipt' };
+        value.data.items[0]!.occurrence = occurrence;
+        value.data.evidence[0]!.occurrence = occurrence;
+      },
+    ],
+    [
       'unobserved success',
       'VALIDATION_REPORT_EVIDENCE',
       (value: ValidationReport) => {

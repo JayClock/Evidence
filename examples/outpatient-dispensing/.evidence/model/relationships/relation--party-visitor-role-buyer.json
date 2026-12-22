@@ -1,8 +1,0 @@
-{
-  "type": "relationship",
-  "id": "relation.party.visitor-role.buyer",
-  "kind": "plays_role",
-  "sourceRef": "b6a40e4e-ae44-54ac-98c3-cac4b5c50349",
-  "targetRef": "6cfa745f-11d9-58e7-8ea5-3c3d864b04a1",
-  "label": "就诊人持外配处方到店购药"
-}

@@ -1,7 +1,0 @@
-{
-  "type": "fm_model",
-  "id": "multi-channel-retail",
-  "name": "多渠道零售",
-  "ruleLanguage": "CEL",
-  "entryContextRefs": ["10fbc096-7fb0-5f67-8234-98460e7b119a"]
-}

@@ -37,7 +37,7 @@ covers:
 | `inspect_fulfillment_request` | 查看指定履约请求的时限、已配对确认、多级处置链及违约规则。                                                                                                                                                   |
 | `get_aggregate_tree`          | 查看聚合路径、写权限和归属角色。                                                                                                                                                                             |
 | `list_domain_stories`         | 查看领域生命周期和操作步骤，可按 `contextRef` 筛选。                                                                                                                                                         |
-| `get_implementation_context`  | 按切片键、操作、流程与调用实例或义务查阅能力和任务。`frontend` 查交互，`backend` 查服务规则，`testing` 查验收义务，`full` 查完整卡。                                                                         |
+| `get_implementation_context`  | 按切片键、操作、流程与调用实例或义务查阅能力和任务。`frontend` 查字段责任、角色可读结果与后续操作，`backend` 查服务规则，`testing` 查 HTTP 义务，`full` 查完整卡。                                           |
 | `match_business_archetype`    | 将业务描述与标准履约骨架和常见待确认口径匹配。                                                                                                                                                               |
 | `inspect_story`               | 不传 `storyId` 时列出故事摘要、分叉树和问题计数；传入时返回原始故事、解析后的步骤和前提数据以及诊断。可用 `includeResolvedSteps: false` 或 `includeDrift: false` 跳过对应计算。                              |
 | `evaluate_rule_or_scenario`   | `mode: 'rule'` 通过 `ruleId` 查看规则 AST 和输入引用，也可传以规则绑定为键的 `inputs` 试算；规则绑定业务时钟时需提供 `asOf`。`mode: 'scenario'` 只接收 `storyId`，在内存中试跑故事并返回各步的规则结果和值。 |

@@ -24,10 +24,17 @@ export, run `evidence context <capability> --audience frontend`.
 
 Start with `tasks.md` beside the manifest. Each client task links to the
 corresponding entry in `interactions.md`. Tools can read the batches and task
-references in `plan.json` and the independent client obligations in
-`.evidence/acceptance/interaction-acceptance.json`. Keep a real `ClientBinding`
-outside the export tree. The adjacent `client-binding.example.json` is a template.
-Run `evidence verify client` only on an authorized test deployment with isolated data.
+references in `plan.json`. Frontend tasks use `operationRefs` to identify calls.
+Use story prerequisites, request field ownership, role-specific readable results
+and current HAL links to write UI tests in your product repository. The product
+team decides when and how to display values. Service and verification tasks
+reference HTTP obligations in `.evidence/acceptance/evidence-acceptance.json`.
+Verify the service on an authorized test deployment with isolated data.
+
+Keep the publication JSON at its original relative paths. The scope and input
+digests in `.evidence/markdown.json` identify what `evidence render --workspace <dir>`
+can rebuild offline. Story and journey Markdown comes from `.evidence/stories/stories.json`.
+Use `evidence render --workspace <dir> --report <stage>` for a saved report.
 
 For incremental changes, compare `data.slices[].semanticDigest` by `sliceKey`
 and follow reverse `dependsOn` edges in both manifests. `verificationDigest`
@@ -215,7 +222,7 @@ child ID segment. A successful POST returns that URI as `Location` and
 `_links.self.href`. Capture `$.id` from the response. Creating the same child
 again under that parent returns `409 state.conflict`.
 
-The [publishing example](../examples/column-subscription/README.md) uses
+The [publishing example](https://github.com/evidence-modeling/example-column-subscription) uses
 `prerequisites: ["column-lifecycle"]` on the third-party subscription journey.
 Its new publisher, column and chapter IDs replace the fixture IDs in preflight
 URIs and downstream requests. The subscription slice depends on the publish
@@ -624,6 +631,7 @@ implementation still needs to serve the deprecated operations until retirement.
 
 ```bash
 pnpm api:setup
+pnpm examples:fetch
 pnpm boundaries:drill
 pnpm exec nx run-many -t lint,typecheck,test
 pnpm nx build cli
@@ -631,9 +639,9 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 pnpm examples:verify
 ```
 
-Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). Local HTTP fixtures exercise HAL navigation, asynchronous results, rejected inputs, clocks and response schemas. The framework's docs workflow runs `pnpm examples:verify` to check example artifacts and runs selected acceptance scripts against local reference services. See the [example index](../examples/README.md).
+Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). Local HTTP fixtures exercise HAL navigation, asynchronous results, rejected inputs, clocks and response schemas. The framework's docs workflow runs `pnpm examples:verify` to check example artifacts and runs selected acceptance scripts against local reference services. See the [example index](examples.en.md).
 
-A full export generates three GitHub Actions workflows for the business repository. They run `evidence verify contract` for strict checks and applicable baseline compatibility, `evidence verify acceptance --target <url>` for HTTP acceptance, and `evidence verify contract-fuzz --target <url>` for conformance against the published OpenAPI. Use `evidence export --github-only` to regenerate the workflows alone. See the [CI gates guide](https://jayclock.github.io/Evidence/en/how-to/ci-gates) for inputs, permissions, and reports.
+A full export generates three GitHub Actions workflows for the business repository. They run `evidence verify contract` for strict checks and applicable baseline compatibility, `evidence verify acceptance --target <url>` for HTTP acceptance, and `evidence verify contract-fuzz --target <url>` for conformance against the published OpenAPI. Use `evidence export --github-only` to regenerate the workflows alone. See the [CI gates guide](https://evidence-modeling.github.io/Evidence/en/how-to/ci-gates) for inputs, permissions, and reports.
 
 OpenWiki is maintained through the pinned OpenWiki 0.9.0 generation lifecycle or
 `.github/workflows/openwiki-update.yml`; the workflow currently requires manual

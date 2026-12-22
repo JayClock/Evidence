@@ -174,7 +174,6 @@
                 "managed-artifacts",
                 "api-compatibility",
                 "acceptance",
-                "client",
                 "contract-fuzz",
                 "implementation-assets",
                 "report"
@@ -313,8 +312,7 @@
         "P4",
         "P5",
         "T1",
-        "C3",
-        "C4"
+        "C3"
       ]
     },
     "__schema4": {
@@ -473,7 +471,6 @@
       "enum": [
         "contract",
         "acceptance",
-        "client",
         "regression",
         "dod",
         "contract-fuzz",

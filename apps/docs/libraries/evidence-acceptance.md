@@ -74,7 +74,7 @@ for (const flow of plan.data.flows) {
 }
 ```
 
-其他语言可使用 [AcceptancePlan JSON Schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance-compiler/schemas/acceptance-plan.schema.json) 并读取相同字段。应从已保存的模型重新生成旧派生产物。客户端的 `InteractionAcceptancePlan` 独立保存场景与观察义务，由 `evidence verify client` 使用。调用到请求的映射另见 [Bruno 交接](../how-to/ai-coding-workflow)。
+其他语言可使用 [AcceptancePlan JSON Schema](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-acceptance-compiler/schemas/acceptance-plan.schema.json) 并读取相同字段。应从已保存的模型重新生成旧派生产物。调用到请求的映射另见 [Bruno 交接](../how-to/ai-coding-workflow)。
 
 ### 3.2 HTTP 执行器与漂移检测（`@evidence/acceptance/runner` & `.`）
 

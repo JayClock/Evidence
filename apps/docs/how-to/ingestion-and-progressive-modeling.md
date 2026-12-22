@@ -52,4 +52,4 @@ covers:
 
 审阅后点击编辑器顶栏的「保存到本地项目…」，选择工作区目录或代码仓库。已存在的 Evidence 工作区需要另选目录。建模规范、CEL、API 契约及 422/409 等负向用例可在工程视角（`Shift+D`）和交付中心继续核对。
 
-可独立试用三份起草材料。[起草练习场](https://github.com/JayClock/Evidence/tree/main/examples/workflows/ingestion-playground)
+可独立试用三份起草材料。[起草练习场](https://github.com/evidence-modeling/example-ingestion-playground)

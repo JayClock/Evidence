@@ -7,7 +7,7 @@ on:
     paths:
       - 'apps/**'
       - 'docs/**'
-      - 'examples/**'
+      - 'examples.lock.json'
       - 'libs/**'
       - 'README*.md'
       - 'CONTRIBUTING*.md'
@@ -53,6 +53,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm examples:fetch
       - run: pnpm c4:check
       - name: Install Chromium and CJK fonts for LikeC4 exports
         run: |

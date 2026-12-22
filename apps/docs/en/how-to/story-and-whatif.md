@@ -32,6 +32,8 @@ Domain stories turn a static model into a step-by-step timeline. Inside the desk
 
 ## Review a story or journey
 
+Download the workspaces from the [example index](../guide/examples) or run `pnpm examples:fetch` from the Evidence root to use the paths below.
+
 1. Open a workspace like `examples/column-subscription` and press `Cmd/Ctrl+3` to open **Business Flows**. The canvas flow menu prefixes assembled flows with Journey.
 2. Select a journey in the left navigation. The central story groups steps into acts and uses aliases to distinguish repeated instances. In a single story, expand **Previously completed steps** to review prerequisite documents.
 3. Select a step to expand its narration, document, and computed or carried-over fields in place. Use **Previous** and **Next** in the companion diagram to move between steps, and use its breadcrumbs to return to the origin of a delegated call. After dragging the diagram, click **Resume Follow**.

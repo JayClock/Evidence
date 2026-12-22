@@ -19,7 +19,7 @@ covers:
 `@evidence/schema` is the foundational universal contract package of Evidence (`layer:schema`, `platform:universal`, `scope:shared`). It provides the single source of truth for **Fulfillment Modeling AST types, two-stage Zod validation, and pure read-only domain queries** shared by the desktop workbench, model core, OpenAPI projector, and MCP tools.
 
 - **Runtime Boundary**: Zero Node.js or DOM dependencies—safe to import in browsers, Electron renderers, and Node services. Package boundaries forbid importing any upper layer (`onlyDependOnLibsWithTags: []`).
-- **Source & Schemas**: [`libs/evidence-schema`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-schema) · ships 8 formal JSON Schema files under `libs/evidence-schema/schemas/*.schema.json`.
+- **Source & Schemas**: [`libs/evidence-schema`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-schema) · ships 8 formal JSON Schema files under `libs/evidence-schema/schemas/*.schema.json`.
 
 Delivery contract owners import `generateContractSchema(kind, schema)` from `@evidence/schema` to generate a JSON Schema with the fixed filename `<kind>.schema.json`. `readContract(schema, input, code)` checks JSON data and structure. `contractSchemaArtifacts(...schemas)` produces filenames and content from the schema IDs.
 

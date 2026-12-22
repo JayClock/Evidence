@@ -317,7 +317,7 @@ it('expands nested forks through their exact anchor, including local ID reuse', 
   expect(parent.steps[1].basedOn).toEqual(['sign']);
 });
 
-it('carries authored observations into inherited occurrences without changing their identity', () => {
+it('carries HTTP assertions into inherited occurrences without changing their identity', () => {
   const model = createProcurementModel();
   const story = createPaymentStory();
   const sign = story.steps[0]!;
@@ -329,27 +329,19 @@ it('carries authored observations into inherited occurrences without changing th
   const replay = () =>
     resolveStoryTraces(model).find(({ flowId }) => flowId === 'replay')!;
   const before = replay();
-  sign.observations = [
-    {
-      id: 'total-visible',
-      observerRef: sign.actorRef,
-      trigger: 'after-action',
-      requirement: 'visible',
-      field: 'total_minor_units',
-    },
-  ];
+  sign.expect = { '$.total_minor_units': 200 };
   const after = replay();
   const inherited = after.steps.find(({ ref }) => ref === 'earlier#sign')!;
   expect(after.steps.map(({ ref }) => ref)).toEqual(
     before.steps.map(({ ref }) => ref),
   );
-  expect(inherited.observations).toEqual(sign.observations);
+  expect(inherited.derivedAssertions).toEqual(sign.expect);
   expect(inherited.stepHash).not.toBe(
     before.steps.find(({ ref }) => ref === inherited.ref)?.stepHash,
   );
   expect(after.traceDigest).not.toBe(before.traceDigest);
   expect(
-    after.steps.find(({ ref }) => ref === 'replay#sign')?.observations,
+    after.steps.find(({ ref }) => ref === 'replay#sign')?.derivedAssertions,
   ).toBeUndefined();
 });
 

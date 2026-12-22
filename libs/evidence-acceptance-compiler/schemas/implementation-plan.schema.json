@@ -210,43 +210,21 @@
               "obligationRefs": {
                 "type": "array",
                 "items": {
-                  "oneOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "kind": {
-                          "type": "string",
-                          "const": "acceptance"
-                        },
-                        "obligationId": {
-                          "$ref": "#/$defs/__schema5"
-                        }
-                      },
-                      "required": [
-                        "kind",
-                        "obligationId"
-                      ],
-                      "additionalProperties": false
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "acceptance"
                     },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "kind": {
-                          "type": "string",
-                          "const": "client"
-                        },
-                        "clientObligationId": {
-                          "type": "string",
-                          "pattern": "^client-obligation-[0-9a-f]{64}$"
-                        }
-                      },
-                      "required": [
-                        "kind",
-                        "clientObligationId"
-                      ],
-                      "additionalProperties": false
+                    "obligationId": {
+                      "$ref": "#/$defs/__schema5"
                     }
-                  ]
+                  },
+                  "required": [
+                    "kind",
+                    "obligationId"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "gaps": {
@@ -395,7 +373,6 @@
         "kind": {
           "type": "string",
           "enum": [
-            "missing-interaction",
             "missing-source",
             "unsupported",
             "uncompiled"

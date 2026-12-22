@@ -7,9 +7,14 @@ runs that use the comparator. The prebuilt binary needs neither Go nor Docker.
 
 ```bash
 pnpm install
+pnpm examples:fetch
 npx nx run-many -t test typecheck lint
 npx nx start desktop
 ```
+
+Git checks out the [example repositories](docs/examples.en.md) at the commits
+in `examples.lock.json`. To run only the commands below, fetch just the
+procurement workspace with `pnpm examples:fetch commodity-rfp`.
 
 ## Local environment variables
 
@@ -32,7 +37,7 @@ for the Langfuse and OTLP settings.
 
 ## Architecture & runtime boundaries
 
-Runtime containers, shared library responsibilities, and browser-safe boundaries are maintained in the single-source C4 model at [`docs/architecture/`](docs/architecture/likec4.config.json) (verified by `pnpm c4:check`; see the [Architecture Overview](https://jayclock.github.io/Evidence/en/architecture/)).
+Runtime containers, shared library responsibilities, and browser-safe boundaries are maintained in the single-source C4 model at [`docs/architecture/`](docs/architecture/likec4.config.json) (verified by `pnpm c4:check`; see the [Architecture Overview](https://evidence-modeling.github.io/Evidence/en/architecture/)).
 
 There is no skill tree. The agent's instructions are code, and the data they
 used to point at belongs to the library that consumes it:
@@ -111,7 +116,7 @@ machine-readable results, including derivations skipped when the clock header
 is disabled. `test --as-of` changes only the request clock, not compiled expected
 values. Configure `acceptance.clockHeader: null` for a service with no trusted test
 clock. Playwright API Testing needs no browser download. See the
-[example index](examples/README.md) for the teaching workspaces. Nx provisions `oasdiff` for `pnpm examples:verify` to compare the two
+[example index](docs/examples.en.md) for the teaching workspaces. Nx provisions `oasdiff` for `pnpm examples:verify` to compare the two
 order-evolution workspaces. When running `evidence diff` directly from a source
 checkout, use `pnpm api:setup` first.
 

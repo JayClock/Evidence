@@ -19,7 +19,7 @@ covers:
 `@evidence/schema` 是 Evidence 最底层的通用契约包（`layer:schema`、`platform:universal`、`scope:shared`），为桌面工作台、模型核心、OpenAPI 投影器与 MCP 工具提供**同一套履约建模法AST 类型、Zod 两段式校验与只读领域查询**。
 
 - **运行环境**：零 Node / DOM 依赖，可在浏览器、Electron 渲染进程与 Node 服务端直接导入；包边界禁止依赖任何上层库（`onlyDependOnLibsWithTags: []`）。
-- **源码与契约**：[`libs/evidence-schema`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-schema) · 随包发布 8 份正式 JSON Schema（`libs/evidence-schema/schemas/*.schema.json`）。
+- **源码与契约**：[`libs/evidence-schema`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-schema) · 随包发布 8 份正式 JSON Schema（`libs/evidence-schema/schemas/*.schema.json`）。
 
 交付契约的维护者从 `@evidence/schema` 导入 `generateContractSchema(kind, schema)`，从运行时定义生成固定文件名 `<kind>.schema.json` 的 JSON Schema。`readContract(schema, input, code)` 校验 JSON 数据与结构，`contractSchemaArtifacts(...schemas)` 按 Schema 的 `$id` 生成文件名和内容。
 

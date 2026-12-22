@@ -8,8 +8,6 @@ import {
   readContract,
 } from '@evidence/schema';
 import { digestOf } from '@evidence/model-core';
-import { clientObligationIdSchema } from './interactionContract.js';
-import { implementationOccurrenceSchema } from './implementationIdentity.js';
 import { acceptanceTiers } from './types.js';
 import {
   requireDefaultProduct,
@@ -79,7 +77,6 @@ const currentVerification = {
     implementation: 'acceptance.playwright',
     stages: ['acceptance', 'regression', 'dod'],
   },
-  client: { implementation: 'client.playwright', stages: ['client'] },
   'contract-fuzz': {
     implementation: 'cli.schemathesis',
     stages: ['contract-fuzz'],
@@ -144,21 +141,6 @@ export const verificationPlanSchema = z.strictObject({
     baseline: revision.optional(),
     baselineRequired: z.boolean(),
     target: url.optional(),
-    client: z
-      .strictObject({
-        specificationDigest: digest,
-        bindingDigest: digest.optional(),
-        build: z.strictObject({ id, version: id, digest }).optional(),
-        selection: z.array(
-          z.strictObject({
-            obligationId: clientObligationIdSchema,
-            sceneId: id,
-            observationRef: id,
-            occurrence: implementationOccurrenceSchema,
-          }),
-        ),
-      })
-      .optional(),
     delegatedTargets: z.record(id, url).optional(),
     scope,
     policy: z.strictObject({
@@ -198,7 +180,6 @@ export interface VerificationAuthority {
   candidate: VerificationPlan['data']['candidate'];
   baseline?: VerificationPlan['data']['baseline'];
   acceptanceObligations?: readonly string[];
-  client?: VerificationPlan['data']['client'];
   executionIdentity?: 'available' | 'missing';
 }
 
@@ -251,15 +232,6 @@ export function readVerificationPlan(
     )
       fail('TARGET', 'target is not authorized');
   }
-  if (
-    (data.stage === 'client') !== Boolean(data.client) ||
-    !equalJsonData(data.client, authority.client) ||
-    (data.client && (data.delegatedTargets || data.policy.concurrency !== 1))
-  )
-    fail(
-      'CLIENT',
-      'client application, deployment or selection differs from authority',
-    );
   if (data.delegatedTargets && (!data.target || !data.scope.contextRef))
     fail('TARGET', 'delegated targets require a scoped primary target');
   if (data.scope.fuzz && data.stage !== 'contract-fuzz')
@@ -361,14 +333,6 @@ function tasksOf(
         if (executionIdentity === 'missing' && !reason)
           reason = 'Required execution identity is missing';
       }
-      if (taskId === 'client' && !reason) {
-        if (!data.client?.bindingDigest || !data.client.build)
-          reason = 'Required client binding or application build is missing';
-        else if (executionIdentity !== 'available')
-          reason = 'Required execution identity is missing';
-        else if (!data.client.selection.length)
-          reason = 'No client scenario selected';
-      }
       if (reason) status = 'missing-input';
     }
     const obligations = {
@@ -376,8 +340,6 @@ function tasksOf(
       'managed-artifacts': ['managed-artifacts-current'],
       'api-compatibility': ['api-compatible'],
       acceptance: acceptanceObligations,
-      client:
-        data.client?.selection.map(({ obligationId }) => obligationId) ?? [],
       'contract-fuzz': ['contract-fuzz'],
       'implementation-assets': ['implementation-assets-current'],
       report: [],

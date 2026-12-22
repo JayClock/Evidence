@@ -85,15 +85,7 @@ const requireUnreferencedSource = (
       )
         readers.push(`${story.id}#${fixture.id}`);
     for (const step of story.steps)
-      if (
-        step.workObjectRef === entityRef &&
-        (Object.hasOwn(step.values, name) ||
-          step.observations?.some(
-            (observation) =>
-              observation.requirement === 'visible' &&
-              observation.field === name,
-          ))
-      )
+      if (step.workObjectRef === entityRef && Object.hasOwn(step.values, name))
         readers.push(`${story.id}#${step.id}`);
   }
   if (readers.length > 0)

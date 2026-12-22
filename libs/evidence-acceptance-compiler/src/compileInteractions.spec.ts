@@ -1,16 +1,16 @@
 import { fileURLToPath } from 'node:url';
 import { buildDelivery } from '@evidence/api';
+import { createAcceptanceModel } from '@evidence/api/testing';
 import { readModelDirectory } from '@evidence/model-io';
 import { expect, it } from 'vitest';
 import { buildAcceptancePlan } from './acceptancePlan.js';
 import { validateImplementationPlan } from './implementationPlan.js';
 import { implementationOccurrenceKey } from './implementationIdentity.js';
 import { buildImplementationContext } from './implementationSlices.js';
-import { validateInteractionAcceptancePlan } from './interactionAcceptancePlan.js';
 import { validateInteractionSpec } from './interactionSpec.js';
 import { projectAcceptanceTests } from './projectSuite.js';
 
-it('retains the exact purchase branch, payload, observed total and implementation prerequisites', async () => {
+it('retains purchase branch constraints, HTTP totals and business prerequisites independently of frontend work', async () => {
   const { document: model } = await readModelDirectory(
     fileURLToPath(
       new URL(
@@ -20,67 +20,16 @@ it('retains the exact purchase branch, payload, observed total and implementatio
     ),
   );
   const directOrder = model.stories.find(({ id }) => id === 'direct-order')!;
-  const quotedOrder = model.stories.find(
-    ({ id }) => id === 'order-from-quotation',
-  )!;
-  const directStep = directOrder.steps.find(({ id }) => id === 'sign')!;
-  const quotedStep = quotedOrder.steps.find(({ id }) => id === 'sign')!;
-  const buyer = directStep.actorRef;
-  for (const step of [directStep, quotedStep]) {
-    step.observations = [
-      {
-        id: 'show-total',
-        observerRef: buyer,
-        requirement: 'visible',
-        trigger: 'after-action',
-        field: 'total_amount_minor',
-      },
-    ];
-  }
-  quotedStep.observations!.push({
-    id: 'accept-before-quote',
-    observerRef: quotedStep.actorRef,
-    requirement: 'unavailable',
-    trigger: 'entry',
-  });
-  model.entities
-    .find(({ id }) => id === directStep.workObjectRef)!
-    .attributes!.push({
-      name: 'note',
-      label: 'Note',
-      meaning: 'An optional purchase order note',
-      valueType: 'string',
-      required: false,
-    });
-  directStep.observations!.push({
-    id: 'show-note',
-    observerRef: buyer,
-    requirement: 'visible',
-    trigger: 'after-action',
-    field: 'note',
-  });
   const issueInvoice = directOrder.steps.find(({ id }) => id === 'issued')!;
   delete issueInvoice.asOf;
-  issueInvoice.observations = [
-    {
-      id: 'invoice-ready',
-      observerRef: buyer,
-      requirement: 'available',
-      trigger: 'after-action',
-    },
-  ];
   const delivery = buildDelivery(model);
   const plan = buildAcceptancePlan(
     model,
     projectAcceptanceTests(model, delivery.routes, undefined, delivery.openapi),
   );
   const context = buildImplementationContext({ model, delivery, plan });
-  const { implementationPlan, interactionAcceptancePlan } = context;
   const implementation = validateImplementationPlan(
-    JSON.parse(JSON.stringify(implementationPlan)),
-  );
-  const acceptance = validateInteractionAcceptancePlan(
-    JSON.parse(JSON.stringify(interactionAcceptancePlan)),
+    JSON.parse(JSON.stringify(context.implementationPlan)),
   );
   const direct = { flowId: 'direct-order', occurrenceId: 'direct-order#sign' };
   const fromQuote = {
@@ -89,10 +38,8 @@ it('retains the exact purchase branch, payload, observed total and implementatio
   };
   const card = context.slices.find(({ data }) =>
     data.cases.some(
-      ({ flowId, step }) =>
-        flowId === direct.flowId &&
-        step.provenance.stepRef === 'sign' &&
-        step.route.method !== 'GET',
+      ({ flowId, occurrenceId }) =>
+        flowId === direct.flowId && occurrenceId === direct.occurrenceId,
     ),
   )!;
   const { interactions, summary, sliceKey } = card.data;
@@ -101,116 +48,97 @@ it('retains the exact purchase branch, payload, observed total and implementatio
     source: context.source,
     data: { interactions, summary, sliceKey },
   });
-  const sceneFor = (occurrence: typeof direct) =>
-    acceptance.data.scenes.find(
-      ({ occurrence: item }) =>
+  const tasks = implementation.data.tasks.filter(
+    (task) => task.sliceKey === sliceKey,
+  );
+  const client = tasks.find((task) => task.responsibility === 'client')!;
+  const service = tasks.find((task) => task.responsibility === 'service')!;
+  const verification = tasks.find(
+    (task) => task.responsibility === 'verification',
+  )!;
+  expect(client.completionCriteria).toEqual(client.operationRefs);
+  expect(client.obligationRefs).toEqual([]);
+  expect(verification.requires).toEqual([service.taskId]);
+  expect(verification.obligationRefs).toEqual(service.obligationRefs);
+  expect(verification.completionCriteria).toEqual(
+    verification.obligationRefs.map(({ obligationId }) => obligationId),
+  );
+  const signFor = (occurrence: typeof direct) =>
+    interactions.find(({ occurrences }) =>
+      occurrences.some(
+        (item) =>
+          implementationOccurrenceKey(item) ===
+          implementationOccurrenceKey(occurrence),
+      ),
+    )!;
+  const directSign = signFor(direct);
+  const quoteSign = signFor(fromQuote);
+  expect(directSign.interactionId).not.toBe(quoteSign.interactionId);
+  expect(quoteSign.prerequisites).toContain(
+    'order-from-quotation-procurement-negotiation#quote',
+  );
+  expect(directSign.prerequisites).not.toContain(
+    'order-from-quotation-procurement-negotiation#quote',
+  );
+  for (const [occurrence, quantity, unitPrice, total] of [
+    [direct, 3, 1500, 4500],
+    [fromQuote, 12, 1250, 15000],
+  ] as const) {
+    const sign = signFor(occurrence);
+    const item = card.data.cases.find(
+      (item) =>
         implementationOccurrenceKey(item) ===
         implementationOccurrenceKey(occurrence),
+    )!;
+    expect(client.occurrences).toContainEqual(occurrence);
+    expect(client.completionCriteria).toContain(item.step.route.operationId);
+    expect(sign.roleRefs).toEqual([item.step.actingRoleRef]);
+    expect(sign.inputs).toContainEqual(
+      expect.objectContaining({
+        fieldRef: 'unit_price_minor',
+        writable: true,
+      }),
     );
-  const directSign = sceneFor(direct)!;
-  const quoteSign = sceneFor(fromQuote)!;
-  expect(directSign).toBeDefined();
-  expect(quoteSign).toBeDefined();
-  expect(directSign.interactionId).not.toBe(quoteSign.interactionId);
-  expect(quoteSign.prerequisites.length).toBeGreaterThan(
-    directSign.prerequisites.length,
-  );
-  const obligationOf = (scene: typeof directSign, kind: 'request' | 'value') =>
-    acceptance.data.clientObligations.find(
-      (entry) =>
-        scene.clientObligationRefs.includes(entry.clientObligationId) &&
-        entry.observationKind === kind &&
-        (kind !== 'value' || entry.observationRef === 'show-total'),
+    expect(sign.inputs).toContainEqual(
+      expect.objectContaining({
+        fieldRef: 'total_amount_minor',
+        source: 'service',
+        writable: false,
+      }),
     );
-  const directRequest = obligationOf(directSign, 'request');
-  expect(directRequest?.expected).toMatchObject({
-    fields: { unit_price_minor: 1500 },
-    forbidden: expect.arrayContaining([
-      'id',
-      'signed_at',
-      'total_amount_minor',
-    ]),
-  });
-  expect(directRequest?.expected).toEqual({
-    fields: Object.fromEntries(
-      directSign.inputs.map(({ fieldRef, value }) => [fieldRef, value]),
-    ),
-    forbidden: expect.any(Array),
-  });
-  expect(obligationOf(quoteSign, 'request')?.expected).toMatchObject({
-    fields: { unit_price_minor: 1250 },
-  });
-  expect(obligationOf(directSign, 'value')).toMatchObject({
-    expected: 4500,
-    target: '/total_amount_minor',
-  });
-  expect(obligationOf(quoteSign, 'value')).toMatchObject({
-    expected: 15000,
-    target: '/total_amount_minor',
-  });
-  expect(obligationOf(quoteSign, 'value')?.sourceObligationRefs).toEqual([
-    expect.stringContaining('order-from-quotation/'),
-  ]);
-  expect(
-    acceptance.data.clientObligations
-      .filter(
-        ({ occurrence, observationKind }) =>
-          occurrence.flowId === direct.flowId &&
-          occurrence.occurrenceId.includes('bill'),
-      )
-      .map(({ observationKind }) => observationKind),
-  ).toContain('request');
-  const note = acceptance.data.clientObligations.find(
-    ({ observationRef }) => observationRef === 'show-note',
-  );
-  expect(note).toMatchObject({
-    occurrence: direct,
-    observationKind: 'value',
-    target: '/note',
-  });
-  expect(directSign.clientObligationRefs).toContain(note!.clientObligationId);
-  expect(acceptance.data.gaps).toContainEqual(
-    expect.objectContaining({
-      kind: 'missing-observation',
-      refs: expect.arrayContaining([
-        implementationOccurrenceKey(direct),
-        'show-note',
-      ]),
-    }),
-  );
+    expect(sign.outcomes).toContainEqual(
+      expect.objectContaining({
+        kind: 'accepted',
+        source: 'service',
+        factRef: `${item.step.route.entityRef}.total_amount_minor`,
+      }),
+    );
+    expect(item.step).toMatchObject({
+      status: 201,
+      inputs: { quantity, unit_price_minor: unitPrice },
+    });
+    expect(item.step.inputs).not.toHaveProperty('total_amount_minor');
+    const amount = item.obligations.find(
+      ({ assertion }) => assertion.target === '$["total_amount_minor"]',
+    )!;
+    expect(amount.assertion).toMatchObject({
+      kind: 'json-equal',
+      expected: total,
+    });
+    expect(verification.obligationRefs).toContainEqual({
+      kind: 'acceptance',
+      obligationId: amount.obligationId,
+    });
+  }
   const issue = implementationOccurrenceKey({
     flowId: direct.flowId,
     occurrenceId: 'direct-order#issued',
   });
-  for (const { data } of [implementation, acceptance]) {
-    expect(data.gaps).toContainEqual(
-      expect.objectContaining({
-        kind: 'uncompiled',
-        refs: expect.arrayContaining([issue, 'invoice-ready']),
-      }),
-    );
-  }
-  const availability = acceptance.data.clientObligations.find(
-    ({ observationRef }) => observationRef === 'accept-before-quote',
-  );
-  expect(availability).toMatchObject({
-    occurrence: fromQuote,
-    observationKind: 'availability',
-    timing: 'entry',
-    expected: false,
-  });
-  expect(quoteSign.actions[0]).toEqual({
-    kind: 'observe',
-    clientObligationRef: availability!.clientObligationId,
-  });
-  const verification = implementation.data.tasks.find(
-    (task) =>
-      task.sliceKey === sliceKey && task.responsibility === 'verification',
-  )!;
-  expect(verification.requires).toContain(
-    implementation.data.tasks.find(
-      (task) => task.sliceKey === sliceKey && task.responsibility === 'service',
-    )?.taskId,
+  expect(implementation.data.gaps).toContainEqual(
+    expect.objectContaining({
+      kind: 'uncompiled',
+      refs: expect.arrayContaining([issue]),
+    }),
   );
   expect(
     verification.occurrences.some(({ flowId }) =>
@@ -219,4 +147,29 @@ it('retains the exact purchase branch, payload, observed total and implementatio
       ),
     ),
   ).toBe(true);
+});
+
+it('explains missing business sources when only service discovery remains', () => {
+  const model = createAcceptanceModel();
+  model.stories = [];
+  model.readStories = [];
+  const delivery = buildDelivery(model);
+  const plan = buildAcceptancePlan(
+    model,
+    projectAcceptanceTests(model, delivery.routes, undefined, delivery.openapi),
+  );
+  const { implementationPlan } = buildImplementationContext({
+    model,
+    delivery,
+    plan,
+  });
+  const { tasks, gaps } = implementationPlan.data;
+  expect(tasks).toEqual([]);
+  expect(gaps).toContainEqual(
+    expect.objectContaining({ kind: 'missing-source' }),
+  );
+  implementationPlan.data.gaps = [];
+  expect(() => validateImplementationPlan(implementationPlan)).toThrow(
+    'no HTTP verification or business gaps',
+  );
 });

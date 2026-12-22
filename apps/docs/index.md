@@ -37,7 +37,7 @@ features:
     details: 离线重放带业务时钟和旁白的领域故事；在任意履约请求上推演 5 类本地异常假设，观察被冻结步骤并与 AI 续写补救分支。
     link: /how-to/story-and-whatif
   - title: OpenAPI 3.1 与切片化黑盒验收
-    details: 导出 HAL OpenAPI 3.1、离线 Scalar、能力卡和实现任务。用 oasdiff 查兼容性，分别验证真实服务与已授权 Web 客户端。
+    details: 导出 HAL OpenAPI 3.1、离线 Scalar、能力卡和实现任务。用 oasdiff 查兼容性，用 HTTP 验收测试部署上的服务。
     link: /how-to/ai-coding-workflow
   - title: 可选 OTLP / Langfuse 轨迹观测
     details: 默认关闭遥测；可按轮次追踪工具调用和 token 用量，将审阅撤回与手动覆盖反馈回流至 Promptfoo 评测套件。
@@ -65,10 +65,11 @@ import DemoFilm from './.vitepress/theme/DemoFilm.vue'
 </div>
 
 ::: tip 安装方式：npm CLI、桌面安装包或源码预览
-可通过 `npm install -g @jayclock/evidence-cli`（或 `npx @jayclock/evidence-cli`）直接运行独立 CLI，前往 [GitHub Releases](https://github.com/JayClock/Evidence/releases) 下载桌面安装包，或克隆本仓库运行下文源码命令（详见 [安装与环境准备](/guide/installation)）。
+可通过 `npm install -g @jayclock/evidence-cli`（或 `npx @jayclock/evidence-cli`）直接运行独立 CLI，前往 [GitHub Releases](https://github.com/evidence-modeling/Evidence/releases) 下载桌面安装包，或克隆本仓库运行下文源码命令（详见 [安装与环境准备](/guide/installation)）。
 :::
 
 ```sh
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
 pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation

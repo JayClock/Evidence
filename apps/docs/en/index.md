@@ -65,10 +65,11 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 </div>
 
 ::: tip Install via npm CLI, Desktop Release, or Source
-Install `@jayclock/evidence-cli` via npm (`npm install -g @jayclock/evidence-cli` or `npx @jayclock/evidence-cli`), download standalone Desktop installers from [GitHub Releases](https://github.com/JayClock/Evidence/releases), or run the source commands below (see [Installation & Setup](/en/guide/installation)).
+Install `@jayclock/evidence-cli` via npm (`npm install -g @jayclock/evidence-cli` or `npx @jayclock/evidence-cli`), download standalone Desktop installers from [GitHub Releases](https://github.com/evidence-modeling/Evidence/releases), or run the source commands below (see [Installation & Setup](/en/guide/installation)).
 :::
 
 ```sh
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
 pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation

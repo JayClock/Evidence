@@ -57,29 +57,6 @@ export const interactionFailureSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
-export const interactionObservationSchema = z.strictObject({
-  observationRef: name,
-  observer: name,
-  trigger: z.enum([
-    'entry',
-    'before-action',
-    'after-action',
-    'after-wait',
-    'failure',
-  ]),
-  requirement: z.enum([
-    'visible',
-    'available',
-    'unavailable',
-    'absent',
-    'readable',
-  ]),
-  factRef: name,
-  target: interactionJsonPointerSchema.optional(),
-  expected: z.json().optional(),
-  sources: z.array(interactionSourceSummarySchema).min(1),
-});
-
 export const interactionSchema = z.strictObject({
   interactionId: interactionIdSchema,
   action: name,
@@ -91,7 +68,6 @@ export const interactionSchema = z.strictObject({
   inputs: z.array(interactionInputSchema),
   outcomes: z.array(interactionOutcomeSchema),
   failures: z.array(interactionFailureSchema),
-  observations: z.array(interactionObservationSchema),
   sources: z.array(interactionSourceSummarySchema).min(1),
   branchRef: name.optional(),
 });
@@ -144,16 +120,6 @@ export function checkInteractions({
       ({ failureRef }) => failureRef,
       'INTERACTION_SPEC_FAILURE',
     );
-    indexByIdentity(
-      interaction.observations,
-      ({ observationRef }) => observationRef,
-      'INTERACTION_SPEC_OBSERVATION',
-    );
-    for (const { observationRef, observer } of interaction.observations)
-      if (!roles.has(observer))
-        throw new Error(
-          `INTERACTION_SPEC_REFERENCE: unknown observer for ${observationRef}`,
-        );
   }
 }
 

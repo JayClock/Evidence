@@ -30,9 +30,6 @@ export const interactionIdSchema = z
 export const implementationTaskIdSchema = z
   .string()
   .regex(/^implementation-task-[0-9a-f]{64}$/);
-export const clientObligationIdSchema = z
-  .string()
-  .regex(/^client-obligation-[0-9a-f]{64}$/);
 
 export const interactionRefSchema = z.strictObject({
   interactionId: interactionIdSchema,
@@ -93,29 +90,6 @@ export function implementationTaskId({
     occurrences: occurrences.map(implementationOccurrenceKey).sort(),
   });
   return `implementation-task-${digest.slice('sha256:'.length)}`;
-}
-
-export interface ClientObligationIdentity {
-  interactionId: string;
-  occurrence: ImplementationOccurrence;
-  observer: string;
-  observationRef: string;
-}
-
-export function clientObligationId({
-  interactionId,
-  occurrence: { flowId, occurrenceId },
-  observer,
-  observationRef,
-}: ClientObligationIdentity): string {
-  const digest = digestOf({
-    interactionId,
-    flowId,
-    occurrenceId,
-    observer,
-    observationRef,
-  });
-  return `client-obligation-${digest.slice('sha256:'.length)}`;
 }
 
 export function indexByIdentity<T>(

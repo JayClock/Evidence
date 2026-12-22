@@ -8,7 +8,7 @@ import {
   pendingAssumptionsOf,
   projectModelStories,
 } from '@evidence/model-core';
-import { renderStoryReports } from './storyReferences.js';
+import { publishStoryReports } from './storyReferences.js';
 import {
   createScalarDocumentationProjector,
   documentationDigests,
@@ -52,17 +52,13 @@ import {
   type AcceptanceSnapshot,
 } from '@evidence/acceptance-compiler';
 import {
-  indexPaths,
   projectImplementationArtifacts,
   implementationVerificationDigest,
   renderAcceptanceManifest,
   suiteManifest,
   type ImplementationPublicationInput,
 } from '@evidence/acceptance';
-import {
-  renderAgentsEntryBlock,
-  renderWorkspaceIndex,
-} from './workspaceIndex.js';
+import { publishNavigation } from './publishedMarkdown.js';
 
 const registeredReleaseFiles = bindDefaultProduct(
   'export',
@@ -79,7 +75,7 @@ const registeredStoryReports = bindDefaultProduct(
   'export',
   'story.reports',
   'pipeline.renderStoryReports',
-  renderStoryReports,
+  publishStoryReports,
 );
 const renderRegisteredDocumentation = bindDefaultProduct(
   'export',
@@ -373,6 +369,16 @@ export async function renderDeliverables(
       message: `${story.storyId}: 已生成 ${story.compiledPrefixLength}/${story.totalSteps} 步；第 ${story.frontierStepSequence} 步待补齐：${story.steps[story.compiledPrefixLength]?.ownGaps.map(({ message }) => message).join('；')}`,
     });
   }
+  const storyFiles = options.openapi
+    ? registeredStoryReports(
+        model,
+        delivery,
+        projectModelStories(model, {
+          allFlows: true,
+          readiness: projection.storyReadiness,
+        }).projections,
+      )
+    : undefined;
   return {
     files,
     implementationInput,
@@ -386,24 +392,20 @@ export async function renderDeliverables(
       context: implementation!.context,
     },
     pendingAssumptions,
-    storyFiles: options.openapi
-      ? registeredStoryReports(
-          model,
-          delivery,
-          projectModelStories(model, {
-            allFlows: true,
-            readiness: projection.storyReadiness,
-          }).projections,
-        )
-      : undefined,
-    workspaceIndex: {
-      path: indexPaths.workspaceIndexFile,
-      content: renderWorkspaceIndex(!!model.domainStories?.length, {
-        ...options,
+    storyFiles,
+    ...publishNavigation(
+      {
+        modelId: delivery.modelId,
+        modelDigest: delivery.digests.model,
+        hasDomainStories: !!model.domainStories?.length,
+        agents: options.effectiveConfig?.delivery.agentsMd ?? true,
         documentation: documentationFiles !== undefined,
-      }),
-    },
-    agentsEntryBlock: renderAgentsEntryBlock(options),
+      },
+      storyFiles,
+      releaseFiles,
+      implementation?.files,
+      files,
+    ),
     contexts: delivery.contexts,
     warnings,
     endpointCount:

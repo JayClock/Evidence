@@ -18,7 +18,7 @@ covers:
 
 本模块位于全架构最底层的 `layer:schema` 与 `layer:io` 边界，负责**唯一真相源（`DomainModelDocument`）的语法/语义定义**与**工作区磁盘文件（`.evidence/`）的确定性读写**。
 
-- **源码位置**：[`libs/evidence-schema`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-schema)、[`libs/evidence-model-io`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-io)
+- **源码位置**：[`libs/evidence-schema`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-schema)、[`libs/evidence-model-io`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-model-io)
 - **运行时边界**：`evidence-schema` 为 `platform:universal`（零 Node/DOM 依赖，浏览器与 Node 共用）；`evidence-model-io` 为 `platform:node`，独占磁盘 I/O 与路径防越界守卫。
 
 ---
@@ -35,7 +35,7 @@ covers:
 
 ## 2. Schema 分层架构（`evidence-schema`）
 
-[`libs/evidence-schema/src/index.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/index.ts) 按依赖从内到外组织为三层能力与两段校验：
+[`libs/evidence-schema/src/index.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/src/index.ts) 按依赖从内到外组织为三层能力与两段校验：
 
 1. **L0 原语层（`primitives/`）**
    - 标识与正则契约：`DomainIdSchema`、`AttributeNameSchema`、`CEL_VARIABLE_PATTERN`。
@@ -74,6 +74,7 @@ pnpm nx test evidence-schema
 pnpm nx test evidence-model-io
 
 # 2. 用官方样例验证工作区发现与模型统计
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence inspect --workspace examples/commodity-rfp --json
 ```

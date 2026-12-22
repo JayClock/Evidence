@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createHash, randomUUID } from 'node:crypto';
 import {
@@ -7,6 +7,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  statSync,
   renameSync,
   writeFileSync,
   existsSync,
@@ -23,6 +24,11 @@ import {
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import {
+  discoverExamples,
+  ingestionPlayground,
+  orderEvolution,
+} from '../example-workspaces.mjs';
 import {
   groupViews,
   scheduledBatches,
@@ -64,10 +70,17 @@ import {
 import { judgeAttempts, judgeReliability } from './judge-attempts.mjs';
 const projects =
   'evidence-schema,evidence-cel,evidence-model-core,evidence-model-session,evidence-fulfillment,evidence-api,evidence-acceptance-compiler,evidence-sensors,evidence-mcp,evidence-agent,evidence-evals,evidence-delivery-pipeline,cli';
-const examples =
-  'column-subscription commodity-rfp freight-dispatch home-renovation insurance-claim lab-testing-commission multi-channel-retail network performance-agreement saas-usage-billing sprint-delivery venue-booking-cancellation video-vip-membership workflows/order-evolution/v1 workflows/order-evolution/v2'.split(
+const businessExamples =
+  'column-subscription commodity-rfp freight-dispatch home-renovation insurance-claim lab-testing-commission multi-channel-retail network outpatient-dispensing performance-agreement saas-usage-billing sprint-delivery venue-booking-cancellation video-vip-membership'.split(
     ' ',
   );
+const workflows = [ingestionPlayground, orderEvolution];
+const repositories = [...businessExamples, ...workflows];
+const examples = [
+  ...businessExamples,
+  `${orderEvolution}/v1`,
+  `${orderEvolution}/v2`,
+];
 const git = (cwd, ...args) =>
   execFileSync('git', args, {
     cwd,
@@ -86,17 +99,50 @@ export function checkRevision(root, rev) {
   )
     throw new Invalid('Verification checkout changed');
 }
-function digestTree(root, dirs) {
+export function exampleInventory(root) {
+  const base = join(root, 'examples');
+  const revisions = json(join(root, 'examples.lock.json'));
+  const { workspaces, workflowTopics } = discoverExamples(base);
+  if (
+    !isDeepStrictEqual(Object.keys(revisions).sort(), repositories) ||
+    !isDeepStrictEqual(workflowTopics, workflows) ||
+    !isDeepStrictEqual(workspaces, examples)
+  )
+    throw new Invalid('Example list changed');
+  return revisions;
+}
+function checkCheckout(root, revision) {
+  checkRevision(root, revision);
+  // The outer repository ignores these independent checkouts. Even an empty
+  // commit can change their identities without changing any input file.
+  const result = spawnSync(
+    process.execPath,
+    ['tools/examples/fetch.mjs', '--check'],
+    {
+      cwd: root,
+      env: { PATH: process.env.PATH, HOME: process.env.HOME },
+      encoding: 'utf8',
+    },
+  );
+  if (result.error) throw result.error;
+  if (result.status !== 0)
+    throw new Invalid('Example checkout changed: ' + result.stderr.trim());
+}
+export function digestTree(root, dirs) {
   const hash = createHash('sha256');
+  function collect(dir, files) {
+    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      if (entry.name === '.git') continue;
+      const file = join(dir, entry.name);
+      if (entry.isDirectory()) collect(file, files);
+      else if (entry.isFile()) files.push(file);
+    }
+  }
   for (const dir of dirs) {
-    const base = join(root, dir);
-    for (const file of readdirSync(base, {
-      recursive: true,
-      withFileTypes: true,
-    })
-      .filter((e) => e.isFile())
-      .map((e) => relative(root, join(e.parentPath, e.name)))
-      .sort()) {
+    const files = [];
+    if (statSync(join(root, dir)).isDirectory()) collect(dir, files);
+    else files.push(dir);
+    for (const file of files.sort()) {
       hash.update(
         JSON.stringify([file, sha256(readFileSync(join(root, file)))]),
       );
@@ -105,7 +151,7 @@ function digestTree(root, dirs) {
   return hash.digest('hex');
 }
 export function snapshot(root, revision, extra = []) {
-  checkRevision(root, revision);
+  checkCheckout(root, revision);
   const builds = projects
     .split(',')
     .map((name) =>
@@ -114,7 +160,7 @@ export function snapshot(root, revision, extra = []) {
   return {
     lock: sha256(readFileSync(join(root, 'pnpm-lock.yaml'))),
     promptfoo: digestTree(root, ['libs/evidence-evals/promptfoo']),
-    examples: digestTree(root, ['examples']),
+    examples: digestTree(root, ['examples', 'examples.lock.json']),
     build: digestTree(root, builds),
     external: extra.map((path) => sha256(readFileSync(path))),
   };
@@ -909,8 +955,14 @@ export async function main(options, signal) {
       worktree && resolve(worktree),
     );
     status.checkout = root;
-    const check = () => checkRevision(root, revision);
-    for (const file of git(root, 'ls-files', 'tools/evals', scripts)
+    const check = () => checkCheckout(root, revision);
+    for (const file of git(
+      root,
+      'ls-files',
+      'tools/evals',
+      'tools/example-workspaces.mjs',
+      scripts,
+    )
       .split('\n')
       .filter((name) => name.endsWith('.mjs') || name.endsWith('/checks.json')))
       if (
@@ -919,15 +971,6 @@ export async function main(options, signal) {
         )
       )
         throw new Invalid('Run the entry point from the specified revision');
-    const roots = [
-      ...new Set(
-        git(root, 'ls-files', 'examples/**/.evidence/model/*')
-          .split(String.fromCharCode(10))
-          .map((file) => file.split('/.evidence/model/')[0].slice(9)),
-      ),
-    ].sort();
-    if (!isDeepStrictEqual(roots, examples))
-      throw new Invalid('Example list changed');
     const env = {
       PATH: process.env.PATH,
       HOME: process.env.HOME,
@@ -939,6 +982,14 @@ export async function main(options, signal) {
       PROMPTFOO_DISABLE_UPDATE: '1',
       HUSKY: '0',
     };
+    await batch(
+      'fetch-examples',
+      root,
+      [process.execPath, 'tools/examples/fetch.mjs'],
+      env,
+      () => checkRevision(root, revision),
+    );
+    status.exampleRevisions = exampleInventory(root);
     await batch(
       'install',
       root,
@@ -972,10 +1023,11 @@ export async function main(options, signal) {
         'build,test',
         '-p',
         projects,
+        '--parallel=1',
         '--skipNxCache',
         '--output-style=static',
       ],
-      env,
+      { ...env, VITEST_MAX_WORKERS: '2' },
       check,
     );
     const blindDirectory =
@@ -1038,7 +1090,7 @@ export async function main(options, signal) {
       eligibility.inputs = {
         judge: eligibility.fingerprint,
         promptfoo: digestTree(root, ['libs/evidence-evals/promptfoo']),
-        examples: digestTree(root, ['examples']),
+        examples: digestTree(root, ['examples', 'examples.lock.json']),
         checks: sha256(readFileSync(join(root, 'tools/evals/checks.json'))),
         graders: digestTree(root, ['libs/evidence-evals/dist/graders']),
         sensorAssert: sha256(
@@ -1149,7 +1201,7 @@ export async function main(options, signal) {
       )
         throw new Invalid('Evaluation inputs changed');
     };
-    for (const example of roots)
+    for (const example of repositories)
       await batch(
         'example-' + example.replaceAll('/', '-'),
         root,

@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createEmptyDomainModel,
-  type Assumption,
-  type StoryObservation,
-} from '@evidence/schema';
+import { createEmptyDomainModel, type Assumption } from '@evidence/schema';
 import {
   createPaymentStory,
   createProcurementModel,
@@ -69,28 +65,18 @@ describe('batch model commands', () => {
     ).toEqual(document);
   });
 
-  it('resolves observation roles and preserves observations across step edits and undo', () => {
+  it('preserves HTTP assertions across narration edits, replacements and undo', () => {
     const document = createProcurementModel();
     const story = createPaymentStory();
     const sign = story.steps[0]!;
-    const visible: StoryObservation = {
-      id: 'signing-time',
-      observerRef: 'role.buyer',
-      trigger: 'after-action',
-      requirement: 'visible',
-      field: 'signed_at',
-    };
-    sign.observations = [visible];
+    sign.expect = { '$.total_minor_units': 200 };
     const saved = executeOperator(document, {
       operator: 'upsert_stories',
       input: { stories: [{ kind: 'fulfillment', story }] },
     }).document;
-    const observation = { ...visible, observerRef: sign.actorRef };
-    expect(saved.stories[0]!.steps[0]!.observations).toEqual([observation]);
-
     const edit = (
       model: typeof document,
-      patch: { observations?: StoryObservation[]; narration?: string },
+      patch: { expect?: Record<string, unknown>; narration?: string },
     ) =>
       executeOperator(model, {
         operator: 'upsert_stories',
@@ -105,54 +91,42 @@ describe('batch model commands', () => {
         },
       });
     const updated = edit(saved, { narration: '买方签署采购协议。' }).document;
-    expect(updated.stories[0]!.steps[0]!.observations).toEqual([observation]);
-    expect(() =>
-      edit(updated, {
-        observations: [{ ...visible, field: 'not_a_signing_field' }],
-      }),
-    ).toThrow('stories[0].steps[0].observations[0].field');
-    const cleared = edit(updated, { observations: [] });
-    expect(cleared.document.stories[0]!.steps[0]!.observations).toEqual([]);
-    expect(applyModelPatches(cleared.document, cleared.inversePatches)).toEqual(
+    expect(updated.stories[0]!.steps[0]!.expect).toEqual(sign.expect);
+    const replacement = { '$.quantity': 2 };
+    const changed = edit(updated, { expect: replacement });
+    expect(changed.document.stories[0]!.steps[0]!.expect).toEqual(replacement);
+    expect(applyModelPatches(changed.document, changed.inversePatches)).toEqual(
       updated,
     );
   });
 
-  it('blocks removal of observer roles and removal or renaming of observed fields', () => {
+  it('protects target actors and sample fields used by story steps', () => {
     const document = createProcurementModel();
     const story = createPaymentStory();
     const sign = story.steps[0]!;
     const buyer = document.entities.find(({ id }) => id === sign.actorRef)!;
-    const observer = {
+    const auditor = {
       ...buyer,
       id: '177da39a-0b05-4a2f-a60d-7295733618bd',
       key: 'role.auditor',
       name: 'Auditor',
       label: '审计员',
     };
-    document.entities.push(observer);
-    sign.observations = [
-      {
-        id: 'signing-time',
-        observerRef: observer.id,
-        trigger: 'after-action',
-        requirement: 'visible',
-        field: 'signed_at',
-      },
-    ];
+    document.entities.push(auditor);
+    sign.targetActorRef = auditor.id;
     document.stories.push(story);
     const original = structuredClone(document);
     expect(() =>
       executeOperator(document, {
         operator: 'delete_entities',
-        input: { entityRefs: [observer.key], cascade: true },
+        input: { entityRefs: [auditor.key], cascade: true },
       }),
     ).toThrow(expect.objectContaining({ code: 'entity.referenced' }));
     for (const attributes of [
-      { remove: ['signed_at'], cascade: true },
+      { remove: ['quantity'], cascade: true },
       {
         upsert: [
-          { attributeName: 'signed_at', patch: { name: 'contract_signed_at' } },
+          { attributeName: 'quantity', patch: { name: 'contract_quantity' } },
         ],
       },
     ])

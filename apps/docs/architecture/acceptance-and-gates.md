@@ -48,7 +48,7 @@ import { withBase } from 'vitepress'
 | 维度           | 说明                                                                                                                                                                                     |
 | :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **输入**       | 已校验的 `DomainModelDocument`、投影后的 `DeliveryRoute[]` 与 OpenAPI 3.1 规格、测试目标服务地址 `--target <url>`（以及可选基线工作区 `--baseline-workspace`、Stub 映射 `--stub-map`）。 |
-| **输出**       | HTTP 与客户端验收计划、实现卡和任务计划、离线交接说明、客户端绑定模板、Bruno 集合、三个受管工作流、两侧独立报告及 `oasdiff` 差异。                                                       |
+| **输出**       | HTTP 验收计划、能力卡和任务计划、离线交接说明、Bruno 集合、三个受管工作流、验证报告及 `oasdiff` 差异。                                                                                   |
 | **核心不变量** | 交付流水线先校验 OpenAPI 3.1 并渲染全部输出，再原子替换输出目录。Playwright API 执行器不运行 Bruno 脚本，响应漂移默认阻断通过。                                                          |
 
 ---
@@ -91,6 +91,7 @@ import { withBase } from 'vitepress'
 pnpm nx run-many -t test -p evidence-acceptance-compiler,evidence-acceptance,evidence-delivery-pipeline
 
 # 2. 对内置参考后端跑通真实端到端 HTTP 验收
+pnpm examples:fetch
 pnpm nx build cli
 pnpm example:commodity-rfp:accept
 

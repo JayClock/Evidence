@@ -912,7 +912,8 @@
                           "const": "field"
                         },
                         "pointer": {
-                          "$ref": "#/$defs/__schema35"
+                          "type": "string",
+                          "pattern": "^(?:\\/(?:[^~]|~[01])*)?$"
                         }
                       },
                       "required": [
@@ -962,70 +963,11 @@
                   ]
                 }
               },
-              "observations": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "observationRef": {
-                      "$ref": "#/$defs/__schema0"
-                    },
-                    "observer": {
-                      "$ref": "#/$defs/__schema0"
-                    },
-                    "trigger": {
-                      "type": "string",
-                      "enum": [
-                        "entry",
-                        "before-action",
-                        "after-action",
-                        "after-wait",
-                        "failure"
-                      ]
-                    },
-                    "requirement": {
-                      "type": "string",
-                      "enum": [
-                        "visible",
-                        "available",
-                        "unavailable",
-                        "absent",
-                        "readable"
-                      ]
-                    },
-                    "factRef": {
-                      "$ref": "#/$defs/__schema0"
-                    },
-                    "target": {
-                      "$ref": "#/$defs/__schema35"
-                    },
-                    "expected": {
-                      "$ref": "#/$defs/__schema36"
-                    },
-                    "sources": {
-                      "minItems": 1,
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/$defs/__schema37"
-                      }
-                    }
-                  },
-                  "required": [
-                    "observationRef",
-                    "observer",
-                    "trigger",
-                    "requirement",
-                    "factRef",
-                    "sources"
-                  ],
-                  "additionalProperties": false
-                }
-              },
               "sources": {
                 "minItems": 1,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema37"
+                  "$ref": "#/$defs/__schema35"
                 }
               },
               "branchRef": {
@@ -1043,7 +985,6 @@
               "inputs",
               "outcomes",
               "failures",
-              "observations",
               "sources"
             ],
             "additionalProperties": false
@@ -1070,7 +1011,7 @@
                 "minItems": 1,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema39"
+                  "$ref": "#/$defs/__schema37"
                 }
               }
             },
@@ -1168,7 +1109,7 @@
                     "pattern": "^(?:(?!\\.)[^/\\\\:\\x00-\\x1f\\x7f]+\\/)+(?!\\.)[^/\\\\:\\x00-\\x1f\\x7f]+\\.json(?![\\s\\S])"
                   },
                   "pointer": {
-                    "$ref": "#/$defs/__schema38"
+                    "$ref": "#/$defs/__schema36"
                   }
                 },
                 "required": [
@@ -1246,7 +1187,7 @@
                     "$ref": "#/$defs/__schema0"
                   },
                   "targetSliceKey": {
-                    "$ref": "#/$defs/__schema40"
+                    "$ref": "#/$defs/__schema38"
                   },
                   "rel": {
                     "$ref": "#/$defs/__schema0"
@@ -1293,7 +1234,7 @@
                     "$ref": "#/$defs/__schema0"
                   },
                   "targetSliceKey": {
-                    "$ref": "#/$defs/__schema40"
+                    "$ref": "#/$defs/__schema38"
                   },
                   "rel": {
                     "$ref": "#/$defs/__schema0"
@@ -2376,41 +2317,6 @@
       "type": "boolean"
     },
     "__schema35": {
-      "type": "string",
-      "pattern": "^(?:\\/(?:[^~]|~[01])*)?$"
-    },
-    "__schema36": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "number"
-        },
-        {
-          "type": "boolean"
-        },
-        {
-          "type": "null"
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema36"
-          }
-        },
-        {
-          "type": "object",
-          "propertyNames": {
-            "type": "string"
-          },
-          "additionalProperties": {
-            "$ref": "#/$defs/__schema36"
-          }
-        }
-      ]
-    },
-    "__schema37": {
       "type": "object",
       "properties": {
         "kind": {
@@ -2426,7 +2332,7 @@
           "$ref": "#/$defs/__schema0"
         },
         "pointer": {
-          "$ref": "#/$defs/__schema38"
+          "$ref": "#/$defs/__schema36"
         },
         "digest": {
           "$ref": "#/$defs/__schema1"
@@ -2438,16 +2344,16 @@
       ],
       "additionalProperties": false
     },
-    "__schema38": {
+    "__schema36": {
       "type": "string",
       "pattern": "^#(?:\\/(?:[^~#]|~[01])*)?$"
     },
-    "__schema39": {
+    "__schema37": {
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
     },
-    "__schema40": {
+    "__schema38": {
       "$ref": "#/$defs/__schema2"
     }
   }

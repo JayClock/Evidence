@@ -21,7 +21,7 @@ covers:
 `@evidence/api` 是 Evidence 的 API 投影与交付契约库（`layer:projection`、`platform:node`、`surface:browser-safe`、`scope:api`），负责将 `DomainModelDocument` 确定性投影为**去上下文化前缀的业务路由、逻辑上下文拓扑、`HAL` 超媒体迁移网、零私有扩展 OpenAPI 3.1 文档，以及自包含发布契约**。
 
 - **运行环境与子路径**：根入口 `@evidence/api` 包含 Node 文件加载、交付同步与已发布契约读取；浏览器和 Electron 渲染进程必须导入标记为 `surface:browser-safe` 的纯内存子入口 `@evidence/api/delivery`；跨库测试夹具由 `@evidence/api/testing` 提供。
-- **源码位置**：[`libs/evidence-api`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-api) · 公开导出路径为 `.`、`./delivery` 与 `./testing`。
+- **源码位置**：[`libs/evidence-api`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-api) · 公开导出路径为 `.`、`./delivery` 与 `./testing`。
 
 ### 明确非目标（Non-Goals）
 

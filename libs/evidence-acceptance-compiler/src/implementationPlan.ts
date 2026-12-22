@@ -10,7 +10,6 @@ import {
   implementationSliceKeySchema,
 } from './implementationIdentity.js';
 import {
-  clientObligationIdSchema,
   implementationResponsibilities,
   implementationTaskId,
   implementationTaskIdSchema,
@@ -30,23 +29,15 @@ export const implementationScenarioPrerequisiteSchema = z.strictObject({
 });
 
 export const implementationGapSchema = z.strictObject({
-  kind: z.enum([
-    'missing-interaction',
-    'missing-source',
-    'unsupported',
-    'uncompiled',
-  ]),
+  kind: z.enum(['missing-source', 'unsupported', 'uncompiled']),
   message: name,
   refs,
 });
 
-export const implementationObligationRefSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('acceptance'), obligationId: name }),
-  z.strictObject({
-    kind: z.literal('client'),
-    clientObligationId: clientObligationIdSchema,
-  }),
-]);
+export const implementationObligationRefSchema = z.strictObject({
+  kind: z.literal('acceptance'),
+  obligationId: name,
+});
 
 export const implementationTaskSchema = z.strictObject({
   taskId: implementationTaskIdSchema,
@@ -110,8 +101,9 @@ export function validateImplementationPlan(input: unknown): ImplementationPlan {
     ({ taskId }) => taskId,
     'IMPLEMENTATION_PLAN_IDENTITY',
   );
+  let hasVerification = false;
   for (const task of tasks.values()) {
-    const { taskId } = task;
+    const { taskId, responsibility, obligationRefs, requires } = task;
     if (taskId !== implementationTaskId(task))
       throw new Error(`IMPLEMENTATION_PLAN_IDENTITY: ${taskId}`);
     if (!slices.has(task.sliceKey))
@@ -139,12 +131,42 @@ export function validateImplementationPlan(input: unknown): ImplementationPlan {
       if (occurrenceKeys(requires, referenceCode).has(key))
         throw new Error(`${referenceCode}: occurrence ${key} requires itself`);
     }
-    for (const dependency of task.requires)
-      if (dependency === taskId || !tasks.has(dependency))
+    if (responsibility === 'client' && obligationRefs.length)
+      throw new Error(
+        `${referenceCode}: client task ${taskId} cannot own HTTP obligations`,
+      );
+    if (
+      responsibility !== 'client' &&
+      !obligationRefs.length &&
+      !task.gaps.length
+    )
+      throw new Error(
+        `${referenceCode}: no HTTP obligations or business gaps in ${taskId}`,
+      );
+    if (responsibility === 'verification') {
+      if (
+        requires.length !== 1 ||
+        tasks.get(requires[0]!)?.sliceKey !== task.sliceKey
+      )
+        throw new Error(
+          `IMPLEMENTATION_PLAN_DEPENDENCY: ${taskId} requires its service task`,
+        );
+      if (obligationRefs.length) hasVerification = true;
+    }
+    for (const dependency of requires) {
+      const required = tasks.get(dependency);
+      if (
+        dependency === taskId ||
+        !required ||
+        (responsibility !== 'client' && required.responsibility !== 'service')
+      )
         throw new Error(
           `IMPLEMENTATION_PLAN_DEPENDENCY: ${taskId} requires ${dependency}`,
         );
+    }
   }
+  if (!hasVerification && !data.gaps.length)
+    throw new Error(`${referenceCode}: no HTTP verification or business gaps`);
   const batches = new Set<string>();
   const batchByTask = new Map<string, number>();
   for (const [

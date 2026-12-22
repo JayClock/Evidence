@@ -1,0 +1,18 @@
+{
+  "column-subscription": "c403e1b60653160379bd13d176dd41878c8f9b0d",
+  "commodity-rfp": "7f8bcda4617085233bd39aa4ce762ac54e9d6a35",
+  "freight-dispatch": "48750460195c5e0561bff8a527c36abd87c6383b",
+  "home-renovation": "fd205bd5001e17c0a65eac814da9b306305506fc",
+  "insurance-claim": "433b39227acf82a86ef07ff86c1dc89ee05d425c",
+  "lab-testing-commission": "a5bdb25f1ed856f61df6bafb023620ca5a82e0ca",
+  "multi-channel-retail": "cb90f69d76e83090e2d2ea20280dc7eba5729650",
+  "network": "5a831cf7e1ab1860c1e48f2c2046d40427d72b2a",
+  "outpatient-dispensing": "54b6d4cd94ce79a06df9c2f661358d75e79e5b0c",
+  "performance-agreement": "b18bb2f7a0baf345694ba335af76f3e992d1de8a",
+  "saas-usage-billing": "44f887f895d252aeca14a593dcf4572ff691cca9",
+  "sprint-delivery": "f851a86bf761b879daf53c59172e010aba205a3c",
+  "venue-booking-cancellation": "acaf298314e13d5a283be68bb0ef3227e40913c3",
+  "video-vip-membership": "7c7c494b96de3ca536b9f0fed4b889c3d1b56725",
+  "workflows/ingestion-playground": "2932711b6d5149c55707a7dcf272e60694715c74",
+  "workflows/order-evolution": "f34b114781d5a1224ea6327000b3bb8dc47c5066"
+}

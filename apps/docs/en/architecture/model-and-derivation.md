@@ -91,6 +91,7 @@ The three model packages share `layer:domain` and `platform:universal`. Dependen
 pnpm nx run-many -t test -p evidence-model-core,evidence-fulfillment,evidence-model-session
 pnpm nx test evidence-cel
 
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34 --json
 pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation

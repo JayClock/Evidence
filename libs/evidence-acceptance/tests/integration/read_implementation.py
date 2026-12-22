@@ -63,7 +63,7 @@ class ReleasedPublication:
     def __init__(self, reader, root):
         evidence_root = root / '.evidence'
         self.reader = reader(evidence_root / 'delivery' / 'implementation')
-        self.acceptance_root = evidence_root / 'acceptance'
+        self.reader.load_plan(self.reader.read('evidence-acceptance.json', root=evidence_root / 'acceptance'))
         self.release_root = evidence_root / 'delivery' / 'release'
         self.manifest = self.reader.manifest
         self.data = self.reader.inventory
@@ -77,6 +77,7 @@ class ReleasedPublication:
 
     def case(self, flow_id, occurrence_id):
         card, case, _ = self.reader.case(flow_id, occurrence_id)
+        self.reader.verify_case(case)
         return card, case
 
     def operation(self, card, case):
@@ -133,10 +134,6 @@ def reject(action, reason):
     raise AssertionError(f"Accepted invalid evidence: {reason}")
 
 
-def source_node(root, location):
-    return pointer(json.loads((root / location["file"]).read_bytes()), location["pointer"])
-
-
 def markdown_section(document, anchor):
     marker = f'<a id="{anchor}"></a>'
     start = document.find(marker)
@@ -149,9 +146,7 @@ def markdown_section(document, anchor):
 class SigningHandoff:
     def __init__(self, publication):
         self.publication = publication
-        delivery = publication.reader.interaction_delivery(publication.acceptance_root)
-        self.plan, self.tasks_md, self.interactions_md, self.acceptance, self.template = delivery
-        assert all(self.template[key] is None for key in ('platform', 'build', 'ready', 'identity'))
+        self.plan, self.tasks_md, self.interactions_md = publication.reader.interaction_delivery()
 
     def signing(self, card, case, operation, negative, total):
         identity = case_identity(case)
@@ -165,8 +160,7 @@ class SigningHandoff:
         interaction_ref = {
             'interactionId': interaction_id, 'sliceKey': slice_key, 'occurrences': interaction['occurrences'],
         }
-        for document in (self.plan, self.acceptance):
-            assert one(document['interactions'], interactionId=interaction_id) == interaction_ref
+        assert one(self.plan['interactions'], interactionId=interaction_id) == interaction_ref
 
         fields = step['inputs']
         forbidden = {field['name']: field['reason'] for field in operation['contract']['forbiddenFields']}
@@ -177,42 +171,19 @@ class SigningHandoff:
             one(interaction['inputs'], fieldRef=name, source='service', writable=False, forbiddenReason=reason)
         one(interaction['outcomes'], kind='accepted', source='service',
             factRef=f'{operation["entityRef"]}.{TOTAL}', detailRefs=[operation['canonicalReadRouteId']])
-        assert all(row['requirement'] != 'visible' for row in interaction['observations']), 'undeclared UI observation'
-
-        scene = one(self.acceptance['scenes'], occurrence=identity)
-        assert scene['interactionId'] == interaction_id and scene['roleRefs'] == interaction['roleRefs']
         prerequisites = list(step['dependencies'])
         if step['navigation']['kind'] != 'entry':
             prerequisites.append(step['navigation']['fromStepRef'])
         if 'ifMatchFrom' in step:
             prerequisites.append(step['ifMatchFrom'])
-        assert scene['prerequisites'] == list(dict.fromkeys(prerequisites)), 'scene prerequisites'
-        assert len(scene['inputs']) == len(fields)
-        for name, value in fields.items():
-            one(scene['inputs'], fieldRef=name, source='user', value=value)
-            one(scene['actions'], kind='provide', fieldRef=name)
-        one(scene['actions'], kind='invoke', actionRef=interaction['action'])
-        status = obligation(case, 'status')['obligationId']
-        scene_obligations = [row for row in self.acceptance['clientObligations'] if row['occurrence'] == identity]
-        assert sorted(scene['clientObligationRefs']) == sorted(row['clientObligationId'] for row in scene_obligations), \
-            'scene obligations'
-        for row in scene_obligations:
-            assert row['interactionId'] == interaction_id and row['observer'] in scene['roleRefs'], 'obligation owner'
-            assert row['observationKind'] not in ('value', 'visibility'), 'undeclared UI observation'
-            one(scene['actions'], kind='observe', clientObligationRef=row['clientObligationId'])
-        client_obligation = one(scene_obligations, observationKind='request')
-        client_id = client_obligation['clientObligationId']
-        assert (client_obligation['observer'] == step['actingRoleRef']
-                and client_obligation['timing'] == 'after-action'
-                and client_obligation['expected'] == {'fields': fields, 'forbidden': sorted(forbidden)}
-                and client_obligation['sourceObligationRefs'] == [status]), 'client request obligation'
+        prerequisites = list(dict.fromkeys(prerequisites))
 
         client = one(self.plan['tasks'], sliceKey=slice_key, responsibility='client')
         service = one(self.plan['tasks'], sliceKey=slice_key, responsibility='service')
         verification = one(self.plan['tasks'], sliceKey=slice_key, responsibility='verification')
         requirements = [ref for row in client['scenarioPrerequisites']
                         if row['occurrence'] == identity for ref in row['requires']]
-        assert [ref['occurrenceId'] for ref in requirements] == scene['prerequisites'], 'task scenario prerequisites'
+        assert [ref['occurrenceId'] for ref in requirements] == prerequisites, 'task scenario prerequisites'
         expected_scenarios = [dict(occurrence=identity, requires=requirements)] if requirements else []
         for task in (client, service, verification):
             assert (identity in task['occurrences'] and operation_id in task['operationRefs']
@@ -221,46 +192,32 @@ class SigningHandoff:
             assert scenarios == expected_scenarios, 'task prerequisite identity'
         for ref in requirements:
             self.publication.reader.occurrence_operation(ref['flowId'], ref['occurrenceId'])
-        client_id_ref = {'kind': 'client', 'clientObligationId': client_id}
-        for task in (client, verification):
-            assert client_id_ref in task['obligationRefs'], 'task client obligation'
+        assert not client['obligationRefs'] and operation_id in client['completionCriteria'], 'integration criteria'
         rejected = obligation(negative, 'json-equal', '$.errors[0].pointer')['obligationId']
         for task in (service, verification):
-            for http_id in (total['obligationId'], rejected):
+            for http_id in (obligation(case, 'status')['obligationId'], total['obligationId'], rejected):
                 assert {'kind': 'acceptance', 'obligationId': http_id} in task['obligationRefs'], 'task HTTP obligation'
-        assert {client['taskId'], service['taskId']} <= set(verification['requires']), 'verification dependencies'
+        assert verification['requires'] == [service['taskId']], 'verification dependencies'
         batch = one(item for item in self.plan['batches'] if slice_key in item['sliceKeys'])
         assert all(task['taskId'] in batch['taskIds'] for task in (client, service, verification)), 'batch membership'
 
-        binding = one(self.template['bindings'], **identity)
-        assert binding['interactionId'] == interaction_id, 'binding interaction'
-        assert binding['implementationTaskRef'] == client['taskId'], 'binding task'
-        assert binding['clientObligationIds'] == scene['clientObligationRefs'], 'binding obligations'
-        assert binding['action'] is None and not binding['observations'], 'undeclared binding observation'
-        input_pointers = sorted('/' + name for name in fields)
-        assert sorted(binding['inputs'], key=lambda slot: slot['pointer']) == [
-            {'pointer': pointer, 'locator': None} for pointer in input_pointers
-        ], 'binding inputs'
-
-        task_id = client['taskId']
-        occurrence_md = self.markdown(client, identity, interaction_id, client_id)
+        occurrence_md = self.markdown(client, identity, interaction_id)
         if step['navigation']['kind'] == 'follow-hal':
             assert f'`{step["navigation"]["rel"]}`' in occurrence_md, 'current signing action'
-        for ref in scene['prerequisites']:
+        for ref in prerequisites:
             assert f'`{ref}`' in occurrence_md, 'Markdown prerequisite'
         amount = total['assertion']['expected']
         assert f'`{TOTAL_PATH}` = `{amount}`' in occurrence_md, 'readable amount'
-        assert any(line.startswith('- **待确认**') and f'`{TOTAL}`' in line
-                   for line in occurrence_md.splitlines()), 'undeclared amount display'
+        assert '`HTTP 422` `input.forbiddenField` `/total_amount_minor`' in occurrence_md, 'forbidden total'
         return {
-            'clientTaskId': task_id, 'serviceTaskId': service['taskId'],
+            'clientTaskId': client['taskId'], 'serviceTaskId': service['taskId'],
             'verificationTaskId': verification['taskId'], 'batchId': batch['batchId'],
-            'interactionId': interaction_id, 'clientObligationId': client_id,
-            'prerequisites': requirements, 'inputPointers': input_pointers,
-            'forbidden': forbidden, 'observations': binding['observations'],
+            'interactionId': interaction_id, 'prerequisites': requirements,
+            'inputFields': sorted(row['fieldRef'] for row in interaction['inputs'] if row['writable']),
+            'forbidden': forbidden,
         }
 
-    def markdown(self, task, identity, interaction_id, client_id):
+    def markdown(self, task, identity, interaction_id):
         slice_key = task['sliceKey']
         task_id = task['taskId']
         task_md = markdown_section(self.tasks_md, task_id)
@@ -272,16 +229,15 @@ class SigningHandoff:
         assert f'(tasks.md#{task_id})' in interaction_md, 'Markdown task backlink'
         assert re.search(r'^- \*\*输入责任\*\* `total_amount_minor` .*`service`.*禁填.*derived$',
                          interaction_md, re.MULTILINE), 'Markdown field responsibility'
-        label = f'[`{identity["flowId"]}` / `{identity["occurrenceId"]}`]'
+        label = f'[`{identity["occurrenceId"]}`]'
         links = re.findall(re.escape(label) + r'\(interactions\.md#([^)]+)\)', task_md)
         assert len(links) == 1 and links[0].startswith(anchor + '--'), 'Markdown occurrence link'
         occurrence_md = markdown_section(self.interactions_md, links[0])
-        assert f'#### `{identity["flowId"]}` / `{identity["occurrenceId"]}`' in occurrence_md
-        assert f'- **客户端义务** `{client_id}`' in occurrence_md, 'Markdown client obligation'
+        assert f'#### `{identity["occurrenceId"]}`' in occurrence_md
         return occurrence_md
 
 
-def signing(publication, handoff, model_root, flow):
+def signing(publication, handoff, flow):
     card, case = publication.case(flow, flow + "#sign")
     step = case["step"]
     op = publication.operation(card, case)
@@ -306,9 +262,6 @@ def signing(publication, handoff, model_root, flow):
     field_entry = one(entity["fields"], id=TOTAL)
     assert all(card["sliceKey"] in entry["sliceKeys"] for entry in (rule_entry, field_entry))
     assert rule_entry["source"] == rule["source"]
-    assert source_node(model_root, rule["source"]) == rule["definition"]
-    attribute = source_node(model_root, field_entry["source"])
-    assert attribute["name"] == TOTAL and attribute["derivedByRuleRef"] == rule_id
     assert rule["definition"]["target"] == {"entityRef": field["entityRef"], "attribute": TOTAL}
 
     read = one(card["supportingReads"], routeId=op["canonicalReadRouteId"], method="GET")
@@ -440,13 +393,13 @@ def async_poll(publication):
             "pollFields": sorted(poll)}
 
 
-def main(reader, commodity_root, model_root, lab_root):
+def main(reader, commodity_root, lab_root):
     publication_reader = runpy.run_path(str(reader))['Publication']
     commodity = ReleasedPublication(publication_reader, commodity_root)
     lab = ReleasedPublication(publication_reader, lab_root)
     handoff = SigningHandoff(commodity)
-    direct, direct_negative, direct_report = signing(commodity, handoff, model_root, "direct-order")
-    quote_case, quote_negative, quote_report = signing(commodity, handoff, model_root, "order-from-quotation")
+    direct, direct_negative, direct_report = signing(commodity, handoff, "direct-order")
+    quote_case, quote_negative, quote_report = signing(commodity, handoff, "order-from-quotation")
     role_failure = "direct-order__neg__sign__auth-forbidden-role"
     _, whole_problem = commodity.case(role_failure, role_failure + "#reject")
     swapped = {**direct, "obligations": quote_case["obligations"]}

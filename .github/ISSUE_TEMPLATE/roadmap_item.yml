@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        For an agreed roadmap direction. For a new idea, use [Feature Request](https://github.com/JayClock/Evidence/issues/new?template=feature_request.yml).
-        用于跟踪已有路线图方向。新想法请先提交[功能建议](https://github.com/JayClock/Evidence/issues/new?template=feature_request.yml)。
+        For an agreed roadmap direction. For a new idea, use [Feature Request](https://github.com/evidence-modeling/Evidence/issues/new?template=feature_request.yml).
+        用于跟踪已有路线图方向。新想法请先提交[功能建议](https://github.com/evidence-modeling/Evidence/issues/new?template=feature_request.yml)。
   - type: textarea
     id: outcome
     attributes:

@@ -6,18 +6,10 @@ tmp
 out-tsc
 .vite
 apps/desktop/out
-/examples/*/target/
-
-# Local Evidence workspace sessions and caches (including retired examples).
-/examples/**/.evidence/cache/
 *.tsbuildinfo
 
-# Desktop-generated API drafts in example workspaces.
-/examples/**/.evidence/delivery/components/
-/examples/**/.evidence/delivery/paths/
-/examples/**/.evidence/delivery/openapi.json
-/examples/**/.evidence/delivery/manifest.json
-/examples/**/.evidence/delivery/delivery-status.json
+# Independent repositories pinned by examples.lock.json.
+/examples/
 
 # dependencies
 node_modules
