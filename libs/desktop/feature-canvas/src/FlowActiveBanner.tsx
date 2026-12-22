@@ -252,7 +252,7 @@ export function FlowActiveBanner({
             )}
           </nav>
         )}
-        {parent && playback && !navigation?.breadcrumbs.length && (
+        {parent && playback && (
           <Button
             size="xs"
             variant="ghost"

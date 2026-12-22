@@ -159,6 +159,11 @@ it('coordinates simulation controls, local CEL results and parent return', () =>
   const playback = {
     cameraMode: 'manual' as const,
     parent,
+    navigation: {
+      breadcrumbs: [{ title: '先前查阅的步骤', onSelect: vi.fn() }],
+      flows: [],
+      selectFlow: vi.fn(),
+    },
     journeyPreview: {
       flowKind: 'breach_compensation' as const,
       triggeredRuleIds: ['late'],
