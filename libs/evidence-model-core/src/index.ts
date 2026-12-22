@@ -232,7 +232,10 @@ export {
 
 export * from './story/storyReview.js';
 
-export { matchBusinessArchetype } from './archetypes/businessArchetypes.js';
+export {
+  matchBusinessArchetype,
+  matchBusinessPatterns,
+} from './archetypes/businessArchetypes.js';
 
 export {
   projectBoundaryIndependence,
