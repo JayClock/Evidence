@@ -40,7 +40,7 @@ function expectArchivedFailure(t, script, error, env = process.env) {
   assert.deepEqual(report, { sha, runs: [], status: 'failed' });
 
   const workflow = parse(
-    readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8'),
+    readFileSync(join(root, '.github/workflows/desktop.yml'), 'utf8'),
   );
   const upload = workflow.jobs['desktop-build'].steps.find(
     (step) => step.with?.name === 'cli-desktop-parity',

@@ -1,0 +1,139 @@
+name: Desktop checks
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      functional_only:
+        description: Run functional checks without performance sampling
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  NX_DAEMON: 'false'
+  HUSKY: '0'
+
+jobs:
+  desktop-build:
+    runs-on: ubuntu-latest
+    steps:
+      - &checkout
+        uses: actions/checkout@v4
+      - &pnpm
+        uses: pnpm/action-setup@v4
+      - &node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - &install
+        name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - &desktop
+        name: Build the desktop app
+        run: pnpm nx build desktop
+      - &cli
+        name: Build the CLI
+        run: pnpm nx build cli
+      - name: Compare CLI and stdio workspaces and interrupt writes
+        run: |
+          node tools/p6/faults.mjs
+          node --test --test-concurrency=2 tools/p6/faults.test.mjs tools/cli-release/host-bundle.test.mjs tools/p6/performance-metrics.test.mjs
+          node tools/p6/paired-rpc.mjs
+      - name: Verify the paired desktop runtime
+        run: pnpm nx run desktop:verify-packaged -- --check-build --runtime-only
+      - name: Verify desktop motion in Chromium
+        run: xvfb-run -a pnpm nx run desktop:verify-packaged -- --check-build --motion-only
+      - name: Detect stale rehearsal locators and verify purchase recovery
+        run: xvfb-run -a node --test apps/desktop/scripts/recording/tests/locator.desktop.mjs
+      - name: Verify CLI and editor handoff
+        run: xvfb-run -a node tools/p6/baseline.mjs ${{ !inputs.functional_only && '--samples' || '' }}
+      - name: Keep parity reports and CLI samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-desktop-parity
+          retention-days: 7
+          path: |
+            dist/p6/*/*/paired-rpc.json
+            dist/p6/*/*/faults.json
+            dist/p6/*/*/cli-samples.json
+
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.changes.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          # The PR merge commit and both parents include the base for this run.
+          fetch-depth: 2
+      - id: changes
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Only a successful comparison can skip integration. Include deleted paths.
+          if [[ "$GITHUB_EVENT_NAME" == 'pull_request' ]] &&
+            git diff --quiet --no-renames "$PR_BASE_SHA" HEAD -- . \
+            ':(exclude,glob)*.md' ':(exclude)apps/docs/' ':(exclude)docs/' ':(exclude)openwiki/'; then
+            echo 'docs_only=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  desktop-integration:
+    needs: scope
+    if: needs.scope.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - *desktop
+      - *cli
+      - name: Exercise the installed CLI and packaged editor in both directions
+        env:
+          EVIDENCE_VERIFY_DESKTOP: '1'
+        run: |
+          pnpm release:cli:stage
+          xvfb-run -a pnpm release:cli:smoke
+      - name: Verify subscription, HTTP and freight against the check build
+        run: |
+          for scene in subscription-proof story-whatif royalty discontinued-refund http-acceptance freight; do
+            xvfb-run -a pnpm demo:verify --scene "$scene"
+          done
+      - name: Keep installed CLI reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-installed
+          retention-days: 7
+          path: dist/p6/*/*/installed.json
+
+  performance:
+    if: ${{ !inputs.functional_only }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [fresh, same, alternate, delivered]
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - *desktop
+      - name: Measure editor performance after warmup
+        run: xvfb-run -a node tools/p6/performance.mjs 30 "${{ matrix.mode }}"
+      - name: Keep editor performance samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-performance-${{ matrix.mode }}
+          retention-days: 7
+          path: dist/p6/*/*/performance.json

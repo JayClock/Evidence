@@ -167,6 +167,16 @@ Electron Forge. The desktop uses its native canvas, diagnostics and delivery
 views. Electron supervises the packaged CLI over stdio. ACP and MCP use the same
 CLI bundle with Electron’s embedded Node runtime.
 
+Every PR runs the desktop build, CLI parity and smoke checks. PRs confined to
+`apps/docs/`, `docs/`, `openwiki/` or root Markdown files skip the installed CLI
+and business scenario checks. Pushes to `main` run all functional checks.
+
+The [Desktop checks workflow](.github/workflows/desktop.yml) also runs full
+performance sampling daily at 02:17 UTC, on manual dispatch and before desktop
+release preparation. Each editor mode runs on its own runner. Download the
+`cli-desktop-parity`, `desktop-installed` and `desktop-performance-<mode>`
+artifacts from the Actions run within seven days.
+
 After building, run `node tools/p6/performance.mjs 30 fresh` to time opening
 new directories. Use `same` to reopen one workspace, `alternate` to switch
 between two, and `delivered` to wait for publication before closing each window.

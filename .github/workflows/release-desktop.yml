@@ -64,8 +64,11 @@ jobs:
           VITEST_MAX_WORKERS: '2'
         run: pnpm nx run-many -t test --all --parallel=1
 
+  desktop-checks:
+    uses: ./.github/workflows/desktop.yml
+
   prepare-release:
-    needs: verify
+    needs: [verify, desktop-checks]
     runs-on: ubuntu-latest
     permissions:
       contents: write
