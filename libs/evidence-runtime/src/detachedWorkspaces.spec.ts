@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
+import * as automation from './automation.js';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -174,6 +175,41 @@ it('keeps both clients on a failed detach until an explicit retry or discard', a
     expect((await readWorkspaceSnapshot(root)).document.manifest.name).toBe(
       'latest',
     );
+    await (await openEditor(root)).close();
+  } finally {
+    await host.shutdown(true);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('keeps MCP reads available when the source changes after the watcher closes', async () => {
+  const root = await setup();
+  const { host, call } = fixture();
+  const automate = automation.automateWorkspace;
+  vi.spyOn(automation, 'automateWorkspace').mockImplementationOnce(
+    (...args) => {
+      const active = automate(...args);
+      return {
+        ...active,
+        async close(discard) {
+          await active.close(discard);
+          if (!discard)
+            appendFileSync(modelIO.openWorkspace(root).manifest, '\n');
+        },
+      };
+    },
+  );
+  try {
+    const { sessionId } = await call('workspace.open', { root });
+    const read = () =>
+      call('mcp.read', { sessionId, request: { method: 'get_domain_model' } });
+    const before = await read();
+    await expect(call('workspace.close', { sessionId })).rejects.toThrow(
+      'SOURCE_CHANGED',
+    );
+    await expect(read()).resolves.toEqual(before);
+    await expect(openEditor(root)).rejects.toThrow('WORKSPACE_BUSY');
+    await call('workspace.close', { sessionId, discard: true });
     await (await openEditor(root)).close();
   } finally {
     await host.shutdown(true);

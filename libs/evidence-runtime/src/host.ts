@@ -273,8 +273,8 @@ export function createRuntimeHost(
         const pending = await entry.automation.detach();
         retire = () => detached.retire(entry.editor.root, pending);
       } else await entry.automation?.close(discard);
-      entry.mcp?.close();
     });
+    entry.mcp?.close();
     sessions.delete(entry.editor.state().sessionId);
     roots.delete(entry.identity);
     if (retire) retire();

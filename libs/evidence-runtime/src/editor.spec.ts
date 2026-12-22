@@ -275,7 +275,6 @@ it('retains the lease when the disk changes during close teardown', async () => 
   await expect(
     editor.close(false, async () => {
       appendFileSync(workspace.manifest, '\n');
-      await editor.checkSource();
     }),
   ).rejects.toThrow('SOURCE_CHANGED');
   expect(editor.snapshot()).toMatchObject({

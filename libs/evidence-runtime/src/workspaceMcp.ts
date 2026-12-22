@@ -55,12 +55,11 @@ export function bindWorkspaceMcp(
         );
         if (transaction) editor.commitTurn([transaction]);
         accepted = result.success;
-        if (!transaction) {
-          settle(accepted);
-          return result;
-        }
-        settle(true);
-        await editor.flush();
+        settle(accepted);
+        // Only an explicitly accepted write can resume a failed save. A gate
+        // check or a rejected operator must leave the blocked draft alone.
+        if (accepted && (transaction || editor.status().kind === 'failed'))
+          await editor.flush(true);
         return result;
       } catch (error) {
         if (!accepted) settle(false);
@@ -98,8 +97,8 @@ export async function openStandaloneMcp(root: string) {
       handle: (request: EvidenceMcpAppRequest) =>
         binding.handle(sessionId, request),
       async close() {
-        binding.close();
         await editor.close();
+        binding.close();
       },
     };
   } catch (error) {

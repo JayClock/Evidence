@@ -440,9 +440,11 @@ export async function openEditor(
         try {
           if (discard) await queue.pause();
           else await verifySaved();
-          await teardown?.();
-          if (!discard && queue.status().kind === 'conflict')
-            fail('SOURCE_CHANGED');
+          if (teardown) {
+            await teardown();
+            // File watchers may have stopped before the last external edit.
+            if (!discard) await verifySaved();
+          }
           queue.dispose();
           closed = true;
           lock?.release();
