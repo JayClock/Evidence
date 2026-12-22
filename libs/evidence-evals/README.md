@@ -79,6 +79,20 @@ OC02 requires a single committed `trace_evidence` transaction for the bank capab
 
 The gate reports `toolFirstSuccessRate` across the first call to each distinct tool in each task. It is null without calls. `toolRecoveries` counts subsequent successes by tool name as possible recoveries. `verifiedToolRecoveries` counts failed calls only in successful tasks with an explicit recovery check. Historical results without that check contribute zero verified recoveries.
 
+## First-draft quality
+
+`pnpm nx run evidence-evals:eval-first-draft-quality` runs three single-turn drafts for equipment rental, procurement, and adding a receipt to an existing order. The suite uses the standard Pi provider and reply judge with the credentials described above. It runs separately from the release suites and the offline matcher quality corpus.
+
+The native report at `dist/evals/first-draft-quality.json` retains every trial, including its reply or execution error, raw MCP inputs and results, before and after models, and assertion reasons with evidence references. With Langfuse configured, the existing reporter adds redacted traces and both assertion scores to a distinct experiment.
+
+The structural checks cover the specific drafting regressions in these cases. They flag saved 48-hour deadlines, unsupported third-party roles or rules, and amounts from the procurement example. The seeded order must retain its identity and confirmed quantity rule, including when a new rule would change the same decision point. The reply judge reviews whether the agent explains the workflow and leaves unknown terms open. Review the saved model and reply for novel phrasing or policy encodings outside the deterministic checks.
+
+The focused fixture requires workspace dependencies and runs with neither external examples nor model credentials.
+
+```sh
+pnpm exec vitest run --config libs/evidence-evals/vitest.config.mts libs/evidence-evals/src/graders/firstDraftQuality.spec.ts libs/evidence-evals/src/promptfoo/suiteSync.spec.ts
+```
+
 ## Staged evolution
 
 `pnpm nx run evidence-evals:eval-staged` runs the six staged cases and the four-turn evolution script; capability includes the same cases. `turnSnapshots` records the document, native blocker codes, model generation count and latency for each completed turn. `perTurnChecks` uses 1-based turn numbers and checks only that turn's document and tool calls. A later correction cannot make an earlier turn pass. `draftMetrics` keeps the first-turn performance counters and the trace ID for the full trial when enabled.

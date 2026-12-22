@@ -167,6 +167,14 @@ export const caseChecks = object({
   staged,
   apiStageGate: z.enum(['pass', 'block']),
   unchangedStoriesAndRules: flag,
+  firstDraftQuality: object({
+    existingOrder: object({
+      orderKey: text,
+      receiptKey: text,
+      receiptRoleKey: text,
+      ruleId: text,
+    }).optional(),
+  }),
   firstStory,
   firstJourney: object({ minStories: positive }),
   decisionReview,
