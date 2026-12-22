@@ -27,9 +27,10 @@ import { STORY_REFRESH_DELAY } from '../../state/storyQueries';
 import { storyQueryTestProvider } from '../../../test-support/storyQueryProvider';
 import { StoryDrawer } from './StoryDrawer';
 import { STORY_REHEARSAL_INTERVAL } from '../../state/useStoryRehearsal';
-import type {
-  StageStoryComments,
-  ValidateComments,
+import {
+  useStoryReviewComments,
+  type StageStoryComments,
+  type ValidateComments,
 } from '../../state/useStoryReviewComments';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
 
@@ -46,7 +47,7 @@ const setup = async ({
   onViewConcept = undefined as React.ComponentProps<
     typeof StoryDrawer
   >['onViewConcept'],
-  validateComments = undefined as ValidateComments | undefined,
+  validateComments = ((focus) => ({ focus, invalid: [] })) as ValidateComments,
   onLocateComment = undefined as React.ComponentProps<
     typeof StoryDrawer
   >['onLocateComment'],
@@ -130,6 +131,7 @@ const setup = async ({
     });
     source = liveDocument;
     const [lens, setLens] = useState(engineering);
+    const reviewComments = useStoryReviewComments('drawer-test');
     const playback = useStoryPlayback({
       api: window.evidenceAPI.story,
       handle: 'drawer-test',
@@ -142,6 +144,7 @@ const setup = async ({
       <>
         <button onClick={() => setLens(!lens)}>切换视角</button>
         <StoryDrawer
+          reviewComments={reviewComments}
           playback={drawerPlayback(playback)}
           aiConfigured={aiConfigured}
           onConfigureAi={onConfigureAi}

@@ -62,6 +62,8 @@ the local installer, version preview and GitHub release commands.
   **Esc** closes the active AI thread or focuses the current canvas selection.
   Opening **概念词典** pauses playback and the selected step remains available
   when you return to review.
+- In **待确认收件箱**, check the proposed changes before choosing **确认这项修订**. Changing the question, target or model revision invalidates an open preview. Each **仅允许本次** prompt applies to one proposed write. If a write is denied or fails, review the proposal again before retrying.
+- Preparing a draft from **修改意见** leaves it in the composer until you send it. If a step is no longer available, correct the affected comments before submitting the batch. Edits made while a request is running remain in the list, even if the wording matches the original.
 - Open **链式联调** from **故事工具**, **联调此步** from the central contract,
   or **在工程视角原位联调** from a step in delivery. Inspect the example before sending any requests. Use **运行至此** or press **Cmd/Ctrl+Enter** in the positive run panel to run
   just the unpassed prerequisites and stop after that node. If a prerequisite

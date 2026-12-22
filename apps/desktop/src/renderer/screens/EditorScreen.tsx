@@ -200,10 +200,10 @@ const EditorWorkspace = ({
       ? state.persistenceId
       : undefined;
   useStoryQueryScope(storyHandle, project.rootPath, state.persistenceRevision);
-  const modeling = useEditorModeling(state, surfaces);
+  const reviewComments = useStoryReviewComments(state.persistenceId);
+  const modeling = useEditorModeling(state, surfaces, reviewComments);
   const { liveModel, modelActionsBlocked } = modeling;
   const review = useEditorReview(state, surfaces, modeling);
-  const reviewComments = useStoryReviewComments();
   const [commentListOpen, setCommentListOpen] = useState(false);
   const [rehearsalInteraction, setRehearsalInteraction] = useState(0);
   const interruptRehearsal = () =>
@@ -2279,7 +2279,7 @@ ${intent.prompt}`,
               reviewComments={reviewComments}
               onStageComments={(batch) =>
                 batch.focus.flowId === selectedFlowId && !!liveStoryProjection
-                  ? modeling.stageStoryComments(batch, reviewComments.settle)
+                  ? modeling.stageStoryComments(batch)
                   : { accepted: false, reason: '故事已变化，请重新核对意见。' }
               }
               commentFlowLabels={

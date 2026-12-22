@@ -17,7 +17,8 @@ import {
 
 import type {
   StageStoryComments,
-  StoryCommentBatch,
+  StoryCommentStageResult,
+  StoryReviewComments,
 } from '@evidence/desktop-feature-story';
 import { useAiConfiguration } from '../../state/AiConfiguration';
 import type { EditorSessionState } from '../../state/useEditorSession';
@@ -29,12 +30,6 @@ export interface CanvasAiDockState {
   readonly frameAddedIds: readonly string[] | null;
 }
 
-type ComposerDraftAcceptance = ReturnType<StageStoryComments>;
-
-interface StoryCommentSubmission {
-  settle: () => void;
-}
-
 interface ComposerDraft {
   workspace: string;
   scope?: string;
@@ -43,7 +38,7 @@ interface ComposerDraft {
   focus: CanvasAiIntent['focus'];
   intent?: Pick<CanvasAiIntent, 'readOnly' | 'rehearsal' | 'sketch'>;
   revision?: number;
-  storyComments?: StoryCommentSubmission;
+  storyCommentBatchId?: string;
 }
 
 interface ChangedTargets {
@@ -61,8 +56,8 @@ const importedSourcePrefix =
 
 export const useEditorModeling = (
   state: EditorSessionState,
-
   surfaces: EditorSurfaces,
+  reviewComments: StoryReviewComments,
 ) => {
   const { project, session, selection, persistenceId } = state;
   const currentWorkspace = useRef<string | null>(null);
@@ -219,15 +214,34 @@ export const useEditorModeling = (
   }, [commandBarRef, composerFocusToken]);
 
   const [stagedDraft, setComposerDraft] = useState<ComposerDraft>();
+  const {
+    draft: storyDraft,
+    dismiss: dismissStoryComments,
+    stage,
+    submit: submitBatch,
+  } = reviewComments;
+  const storyComposerDraft = useMemo<ComposerDraft | undefined>(
+    () =>
+      storyDraft && {
+        workspace: persistenceId,
+        scope: storyDraft.batch.id,
+        text: storyDraft.text,
+        focus: { kind: 'canvas', storyReviewFocus: storyDraft.batch.focus },
+        intent: { sketch: false },
+        revision: storyDraft.revision,
+        storyCommentBatchId: storyDraft.batch.id,
+      },
+    [persistenceId, storyDraft],
+  );
   const composerDraft =
-    stagedDraft?.workspace === persistenceId ? stagedDraft : undefined;
+    storyComposerDraft ??
+    (stagedDraft?.workspace === persistenceId ? stagedDraft : undefined);
   const nextTransientDraft = useRef(0);
   const stageComposerDraft = useCallback(
     (
       { focus, prompt, ...options }: CanvasAiIntent,
       bindRevision = false,
-      storyComments?: StoryCommentSubmission,
-    ): ComposerDraftAcceptance => {
+    ): StoryCommentStageResult => {
       const text = prompt?.trim();
       if (!text) return { accepted: false, reason: '草稿内容为空。' };
       if (running || !allowModelAction())
@@ -252,38 +266,34 @@ export const useEditorModeling = (
           session.selectEdge(focus.edgeId);
       }
       if (focus.kind === 'what_if') setDismissedWhatIfFocus(null);
-      if (focus.kind === 'canvas' && !storyComments) session.clearSelection();
+      if (focus.kind === 'canvas') session.clearSelection();
       const scope =
-        storyComments || (bindRevision && options.readOnly)
+        bindRevision && options.readOnly
           ? JSON.stringify(['prepared', nextTransientDraft.current++])
           : undefined;
+      dismissStoryComments();
       setComposerDraft({
         workspace: persistenceId,
         scope,
         text,
         focus,
         ...(bindRevision && { intent: options, revision: session.revision() }),
-        storyComments,
       });
-      if (storyComments) openCanvasAi();
-      else focusComposer();
+      focusComposer();
       return { accepted: true };
     },
     [
       allowModelAction,
+      dismissStoryComments,
       focusComposer,
-      openCanvasAi,
       running,
       session,
       persistenceId,
     ],
   );
 
-  const stageStoryComments = useCallback(
-    (
-      batch: StoryCommentBatch,
-      settle: (batch: StoryCommentBatch) => void,
-    ): ComposerDraftAcceptance => {
+  const stageStoryComments = useCallback<StageStoryComments>(
+    (batch) => {
       if (state.persistence.kind === 'conflict' || state.reloadError)
         return {
           accepted: false,
@@ -299,33 +309,43 @@ export const useEditorModeling = (
             `第 ${stepSequence} 步${fieldName ? ` · ${fieldName}` : ''}：\n${comment}`,
         ),
       ].join('\n\n');
-      const result = stageComposerDraft(
-        {
-          focus: { kind: 'canvas', storyReviewFocus: focus },
-          prompt,
-          sketch: false,
-        },
-        true,
-        { settle: () => settle(batch) },
-      );
-      return result.accepted
-        ? { ...result, onListExited: focusComposer }
-        : result;
+      if (
+        running ||
+        !allowModelAction() ||
+        !stage(batch, session.revision(), prompt)
+      )
+        return {
+          accepted: false,
+          reason: '当前模型正在更新，请等待本轮结束。',
+        };
+      setComposerDraft(undefined);
+      openCanvasAi();
+      return { accepted: true, onListExited: focusComposer };
     },
     [
       ai?.aiConfigured,
+      allowModelAction,
       focusComposer,
-      stageComposerDraft,
+      openCanvasAi,
+      running,
+      session,
+      stage,
       state.persistence.kind,
       state.reloadError,
     ],
   );
 
-  const dismissComposerDraft = useCallback((expected?: ComposerDraft) => {
-    setComposerDraft((current) =>
-      expected === undefined || current === expected ? undefined : current,
-    );
-  }, []);
+  const dismissComposerDraft = useCallback(
+    (expected?: ComposerDraft) => {
+      if (!expected || expected.storyCommentBatchId)
+        dismissStoryComments(expected?.storyCommentBatchId);
+      if (!expected?.storyCommentBatchId)
+        setComposerDraft((current) =>
+          expected === undefined || current === expected ? undefined : current,
+        );
+    },
+    [dismissStoryComments],
+  );
 
   const completeComposerDraft = useCallback((expected: ComposerDraft) => {
     setComposerDraft((current) => {
@@ -347,7 +367,7 @@ export const useEditorModeling = (
       }: CanvasAiIntent,
       promptPrefix = '',
       composerScope?: string,
-      submission?: { revision: number; onCommitted?: () => void },
+      submission?: { revision: number },
     ): Promise<boolean> => {
       if (running || !allowModelAction()) return false;
       const graph = session.getGraph();
@@ -407,11 +427,14 @@ export const useEditorModeling = (
       const previous = session.getCheckpoints().at(-1);
       const result = await submit(text, turnFocus, promptPrefix, {
         composerScope,
-        revision: submission?.revision,
+        revision:
+          submission?.revision ??
+          (focus.kind === 'canvas' && focus.storyReviewFocus
+            ? session.revision()
+            : undefined),
       });
       if (currentWorkspace.current !== persistenceId || result.cancelled)
         return false;
-      if (result.success && result.turnId) submission?.onCommitted?.();
       const current = session.getCheckpoints().at(-1);
       const pending = sketch && current !== previous ? current : undefined;
       const beforeIds = new Set(
@@ -445,6 +468,16 @@ export const useEditorModeling = (
       submit,
       persistenceId,
     ],
+  );
+
+  const submitStoryComments = useCallback(
+    (batchId: string, intent: CanvasAiIntent) => {
+      const revision = session.revision();
+      return submitBatch(batchId, revision, () =>
+        dispatchIntent({ ...intent, sketch: false }, '', batchId, { revision }),
+      );
+    },
+    [dispatchIntent, session, submitBatch],
   );
 
   const startImportedSketch = useCallback(
@@ -525,6 +558,7 @@ export const useEditorModeling = (
     composerDraft,
     stageComposerDraft,
     stageStoryComments,
+    submitStoryComments,
     completeComposerDraft,
     dismissComposerDraft,
     openCanvasAi,

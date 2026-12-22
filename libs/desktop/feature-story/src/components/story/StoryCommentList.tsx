@@ -5,7 +5,7 @@ import type {
   StageStoryComments,
   StoryCommentListPosition,
   ValidateComments,
-  useStoryReviewComments,
+  StoryReviewComments,
 } from '../../state/useStoryReviewComments';
 
 export function StoryCommentList({
@@ -19,11 +19,11 @@ export function StoryCommentList({
   position,
   onClose,
 }: {
-  comments: ReturnType<typeof useStoryReviewComments>;
+  comments: StoryReviewComments;
   flowId: string;
   flowLabels?: ReadonlyMap<string, string>;
   queue: readonly QueuedComment[];
-  validate?: ValidateComments;
+  validate: ValidateComments;
   onStageComments?: StageStoryComments;
   onLocate?: (
     item: QueuedComment,
@@ -69,7 +69,7 @@ export function StoryCommentList({
   );
 
   const stage = () => {
-    if (!validate || !onStageComments || editing || exit) return;
+    if (!onStageComments || editing || exit) return;
     const { batch, invalid } = comments.prepare(flowId, validate);
     setInvalid(invalid);
     if (!batch) {
@@ -125,9 +125,9 @@ export function StoryCommentList({
                 {flowLabels?.get(flowId) ?? flowId} · 第 {comment.stepSequence}{' '}
                 步{comment.fieldName && ` · ${comment.fieldName}`}
               </p>
-              {invalid.includes(item) && (
-                <p className="text-destructive">目标或意见内容已失效</p>
-              )}
+              {invalid.some(
+                ({ id, version }) => id === item.id && version === item.version,
+              ) && <p className="text-destructive">目标或意见内容已失效</p>}
               {draft ? (
                 <form
                   className="space-y-2"
@@ -234,7 +234,7 @@ export function StoryCommentList({
       <div className="flex justify-end">
         <Button
           size="xs"
-          disabled={!onStageComments || !validate || !queue.length || !!editing}
+          disabled={!onStageComments || !queue.length || !!editing}
           onClick={stage}
         >
           生成 AI 修订草稿

@@ -17,6 +17,7 @@ import { repeatedStoryDelivery } from '../../../tests/fixtures/repeatedStoryDeli
 import {
   closeWorkbenchDialog,
   createReadyChainStoryFixture,
+  deferred,
   findGlossary,
   openGlossaryList,
   readyCanvas,
@@ -177,6 +178,82 @@ describe('EditorScreen stage navigation', () => {
       focus: { kind: 'entities' },
     });
     expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('U1 preserves a staged batch and an edited field draft when a direct review succeeds', async () => {
+    const api = readyProject(createReadyChainStoryFixture());
+    const prompt = api.agent.prompt;
+    const finish = deferred<void>();
+    vi.spyOn(api.agent, 'prompt').mockImplementation(async (input) => {
+      const result = await prompt(input);
+      if (api.calls.prompt.length === 1) await finish.promise;
+      return result;
+    });
+    render(<EditorScreen rootPath="/models/procurement" />);
+    const script = within(
+      await screen.findByRole('region', { name: '业务故事' }),
+    );
+    fireEvent.click(
+      await script.findByRole('button', { name: '添加修改意见' }),
+    );
+    fireEvent.change(script.getByPlaceholderText('说明这一步应该怎么改'), {
+      target: { value: '保留另一个批次' },
+    });
+    fireEvent.click(script.getByRole('button', { name: '保存修改意见' }));
+    await selectStoryTool('修改意见');
+    fireEvent.click(
+      await screen.findByRole('button', { name: '生成 AI 修订草稿' }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '修改意见' })).toBeNull(),
+    );
+    const composer = screen.getByRole<HTMLTextAreaElement>('textbox', {
+      name: '业务场景',
+    });
+    expect(composer.value).toContain('保留另一个批次');
+
+    await selectStoryTool('字段审阅');
+    const fields = within(
+      await screen.findByRole('dialog', { name: '字段审阅' }),
+    );
+    const [field] = fields.getAllByRole('button', { name: /^审阅字段 / });
+    assert(field);
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: '直接让 AI 修改此字段' }),
+    );
+    const directDraft =
+      await script.findByPlaceholderText('说明这一步应该怎么改');
+    const original = '核对直接修订的日期';
+    fireEvent.change(directDraft, { target: { value: original } });
+    expect(api.calls.prompt).toHaveLength(0);
+    const directSend = script.getByRole('button', { name: '交给 AI 修改' });
+    act(() => {
+      fireEvent.click(directSend);
+      fireEvent.click(directSend);
+    });
+    await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
+    fireEvent.change(directDraft, { target: { value: '发送期间编辑' } });
+    fireEvent.change(directDraft, { target: { value: original } });
+    await act(async () => finish.resolve());
+    expect(directDraft).toHaveValue(original);
+    expect(directDraft).toBeVisible();
+    expect(composer.value).toContain('保留另一个批次');
+    expect(api.calls.prompt[0]?.focus).toMatchObject({
+      kind: 'canvas',
+      storyReviewFocus: {
+        comments: [expect.objectContaining({ comment: original })],
+      },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(api.calls.prompt).toHaveLength(2));
+    expect(api.calls.prompt[1]?.focus).toMatchObject({
+      kind: 'canvas',
+      storyReviewFocus: {
+        comments: [expect.objectContaining({ comment: '保留另一个批次' })],
+      },
+    });
   });
 
   it.each([true, false])(

@@ -115,7 +115,7 @@ export const EditorAiComposer = ({
   const draftFocus = modeling.composerDraft?.focus;
   const storyCommentDraft =
     !reviewSubject &&
-    modeling.composerDraft?.storyComments &&
+    modeling.composerDraft?.storyCommentBatchId &&
     draftFocus?.kind === 'canvas' &&
     draftFocus.storyReviewFocus?.flowId === surfaces.selectedFlowId
       ? modeling.composerDraft
@@ -136,7 +136,7 @@ export const EditorAiComposer = ({
     draftFocus.targetedRuleId === activeWhatIfFocus.targetedRuleId
       ? modeling.composerDraft
       : undefined;
-  const composerDraft = modeling.composerDraft?.storyComments
+  const composerDraft = modeling.composerDraft?.storyCommentBatchId
     ? storyCommentDraft
     : draftFocus?.kind === 'what_if'
       ? whatIfDraft
@@ -490,7 +490,7 @@ export const EditorAiComposer = ({
           );
         if (!draft || review.subject)
           return dispatchIntent(intent, '', conversationDraftScope);
-        if (draft.storyComments && intent.prompt?.trim() !== draft.text) {
+        if (draft.storyCommentBatchId && intent.prompt?.trim() !== draft.text) {
           const focus =
             focusOfSelection(state.selection) ??
             (receiptId
@@ -505,18 +505,24 @@ export const EditorAiComposer = ({
             return sent;
           });
         }
+        if (draft.storyCommentBatchId)
+          return modeling
+            .submitStoryComments(draft.storyCommentBatchId, {
+              ...intent,
+              focus: draft.focus,
+            })
+            .then((result) => {
+              if (result === 'stale')
+                toast.info('故事或修改意见已更新，请重新核对后生成草稿。');
+              return result === 'committed';
+            });
         if (draft.revision !== state.session.revision()) {
           modeling.dismissComposerDraft(draft);
-          toast.info(
-            draft.storyComments
-              ? '模型已更新，请重新核对修改意见后生成草稿。'
-              : '模型已更新，请重新检查后准备修复草稿。',
-          );
+          toast.info('模型已更新，请重新检查后准备修复草稿。');
           return Promise.resolve(false);
         }
         return dispatchIntent({ ...intent, ...draft.intent }, '', draft.scope, {
           revision: draft.revision,
-          onCommitted: draft.storyComments?.settle,
         }).then((sent) => {
           if (sent) modeling.completeComposerDraft(draft);
           return sent;
