@@ -85,7 +85,11 @@ function ImportedSketch({
   return null;
 }
 
-function useComposerDraft(draft?: { text: string }, preserveExisting = false) {
+function useComposerDraft(
+  draft?: { text: string },
+  preserveExisting = false,
+  onApply?: (text: string) => void,
+) {
   const aui = useAui();
   const applied = useRef<typeof draft>(undefined);
   useLayoutEffect(() => {
@@ -99,10 +103,10 @@ function useComposerDraft(draft?: { text: string }, preserveExisting = false) {
       previous.endsWith(`\n\n${draft.text}`)
     )
       return;
-    composer.setText(
-      previous.trim() ? `${previous}\n\n${draft.text}` : draft.text,
-    );
-  }, [aui, draft, preserveExisting]);
+    const text = previous.trim() ? `${previous}\n\n${draft.text}` : draft.text;
+    composer.setText(text);
+    onApply?.(text);
+  }, [aui, draft, preserveExisting, onApply]);
 }
 
 export type ScopedComposerDrafts = ReadonlyMap<
@@ -313,7 +317,7 @@ function ScopedAgentComposer(
     clearedGlossaryDraft ? undefined : composerDraft,
     !!readOnlyQuestion,
   );
-  useComposerDraft(props.reviewDraft);
+  useComposerDraft(props.reviewDraft, false, onReviewDraftEdit);
   const [composing, setComposing] = useState(false);
   const choosing = useRef(false);
   const panelId = useId();

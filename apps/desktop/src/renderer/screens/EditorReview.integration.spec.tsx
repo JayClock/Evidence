@@ -461,6 +461,49 @@ it.each(['rejected', 'stopped', 'mismatched'] as const)(
   },
 );
 
+it.each(['edit', 'discard', 'switch'] as const)(
+  'invalidates an active preview on %s before a late execution reply',
+  async (action) => {
+    const { api, document } = await setup();
+    const discard = vi.spyOn(api.agent, 'discardReviewPreview');
+    const prompt = api.agent.prompt;
+    const pending = deferred<void>();
+    api.agent.prompt = async (input) => {
+      const result = await prompt(input);
+      if (input.focus?.kind === 'canvas' && input.focus.reviewExecution) {
+        await pending.promise;
+        return result;
+      }
+      return { ...result, reviewProposal: paymentProposal(input) };
+    };
+    const input = await discuss();
+    send(input, twoDays);
+    fireEvent.click(
+      await screen.findByRole('button', { name: '确认这项修订' }),
+    );
+    await waitFor(() => expect(api.calls.prompt).toHaveLength(2));
+    if (action === 'edit')
+      fireEvent.change(input, { target: { value: '新的期限' } });
+    else if (action === 'discard')
+      fireEvent.click(screen.getByRole('button', { name: '丢弃原话' }));
+    else await card(delivery);
+    await waitFor(() =>
+      expect(discard).toHaveBeenCalledExactlyOnceWith({
+        rootPath,
+        persistenceId: 'editor',
+        previewId,
+      }),
+    );
+    await act(async () => pending.resolve());
+    expect(confirmation()).toBeNull();
+    expect(screen.queryByText('本次审阅已提交')).toBeNull();
+    expect(discard).toHaveBeenCalledOnce();
+    expect(api.calls.prompt).toHaveLength(2);
+    expect(api.agentMock.liveModel()?.document).toEqual(document);
+    expect(api.calls.persistence).toHaveLength(0);
+  },
+);
+
 it('retains the original question when a review request fails and only retries on send', async () => {
   const { api } = await setup();
   const prompt = api.agent.prompt;
@@ -651,13 +694,11 @@ it.each(['reply', 'confirmation'] as const)(
     await act(async () => pending.resolve());
     expect(current).toBeEnabled();
     expect(confirmation()).toBe(current);
-    if (late === 'reply')
-      expect(discard).toHaveBeenCalledExactlyOnceWith({
-        rootPath,
-        persistenceId: 'editor',
-        previewId,
-      });
-    else expect(discard).not.toHaveBeenCalled();
+    expect(discard).toHaveBeenCalledExactlyOnceWith({
+      rootPath,
+      persistenceId: 'editor',
+      previewId,
+    });
     expect(api.calls.prompt).toHaveLength(late === 'reply' ? 2 : 3);
     expect(api.calls.persistence).toHaveLength(0);
   },
@@ -1063,6 +1104,24 @@ it('D3 requires a successful report and reauthorizes supplementation against its
   expect(pane.queryByRole('button', { name: '确认举证' })).toBeNull();
 });
 
+it('I4 records the entire draft after appending the original question', async () => {
+  const { api } = await setup();
+  await card();
+  await selectStoryTool('核对本步');
+  await screen.findAllByText(/^核对本步 · 第/);
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  send(input, '原问题');
+  const restore = await screen.findByRole('button', { name: '取回原话' });
+  await waitFor(() => expect(input).toHaveValue(''));
+  fireEvent.change(input, { target: { value: '新草稿' } });
+  fireEvent.click(restore);
+  expect(input).toHaveValue('新草稿\n\n原问题');
+  fireEvent.click(screen.getByRole('button', { name: '记录为待核实问题' }));
+  const list = await openStoryReviewList();
+  expect(list.getByText('新草稿 原问题')).toBeVisible();
+  expect(api.calls.prompt).toHaveLength(1);
+  expect(api.calls.persistence).toHaveLength(0);
+});
 it('I4 records a step question locally and verifies it without writing or sending', async () => {
   const { api } = await setup();
   await card();

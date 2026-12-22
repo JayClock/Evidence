@@ -312,19 +312,12 @@ export const editorReviewMachine = setup({
         : {},
     ),
     editDraft: assign(({ context, event }) => {
-      if (
-        !context.subject ||
-        (event.type !== 'EDIT' && event.type !== 'RESTORE')
-      )
-        return {};
+      if (!context.subject || event.type !== 'EDIT') return {};
       const key = reviewScopeOf(context.subject);
       const drafts = new Map(context.draftText);
       if (event.text) drafts.set(key, event.text);
       else drafts.delete(key);
-      return {
-        draftText: drafts,
-        ...(event.type === 'RESTORE' && { restoreDraft: { text: event.text } }),
-      };
+      return { draftText: drafts };
     }),
     dropInput: assign(({ context }) => {
       if (!context.subject) return {};
@@ -365,6 +358,7 @@ export const editorReviewMachine = setup({
     retireProposal: assign(
       ({ context }, { status }: { status: 'stale' | 'denied' }) => ({
         proposal: undefined,
+        submission: undefined,
         receipts: receiptsWith(context, context.proposal!, status),
       }),
     ),
@@ -394,25 +388,22 @@ export const editorReviewMachine = setup({
   context: emptyReview,
   initial: 'available',
   on: {
-    WORKSPACE: [
-      {
-        guard: stateIn('#review.available.reviewing'),
-        target: '.available.idle',
-        actions: ['discardProposal', 'replaceWorkspace'],
-      },
-      { target: '.available.idle', actions: 'replaceWorkspace' },
-    ],
-    CLEAR: [
-      {
-        guard: stateIn('#review.available.reviewing'),
-        target: '.available.idle',
-        actions: ['discardProposal', 'replaceWorkspace'],
-      },
-      { target: '.available.idle', actions: 'replaceWorkspace' },
-    ],
+    WORKSPACE: {
+      target: '.available.idle',
+      actions: ['discardProposal', 'replaceWorkspace'],
+    },
+    CLEAR: {
+      target: '.available.idle',
+      actions: ['discardProposal', 'replaceWorkspace'],
+    },
     SUBJECT: { actions: ['changeSubject', raise({ type: 'INVALIDATE' })] },
     EDIT: { actions: ['editDraft', raise({ type: 'INVALIDATE' })] },
-    RESTORE: { actions: ['editDraft', raise({ type: 'INVALIDATE' })] },
+    RESTORE: {
+      actions: [
+        assign({ restoreDraft: ({ event }) => ({ text: event.text }) }),
+        raise({ type: 'INVALIDATE' }),
+      ],
+    },
     DROP_INPUT: { actions: ['dropInput', raise({ type: 'INVALIDATE' })] },
     NOTICE: { actions: 'setNotice' },
   },
@@ -554,6 +545,14 @@ export const editorReviewMachine = setup({
       },
     },
     submitting: {
+      on: {
+        INVALIDATE: {
+          // Local keep decisions have no cancellable preview.
+          guard: ({ context }) => !!context.proposal?.preview,
+          target: '#review.available.stale',
+          actions: ['discardProposal', markStale],
+        },
+      },
       invoke: {
         src: 'submitProposal',
         input: ({ context }) => context.submission!,
