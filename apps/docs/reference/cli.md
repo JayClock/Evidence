@@ -35,6 +35,7 @@ covers:
 | `test`                 | 详见 [`test`](#test)                                                    | 对运行中的服务执行已发布的验收计划。                                    |
 | `verify <stage>`       | 详见 [`verify`](#verify)                                                | 运行正式验证并写出适用的报告。                                          |
 | `export`               | 详见 [`export`](#export)                                                | 生成或逐字节校验发布契约、离线文档、实现卡和验收产物。                  |
+| `render`               | 详见 [`render`](#render)                                                | 仅从发布 JSON 或指定阶段的报告 JSON 离线重建 Markdown。                 |
 | `context <capability>` | 详见 [`context`](#context)                                              | 从已保存的模型查询单项能力。                                            |
 | `impact`               | `--baseline-workspace <dir>`                                            | 比较两个已保存模型的实现范围与复测范围。                                |
 | `diff <base> <target>` | `--format markdown\|json`                                               | 用固定版本 `oasdiff` 比较两个工作区或 OpenAPI JSON 文件的接口兼容性。   |
@@ -116,7 +117,7 @@ pnpm evidence context signContractCommodityOrder --workspace examples/commodity-
 pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --workspace examples/commodity-rfp --audience testing
 ```
 
-默认的 `full` 视角返回完整卡片及关联任务。`frontend` 提供客户端任务、交互和观察要求，`backend` 提供服务端任务、核算和正式 HTTP 义务，`testing` 提供场景、双侧义务及缺口。`selection` 与 `verificationDigest` 在各视角保持一致。用 `omitted` 查省略项，按 `full` 续查。`uncompiled` 保留未编译步骤和原因。桌面交付中心与 MCP 的 `get_implementation_context` 查询各自捕获的修订。离线交接从 `.evidence/INDEX.md` 进入 `tasks.md`，当前操作资格以客户端收到的 HAL 关系为准。
+默认的 `full` 视角返回完整卡片及关联任务。`frontend` 提供前端对接任务、字段责任、当前角色可读取的结果和后续操作，`backend` 提供服务端任务、核算和 HTTP 义务，`testing` 提供调用实例、HTTP 义务及业务缺口。`selection` 与 `verificationDigest` 在各视角保持一致。用 `omitted` 查省略项，按 `full` 续查。`uncompiled` 保留未编译步骤和原因。桌面交付中心与 MCP 的 `get_implementation_context` 查询各自捕获的修订。离线交接从 `.evidence/INDEX.md` 进入 `tasks.md`，当前操作资格以客户端收到的 HAL 关系为准。
 
 ## `impact`
 
@@ -124,7 +125,7 @@ pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --
 pnpm evidence impact --workspace examples/workflows/order-evolution/v2 --baseline-workspace examples/workflows/order-evolution/v1
 ```
 
-从两个工作区的模型和设置在内存中重建清单，不读取已导出的卡片，也不写文件或发送 HTTP 请求。JSON 中的 `direct` 列出新增、删除和业务变化，`dependents` 列出依赖方，`verificationChanged` 列出验证输入变化，`affectedTaskIds` 与 `clientObligationIds` 定位受影响的任务和客户端义务，`regressionCandidates` 补齐复测所需的前置能力。`byteChanged` 和 `assetBytesChanged` 比较重建的产物。用 `export --verify` 检查实际磁盘文件。省略基线或模型身份不一致时返回 `unknown` 并以 `1` 退出。
+从两个工作区的模型和设置在内存中重建清单，不读取已导出的卡片，也不写文件或发送 HTTP 请求。JSON 中的 `direct` 列出新增、删除和业务变化，`dependents` 列出依赖方，`verificationChanged` 列出验证输入变化，`affectedTaskIds` 定位受影响的任务，`regressionCandidates` 补齐复测所需的前置能力。`byteChanged` 和 `assetBytesChanged` 比较重建的产物。用 `export --verify` 检查实际磁盘文件。省略基线或模型身份不一致时返回 `unknown` 并以 `1` 退出。
 
 ## `export`
 
@@ -144,9 +145,26 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 | `--github` / `--no-github` / `--github-only` | 启用或跳过受管工作流。`--github-only` 仅生成或校验工作流。                                                    |
 | `--watch`                                    | 持续自动同步唯一一套 OpenAPI 与完整验收产物，使用工作区设置；不可与其他导出范围、配置覆盖或 `--verify` 组合。 |
 
-完整导出会生成自包含 OpenAPI、离线 Scalar 文档、HTTP 验收计划、Bruno 集合、能力卡和三个受管 GitHub Actions 工作流。`--tests` 包含验收与实现交付，包括 `delivery/implementation/` 下的 `plan.json`、`tasks.md`、`interactions.md` 和 `acceptance/` 下的 `interaction-acceptance.json`、`client-binding.example.json`。`--openapi` 发布契约、故事报告和 Scalar，跳过这五个验收范围内的文件。`--verify` 逐字节核验所选范围，缺文件时退出失败。导出、监听和静态核验都只处理本地文件。查阅 [工作区布局与迁移](./workspace-layout) 并从 `.evidence/INDEX.md` 进入交付物。
+完整导出会生成自包含 OpenAPI、离线 Scalar 文档、HTTP 验收计划、Bruno 集合、能力卡和三个受管 GitHub Actions 工作流。`--tests` 包含 `delivery/implementation/` 下的 `plan.json`、`tasks.md`、`interactions.md` 及 `acceptance/` 下的 HTTP 计划、Bruno 集合和映射。`--openapi` 发布契约、故事报告和 Scalar，跳过验收与实现交付。`--verify` 逐字节核验所选范围，缺文件时退出失败。导出、监听和静态核验都只处理本地文件。查阅 [工作区布局与迁移](./workspace-layout) 并从 `.evidence/INDEX.md` 进入交付物。
 
 导出会在需要时创建 `AGENTS.md`，仅当 `CLAUDE.md` 已存在时同步其中的区块。`--verify` 只比较这两个文件中的受管区块；`--no-agents-md` 不影响对 `.evidence/INDEX.md` 的校验。
+
+---
+
+## `render`
+
+```sh
+evidence render --workspace <dir>
+evidence render --workspace <dir> --report <stage>
+```
+
+`<dir>` 指包含 `.evidence/` 的目录。若要在空目录重建，按原相对路径放入同一次导出的 `.evidence/markdown.json` 及其所列的全部 JSON 输入。清单记录导出范围和输入摘要。完整导出、`--tests` 和 `--openapi` 各自提供所需输入，无需从其他版本补文件。
+
+默认重建本次发布范围内的 Markdown，包括工作区索引与受管导航区块。故事与旅程取自 `.evidence/stories/stories.json`，任务与调用说明取自计划、能力卡和共享契约，Bruno 交接说明取自 HTTP 计划和映射。版本、语言和配置相同时，重建结果与导出逐字节一致。若缺少输入、摘要不符或引用跨越不同发布来源，先按报错路径恢复同次导出的文件。检查通过后才写入受管内容，保留区块外的文字。
+
+`--report` 只重建指定报告。用已有报告文件名去掉扩展名作为阶段，例如 `evidence render --workspace . --report dod` 从 `.evidence/reports/dod.json` 生成 `dod.md`。输入是该次运行已脱敏的报告，重建不会发起新请求或产生新的验收结论。
+
+两种模式都不读取或修改源模型，也不执行 CEL。业务规则变化后先用 `export` 重新发布。要核对发布物与保存的模型是否一致，请用 `export --verify`。
 
 ---
 
@@ -192,22 +210,12 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 ```sh
 evidence verify contract --workspace "$MODEL_DIR" --baseline-workspace "$BASE_DIR" --require-baseline
 evidence verify acceptance --workspace "$MODEL_DIR" --target "$TEST_URL"
-evidence verify client --workspace "$MODEL_DIR" \
-  --target "$CLIENT_TEST_URL" --binding "$CLIENT_BINDING" \
-  --auth-profiles "$LOCAL_TEST_PROFILES" --flow direct-order --occurrence 'direct-order#sign'
 evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL"
 ```
 
 - `contract` 运行严格模型检查、受管产物核验，并在提供有效基线时运行原生 `oasdiff`。`--require-baseline` 要求已发布基线。`--agents-md` 或 `--no-agents-md` 可沿用导出时的 Agent 区块选项。
 - `acceptance` 要求显式 `--target`，支持 `test` 的用例选择、基线、凭据和执行选项。`--baseline-workspace` 需和 `--gate dod` 或 `--gate regression` 一起使用。CLI 负责适用的冒烟和派生阶段前置。使用 `test --verbose` 可查看本地执行的详细终端诊断。
-- `client` 面向显式授权的 Web 部署。`--target` 接收客户端 URL，`--binding` 接收正式 `ClientBinding` 文件，`--auth-profiles` 指向包含所选角色的测试身份 JSON。用 `--flow` 和 `--occurrence` 一起指定调用，单独传 `--flow` 选择该流程，省略两者选择全部客户端场景。安装 Playwright 对应的 Chromium，或用 `EVIDENCE_CHROMIUM_EXECUTABLE` 指向可用的 Chromium 可执行文件。应用和受测业务请求使用同一来源。
 - `contract-fuzz` 要求显式 `--target`、已发布的自包含 OpenAPI 和 `PATH` 中的 Schemathesis 4.35.0 `st`。支持 `--mode negative|all`（默认 `negative`）、`--max-examples <n>`（默认每操作 25 个）和 `--seed <n>`。认证从 `EVIDENCE_FUZZ_AUTH_HEADER` 读取完整的 Authorization 头。
-
-在下游把绑定的 `data.platform` 设为 `web`，按正式 Schema 填写构建和定位信息。定位支持 `testId` 或精确匹配的 `label`。部署页面须在就绪元素提供 `data-build-id`、`data-build-version` 和 `data-build-digest`，在身份元素提供 `data-role`。这些值用于核对实际构建和当前角色。[正式绑定 Schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance/schemas/client-binding.schema.json) · [模板 Schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance/schemas/client-binding-template.schema.json)
-
-客户端预检先冻结所选义务，再检查已发布的交互计划、绑定模板、正式绑定、规格摘要、目标和测试身份。误传模板或无效、过期、错绑的执行输入为 `error`，缺少必需输入或范围为空为 `incomplete`。这些情况在启动浏览器与访问部署前阻断。运行时还核对页面就绪、角色、构建和定位唯一性。可观察行为不符合预期时报告 `failed`。写入结果不明确时停止，查明账本状态后再运行。
-
-当前浏览器验证覆盖需要身份认证的直接入口、简单用户输入、实际请求、可见值和动作可用性。依赖前置故事、动态路径入口、异步轮询或其他尚未支持的观察时，所选场景保留在分母中并报告 `incomplete`。报价后签约仍可用卡片、Bruno 和 HTTP 验收核对。
 
 取得验证结果后，默认写出 `.evidence/reports/<stage>.json` 和 `.md`，适用时还写 `.xml`（JUnit）与 `.sarif`（可定位的静态发现）。验收门禁用 `dod` 或 `regression` 作报告文件名。`--write-reports` 仍可传入。终端默认输出可读详情，`--json` 和 `--report <markdown|junit|sarif>` 互斥。所有格式使用同一报告结论。在 `validation.data` 下检查 `conclusion`、`coverage.executed` 和 `disposition.allowContinue`，区分实际通过、允许的零执行、DoD pending 与阻断结果。详见 [CI 门禁](../how-to/ci-gates)。
 

@@ -24,11 +24,6 @@ import {
   type ImplementationOperation,
   type ImplementationSlice,
 } from './implementationSliceSchema.js';
-import type {
-  ClientAcceptanceScene,
-  ClientObligation,
-  InteractionAcceptancePlan,
-} from './interactionAcceptancePlan.js';
 import type { Interaction } from './interactionSpec.js';
 
 type Readiness = ImplementationContext['storyReadiness'][number];
@@ -40,11 +35,9 @@ type SnapshotIdentity = Pick<ImplementationContext, 'planDigest'> & {
 
 type CardData = ImplementationSlice['data'];
 type Audience = NonNullable<ImplementationQuery['audience']>;
-type ViewGap =
-  | (ImplementationPlan['data']['gaps'][number] & { source: 'implementation' })
-  | (InteractionAcceptancePlan['data']['gaps'][number] & {
-      source: 'client-acceptance';
-    });
+type ViewGap = ImplementationPlan['data']['gaps'][number] & {
+  source: 'implementation';
+};
 type DerivedPrefix = ImplementationDerivedPrefix & {
   obligations: AcceptanceObligation[];
 };
@@ -65,7 +58,6 @@ type ViewIdentity = Pick<
     };
     tasks: ImplementationTask[];
     interactions: Interaction[];
-    clientObligations: ClientObligation[];
     gaps: ViewGap[];
   };
 
@@ -78,9 +70,7 @@ type OperationEvidence = Pick<
   | 'asyncSeams'
 >;
 type ViewData = {
-  frontend: Omit<OperationEvidence, 'operations'> & {
-    scenes: ClientAcceptanceScene[];
-  };
+  frontend: OperationEvidence;
   backend: OperationEvidence &
     Pick<CardData, 'cases' | 'rules'> & {
       obligations: AcceptanceObligation[];
@@ -88,7 +78,6 @@ type ViewData = {
   testing: Pick<CardData, 'cases' | 'skippedDerivations'> & {
     derivedPrefixes: DerivedPrefix[];
     obligations: AcceptanceObligation[];
-    scenes: ClientAcceptanceScene[];
   };
 };
 
@@ -125,36 +114,18 @@ function projectInteraction(
   { flowId, occurrenceId, step }: ImplementationCase,
   route: ImplementationOperation,
   relatedFailures: ReadonlySet<string>,
-  scenes: readonly ClientAcceptanceScene[],
-  clientObligations: readonly ClientObligation[],
 ): Interaction {
-  const scene = scenes.find(
-    ({ interactionId }) => interactionId === interaction.interactionId,
-  );
   return {
     ...interaction,
     occurrences: [{ flowId, occurrenceId }],
     operationRefs: interaction.operationRefs.filter(
       (ref) => ref === route.operationId || ref === route.routeId,
     ),
-    prerequisites: scene?.prerequisites ?? interactionPrerequisites(step),
+    prerequisites: interactionPrerequisites(step),
     outcomes: interactionOutcomes(step, route),
     failures: interaction.failures.filter(({ failureRef }) =>
       relatedFailures.has(failureRef),
     ),
-    observations: interaction.observations.map((observation) => {
-      const obligation = clientObligations.find(
-        ({ interactionId, observationRef, observer }) =>
-          interactionId === interaction.interactionId &&
-          observationRef === observation.observationRef &&
-          observer === observation.observer,
-      );
-      if (!obligation) return observation;
-      const { expected: _, ...definition } = observation;
-      return obligation.expected === undefined
-        ? definition
-        : { ...definition, expected: obligation.expected };
-    }),
   };
 }
 
@@ -371,20 +342,6 @@ export function implementationView(
   const interactionIds = new Set(
     interactions.map(({ interactionId }) => interactionId),
   );
-  const acceptance = context.interactionAcceptancePlan.data;
-  const scenes = acceptance.scenes.filter(
-    (scene) =>
-      interactionIds.has(scene.interactionId) &&
-      matchesOccurrence(scene.occurrence),
-  );
-  const clientObligations = acceptance.clientObligations.filter(
-    (obligation) =>
-      interactionIds.has(obligation.interactionId) &&
-      matchesOccurrence(obligation.occurrence),
-  );
-  const clientObligationIds = new Set(
-    clientObligations.map(({ clientObligationId }) => clientObligationId),
-  );
   const plan = context.implementationPlan.data;
   const cardTasks = plan.tasks.filter((task) => task.sliceKey === sliceKey);
   const scopedTasks = cardTasks.filter((task) => {
@@ -418,24 +375,13 @@ export function implementationView(
   const cardInteractionIds = new Set(
     data.interactions.map(({ interactionId }) => interactionId),
   );
+  for (const { obligationRefs } of cardTasks)
+    for (const { obligationId } of obligationRefs)
+      knownOccurrenceRefs.add(obligationId);
   const matchesGap = gapFilter([
     {
-      known: new Set([
-        ...knownOccurrenceRefs,
-        ...acceptance.obligationIds,
-        ...acceptance.clientObligations
-          .filter(({ interactionId }) => cardInteractionIds.has(interactionId))
-          .map(({ clientObligationId }) => clientObligationId),
-        ...acceptance.scenes
-          .filter(({ interactionId }) => cardInteractionIds.has(interactionId))
-          .map(({ sceneId }) => sceneId),
-      ]),
-      selected: new Set([
-        ...selectedGapOccurrences,
-        ...obligationIds,
-        ...clientObligationIds,
-        ...scenes.map(({ sceneId }) => sceneId),
-      ]),
+      known: knownOccurrenceRefs,
+      selected: new Set([...selectedGapOccurrences, ...obligationIds]),
     },
     {
       known: new Set([
@@ -480,34 +426,26 @@ export function implementationView(
         completionCriteria: task.completionCriteria.filter((ref) =>
           matchesGap([ref], true),
         ),
-        obligationRefs: task.obligationRefs.filter((ref) =>
-          ref.kind === 'acceptance'
-            ? obligationIds.has(ref.obligationId)
-            : clientObligationIds.has(ref.clientObligationId),
+        obligationRefs: task.obligationRefs.filter(({ obligationId }) =>
+          obligationIds.has(obligationId),
         ),
         gaps: task.gaps.filter(({ refs }) => matchesGap(refs, true)),
         sources: task.sources.filter(({ ref }) => matchesGap([ref], true)),
       }));
   const gaps = new Map<string, ViewGap>();
-  function addGap(gap: ViewGap) {
-    gaps.set(
-      JSON.stringify([gap.source, gap.kind, gap.message, gap.refs]),
-      gap,
-    );
+  function addGap(gap: ImplementationPlan['data']['gaps'][number]) {
+    gaps.set(JSON.stringify([gap.kind, gap.message, gap.refs]), {
+      ...gap,
+      source: 'implementation',
+    });
   }
   for (const gap of plan.gaps) {
-    if (matchesGap(gap.refs, gap.refs.length === 0))
-      addGap({ ...gap, source: 'implementation' });
+    if (matchesGap(gap.refs, gap.refs.length === 0)) addGap(gap);
   }
   for (const { gaps: taskGaps } of scopedTasks) {
     for (const gap of taskGaps) {
-      if (matchesGap(gap.refs, true))
-        addGap({ ...gap, source: 'implementation' });
+      if (matchesGap(gap.refs, true)) addGap(gap);
     }
-  }
-  for (const gap of acceptance.gaps) {
-    if (matchesGap(gap.refs, gap.refs.length === 0))
-      addGap({ ...gap, source: 'client-acceptance' });
   }
 
   const affected = reverseImplementationClosure(
@@ -541,40 +479,23 @@ export function implementationView(
     tasks: projectedTasks,
     interactions: occurrence
       ? interactions.map((item) =>
-          projectInteraction(
-            item,
-            occurrence,
-            operations[0]!,
-            relatedFailures,
-            scenes,
-            clientObligations,
-          ),
+          projectInteraction(item, occurrence, operations[0]!, relatedFailures),
         )
       : interactions,
-    clientObligations,
     gaps: [...gaps.values()],
   };
   if (audience === 'full') return { ...common, audience, card, omitted: [] };
 
   const omitted = ['card'];
   switch (audience) {
-    case 'frontend': {
-      const { supportingReads, navigation, requestLifecycles, asyncSeams } =
-        operationEvidence(data, operations, routeId);
+    case 'frontend':
       return {
         ...common,
         audience,
         full,
         omitted,
-        data: {
-          supportingReads,
-          navigation,
-          requestLifecycles,
-          asyncSeams,
-          scenes,
-        },
+        data: operationEvidence(data, operations, routeId),
       };
-    }
     case 'backend': {
       const evidence = operationEvidence(data, operations, routeId);
       const rules = wholeCard
@@ -598,7 +519,6 @@ export function implementationView(
           cases,
           derivedPrefixes,
           obligations,
-          scenes,
           skippedDerivations: wholeCard
             ? data.skippedDerivations
             : data.skippedDerivations.filter(

@@ -65,16 +65,15 @@ flowchart LR
   B --> C[React Flow Map & Chat Review]
   C -->|Apply and review Story/Journey| D[Static Checks & Story Replay]
   C -->|Comment or restore checkpoint| B
-  D --> E[Export OpenAPI 3.1, implementation tasks, and acceptance plans]
+  D --> E["Publish OpenAPI 3.1, tasks and the HTTP acceptance plan"]
   E --> F[Implement client and service from cards and interactions]
   E --> G[Check API compatibility]
   F --> H[HTTP acceptance on test deployment]
-  F --> I[Web client acceptance on test deployment]
   H -->|Service assertions| F
-  I -->|Client assertions| F
+  E --> I[Rebuild Markdown offline from published JSON]
 ```
 
-> Evidence gives client, service, and verification teams one model for records, references, calculations, and observable requirements. Teams choose their own language, framework, and storage. Service and Web client verification independently establish the selected business behavior on authorized test deployments.
+> Frontend and backend teams share a business model. Evidence verifies permissions, calculations and rejections over HTTP. Product teams choose their stack and maintain interfaces and UI tests in their own repositories.
 >
 > Further reading: [Macro Determinism, Micro Flexibility (Paradigm Overview)](https://jayclock.github.io/Evidence/en/concepts/ai-coding-paradigm) · [Driving AI Coding with Evidence (Workflow)](https://jayclock.github.io/Evidence/en/how-to/ai-coding-workflow)
 
@@ -84,7 +83,7 @@ flowchart LR
 - **AI-Native Workbench & Typed Operators**: Connect built-in Pi (cloud models or keyless local OpenAI-compatible endpoints such as Ollama), local ACP CLIs (`claude-agent-acp`, `codex-acp`, `opencode acp`), or external MCP clients (Cursor / Claude Desktop via the desktop MCP bridge). All writes execute as atomic reviewable patches. [AI & MCP Setup](https://jayclock.github.io/Evidence/en/how-to/ai-and-mcp)
 - **Story Replay & What-If Breach Simulation**: Replay business stories offline with explicit business clocks and `narration`; trigger five local breach hypotheses (overdue non-delivery, late confirmation, quantity/amount shortfall, failed outcome, missing supporting evidence) to inspect frozen downstream steps and co-author remedies with AI. [Story & What-If](https://jayclock.github.io/Evidence/en/how-to/story-and-whatif)
 - **CEL Derivation & Capability Discipline**: Record evidence facts with `fact` and trace upstream attributes with `reference`. Declare totals, deadlines, and completion predicates with CEL, and bind boundary operation results with `capability-output`. Exported API schemas keep derived and capability outputs read-only, while acceptance compilation derives HTTP `422` / `409` and capability-error checks alongside rule `counterexamples`. [CEL & Capability Outputs](https://jayclock.github.io/Evidence/en/how-to/cel-derivation)
-- **Client and service delivery**. Start at `.evidence/INDEX.md` to pick up tasks and follow the capability card and interaction guide. Browse the standard HAL OpenAPI 3.1 contract in offline Scalar and replay mapped requests with the official Bruno CLI. Run `evidence test` for service acceptance and `evidence verify client` to collect evidence from a real Web deployment. Desktop saves and `evidence export --watch` sync the publication. [Workspace layout and migration](https://jayclock.github.io/Evidence/en/reference/workspace-layout)
+- **Client and service delivery**. Start at `.evidence/INDEX.md` to pick up tasks and follow the capability card and interaction guide. Browse the standard HAL OpenAPI 3.1 contract in offline Scalar and replay mapped requests with the official Bruno CLI. Run `evidence test` for service acceptance. Desktop saves and `evidence export --watch` sync the publication. [Workspace layout and migration](https://jayclock.github.io/Evidence/en/reference/workspace-layout)
 - **Opt-In OTLP / Langfuse Observability & Promptfoo Evals**: Disabled by default; inspect `invoke_agent evidence-pi` turns and `execute_tool` spans, attribute implicit human review feedback, and import candidate traces into Promptfoo suites. [Observability](https://jayclock.github.io/Evidence/en/how-to/observability)
 
 ---
@@ -136,9 +135,9 @@ PASSED: static model checks (not HTTP acceptance)
 Deliverables synchronized (exact byte comparison; no files written).
 ```
 
-After editing a model, run `pnpm evidence export --workspace examples/commodity-rfp` to regenerate deliverables and inspect the Git diff, or `pnpm evidence story --workspace examples/commodity-rfp --export` to refresh `.evidence/stories/story.md`.
+After editing a model, run `pnpm evidence export --workspace examples/commodity-rfp` to regenerate deliverables and inspect the Git diff. A full export publishes stories and journeys in `.evidence/stories/stories.json`. `.evidence/markdown.json` records the scope and input digests. Keep the JSON from one publication at its original relative paths and run `evidence render --workspace <dir>` to rebuild Markdown offline for that scope. Use `evidence render --workspace <dir> --report <stage>` to rebuild one report from its redacted JSON without accessing the model or service. [Migration and rollback](https://jayclock.github.io/Evidence/en/reference/workspace-layout#migrate-an-existing-workspace)
 
-A full export generates three managed GitHub Actions workflows by default. Use `evidence export --github-only` to refresh them alone. CI runs the applicable stages against authorized test deployments. HTTP acceptance and explicitly authorized client acceptance write separate reports under `.evidence/reports/`. [CI gates and authorization inputs](https://jayclock.github.io/Evidence/en/how-to/ci-gates)
+A full export generates three managed GitHub Actions workflows by default. Use `evidence export --github-only` to refresh them alone. CI runs HTTP acceptance against an authorized test service and writes reports under `.evidence/reports/`. [CI gates and authorization inputs](https://jayclock.github.io/Evidence/en/how-to/ci-gates)
 
 ### Run Black-Box HTTP Acceptance
 
@@ -158,7 +157,7 @@ Both signing requests include the SKU, quantity and unit price. For a quoted ord
 
 Run `pnpm example:commodity-rfp:accept` to replay HTTP acceptance on an ephemeral port. The runner follows `Location` and HAL links and checks the statuses and amounts for both signing paths. For your own service, use `--target` with its base URL.
 
-Follow `delivery/implementation/tasks.md` from `.evidence/INDEX.md`, use `plan.json` for assignments, and read `interactions.md` for client behavior. `acceptance/interaction-acceptance.json` defines client obligations and `acceptance/client-binding.example.json` provides the template for a downstream binding. With Chromium available, the [procurement reference client](examples/commodity-rfp/README.md#运行-web-客户端验收) tests the real page and the actual submitted fields. A passing HTTP report establishes the selected service obligations.
+Follow `delivery/implementation/tasks.md` from `.evidence/INDEX.md` and use `plan.json` for assignments. Frontend developers can read `interactions.md` or run `pnpm evidence context 'direct-order#sign' --flow direct-order --workspace examples/commodity-rfp --audience frontend` to check which fields the buyer submits, which results they can read and what can happen next. Use the current HAL links for available actions. [Product tests](apps/docs/en/how-to/ai-coding-workflow.md) cover when and how the page displays the total.
 
 ---
 

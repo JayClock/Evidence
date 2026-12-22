@@ -60,6 +60,7 @@ import {
   readBrunoSlice,
   readPublishedImplementation,
   registeredExtensions,
+  renderInteractionDelivery,
   validateBrunoToolBinding,
   validateImplementationManifest,
   verifyImplementationArtifacts,
@@ -69,7 +70,6 @@ import {
 import {
   implementationManifestSchema,
   implementationVerificationDigest,
-  serviceDigest,
 } from '../../src/implementationManifest.js';
 import {
   domainResourcesSchema,
@@ -245,13 +245,29 @@ function compileEditedModel(
   };
 }
 
+it('rebuilds the implementation handoff from published JSON in any card read order', () => {
+  const { files, manifest } = artifacts;
+  const publication = renderInteractionDelivery({
+    source: manifest.source,
+    slices: manifest.data.slices
+      .map(({ file }) => JSON.parse(files[file]!))
+      .reverse(),
+    implementationPlan: JSON.parse(files['plan.json']!),
+  });
+  expect(publication.tasks).toBe(files['tasks.md']);
+  expect(publication.interactions).toBe(files['interactions.md']);
+  expect(Object.keys(manifest.data.products).sort()).toEqual([
+    brunoProduct,
+    'implementation.plan',
+  ]);
+});
+
 it('registers the production projector and validator boundary', () => {
   expect(registeredExtensions.map(({ id, kind }) => `${kind}:${id}`)).toEqual([
     'projector:implementation-slices',
     'projector:bruno',
     'validator:implementation-assets',
     'validator:acceptance.playwright',
-    'validator:client.playwright',
   ]);
   expect(
     registeredExtensions.every(
@@ -2173,6 +2189,22 @@ it('publishes the source-defined chapter POST without an authored operation or f
     },
   });
   expect(slice.data).not.toHaveProperty('firstCase');
+  const { tasks, gaps } = output.context.implementationPlan.data;
+  const gap = expect.objectContaining({
+    kind: 'uncompiled',
+    refs: [slice.data.sliceKey, routeId],
+  });
+  expect(gaps).toContainEqual(gap);
+  expect(
+    tasks.find(
+      (task) =>
+        task.sliceKey === slice.data.sliceKey &&
+        task.responsibility === 'verification',
+    ),
+  ).toMatchObject({
+    obligationRefs: [],
+    gaps: expect.arrayContaining([gap]),
+  });
   const reader = memoryReader(output);
   const card = readPublishedImplementation(reader, target);
   expect(card.data).toEqual(slice.data);
@@ -2433,7 +2465,6 @@ it('rejects rebinding a negative to a repeated occurrence of the same operation 
           card.source.policyDigest,
         );
         entry.semanticDigest = card.source.contentDigest;
-        entry.serviceDigest = serviceDigest(card);
         const bytes = `${compactCanonicalJson(card)}\n`;
         entry.byteDigest = implementationByteDigest(bytes);
         entry.verificationDigest = implementationVerificationDigest(card);
@@ -2916,6 +2947,14 @@ it('keeps a rule edit local and computes the same impact through live and publis
   });
   expect(published.direct).toEqual(live.direct);
   expect(published.dependents).toEqual(live.dependents);
+  expect(published.affectedTaskIds).toEqual(live.affectedTaskIds);
+  expect(live.affectedTaskIds).toEqual(
+    expect.arrayContaining(
+      context.implementationPlan.data.tasks
+        .filter(({ sliceKey }) => sliceKey === sign)
+        .map(({ taskId }) => taskId),
+    ),
+  );
   const unrelated = context.slices.find(
     ({ data }) =>
       data.identity.kind === 'read' &&

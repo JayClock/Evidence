@@ -189,12 +189,10 @@ export {
 } from './deliveryOccurrences.js';
 
 export * from './interactionSpec.js';
-export * from './interactionAcceptancePlan.js';
 export * from './implementationPlan.js';
 export {
   interactionId,
   implementationTaskId,
-  clientObligationId,
   type InteractionRef,
   type InteractionSourceSummary,
 } from './interactionContract.js';

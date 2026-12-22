@@ -55,6 +55,84 @@ const context = () => ({
   color: false,
 });
 
+it.each(['full', 'openapi', 'tests'])(
+  'rebuilds %s Markdown from JSON alone and rejects broken inputs before writing',
+  async (scope) => {
+    const args = scope === 'full' ? [] : [`--${scope}`];
+    expect(await dispatch(['export', ...args], context())).toBe(0);
+    const offline = path.join(root, 'offline');
+    const manifest = '.evidence/markdown.json';
+    const {
+      data: { inputs },
+    } = JSON.parse(readFileSync(path.join(root, manifest), 'utf8'));
+    const copy = (file: string) => {
+      const target = path.join(offline, file);
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(target, readFileSync(path.join(root, file)));
+    };
+    for (const file of [manifest, ...Object.keys(inputs)]) copy(file);
+    const errors: string[] = [];
+    const rebuild = () =>
+      dispatch(['render', '--workspace', offline], {
+        ...context(),
+        stderr: (msg) => errors.push(msg),
+      });
+    const agentFile = path.join(offline, 'AGENTS.md');
+    writeFileSync(agentFile, 'Keep my instructions.\n\n');
+    expect(await rebuild(), errors.join('\n')).toBe(0);
+    expect(readFileSync(agentFile, 'utf8')).toBe(
+      'Keep my instructions.\n\n' +
+        readFileSync(path.join(root, 'AGENTS.md'), 'utf8'),
+    );
+    const selected = [
+      '.evidence/INDEX.md',
+      ...(scope === 'tests'
+        ? []
+        : ['.evidence/stories/story.md', '.evidence/stories/journeys.md']),
+      ...(scope === 'openapi'
+        ? []
+        : [
+            '.evidence/delivery/implementation/tasks.md',
+            '.evidence/delivery/implementation/interactions.md',
+            '.evidence/acceptance/README.md',
+          ]),
+    ];
+    for (const file of selected)
+      expect(readFileSync(path.join(offline, file), 'utf8')).toBe(
+        readFileSync(path.join(root, file), 'utf8'),
+      );
+    const input =
+      scope === 'openapi'
+        ? '.evidence/stories/stories.json'
+        : Object.keys(inputs).find((file) => file.includes('/slices/'))!;
+    const index = path.join(offline, selected[0]!);
+    writeFileSync(index, 'Previous generation');
+    rmSync(path.join(offline, input));
+    expect(await rebuild()).toBe(1);
+    expect(errors.join('\n')).toContain(input);
+    errors.length = 0;
+    const other = JSON.parse(readFileSync(path.join(root, input), 'utf8'));
+    other.source.modelId = 'another-project';
+    writeFileSync(path.join(offline, input), JSON.stringify(other));
+    expect(await rebuild()).toBe(1);
+    expect(errors.join('\n')).toContain(input);
+    expect(readFileSync(index, 'utf8')).toBe('Previous generation');
+  },
+  30000,
+);
+
+it('rejects retired client checks before creating any report', async () => {
+  const errors: string[] = [];
+  expect(
+    await dispatch(['verify', 'client'], {
+      ...context(),
+      stderr: (msg) => errors.push(msg),
+    }),
+  ).toBe(1);
+  expect(errors.join('\n')).toContain('Expected verify contract');
+  expect(existsSync(paths.reports)).toBe(false);
+});
+
 it('exports validated contracts and native acceptance together, deterministically', async () => {
   const args = ['export'];
   const output: string[] = [];
@@ -73,12 +151,10 @@ it('exports validated contracts and native acceptance together, deterministicall
     'README.md',
     'bruno-tool-binding.json',
     'bruno.json',
-    'client-binding.example.json',
     'collection.bru',
     'environments',
     'evidence-acceptance.json',
     'evidence-output-digests.json',
-    'interaction-acceptance.json',
   ]);
   const { data } = validateImplementationManifest(
     JSON.parse(
@@ -164,12 +240,10 @@ it('selects individual artifacts without stale mixed generations', async () => {
     'README.md',
     'bruno-tool-binding.json',
     'bruno.json',
-    'client-binding.example.json',
     'collection.bru',
     'environments',
     'evidence-acceptance.json',
     'evidence-output-digests.json',
-    'interaction-acceptance.json',
   ]);
 });
 
@@ -297,8 +371,8 @@ it('verifies current default files one by one without repairing them or requesti
       '.evidence/delivery/implementation/plan.json',
       '.evidence/delivery/implementation/tasks.md',
       '.evidence/delivery/implementation/interactions.md',
-      '.evidence/acceptance/interaction-acceptance.json',
-      '.evidence/acceptance/client-binding.example.json',
+      '.evidence/markdown.json',
+      '.evidence/stories/stories.json',
       '.github/workflows/evidence-contract-gate.yml',
       '.github/workflows/evidence-acceptance.yml',
       '.github/workflows/evidence-contract-fuzz.yml',

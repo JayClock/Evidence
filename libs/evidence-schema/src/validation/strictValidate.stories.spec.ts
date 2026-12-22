@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { Ajv2020 } from 'ajv/dist/2020.js';
-import { z } from 'zod';
 import {
   deriveStoryStepInputs,
   validateStoryStepValues,
   strictValidateDomainModel,
   storyLineageFixtures,
   storyLineageSteps,
-  StoryObservationSchema,
   StoryStepASTSchema,
-  type StoryObservation,
   type StoryStepAST,
   type DomainStoryAST,
 } from '../index.js';
@@ -191,73 +187,31 @@ describe('domain story validation', () => {
       }).valid,
     ).toBe(false);
   });
-  it('validates observation references and scopes observation IDs to their step', () => {
+  it('rejects retired UI declarations with migration advice while keeping HTTP assertions', () => {
+    const current = { ...step, expect: { '$.requested_minor_units': 100 } };
+    expect(StoryStepASTSchema.parse(current)).toEqual(current);
     const visible = {
       id: 'result',
-      observerRef: step.targetActorRef!,
+      observerRef: step.actorRef,
       trigger: 'after-action',
       requirement: 'visible',
       field: 'requested_minor_units',
-    } as const satisfies StoryObservation;
-    const unavailable = {
-      id: 'entry',
-      observerRef: '27e04af5-c639-590b-b968-20a97d292cbf', // Inquirer in a separate context
-      trigger: 'entry',
-      requirement: 'unavailable',
-    } as const satisfies StoryObservation;
-    const steps = parent.steps.map((item) => ({
-      ...item,
-      observations: [visible, unavailable],
-    }));
-    const input = { ...loadFixtureModel(), stories: [{ ...parent, steps }] };
-    const parsed = DomainModelDocumentSchema.parse(
-      JSON.parse(JSON.stringify(input)),
-    );
-    expect(parsed.stories[0]?.steps).toEqual(steps);
-
-    const issues = (observations: StoryObservation[]) =>
-      validate({ ...parent, steps: [{ ...step, observations }] }).issues;
-    expect(
-      issues([visible, { ...unavailable, id: visible.id }]),
-    ).toContainEqual(
-      expect.objectContaining({
-        path: 'stories[0].steps[0].observations[1].id',
-        message: expect.stringContaining('duplicate observation id'),
-      }),
-    );
-    expect(issues([{ ...visible, field: 'confirmed_at' }])).toContainEqual(
-      expect.objectContaining({
-        path: 'stories[0].steps[0].observations[0].field',
-      }),
-    );
-    for (const observerRef of [
-      step.workObjectRef,
-      'ffffffff-ffff-4fff-8fff-ffffffffffff',
-    ])
-      expect(issues([{ ...unavailable, observerRef }])).toContainEqual(
-        expect.objectContaining({
-          code: 'story.reference',
-          path: 'stories[0].steps[0].observations[0].observerRef',
-        }),
-      );
-  });
-
-  it('enforces observation trigger and field rules in JSON Schema as well as Zod', () => {
-    const valid = new Ajv2020().compile(z.toJSONSchema(StoryObservationSchema));
-    const identity = { id: 'amount', observerRef: step.actorRef };
-    const field = 'requested_minor_units';
-    for (const [expected, observation] of [
-      [true, { requirement: 'visible', trigger: 'after-action', field }],
-      [true, { requirement: 'available', trigger: 'after-action' }],
-      [true, { requirement: 'unavailable', trigger: 'entry' }],
-      [false, { requirement: 'visible', trigger: 'after-action' }],
-      [false, { requirement: 'visible', trigger: 'entry', field }],
-      [false, { requirement: 'available', trigger: 'entry', field }],
-      [false, { requirement: 'unavailable', trigger: 'after-action', field }],
-    ] as const) {
-      const value = { ...identity, ...observation };
-      expect(StoryObservationSchema.safeParse(value).success).toBe(expected);
-      expect(valid(value)).toBe(expected);
+    };
+    for (const observations of [[], [visible], null]) {
+      const legacy = { ...current, observations };
+      expect(validate({ ...parent, steps: [legacy] })).toMatchObject({
+        valid: false,
+        issues: [
+          {
+            code: 'story.shape',
+            objectId: parent.id,
+            path: 'stories[0].steps[0].observations',
+            message: expect.stringMatching(
+              /pay.*downstream tests.*remove observations.*expect.*read stories/,
+            ),
+          },
+        ],
+      });
     }
   });
   it('reserves other_evidence write steps for terminal escalation hand-offs', () => {

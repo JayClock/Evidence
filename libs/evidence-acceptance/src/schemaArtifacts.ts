@@ -1,7 +1,3 @@
-import {
-  generateClientBindingTemplateSchema,
-  generateClientBindingSchema,
-} from './clientBinding.js';
 import { contractSchemaArtifacts } from '@evidence/schema';
 import {
   generateBrunoToolBindingSchema,
@@ -14,8 +10,6 @@ import {
 
 export const generateSchemaArtifacts = () =>
   contractSchemaArtifacts(
-    generateClientBindingTemplateSchema(),
-    generateClientBindingSchema(),
     generateBrunoToolBindingSchema(),
     generateImplementationDomainResourcesSchema(),
     generateImplementationManifestSchema(),

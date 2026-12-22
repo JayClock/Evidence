@@ -4,9 +4,7 @@ import {
   type ImplementationContext,
   type ImplementationSlice,
 } from '@evidence/acceptance-compiler';
-import type { ClientBinding } from './clientBinding.js';
 import {
-  serviceDigest,
   assignmentIndex,
   implementationVerificationDigest,
   type ImplementationManifest,
@@ -16,10 +14,7 @@ interface ImpactEntry {
   sliceKey: string;
   dependsOn: readonly string[];
   semanticDigest: string;
-  serviceDigest: string;
   taskIds: string[];
-  serviceTaskId: string;
-  clientObligationIds: string[];
   verificationDigest?: string;
   byteDigest?: string;
   toolDigests?: Record<string, string>;
@@ -37,10 +32,6 @@ export interface ImplementationImpact {
   assetBytesChanged: string[];
   regressionCandidates: string[];
   affectedTaskIds: string[];
-  clientObligationIds: string[];
-  bindingComparison:
-    | { status: 'not-compared' }
-    | { status: 'compared'; changedObligationIds: string[] };
 }
 
 type Snapshot = ImplementationManifest | ImplementationContext;
@@ -55,7 +46,6 @@ function entries(snapshot: Snapshot): readonly ImpactEntry[] {
     const { data, source } = slice;
     return {
       ...assignments(data.sliceKey),
-      serviceDigest: serviceDigest(slice),
       verificationDigest: implementationVerificationDigest(slice),
       sliceKey: data.sliceKey,
       dependsOn: data.dependsOn,
@@ -84,7 +74,6 @@ function usesCurrentSliceContract(snapshot: Snapshot): boolean {
 export function compareImplementationImpact(
   before: Snapshot | undefined,
   after: Snapshot,
-  bindings?: { before: ClientBinding; after: ClientBinding },
 ): ImplementationImpactResult {
   if (
     !before ||
@@ -178,62 +167,20 @@ export function compareImplementationImpact(
     for (const prerequisite of newEntries.get(key)!.dependsOn)
       regression.add(prerequisite);
   const affectedTaskIds = new Set<string>();
-  const clientObligationIds = new Set<string>();
-  for (const key of affected) {
-    const a = oldEntries.get(key),
-      b = newEntries.get(key);
-    const observationOnly =
-      a &&
-      b &&
-      a.serviceDigest === b.serviceDigest &&
-      a.semanticDigest !== b.semanticDigest;
-    for (const entry of [a, b])
-      if (entry) {
-        for (const id of entry.taskIds)
-          if (!observationOnly || id !== entry.serviceTaskId)
-            affectedTaskIds.add(id);
-        for (const id of entry.clientObligationIds) clientObligationIds.add(id);
-      }
+  for (const graph of [oldEntries, newEntries]) {
+    for (const key of affected) {
+      const entry = graph.get(key);
+      if (entry) for (const id of entry.taskIds) affectedTaskIds.add(id);
+    }
   }
-  const bindingComparison = bindings
-    ? compareBindings(bindings.before, bindings.after)
-    : { status: 'not-compared' as const };
-  if (bindingComparison.status === 'compared')
-    for (const id of bindingComparison.changedObligationIds)
-      clientObligationIds.add(id);
   return {
     status: 'comparable',
     affectedTaskIds: [...affectedTaskIds].sort(),
-    clientObligationIds: [...clientObligationIds].sort(),
-    bindingComparison,
     direct,
     dependents,
     verificationChanged,
     byteChanged,
     assetBytesChanged,
     regressionCandidates: [...regression].sort(),
-  };
-}
-
-function compareBindings(before: ClientBinding, after: ClientBinding) {
-  function byObligation({ data }: ClientBinding) {
-    const entries = new Map<string, unknown>();
-    const { platform, identity, ready, build } = data;
-    for (const binding of data.bindings) {
-      const entry = { binding, platform, identity, ready, build };
-      for (const id of binding.clientObligationIds) {
-        if (entries.has(id)) throw new Error(`CLIENT_BINDING_DUPLICATE: ${id}`);
-        entries.set(id, entry);
-      }
-    }
-    return entries;
-  }
-  const a = byObligation(before),
-    b = byObligation(after);
-  return {
-    status: 'compared' as const,
-    changedObligationIds: [...new Set([...a.keys(), ...b.keys()])]
-      .filter((id) => !equalJsonData(a.get(id), b.get(id)))
-      .sort(),
   };
 }

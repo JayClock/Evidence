@@ -33,16 +33,6 @@ const evidence = z.strictObject({
   taskId,
   obligationId: id,
   observation: observation.exclude(['skipped', 'missing']),
-  client: z
-    .strictObject({
-      sceneId: id,
-      observationRef: id,
-      buildDigest: digest,
-      actual: z.union([z.number(), z.boolean()]).optional(),
-      fields: z.array(id).optional(),
-      status: z.int().min(100).max(599).optional(),
-    })
-    .optional(),
   occurrence: z.strictObject({ flowId: id, occurrenceId: id }).optional(),
 });
 const item = z.strictObject({
@@ -171,16 +161,6 @@ export function readValidationReport(
     );
   if (data.startedAt > data.endedAt)
     throw new Error('VALIDATION_REPORT_TIME: end precedes start');
-  const client = plan.data.client;
-  if (
-    client &&
-    (data.validatorId !== 'client.playwright' ||
-      data.implementationVersion !== '1')
-  )
-    throw Error('VALIDATION_REPORT_CLIENT: wrong validator');
-  const selected = new Map(
-    client?.selection.map((row) => [row.obligationId, row]),
-  );
   const receipts = new Map<string, ValidationEvidence>();
   for (const receipt of data.evidence) {
     if (
@@ -192,32 +172,10 @@ export function readValidationReport(
       throw new Error(
         'VALIDATION_REPORT_EVIDENCE: conflicting or cross-plan receipt',
       );
-    const expected = selected.get(receipt.obligationId);
-    if (
-      receipt.taskId === 'client'
-        ? !expected ||
-          !receipt.client ||
-          !client?.build ||
-          receipt.client.buildDigest !== client.build.digest ||
-          receipt.client.sceneId !== expected.sceneId ||
-          receipt.client.observationRef !== expected.observationRef
-        : receipt.client !== undefined
-    )
-      throw Error(
-        'VALIDATION_REPORT_CLIENT: wrong application, scene or observation',
-      );
     receipts.set(receipt.evidenceId, receipt);
   }
   const tasks = new Map(plan.data.tasks.map((task) => [task.taskId, task]));
   for (const result of data.items) {
-    if (
-      result.taskId === 'client' &&
-      !equalJsonData(
-        selected.get(result.obligationId)?.occurrence,
-        result.occurrence,
-      )
-    )
-      throw Error('VALIDATION_REPORT_OCCURRENCE: client occurrence mismatch');
     if (result.taskId === 'acceptance') {
       const expected = acceptanceObligationOccurrence(result.obligationId);
       if (

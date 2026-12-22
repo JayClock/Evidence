@@ -151,6 +151,12 @@ it('D5: keeps CLI, MCP, and Desktop implementation context in parity across all 
       ...args,
     });
     expect(view.audience).toBe(audience);
+    expect(view).not.toHaveProperty('clientObligations');
+    expect(view).not.toHaveProperty('data.scenes');
+    if (view.status === 'available') {
+      for (const interaction of view.interactions)
+        expect(interaction).not.toHaveProperty('observations');
+    }
     expect(JSON.parse(cli.stdout[0]!), `CLI ${audience}`).toEqual(view);
     expect(await queryMcp(args), `MCP ${audience}`).toEqual({
       isError: false,
@@ -235,7 +241,6 @@ it('D5: keeps CLI, MCP, and Desktop implementation context in parity across all 
       full: { target, audience: 'full' },
       omitted: ['card'],
       interactions: full.interactions,
-      clientObligations: full.clientObligations,
       gaps: full.gaps,
     });
     expect(view.tasks.length).toBeGreaterThan(0);
@@ -244,6 +249,36 @@ it('D5: keeps CLI, MCP, and Desktop implementation context in parity across all 
         ({ responsibility }) => responsibility === responsibilities[audience],
       ),
     );
+    if (view.audience === 'frontend') {
+      const { operationId, id } = signingCase.step.route;
+      expect(view.data.operations).toMatchObject([
+        {
+          operationId,
+          routeId: id,
+          allowedRoles: [signingCase.step.actingRoleRef],
+        },
+      ]);
+      expect(view.data.navigation).toContainEqual(
+        expect.objectContaining({
+          sourceRouteId: id,
+          kind: 'action',
+          rel: 'ev:request-delivery',
+        }),
+      );
+      for (const task of view.tasks) {
+        expect(task.obligationRefs).toEqual([]);
+        expect(task.completionCriteria).toContain(operationId);
+      }
+    } else {
+      expect(view.tasks.flatMap((task) => task.obligationRefs)).toEqual(
+        expect.arrayContaining(
+          signingCase.obligations.map(({ obligationId }) => ({
+            kind: 'acceptance',
+            obligationId,
+          })),
+        ),
+      );
+    }
     if (view.audience === 'backend') {
       expect(view.data.cases).toEqual([signingCase]);
       expect(view.data.rules).toContainEqual(

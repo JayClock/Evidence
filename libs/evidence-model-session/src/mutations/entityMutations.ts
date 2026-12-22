@@ -372,8 +372,7 @@ export const entityReferences = (
       if (
         [step.actorRef, step.targetActorRef, step.workObjectRef].includes(
           entityId,
-        ) ||
-        step.observations?.some(({ observerRef }) => observerRef === entityId)
+        )
       )
         references.push({
           id: story.id,

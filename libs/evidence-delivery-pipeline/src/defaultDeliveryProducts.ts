@@ -90,6 +90,7 @@ export function assertDeliveryProducts(
     documentationFiles,
     workflows,
     workspaceIndex,
+    markdownManifest,
     agentEntryBlock,
     requiredReleaseFiles,
   }: {
@@ -100,6 +101,7 @@ export function assertDeliveryProducts(
     documentationFiles?: Files;
     workflows?: Files;
     workspaceIndex?: { path: string; content: string };
+    markdownManifest?: string;
     agentEntryBlock?: string;
     requiredReleaseFiles?: readonly string[];
   },
@@ -116,6 +118,8 @@ export function assertDeliveryProducts(
     typeof content === 'string' && content.length > 0;
   function hasOutput(file: string) {
     if (file === workspaceIndex?.path) return present(workspaceIndex.content);
+    if (file === `${WORKSPACE_RELATIVE_PATHS.evidenceDir}/markdown.json`)
+      return present(markdownManifest);
     if (file === 'AGENTS.md') return present(agentEntryBlock);
     for (const [directory, files] of Object.entries(outputs))
       if (file.startsWith(directory + '/'))

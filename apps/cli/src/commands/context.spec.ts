@@ -60,7 +60,37 @@ it('shows the selected signing instance across the four CLI audiences', async ()
     tasks: expect.arrayContaining([
       expect.objectContaining({ responsibility: 'client' }),
     ]),
-    clientObligations: full.clientObligations,
+    interactions: [
+      {
+        prerequisites: expect.arrayContaining([
+          'order-from-quotation-procurement-negotiation#quote',
+        ]),
+        inputs: expect.arrayContaining([
+          expect.objectContaining({
+            fieldRef: 'total_amount_minor',
+            writable: false,
+            source: 'service',
+          }),
+        ]),
+        outcomes: expect.arrayContaining([
+          expect.objectContaining({
+            kind: 'accepted',
+            factRef: expect.stringMatching(/\.total_amount_minor$/),
+          }),
+        ]),
+      },
+    ],
+    data: {
+      operations: [
+        {
+          method: 'POST',
+          path: '/inquiries/{inquiryId}/quotation/commodity-orders',
+        },
+      ],
+      supportingReads: [
+        { method: 'GET', path: '/commodity-orders/{contractId}' },
+      ],
+    },
   });
   expect(views.get('backend')).toMatchObject({
     tasks: expect.arrayContaining([

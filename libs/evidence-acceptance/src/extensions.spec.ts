@@ -6,16 +6,11 @@ import {
   implementationSliceProjector,
 } from './implementationArtifacts.js';
 import { brunoProjector } from './renderers/bruno/brunoToolBinding.js';
-import { clientValidator } from './runner/clientValidator.js';
 import { nativeAcceptanceValidator } from './runner/acceptanceValidationReport.js';
 
 const registrations = {
   projectors: [implementationSliceProjector, brunoProjector],
-  validators: [
-    implementationAssetsValidator,
-    nativeAcceptanceValidator,
-    clientValidator,
-  ],
+  validators: [implementationAssetsValidator, nativeAcceptanceValidator],
   conformance: acceptanceExtensionConformance,
 };
 
@@ -26,7 +21,6 @@ it('composes the incumbent Bruno projector and formal validator in production', 
       'bruno',
       'implementation-assets',
       'acceptance.playwright',
-      'client.playwright',
     ],
   );
 });
@@ -35,7 +29,6 @@ it.each([
   ['bruno', 'bruno.collection'],
   ['implementation-slices', 'implementation.slices'],
   ['acceptance.playwright', 'verify.acceptance'],
-  ['client.playwright', 'verify.client'],
   ['implementation-assets', 'verify.implementation-assets'],
 ])('fails on dropping the required %s registration', (removed, product) => {
   expect(() =>
@@ -52,7 +45,7 @@ it.each([
 });
 
 it.each([
-  ['input', { input: { kind: 'InteractionAcceptancePlan' } }],
+  ['input', { input: { kind: 'ImplementationPlan' } }],
   ['output', { output: { kind: 'BrunoToolBinding' } }],
 ] as const)('requires the registered Bruno %s kind', (_label, change) => {
   expect(() =>
@@ -111,7 +104,6 @@ it('fails if the formal validator drops a required capability', () => {
       ...registrations,
       validators: [
         implementationAssetsValidator,
-        clientValidator,
         {
           ...nativeAcceptanceValidator,
           descriptor: {

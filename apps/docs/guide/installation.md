@@ -44,7 +44,7 @@ evidence inspect --workspace ./my-project
 
 也可以不全局安装：`npx @jayclock/evidence-cli --help`。正式版使用默认的 `latest`，预发布可显式使用 `npx @jayclock/evidence-cli@next --version`。
 
-- `evidence test` 通过 Playwright 发起 HTTP 请求，不需要执行 `npx playwright install`。
+- `evidence test` 通过 Playwright 发起 HTTP 请求，无需浏览器。
 - macOS、Linux、Windows 的 x64 和 arm64 平台会自动安装匹配的 `oasdiff`，请勿省略 npm 的可选依赖。其他平台可设置 `EVIDENCE_OASDIFF_BIN`，指向错误提示中要求的版本。
 
 ## 方式三：从源码运行桌面端与 CLI

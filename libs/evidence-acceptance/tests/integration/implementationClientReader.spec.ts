@@ -36,10 +36,7 @@ import {
   readPublishedImplementation,
   type ImplementationArtifacts,
 } from '../../src/index.js';
-import {
-  implementationVerificationDigest,
-  serviceDigest,
-} from '../../src/implementationManifest.js';
+import { implementationVerificationDigest } from '../../src/implementationManifest.js';
 import { loadExample } from '../support/fulfillmentExamples.js';
 
 const readerPath = fileURLToPath(
@@ -669,7 +666,6 @@ print(json.dumps({'reads': reads, 'socketEvents': sockets}))
     const bytes = JSON.stringify(rawDirect);
     entry.byteDigest = implementationByteDigest(bytes);
     entry.verificationDigest = implementationVerificationDigest(rawDirect);
-    entry.serviceDigest = serviceDigest(rawDirect);
     writeBytes(requestOnly, directFile, bytes);
     writeJson(requestOnly, 'manifest.json', manifest);
     try {
@@ -751,7 +747,6 @@ function rejectsMutation(
   const bytes = JSON.stringify(raw);
   entry.byteDigest = implementationByteDigest(bytes);
   entry.verificationDigest = implementationVerificationDigest(raw);
-  entry.serviceDigest = serviceDigest(raw);
   mutateManifest?.(manifest);
   expect(() =>
     readPublishedImplementation(

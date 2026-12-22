@@ -1,11 +1,7 @@
 import { expect, it } from 'vitest';
 import { digestOf } from '@evidence/model-core';
 import { implementationSliceKey } from './implementationSliceSchema.js';
-import {
-  clientObligationId,
-  implementationTaskId,
-  interactionId,
-} from './interactionContract.js';
+import { implementationTaskId, interactionId } from './interactionContract.js';
 import {
   generateInteractionSpecSchema,
   validateInteractionSpec,
@@ -15,12 +11,8 @@ import {
   generateImplementationPlanSchema,
   validateImplementationPlan,
   type ImplementationPlan,
+  type ImplementationTask,
 } from './implementationPlan.js';
-import {
-  generateInteractionAcceptancePlanSchema,
-  validateInteractionAcceptancePlan,
-  type InteractionAcceptancePlan,
-} from './interactionAcceptancePlan.js';
 
 const occurrence = { flowId: 'direct-order', occurrenceId: 'order#sign' };
 const sliceKey = implementationSliceKey({
@@ -53,14 +45,6 @@ const taskIdentity = {
   interactionRefs: [sign],
   occurrences: [occurrence],
 };
-const taskId = implementationTaskId(taskIdentity);
-const clientIdentity = {
-  interactionId: sign,
-  occurrence,
-  observer: 'buyer',
-  observationRef: 'show-order-total',
-};
-const total = clientObligationId(clientIdentity);
 const httpTotal = 'direct-order/order%23sign/json-equal/%2Ftotal';
 
 function interactionSpec(): InteractionSpec {
@@ -93,18 +77,6 @@ function interactionSpec(): InteractionSpec {
               stop: true,
             },
           ],
-          observations: [
-            {
-              observationRef: 'show-order-total',
-              observer: 'buyer',
-              trigger: 'after-action',
-              requirement: 'visible',
-              factRef: 'order.total',
-              target: '/total',
-              expected: 4500,
-              sources: [sourceSummary],
-            },
-          ],
           sources: [sourceSummary],
         },
       ],
@@ -113,69 +85,42 @@ function interactionSpec(): InteractionSpec {
 }
 
 function implementationPlan(): ImplementationPlan {
+  const tasks: ImplementationTask[] = (
+    ['client', 'service', 'verification'] as const
+  ).map((responsibility) => ({
+    ...taskIdentity,
+    responsibility,
+    taskId: implementationTaskId({ ...taskIdentity, responsibility }),
+    objective: 'Sign the order with a service-calculated amount',
+    requires:
+      responsibility === 'verification'
+        ? [implementationTaskId({ ...taskIdentity, responsibility: 'service' })]
+        : [],
+    scenarioPrerequisites: [],
+    resources: [],
+    completionCriteria:
+      responsibility === 'verification'
+        ? [httpTotal]
+        : taskIdentity.operationRefs,
+    obligationRefs:
+      responsibility === 'client'
+        ? []
+        : [{ kind: 'acceptance', obligationId: httpTotal }],
+    gaps: [],
+    sources: [sourceSummary],
+  }));
   return {
     kind: 'ImplementationPlan',
     source,
     data: {
       sliceKeys: [sliceKey],
       interactions: [interactionRef],
-      tasks: [
+      tasks,
+      batches: [
         {
-          ...taskIdentity,
-          taskId,
-          objective: 'Show the service-calculated amount after signing',
-          requires: [],
-          scenarioPrerequisites: [],
-          resources: [],
-          completionCriteria: ['Buyer sees the total'],
-          obligationRefs: [{ kind: 'client', clientObligationId: total }],
-          gaps: [],
-          sources: [sourceSummary],
-        },
-      ],
-      batches: [{ batchId: 'order', sliceKeys: [sliceKey], taskIds: [taskId] }],
-      gaps: [],
-      sources: [sourceSummary],
-    },
-  };
-}
-
-function interactionAcceptancePlan(): InteractionAcceptancePlan {
-  return {
-    kind: 'InteractionAcceptancePlan',
-    source,
-    data: {
-      interactions: [interactionRef],
-      obligationIds: [httpTotal],
-      scenes: [
-        {
-          sceneId: 'sign-direct-order',
-          interactionId: sign,
-          occurrence,
-          roleRefs: ['buyer'],
-          prerequisites: [],
-          inputs: [],
-          actions: [
-            { kind: 'invoke', actionRef: 'sign' },
-            { kind: 'observe', clientObligationRef: total },
-          ],
-          clientObligationRefs: [total],
-          terminationConditions: ['order-signed'],
-          sources: [sourceSummary],
-        },
-      ],
-      clientObligations: [
-        {
-          ...clientIdentity,
-          clientObligationId: total,
-          observationKind: 'value',
-          timing: 'after-action',
-          factRef: 'order.total',
-          target: '/total',
-          expected: 4500,
-          sourceObligationRefs: [httpTotal],
-          evidence: 'real-client',
-          sources: [sourceSummary],
+          batchId: 'order',
+          sliceKeys: [sliceKey],
+          taskIds: tasks.map(({ taskId }) => taskId),
         },
       ],
       gaps: [],
@@ -197,12 +142,6 @@ const contracts = [
     validate: validateImplementationPlan,
     generate: generateImplementationPlanSchema,
   },
-  {
-    name: 'InteractionAcceptancePlan',
-    fixture: interactionAcceptancePlan,
-    validate: validateInteractionAcceptancePlan,
-    generate: generateInteractionAcceptancePlanSchema,
-  },
 ];
 
 it.each(contracts)(
@@ -217,7 +156,7 @@ it.each(contracts)(
   },
 );
 
-it('keeps identities stable as references reorder or expected values change', () => {
+it('keeps business identities stable as references reorder', () => {
   const action = { ...interactionIdentity, roleRefs: ['buyer', 'approver'] };
   expect(interactionId({ ...action, roleRefs: ['approver', 'buyer'] })).toBe(
     interactionId(action),
@@ -235,17 +174,6 @@ it('keeps identities stable as references reorder or expected values change', ()
   expect(implementationTaskId({ ...task, responsibility: 'service' })).not.toBe(
     implementationTaskId(task),
   );
-  const plan = interactionAcceptancePlan();
-  plan.data.clientObligations[0]!.expected = 4900;
-  const [obligation] =
-    validateInteractionAcceptancePlan(plan).data.clientObligations;
-  expect(obligation!.clientObligationId).toBe(total);
-  expect(
-    clientObligationId({
-      ...clientIdentity,
-      occurrence: { ...occurrence, flowId: 'order-from-quotation' },
-    }),
-  ).not.toBe(total);
 });
 
 it.each(contracts)('rejects unknown keys in $name', ({ fixture, validate }) => {
@@ -258,10 +186,20 @@ it.each(contracts)('rejects unknown keys in $name', ({ fixture, validate }) => {
   ).toThrow(/extra/);
 });
 
-it('rejects platform-specific fields on client instructions', () => {
-  const plan = interactionAcceptancePlan();
-  Object.assign(plan.data.scenes[0]!.actions[0]!, { selector: '#sign' });
-  expect(() => validateInteractionAcceptancePlan(plan)).toThrow(/selector/);
+it('rejects retired UI declarations and obligation references', () => {
+  const spec = interactionSpec();
+  Object.assign(spec.data.interactions[0]!, { observations: [] });
+  expect(() => validateInteractionSpec(spec)).toThrow(/observations/);
+  const plan = implementationPlan();
+  Object.assign(plan.data.tasks[0]!, {
+    obligationRefs: [
+      {
+        kind: 'client',
+        clientObligationId: `client-obligation-${'a'.repeat(64)}`,
+      },
+    ],
+  });
+  expect(() => validateImplementationPlan(plan)).toThrow(/obligationRefs/);
 });
 
 it('rejects repeated identities in each contract', () => {
@@ -271,11 +209,6 @@ it('rejects repeated identities in each contract', () => {
   const plan = implementationPlan();
   plan.data.tasks.push(plan.data.tasks[0]!);
   expect(() => validateImplementationPlan(plan)).toThrow(/IDENTITY: duplicate/);
-  const acceptance = interactionAcceptancePlan();
-  acceptance.data.clientObligations.push(acceptance.data.clientObligations[0]!);
-  expect(() => validateInteractionAcceptancePlan(acceptance)).toThrow(
-    /IDENTITY: duplicate/,
-  );
 });
 
 it('rejects an implementation task that references an absent interaction', () => {
@@ -284,36 +217,30 @@ it('rejects an implementation task that references an absent interaction', () =>
   expect(() => validateImplementationPlan(plan)).toThrow(/unknown interaction/);
 });
 
-it('rejects client obligations for absent occurrences and source obligations', () => {
-  const plan = interactionAcceptancePlan();
-  plan.data.interactions = [{ ...interactionRef, occurrences: [] }];
-  expect(() => validateInteractionAcceptancePlan(plan)).toThrow(
-    /unknown occurrence/,
+it('keeps client work outside the direct and transitive service verification dependencies', () => {
+  const plan = implementationPlan();
+  const [client, service, verification] = plan.data.tasks;
+  verification!.requires.push(client!.taskId);
+  expect(() => validateImplementationPlan(plan)).toThrow(
+    /IMPLEMENTATION_PLAN_DEPENDENCY/,
   );
-  plan.data.interactions = [interactionRef];
-  plan.data.obligationIds = [];
-  expect(() => validateInteractionAcceptancePlan(plan)).toThrow(
-    /unknown source obligation/,
+  verification!.requires = [client!.taskId];
+  expect(() => validateImplementationPlan(plan)).toThrow(
+    /IMPLEMENTATION_PLAN_DEPENDENCY/,
   );
-});
-
-it('rejects reusing a client obligation for the same occurrence ID in another flow', () => {
-  const plan = interactionAcceptancePlan();
-  const quotedOccurrence = { ...occurrence, flowId: 'order-from-quotation' };
-  plan.data.interactions = [
-    { ...interactionRef, occurrences: [occurrence, quotedOccurrence] },
-  ];
-  plan.data.scenes[0]!.occurrence = quotedOccurrence;
-  expect(() => validateInteractionAcceptancePlan(plan)).toThrow(
-    /unknown client obligation/,
+  verification!.requires = [service!.taskId];
+  service!.requires.push(client!.taskId);
+  expect(() => validateImplementationPlan(plan)).toThrow(
+    /IMPLEMENTATION_PLAN_DEPENDENCY/,
   );
 });
 
-it('rejects a dangling client observation action', () => {
-  const plan = interactionAcceptancePlan();
-  plan.data.scenes[0]!.clientObligationRefs = [];
-  expect(() => validateInteractionAcceptancePlan(plan)).toThrow(
-    /unknown observation/,
+it('does not assign executable HTTP obligations to frontend tasks', () => {
+  const plan = implementationPlan();
+  const [client, service] = plan.data.tasks;
+  client!.obligationRefs = service!.obligationRefs;
+  expect(() => validateImplementationPlan(plan)).toThrow(
+    /cannot own HTTP obligations/,
   );
 });
 
@@ -327,28 +254,23 @@ it('rejects invalid field and source JSON Pointer escapes', () => {
   expect(() => validateInteractionSpec(spec)).toThrow(/pointer/);
 });
 
-it('requires a gap to explain an empty acceptance plan', () => {
-  const plan = interactionAcceptancePlan();
-  plan.data.scenes = [];
-  plan.data.clientObligations = [];
-  expect(() => validateInteractionAcceptancePlan(plan)).toThrow(
-    /empty plan requires a reason/,
+it('requires business gaps for empty verification tasks and plans', () => {
+  const plan = implementationPlan();
+  const verification = plan.data.tasks[2]!;
+  verification.obligationRefs = [];
+  verification.completionCriteria = [];
+  expect(() => validateImplementationPlan(plan)).toThrow(/no HTTP obligations/);
+  plan.data.tasks = [];
+  plan.data.batches = [];
+  plan.data.interactions = [];
+  plan.data.sliceKeys = [];
+  expect(() => validateImplementationPlan(plan)).toThrow(
+    /no HTTP verification/,
   );
   plan.data.gaps.push({
-    kind: 'missing-scene',
+    kind: 'missing-source',
     message: 'No compiled story',
     refs: [],
   });
-  expect(validateInteractionAcceptancePlan(plan)).toEqual(plan);
-});
-
-it('keeps the client denominator when an observation or its scene is dropped', () => {
-  const plan = interactionAcceptancePlan();
-  plan.data.scenes[0]!.actions.pop();
-  expect(() => validateInteractionAcceptancePlan(plan)).toThrow(
-    /missing observation/,
-  );
-  plan.data.scenes = [];
-  plan.data.gaps.push({ kind: 'missing-scene', message: 'No scene', refs: [] });
-  expect(() => validateInteractionAcceptancePlan(plan)).toThrow(/unassigned/);
+  expect(validateImplementationPlan(plan)).toEqual(plan);
 });

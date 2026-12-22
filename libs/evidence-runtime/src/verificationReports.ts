@@ -1,5 +1,7 @@
 import {
+  readValidationReport,
   requireDefaultProduct,
+  verificationPlanSchema,
   verificationStages,
   type ValidationReport,
   type VerificationPlan,
@@ -13,6 +15,16 @@ import {
 } from '@evidence/model-io';
 import { mkdtempSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { z } from 'zod';
+import { markdownReport } from './markdownReporter.js';
+import {
+  acceptanceEvidence,
+  readAcceptanceEvidence,
+  readReportPayload,
+  redactText,
+  reportJson,
+  withReportDigest,
+} from './reportJson.js';
 import type { AcceptanceReport } from './acceptanceReport.js';
 import { withWorkspaceLease } from './lease.js';
 
@@ -80,21 +92,21 @@ function locatedFindings({
   });
 }
 
-interface ReportApplicability {
-  id: string;
-  implementation: { id: string; version: string };
-  applicable: boolean;
-  reason: string;
-}
-type Formats = Record<FileFormat, ReportApplicability>;
+const reportApplicability = z.strictObject({
+  id: z.string(),
+  implementation: z.strictObject({ id: z.string(), version: z.string() }),
+  applicable: z.boolean(),
+  reason: z.string(),
+});
+const reportFormats = z.record(z.enum(fileFormats), reportApplicability);
+type Formats = z.infer<typeof reportFormats>;
 
 function applicability(
   format: FileFormat,
   result: VerificationResult,
   hasLocations: boolean,
-): ReportApplicability {
+): Formats[FileFormat] {
   const { items, disposition } = result.validation.data;
-  const client = result.plan.data.stage === 'client';
   const id = `report.verification.${format}`;
   const product = requireDefaultProduct('report', id, `verification.${format}`);
   if (
@@ -106,7 +118,7 @@ function applicability(
       `DEFAULT_PRODUCT_REGISTRATION: ${id} has a mismatched report format`,
     );
   const inapplicable =
-    format === 'sarif' && !hasLocations && !client
+    format === 'sarif' && !hasLocations
       ? 'No located static findings'
       : format === 'junit' && items.length === 0 && disposition.allowContinue
         ? 'No verification cases or blocking outcome to report'
@@ -117,55 +129,10 @@ function applicability(
     applicable: inapplicable === undefined,
     reason:
       inapplicable ??
-      (format === 'sarif' && !client
+      (format === 'sarif'
         ? 'Located static findings recorded'
         : 'Verification result recorded'),
   };
-}
-
-const redacted = '[REDACTED]';
-const credentialKey =
-  /^(?:authorization|proxyauthorization|cookie|setcookie|xevidencerole|xevidenceactor|password|passwd|clientsecret|secret|credentials?|authprofiles|(?:x)?apikey|(?:access|refresh|id|bearer|x?auth|session|x?csrf)?token)$/i;
-const isCredential = (key: string) =>
-  credentialKey.test(key.replace(/[-_]/g, ''));
-
-function redactText(value: string) {
-  return value
-    .replace(
-      /(^|[\s"'`(])((?:\.{0,2}\/|[\w.-]+\/)[^\s"'<>`?#]*)[?#][^\s"'<>`]*/g,
-      '$1$2',
-    )
-    .replace(
-      /https?:\/\/[^\s"'<>`]+/gi,
-      (url) =>
-        url.replace(/^(https?:\/\/)[^/?#]+@/i, '$1').split(/[?#]/, 1)[0]!,
-    )
-    .replace(/(\b(?:Bearer|Basic)\s+)[\w+/=.-]+/gi, `$1${redacted}`)
-    .replace(
-      /(\b(?:authorization|proxy-authorization|cookie|set-cookie|x-evidence-(?:role|actor))\s*:\s*)[^\r\n]+/gi,
-      `$1${redacted}`,
-    )
-    .replace(
-      /(\b(?:authorization|proxy-authorization|cookie|set-cookie|x[-_]?evidence[-_]?(?:role|actor)|password|passwd|client[-_]?secret|secret|(?:x[-_]?)?api[-_]?key|(?:(?:access|refresh|id|bearer|x[-_]?auth|auth|session|x[-_]?csrf|csrf)[-_]?)?token)["']?\s*[:=]\s*)(\[REDACTED\]|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;&}\]]+)/gi,
-      (_match, label: string, secret: string) => {
-        const quote =
-          secret.startsWith('"') || secret.startsWith("'") ? secret[0] : '';
-        return `${label}${quote}${redacted}${quote}`;
-      },
-    );
-}
-
-function reportJson(value: unknown, space?: number) {
-  return JSON.stringify(
-    value,
-    (key, entry: unknown) => {
-      if (isCredential(key)) return redacted;
-      if (key === 'href' && typeof entry === 'string')
-        return redactText(entry.split(/[?#]/, 1)[0]!);
-      return typeof entry === 'string' ? redactText(entry) : entry;
-    },
-    space,
-  );
 }
 
 // Schemathesis emits ElementTree XML with double-quoted attributes. Redact
@@ -181,126 +148,16 @@ function redactJUnit(document: string) {
   );
 }
 
-function acceptanceEvidence(acceptance: AcceptanceReport): AcceptanceReport {
-  const {
-    input,
-    passed,
-    targetUrl,
-    asOf,
-    totalDurationMs,
-    gate,
-    pending,
-    suites,
-  } = acceptance;
-  return {
-    input,
-    passed,
-    targetUrl,
-    asOf,
-    totalDurationMs,
-    gate,
-    pending,
-    suites: suites.map((suite) => {
-      const {
-        suitePath,
-        planDigest,
-        targetUrl,
-        passed,
-        totalDurationMs,
-        gate,
-        selectedFlowCount,
-        tiers,
-        origins,
-        emptyReason,
-        skippedDerivations,
-      } = suite;
-      return {
-        suitePath,
-        planDigest,
-        targetUrl,
-        passed,
-        totalDurationMs,
-        gate,
-        selectedFlowCount,
-        tiers,
-        origins,
-        emptyReason,
-        skippedDerivations,
-        // Runner observations can also carry transport values such as raw response bodies.
-        steps: suite.steps.map(
-          ({
-            id,
-            flow,
-            tier,
-            name,
-            occurrenceId,
-            method,
-            url,
-            status,
-            expectedStatus,
-            passed,
-            skipped,
-            skipReason,
-            errored,
-            durationMs,
-            assertions,
-            failureDetails,
-            driftIssues,
-          }) => ({
-            id,
-            flow,
-            tier,
-            name,
-            occurrenceId,
-            method,
-            url,
-            status,
-            expectedStatus,
-            passed,
-            skipped,
-            skipReason,
-            errored,
-            durationMs,
-            failureDetails,
-            driftIssues,
-            assertions: assertions.map(
-              ({
-                path,
-                obligationId,
-                initiatingOccurrenceId,
-                expected,
-                actual,
-                passed,
-              }) => {
-                const sensitive = path
-                  .split(/[.\s/[\]"':]+/)
-                  .some(isCredential);
-                return {
-                  path,
-                  obligationId,
-                  initiatingOccurrenceId,
-                  passed,
-                  expected: sensitive ? redacted : expected,
-                  actual: sensitive ? redacted : actual,
-                };
-              },
-            ),
-          }),
-        ),
-      };
-    }),
-  };
-}
-
 type Summary = Readonly<
   Record<string, string | number | boolean | AcceptanceReport['input']>
 >;
 
-function summarize(
-  { plan, validation }: VerificationResult,
-  acceptance?: AcceptanceReport,
-): Summary {
-  const { stage, candidate, baseline, client } = plan.data;
+function summarize({
+  plan,
+  validation,
+  acceptance,
+}: VerificationResult): Summary {
+  const { stage, candidate, baseline } = plan.data;
   const {
     conclusion,
     disposition,
@@ -347,13 +204,6 @@ function summarize(
     startedAt,
     endedAt,
     target,
-    ...(client && {
-      specificationDigest: client.specificationDigest,
-      bindingDigest: client.bindingDigest,
-      clientBuildId: client.build?.id,
-      clientBuildVersion: client.build?.version,
-      clientBuildDigest: client.build?.digest,
-    }),
     ...(acceptance?.input && { acceptanceIdentity: acceptance.input }),
     ...(acceptance && {
       executedHttpSteps: acceptance.suites.reduce(
@@ -406,80 +256,6 @@ function acceptanceDetails(acceptance: AcceptanceReport) {
   ];
 }
 
-type EvidenceReceipt = ValidationReport['data']['evidence'][number];
-type Finding = ValidationReport['data']['findings'][number];
-type ClientSelection = NonNullable<
-  VerificationPlan['data']['client']
->['selection'][number];
-
-interface ClientObservation {
-  item: ValidationReport['data']['items'][number];
-  selection?: ClientSelection;
-  receipt?: EvidenceReceipt;
-}
-
-interface ClientProjection {
-  evidence: EvidenceReceipt[];
-  findings: Finding[];
-  observations: ClientObservation[];
-}
-
-function projectClient({
-  plan,
-  validation,
-}: VerificationResult): ClientProjection {
-  const evidence = validation.data.evidence.map(
-    ({
-      client,
-      evidenceId,
-      executedSide,
-      obligationId,
-      observation,
-      occurrence,
-      planDigest,
-      runId,
-      taskId,
-    }) => ({
-      evidenceId,
-      executedSide,
-      obligationId,
-      observation,
-      occurrence,
-      planDigest,
-      runId,
-      taskId,
-      // Persist only the checked observation fields, never browser artifacts.
-      ...(client && {
-        client: {
-          sceneId: client.sceneId,
-          observationRef: client.observationRef,
-          buildDigest: client.buildDigest,
-          actual: client.actual,
-          fields: client.fields,
-          status: client.status,
-        },
-      }),
-    }),
-  );
-  const receipts = new Map(
-    evidence.map((receipt) => [receipt.evidenceId, receipt]),
-  );
-  const selected = new Map(
-    plan.data.client?.selection.map((entry) => [entry.obligationId, entry]),
-  );
-  const observations = validation.data.items.map((item) => ({
-    item,
-    selection: selected.get(item.obligationId),
-    receipt: item.evidenceId ? receipts.get(item.evidenceId) : undefined,
-  }));
-  const findings = validation.data.findings.map(({ code, taskId, reason }) => ({
-    code,
-    taskId,
-    reason,
-  }));
-  return { evidence, findings, observations };
-}
-
 function itemDetails({
   taskId,
   obligationId,
@@ -490,96 +266,18 @@ function itemDetails({
   return `${taskId} / ${obligationId}: ${observation} (${code})${reason ? ` — ${reason}` : ''}`;
 }
 
-function clientDetails({ item, selection, receipt }: ClientObservation) {
-  const identity = selection
-    ? [
-        `Scene: ${selection.sceneId}`,
-        `Observation: ${selection.observationRef}`,
-        `Occurrence: ${selection.occurrence.flowId} / ${selection.occurrence.occurrenceId}`,
-      ]
-    : [];
-  const observed = receipt?.client;
-  return [
-    itemDetails(item),
-    ...identity,
-    ...(receipt ? [`Evidence: ${receipt.evidenceId}`] : []),
-    ...(observed?.actual === undefined ? [] : [`Actual: ${observed.actual}`]),
-    ...(observed?.fields
-      ? [`Submitted fields: ${reportJson(observed.fields)}`]
-      : []),
-    ...(observed?.status === undefined
-      ? []
-      : [`HTTP status: ${observed.status}`]),
-  ].join(' | ');
-}
-
-function validationDetails(
-  { plan, validation }: VerificationResult,
-  client?: ClientProjection,
-) {
+function validationDetails({ plan, validation }: VerificationResult) {
   const { items, findings } = validation.data;
   return [
     ...plan.data.tasks.map(
       ({ taskId, applicability, reason }) =>
         `${taskId}: ${applicability}${reason ? ` — ${reason}` : ''}`,
     ),
-    ...(client
-      ? client.observations.map(clientDetails)
-      : items.map(itemDetails)),
-    ...(client?.findings ?? findings).map(
+    ...items.map(itemDetails),
+    ...findings.map(
       ({ code, reason, file }) =>
         `${code}${file ? ` (${file})` : ''}: ${reason}`,
     ),
-  ];
-}
-
-function clientSarif({ findings, observations }: ClientProjection) {
-  return [
-    ...observations.map(({ item, selection, receipt }) => {
-      const kind =
-        item.observation === 'passed'
-          ? 'pass'
-          : item.observation === 'failed' || item.observation === 'error'
-            ? 'fail'
-            : 'open';
-      return {
-        ruleId: item.code,
-        kind,
-        level: kind === 'fail' ? 'error' : 'none',
-        message: { text: item.reason ?? item.code },
-        ...(selection && {
-          locations: [
-            {
-              logicalLocations: [
-                {
-                  name: selection.observationRef,
-                  fullyQualifiedName: `${selection.sceneId}/${selection.observationRef}`,
-                },
-              ],
-            },
-          ],
-        }),
-        properties: {
-          taskId: item.taskId,
-          obligationId: item.obligationId,
-          observation: item.observation,
-          ...(selection && {
-            sceneId: selection.sceneId,
-            observationRef: selection.observationRef,
-            occurrence: selection.occurrence,
-          }),
-          ...(receipt && {
-            evidenceId: receipt.evidenceId,
-            client: receipt.client,
-          }),
-        },
-      };
-    }),
-    ...findings.map(({ code, reason, taskId }) => ({
-      ruleId: code,
-      message: { text: reason },
-      ...(taskId && { properties: { taskId } }),
-    })),
   ];
 }
 
@@ -613,17 +311,21 @@ function summaryEntries(summary: Summary) {
     );
 }
 
-function renderText(
-  result: VerificationResult,
-  summary: Summary,
-  { formats, acceptance, client }: Projection,
-  asMarkdown: boolean,
-) {
+interface ReportData
+  extends Pick<
+    VerificationResult,
+    'plan' | 'validation' | 'acceptance' | 'contractFuzz'
+  > {
+  formats: Formats;
+}
+
+function renderText(result: ReportData, asMarkdown: boolean) {
+  const { formats, acceptance } = result;
+  const summary = summarize(result);
   const labels: Record<string, string> = {
     executed: 'Executed obligations',
     executedHttpSteps: 'Executed HTTP steps',
     allowContinue: 'Policy allows continuation',
-    clientBuildId: 'Client build ID',
   };
   const sections: [string, string[]][] = [
     [
@@ -645,13 +347,8 @@ function renderText(
           `${format}: ${formats[format].applicable ? 'applicable' : 'not applicable'} — ${formats[format].reason}`,
       ),
     ],
+    ['Validation', validationDetails(result)],
     [
-      client ? 'Client acceptance' : 'Validation',
-      validationDetails(result, client),
-    ],
-  ];
-  if (!client)
-    sections.push([
       'HTTP acceptance',
       acceptance
         ? acceptanceDetails(acceptance)
@@ -660,7 +357,8 @@ function renderText(
             )
           ? [result.validation.data.disposition.reason]
           : ['Not applicable — no HTTP acceptance task'],
-    ]);
+    ],
+  ];
   return [
     `${asMarkdown ? '# ' : ''}Evidence ${summary.stage} verification`,
     ...sections.flatMap(([heading, lines]) => [
@@ -674,12 +372,10 @@ function renderText(
   ].join('\n');
 }
 
-function junit(
-  result: VerificationResult,
-  summary: Summary,
-  { formats, acceptance, client }: Projection,
-) {
+function junit(result: ReportData) {
+  const { formats, acceptance } = result;
   const format = formats.junit;
+  const summary = summarize(result);
   const { items, conclusion, disposition } = result.validation.data;
   const cases: string[] = [];
   let failures = 0;
@@ -735,81 +431,115 @@ function junit(
     `<testsuite name="Evidence ${summary.stage}" ${counts}>`,
     `<properties>${properties.map(([key, value]) => `<property name="evidence.${key}" value="${xml(value)}"/>`).join('')}</properties>`,
     ...cases,
-    `<system-out>${xml([...validationDetails(result, client), ...(acceptance ? acceptanceDetails(acceptance) : [])].join('\n'))}</system-out>`,
+    `<system-out>${xml([...validationDetails(result), ...(acceptance ? acceptanceDetails(acceptance) : [])].join('\n'))}</system-out>`,
     '</testsuite>',
     '</testsuites>',
   ].join('\n');
 }
 
 interface Projection {
+  data: ReportData;
   locations: LocatedFinding[];
-  formats: Formats;
-  acceptance?: AcceptanceReport;
-  client?: ClientProjection;
 }
 
 function project(result: VerificationResult): Projection {
-  const client =
-    result.plan.data.stage === 'client' ? projectClient(result) : undefined;
-  const locations = client ? [] : locatedFindings(result);
+  const { plan, validation, contractFuzz } = result;
+  const locations = locatedFindings(result);
   const formats: Formats = {
     json: applicability('json', result, locations.length > 0),
     markdown: applicability('markdown', result, locations.length > 0),
     junit: applicability('junit', result, locations.length > 0),
     sarif: applicability('sarif', result, locations.length > 0),
   };
-  const acceptance =
-    !client && result.acceptance
-      ? acceptanceEvidence(result.acceptance)
-      : undefined;
-  return { locations, formats, acceptance, client };
+  // Preserve the checked plan and receipt identities. Redact diagnostic data
+  // before rendering any format so Markdown sees exactly the persisted values.
+  const { findings, items, disposition } = validation.data;
+  const safeValidation = {
+    ...validation,
+    data: {
+      ...validation.data,
+      findings: findings.map((finding) => ({
+        ...finding,
+        ...(finding.file && { file: redactText(finding.file) }),
+        reason: redactText(finding.reason),
+      })),
+      items: items.map((item) =>
+        item.reason ? { ...item, reason: redactText(item.reason) } : item,
+      ),
+      disposition: { ...disposition, reason: redactText(disposition.reason) },
+    },
+  };
+  const data: ReportData = {
+    plan,
+    validation: safeValidation,
+    contractFuzz,
+    acceptance: result.acceptance
+      ? acceptanceEvidence(result.acceptance, false)
+      : undefined,
+    formats,
+  };
+  return { data, locations };
 }
 
-function render(
-  result: VerificationResult,
-  projection: Projection,
-  format: ReportFormat,
-): string {
-  const { locations, formats, acceptance, client } = projection;
-  if (format === 'json') {
-    const { plan, validation, contractFuzz } = result;
-    // Keep the checked plan and its identity intact. Report diagnostics and take
-    // browser evidence from the observation projection.
-    const { findings, items, disposition } = validation.data;
-    const safeValidation = {
-      ...validation,
-      data: {
-        ...validation.data,
-        ...(client && { evidence: client.evidence }),
-        findings: (client?.findings ?? findings).map((finding) => ({
-          ...finding,
-          reason: redactText(finding.reason),
-        })),
-        items: items.map((item) =>
-          item.reason ? { ...item, reason: redactText(item.reason) } : item,
-        ),
-        disposition: { ...disposition, reason: redactText(disposition.reason) },
-      },
-    };
-    return JSON.stringify(
-      {
-        plan,
-        validation: safeValidation,
-        contractFuzz: client ? false : contractFuzz,
-        acceptance: acceptance ? JSON.parse(reportJson(acceptance)) : null,
-        formats,
-      },
-      null,
-      2,
+/** Rebuild a complete Markdown file from a single saved test or verification report. */
+export function renderReportMarkdown(report: unknown): string {
+  const payload = readReportPayload(report);
+  if (!('plan' in payload)) {
+    const acceptance = readAcceptanceEvidence(payload, true);
+    return markdownReport(acceptance) + '\n';
+  }
+  const plan = verificationPlanSchema.safeParse(payload.plan);
+  const formats = reportFormats.safeParse(payload.formats);
+  if (!plan.success) throw Error('REPORT_INVALID: invalid verification plan');
+  if (!formats.success) throw Error('REPORT_INVALID: invalid report formats');
+  let validation: ValidationReport;
+  try {
+    validation = readValidationReport(payload.validation, plan.data);
+  } catch {
+    // Validation errors can include raw obligation IDs supplied by the input file.
+    throw Error(
+      'REPORT_INVALID: invalid validation evidence or verification plan digest',
     );
   }
-  const summary = summarize(result, acceptance);
+  const acceptance =
+    payload.acceptance === null
+      ? undefined
+      : readAcceptanceEvidence(payload.acceptance, false);
+  if (
+    acceptance &&
+    (!plan.data.data.tasks.some(({ taskId }) => taskId === 'acceptance') ||
+      acceptance.targetUrl !== validation.data.target ||
+      (acceptance.input &&
+        ('sha256:' + acceptance.input.selectionDigest !==
+          validation.data.scope.selectionDigest ||
+          (acceptance.input.executedSide === 'baseline') !==
+            (validation.data.executedSide === 'baseline'))))
+  )
+    throw Error(
+      'REPORT_INVALID: HTTP evidence does not match the verification run',
+    );
+  return (
+    renderText(
+      { plan: plan.data, validation, acceptance, formats: formats.data },
+      true,
+    ) + '\n'
+  );
+}
+
+function render({ data, locations }: Projection, format: ReportFormat): string {
+  const { formats, acceptance } = data;
   switch (format) {
+    case 'json':
+      return JSON.stringify(
+        withReportDigest({ ...data, acceptance: acceptance ?? null }),
+        null,
+        2,
+      );
     case 'markdown':
     case 'terminal':
-      return renderText(result, summary, projection, format === 'markdown');
+      return renderText(data, format === 'markdown');
     case 'junit':
-      return junit(result, summary, projection);
+      return junit(data);
     case 'sarif':
       return reportJson(
         {
@@ -823,17 +553,15 @@ function render(
                   version: formats.sarif.implementation.version,
                 },
               },
-              properties: { ...summary, format: formats.sarif },
-              results: client
-                ? clientSarif(client)
-                : locations.map(({ code, reason, taskId, uri }) => ({
-                    ruleId: code,
-                    message: { text: reason },
-                    locations: [
-                      { physicalLocation: { artifactLocation: { uri } } },
-                    ],
-                    ...(taskId && { properties: { taskId } }),
-                  })),
+              properties: { ...summarize(data), format: formats.sarif },
+              results: locations.map(({ code, reason, taskId, uri }) => ({
+                ruleId: code,
+                message: { text: reason },
+                locations: [
+                  { physicalLocation: { artifactLocation: { uri } } },
+                ],
+                ...(taskId && { properties: { taskId } }),
+              })),
             },
           ],
         },
@@ -846,7 +574,7 @@ export function renderVerificationReport(
   result: VerificationResult,
   format: ReportFormat,
 ): string {
-  return render(result, project(result), format);
+  return render(project(result), format);
 }
 
 function publishReports(
@@ -892,9 +620,7 @@ export async function writeVerificationReports(
   const stage = result.plan.data.stage;
   if (
     !verificationStages.includes(stage) ||
-    (name !== undefined &&
-      name !== stage &&
-      (name !== 'dod-smoke' || stage === 'client'))
+    (name !== undefined && name !== stage && name !== 'dod-smoke')
   )
     throw new Error('Invalid verification report name');
   const workspace = workspacePaths(root);
@@ -904,8 +630,8 @@ export async function writeVerificationReports(
       workspace.reports,
       `${name ?? stage}.${extensions[format]}`,
     ),
-    applicable: projection.formats[format].applicable,
-    renderContent: () => render(result, projection, format) + '\n',
+    applicable: projection.data.formats[format].applicable,
+    renderContent: () => render(projection, format) + '\n',
   }));
   if (stage === 'contract-fuzz') {
     const native = result.schemathesis;

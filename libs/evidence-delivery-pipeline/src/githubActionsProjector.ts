@@ -62,7 +62,6 @@ export function githubActionsProjector({
   for (const stage of [
     'contract',
     'acceptance',
-    'client',
     'dod',
     'regression',
     'contract-fuzz',

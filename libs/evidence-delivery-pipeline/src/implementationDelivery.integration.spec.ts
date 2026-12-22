@@ -12,9 +12,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   implementationByteDigest,
-  readClientBindingTemplate,
   validateImplementationManifest,
-  type ClientBinding,
 } from '@evidence/acceptance';
 import {
   initializeWorkspace,
@@ -46,8 +44,7 @@ const assets = [
   { file: 'plan.json', base: 'implementation-root' },
   { file: 'tasks.md', base: 'implementation-root' },
   { file: 'interactions.md', base: 'implementation-root' },
-  { file: 'interaction-acceptance.json', base: 'acceptance-root' },
-  { file: 'client-binding.example.json', base: 'acceptance-root' },
+  { file: 'README.md', base: 'acceptance-root' },
 ] as const;
 
 type Asset = (typeof assets)[number];
@@ -205,7 +202,7 @@ it.each(assets)(
   15_000,
 );
 
-it('publishes all five assets in the tests scope and leaves them outside the OpenAPI scope', async () => {
+it('publishes implementation and Bruno assets only in the tests scope', async () => {
   const workspace = workspacePaths(root);
   const tests = await planWorkspaceDeliverables(workspace, document, testsOnly);
   expect(await commitWorkspaceDeliverables(workspace, tests)).toBe(true);
@@ -295,26 +292,8 @@ it('keeps the previous publication and owner files when a workspace sync loses i
     'before-save.json',
   );
   const note = path.join(workspace.root, 'OWNER-NOTES.md');
-  const template = readClientBindingTemplate(
-    JSON.parse(await readFile(assetPath(assets[4]), 'utf8')),
-  );
-  const binding: ClientBinding = {
-    kind: 'ClientBinding',
-    source: template.source,
-    data: {
-      ...template.data,
-      platform: 'web',
-      build: {
-        id: 'procurement-client',
-        version: 'local-build',
-        digest: template.data.specificationDigest,
-      },
-      ready: { testId: 'client-ready' },
-      identity: { testId: 'current-user' },
-    },
-  };
   const ownerFiles = [
-    [bindingFile, prettyCanonicalJson(binding)],
+    [bindingFile, '{"kind":"ClientBinding","ownedBy":"downstream"}\n'],
     [history, '{"schemaVersion":1,"conclusion":"failed"}\n'],
     [checkpoint, '{"description":"Saved before handoff"}\n'],
     [note, 'Owner approval still pending.\n'],

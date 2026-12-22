@@ -1,12 +1,7 @@
-import {
-  readRegularFile,
-  openWorkspace,
-  readStableModelRoot,
-} from '@evidence/model-io';
+import { openWorkspace, readStableModelRoot } from '@evidence/model-io';
 import type { ValidationReport } from '@evidence/acceptance-compiler';
 import {
   compareImplementationImpact,
-  readClientBinding,
   type ImplementationImpactResult,
 } from '@evidence/acceptance';
 import {
@@ -57,7 +52,6 @@ async function implementationManifestFromSource(root: string) {
 export async function implementationImpact(
   root: string,
   baseline?: string,
-  bindings?: { before: string; after: string },
 ): Promise<ImplementationImpactResult> {
   if (!baseline)
     return {
@@ -69,23 +63,7 @@ export async function implementationImpact(
     baseline === root
       ? current
       : await implementationManifestFromSource(baseline);
-  if (!bindings) return compareImplementationImpact(previous, current);
-  function readBinding(file: string, manifest: typeof current) {
-    const bytes = readRegularFile(file);
-    if (!bytes) throw new Error('CLIENT_BINDING_MISSING');
-    const binding = readClientBinding(JSON.parse(bytes.toString('utf8')));
-    if (
-      binding.source.modelDigest !== manifest.source.modelDigest ||
-      binding.source.modelId !== manifest.source.modelId ||
-      binding.source.policyDigest !== manifest.source.policyDigest
-    )
-      throw new Error('CLIENT_BINDING_SOURCE');
-    return binding;
-  }
-  return compareImplementationImpact(previous, current, {
-    before: readBinding(bindings.before, previous),
-    after: readBinding(bindings.after, current),
-  });
+  return compareImplementationImpact(previous, current);
 }
 
 export type DeliveryOptions = Pick<

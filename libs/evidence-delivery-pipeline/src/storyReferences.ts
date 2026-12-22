@@ -5,13 +5,14 @@ import {
   openApiEntry,
   type DeliveryBundle,
 } from '@evidence/api';
-import {
-  openApiOperationPointer,
-  type BoundStoryStep,
-} from '@evidence/api/delivery';
+import { openApiOperationPointer } from '@evidence/api/delivery';
 import type { BusinessStoryProjection } from '@evidence/model-core';
 import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
-import { canonicalStepRef, type DomainModelDocument } from '@evidence/schema';
+import {
+  canonicalStepRef,
+  compactCanonicalJson,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import {
   renderStoryMarkdown,
   renderJourneyActs,
@@ -33,10 +34,86 @@ const { storiesDir, releaseDir } = WORKSPACE_RELATIVE_PATHS;
 const release = posix.relative(storiesDir, releaseDir);
 
 /** Use the same expanded steps and selected routes as acceptance, including delegated calls and repeats. */
-export function renderStoryReports(
+export function projectStoryReports(
   model: DomainModelDocument,
   delivery: DeliveryBundle,
   stories: readonly BusinessStoryProjection[],
+) {
+  const rels = operationRelsOf(delivery);
+  const labels = new Map(model.entities.map((e) => [e.id, e.label]));
+  const sources = new Map(model.stories.map((s) => [s.id, s]));
+  const flows = bindStoryFlowsToRoutes(model, delivery.routes).map((flow) => ({
+    storyId: flow.storyId,
+    title: flow.title,
+    journey: !!flow.journey,
+    exception: !!flow.exception,
+    steps: flow.steps.map(
+      ({
+        sequence,
+        actorLabel,
+        workObjectLabel,
+        ref,
+        storyId,
+        stepId,
+        slot,
+        callStack,
+        route,
+      }) => {
+        const story = sources.get(storyId)!;
+        return {
+          sequence,
+          actorLabel,
+          workObjectLabel,
+          ref,
+          storyId,
+          stepId,
+          title: story.title,
+          context:
+            labels.get(story.primaryContextRef) ?? story.primaryContextRef,
+          slot: !!slot,
+          caller: callStack?.at(-1),
+          route: route && {
+            operationId: route.operationId,
+            pointer: openApiOperationPointer(route.path, route.method),
+            relations: [...(rels.get(route.id) ?? [])],
+          },
+        };
+      },
+    ),
+  }));
+  return {
+    kind: 'StoryReports' as const,
+    source: { modelId: delivery.modelId, modelDigest: delivery.digests.model },
+    stories,
+    flows,
+    journeys: model.journeys.map(
+      ({
+        id,
+        description,
+        rootStoryId,
+        prerequisiteBindings,
+        roleBindings,
+      }) => ({
+        id,
+        description,
+        rootStoryId,
+        prerequisiteBindings,
+        roleBindings,
+      }),
+    ),
+  };
+}
+
+type StoryReports = ReturnType<typeof projectStoryReports>;
+export function publishStoryReports(
+  ...args: Parameters<typeof projectStoryReports>
+) {
+  const json = compactCanonicalJson(projectStoryReports(...args)) + '\n';
+  return { 'stories.json': json, ...renderStoryReports(JSON.parse(json)) };
+}
+
+export function renderStoryReports(
+  { stories, flows, journeys: publishedJourneys }: StoryReports,
   {
     compact,
     journeyId,
@@ -45,12 +122,8 @@ export function renderStoryReports(
     journeyId?: string;
   } = {},
 ) {
-  const flows = bindStoryFlowsToRoutes(model, delivery.routes);
-  const journeys = new Map(model.journeys.map((j) => [j.id, j]));
+  const journeys = new Map(publishedJourneys.map((j) => [j.id, j]));
   const projections = new Map(stories.map((story) => [story.flowId, story]));
-  const labels = new Map(model.entities.map((e) => [e.id, e.label]));
-  const sources = new Map(model.stories.map((s) => [s.id, s]));
-  const rels = operationRelsOf(delivery);
   const references = new Map<string, StoryReferences>();
   const providers = new Map<string, Set<string>>();
   const operation = ({
@@ -58,7 +131,7 @@ export function renderStoryReports(
     slot,
     storyId,
     stepId,
-  }: BoundStoryStep): string => {
+  }: StoryReports['flows'][number]['steps'][number]): string => {
     if (slot) {
       const choices = providers.get(canonicalStepRef(storyId, stepId));
       return choices?.size
@@ -66,12 +139,8 @@ export function renderStoryReports(
         : '待绑定旅程提供方';
     }
     if (!route) return '未绑定已发布操作';
-    const pointer = openApiOperationPointer(route.path, route.method)
-      .replaceAll('(', '%28')
-      .replaceAll(')', '%29');
-    const rel = [...(rels.get(route.id) ?? [])]
-      .map((name) => `\`${name}\``)
-      .join(' · ');
+    const pointer = route.pointer.replaceAll('(', '%28').replaceAll(')', '%29');
+    const rel = route.relations.map((name) => `\`${name}\``).join(' · ');
     return `[\`${route.operationId}\`](${release}/${openApiEntry}${pointer})${rel ? ' · ' + rel : ' · 直接调用'}`;
   };
   for (const flow of flows) {
@@ -80,7 +149,7 @@ export function renderStoryReports(
     for (const binding of journey.roleBindings ?? []) {
       const slot = canonicalStepRef(journey.rootStoryId, binding.slotStepRef);
       const returns = flow.steps.filter((step) => {
-        const frame = step.callStack?.at(-1);
+        const frame = step.caller;
         return (
           frame &&
           canonicalStepRef(frame.parentStoryId, frame.slotStepId) === slot &&
@@ -167,9 +236,6 @@ export function renderStoryReports(
       const seen = new Set<string>();
       const rows = [];
       for (const step of flow.steps) {
-        const story = sources.get(step.storyId)!;
-        const context =
-          labels.get(story.primaryContextRef) ?? story.primaryContextRef;
         const anchor = `${id}-step-${step.sequence}`;
         if (!seen.has(step.storyId))
           references.get(step.storyId)?.journeys.add(link(anchor));
@@ -181,7 +247,7 @@ export function renderStoryReports(
         if (step.sequence > 1)
           lines.push(`  s${step.sequence - 1} --> s${step.sequence}`);
         rows.push(
-          `| <a id="${anchor}"></a>${step.sequence} | ${text(context)} · [${text(story.title)}](story.md#story-${story.id}) | \`${step.ref}\` | ${text(display)} | ${operation(step)} |`,
+          `| <a id="${anchor}"></a>${step.sequence} | ${text(step.context)} · [${text(step.title)}](story.md#story-${step.storyId}) | \`${step.ref}\` | ${text(display)} | ${operation(step)} |`,
         );
       }
       lines.push(

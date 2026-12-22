@@ -77,18 +77,19 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 打开 `examples/commodity-rfp/` 下的导出目录，体会模型与实现如何解耦：
 
-| 文件                                               | 作用                                                                                                                     |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `.evidence/INDEX.md`                               | 供编码助手按需导航的工作区入口（配合 `AGENTS.md` 受管区块与 `.evidence/delivery/implementation/slices/*.json` 切片卡）。 |
-| `.evidence/delivery/release/openapi.json`          | 面向后端实现方的自包含 OpenAPI 3.1 规格（派生字段如 `total_amount_minor` 不会出现在签约请求体中）。                      |
-| `.evidence/acceptance/evidence-acceptance.json`    | 编译后的 `AcceptancePlan`，包含请求序列、前置步骤、状态码及金额断言。                                                    |
-| `.evidence/delivery/docs/index.html`               | 用 Scalar 离线查阅接口，保留同目录资源。                                                                                 |
-| `.evidence/delivery/implementation/manifest.json`  | 定位单张能力卡与共用协议、排查文件。                                                                                     |
-| `.evidence/delivery/implementation/tasks.md`       | 领取客户端、服务端和验证任务，进入 `interactions.md` 看交互。                                                            |
-| `.evidence/acceptance/interaction-acceptance.json` | 查客户端验收义务，按 [绑定和预检说明](../reference/cli#verify) 准备运行。                                                |
-| `.evidence/delivery/release/interaction-map.json`  | 查看哪些角色能发起询价、各状态可出现的 HAL 链接和错误码分类。                                                            |
-| `.evidence/stories/story.md`                       | 逐步核对业务故事及其对应的 `operationId` 和 HAL 关系。                                                                   |
-| `.evidence/stories/journeys.md`                    | 本例使用固定的询价报价前置，未单独声明旅程。可在专栏订阅示例查看分幕旅程。                                               |
+| 文件                                              | 作用                                                                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `.evidence/INDEX.md`                              | 供编码助手按需导航的工作区入口（配合 `AGENTS.md` 受管区块与 `.evidence/delivery/implementation/slices/*.json` 切片卡）。 |
+| `.evidence/delivery/release/openapi.json`         | 面向后端实现方的自包含 OpenAPI 3.1 规格（派生字段如 `total_amount_minor` 不会出现在签约请求体中）。                      |
+| `.evidence/acceptance/evidence-acceptance.json`   | 编译后的 `AcceptancePlan`，包含请求序列、前置步骤、状态码及金额断言。                                                    |
+| `.evidence/delivery/docs/index.html`              | 用 Scalar 离线查阅接口，保留同目录资源。                                                                                 |
+| `.evidence/delivery/implementation/manifest.json` | 定位单张能力卡与共用协议、排查文件。                                                                                     |
+| `.evidence/delivery/implementation/tasks.md`      | 领取前端对接、服务实现和验证任务，进入 `interactions.md` 查业务调用。                                                    |
+| `.evidence/markdown.json`                         | 按范围和输入摘要[离线重建 Markdown](../reference/cli#render)。                                                           |
+| `.evidence/stories/stories.json`                  | 查阅生成故事和旅程文档所用的发布数据。                                                                                   |
+| `.evidence/delivery/release/interaction-map.json` | 查看哪些角色能发起询价、各状态可出现的 HAL 链接和错误码分类。                                                            |
+| `.evidence/stories/story.md`                      | 逐步核对业务故事及其对应的 `operationId` 和 HAL 关系。                                                                   |
+| `.evidence/stories/journeys.md`                   | 本例使用固定的询价报价前置，未单独声明旅程。可在专栏订阅示例查看分幕旅程。                                               |
 
 ## 第四步：在桌面工作台核对同一笔订单
 

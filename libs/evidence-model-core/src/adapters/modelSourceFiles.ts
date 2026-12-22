@@ -2,7 +2,9 @@ import {
   DomainModelManifestSchema,
   EntityIdSchema,
   EntityKeySchema,
+  StoryStepASTSchema,
   createEmptyDomainModel,
+  isRecord,
   type DomainModelDocument,
   type DomainModelManifest,
   type DomainStoryAST,
@@ -360,6 +362,24 @@ export function parseModelSourceFiles(
         document.relationships.push(parsed as unknown as RelationshipAST);
         break;
       case 'story':
+        // Disk readers normally defer full validation. Reject retired fields
+        // before a workspace can be edited or rewritten, even in that mode.
+        if (!options.validate && Array.isArray(parsed['steps'])) {
+          for (const [index, step] of parsed['steps'].entries()) {
+            if (!isRecord(step) || !Object.hasOwn(step, 'observations'))
+              continue;
+            const result = StoryStepASTSchema.safeParse(step);
+            const issue = result.error?.issues.find(
+              (item) => item.code === 'unrecognized_keys' && !item.path.length,
+            );
+            if (issue)
+              issues.push({
+                path,
+                code: 'story.shape',
+                message: `steps[${index}].observations: ${issue.message}`,
+              });
+          }
+        }
         document.stories.push(parsed as unknown as DomainStoryAST);
         break;
       case 'read_story':
@@ -409,9 +429,13 @@ export function parseModelSourceFiles(
 
   if (options.validate === true) {
     for (const issue of strictValidateDomainModel(document).issues) {
+      const storyPath =
+        issue.objectId && issue.path.startsWith('stories[')
+          ? seenIds.get(issue.objectId)
+          : undefined;
       issues.push({
-        path: issue.path,
-        message: issue.message,
+        path: storyPath ?? issue.path,
+        message: storyPath ? `${issue.path}: ${issue.message}` : issue.message,
         code: issue.code,
       });
     }

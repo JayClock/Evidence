@@ -7,7 +7,10 @@ import {
   serializeDomainModel,
   stringifyModelJson,
 } from '../index.js';
-import { createProcurementModel } from '../testing/modelFixture.js';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '../testing/modelFixture.js';
 
 /** Parsing follows file order, so compare collections as id-sorted sets. */
 const canonical = (document: ReturnType<typeof createProcurementModel>) => ({
@@ -143,7 +146,30 @@ describe('serializeDomainModel', () => {
 });
 
 describe('parseModelSourceFiles', () => {
-  it('round-trips a story with observations and diagnoses unrecognized manifest fields', () => {
+  it.each([false, true])(
+    'locates retired fields in a custom story file with validate=%s',
+    (validate) => {
+      const story = createPaymentStory();
+      const path = 'stories/custom-name.json';
+      const request = { ...story.steps[1]!, observations: [] };
+      const legacy = { ...story, steps: story.steps.with(1, request) };
+      const files = [
+        ...serializeDomainModel(createProcurementModel()),
+        { path, content: JSON.stringify(legacy) },
+      ];
+      expect(parseModelSourceFiles(files, { validate }).issues).toEqual([
+        {
+          path,
+          code: 'story.shape',
+          message: expect.stringMatching(
+            /steps\[1\]\.observations.*request.*downstream tests.*remove observations/,
+          ),
+        },
+      ]);
+    },
+  );
+
+  it('round-trips a story with HTTP assertions and diagnoses unrecognized manifest fields', () => {
     const model = createProcurementModel();
     model.stories.push({
       type: 'story',
@@ -164,15 +190,7 @@ describe('parseModelSourceFiles', () => {
             expired_at: '2026-04-01T10:00:00Z',
             requested_minor_units: 100,
           },
-          observations: [
-            {
-              id: 'show-amount',
-              observerRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-              trigger: 'after-action',
-              requirement: 'visible',
-              field: 'requested_minor_units',
-            },
-          ],
+          expect: { '$.requested_minor_units': 100 },
         },
       ],
     });
