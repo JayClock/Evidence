@@ -293,15 +293,8 @@ export const StoryDrawer = ({
   }>(undefined);
   const [lostAnchor, setLostAnchor] = useState<string>();
   const scrollKey = playback.activeFlowId ?? '';
-  const restoreScroll = useCallback(
-    (element: HTMLDivElement | null) => {
-      scrollRoot.current = element;
-      if (element)
-        element.scrollTop = scrollPositions.current.get(scrollKey) ?? 0;
-    },
-    [scrollKey, scrollPositions],
-  );
   const { step, activeFlowId, projection } = playback;
+  const positionKey = JSON.stringify([activeFlowId, step?.ref]);
   const activeStep = activeReviewStep ?? step?.sequence;
   const [revealVersion, setRevealVersion] = useState(0);
   const transport = useStoryRehearsal({
@@ -320,7 +313,7 @@ export const StoryDrawer = ({
     if (!root || !projection || projection.flowId !== scrollKey) return;
     const previous = readingAnchor.current;
     if (previous?.flow !== scrollKey)
-      root.scrollTop = scrollPositions.current.get(scrollKey) ?? 0;
+      root.scrollTop = scrollPositions.current.get(positionKey) ?? 0;
     const anchor =
       root.querySelector<HTMLElement>(`[data-story-step="${activeStep}"]`) ??
       root.querySelector<HTMLElement>('[data-story-step][aria-current="step"]');
@@ -339,7 +332,7 @@ export const StoryDrawer = ({
           matching.getBoundingClientRect().top -
           root.getBoundingClientRect().top;
         root.scrollTop += offset - previous.offset;
-        scrollPositions.current.set(scrollKey, root.scrollTop);
+        scrollPositions.current.set(positionKey, root.scrollTop);
       } else if (!matching) {
         setLostAnchor(scrollKey);
       }
@@ -370,7 +363,7 @@ export const StoryDrawer = ({
       if (saved?.flow === scrollKey && saved.key === key)
         root.scrollTop += offset() - saved.offset;
       remember();
-      scrollPositions.current.set(scrollKey, root.scrollTop);
+      scrollPositions.current.set(positionKey, root.scrollTop);
     });
     observer.observe(root);
     return () => {
@@ -382,6 +375,7 @@ export const StoryDrawer = ({
     projection,
     reviewJump,
     scrollKey,
+    positionKey,
     scrollPositions,
     diff,
     assumptions,
@@ -489,16 +483,10 @@ export const StoryDrawer = ({
       `[data-story-step="${jumpSequence}"]`,
     );
     if (jumpSequence !== undefined && !scene) return;
-    if (
-      pendingReview?.source === 'history' &&
-      reviewScene &&
-      scrollPositions.current.has(scrollKey)
-    ) {
-      root.scrollTop = scrollPositions.current.get(scrollKey)!;
-      consumedJumpRef.current = pendingReview.nonce;
-      setConsumedReviewJump(pendingReview.nonce);
-      rememberReadingOffset.current?.();
-      return;
+    const fromHistory = pendingReview?.source === 'history';
+    if (fromHistory && reviewScene) {
+      const saved = scrollPositions.current.get(positionKey);
+      if (saved !== undefined) root.scrollTop = saved;
     }
     let target = scene ?? undefined;
     let status: string | undefined;
@@ -567,6 +555,7 @@ export const StoryDrawer = ({
       root.scrollTop += bounds.bottom - viewport.bottom;
     if (
       pendingStep ||
+      fromHistory ||
       field ||
       item ||
       pendingReview?.source === 'diagnostic' ||
@@ -580,6 +569,7 @@ export const StoryDrawer = ({
         setLocationStatus({ nonce: pendingReview.nonce, text: status });
       consumedJumpRef.current = pendingReview.nonce;
       setConsumedReviewJump(pendingReview.nonce);
+      rememberReadingOffset.current?.();
       if (!status && item) onReviewLocated?.(pendingReview.nonce);
       setLostAnchor(undefined);
       if (
@@ -603,7 +593,7 @@ export const StoryDrawer = ({
     onReviewLocated,
     reviewScene,
     setSystemFields,
-    scrollKey,
+    positionKey,
     scrollPositions,
   ]);
   const queued = comments.forFlow(flowId);
@@ -903,14 +893,14 @@ export const StoryDrawer = ({
         </p>
       )}
       <div
-        ref={restoreScroll}
+        ref={scrollRoot}
         tabIndex={0}
         aria-label="故事阅读区"
         data-story-scroll=""
         onScroll={(event) => {
           if (projection?.flowId === scrollKey)
             scrollPositions.current.set(
-              scrollKey,
+              positionKey,
               event.currentTarget.scrollTop,
             );
           rememberReadingOffset.current?.();

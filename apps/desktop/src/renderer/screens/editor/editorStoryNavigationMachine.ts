@@ -383,7 +383,9 @@ export const editorStoryNavigationMachine = setup({
         const lens = current?.entry.lens ?? 'business';
         const reviewLens = reviewLensFor(location, lens);
         const targetsDetail =
-          reviewLens !== undefined || location.fieldName !== undefined;
+          location.stepKey !== undefined ||
+          reviewLens !== undefined ||
+          location.fieldName !== undefined;
         enqueue(accepted);
         if (
           current?.canReuse &&

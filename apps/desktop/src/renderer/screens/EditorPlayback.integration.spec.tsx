@@ -475,6 +475,9 @@ describe('Editor playback', () => {
       ),
     ).toBeVisible();
 
+    const reading = screen.getByLabelText('故事阅读区');
+    reading.scrollTop = 64;
+    fireEvent.scroll(reading);
     fireEvent.click(second);
     expect(second).toHaveAttribute('aria-current', 'true');
     expect(last).not.toHaveAttribute('aria-current');
@@ -488,6 +491,25 @@ describe('Editor playback', () => {
     const right = within(screen.getByRole('region', { name: '业务故事' }));
     expect(right.getByRole('heading', { name: /sub2/ })).toBeVisible();
     expect(right.getByRole('article', { name: '业务单据' })).toBeVisible();
+    reading.scrollTop = 490;
+    fireEvent.scroll(reading);
+    const history = (name: string) => {
+      fireEvent.click(
+        right.getByRole('button', { name: '流程上下文与走查历史' }),
+      );
+      fireEvent.click(screen.getByRole('button', { name }));
+    };
+    history('后退 (Alt+[)');
+    await waitFor(() =>
+      expect(reading.querySelector('[data-story-step="1"]')).toHaveFocus(),
+    );
+    expect(reading.scrollTop).toBe(64);
+    expect(first).toHaveAttribute('aria-current', 'true');
+    history('前进 (Alt+])');
+    await waitFor(() =>
+      expect(reading.querySelector('[data-story-step="4"]')).toHaveFocus(),
+    );
+    expect(reading.scrollTop).toBe(490);
 
     fireEvent.click(screen.getByRole('button', { name: '折叠全部' }));
     expect(second).toHaveAttribute('aria-current', 'true');
@@ -1431,6 +1453,38 @@ describe('Editor playback', () => {
     ).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('complementary', { name: '业务流' })).toBeVisible();
     expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('reopens the collapsed current step and focuses it on a fresh command', async () => {
+    const api = readyProject(createDesktopStoryFixture());
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const reading = await screen.findByLabelText('故事阅读区');
+    const jump = async () => {
+      fireEvent.keyDown(window, { key: 'k', metaKey: true });
+      fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
+        target: { value: '交付请求' },
+      });
+      const results = within(
+        await screen.findByRole('group', { name: '流程与步骤' }),
+      );
+      fireEvent.click(
+        results.getByRole('option', { name: /2\. 交付请求 · 发起/ }),
+      );
+      await waitFor(() =>
+        expect(reading.querySelector('[data-story-step="2"]')).toHaveFocus(),
+      );
+    };
+    await jump();
+    const toggle = within(reading).getByRole('button', {
+      name: /发起.*交付请求/,
+      expanded: true,
+    });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await jump();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(api.calls.persistence).toEqual([]);
   });
 
   it('reveals a command-palette target and reopens the companion graph at the pinned step', async () => {
