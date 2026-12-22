@@ -831,7 +831,7 @@ it('rejects rebound procurement obligations, negatives, and rule categories', ()
   );
 });
 
-it('rejects rebound polling, lifecycle references, and result readers', () => {
+it('rejects a renamed polling result relation in both readers', () => {
   const asyncFacts = asynchronous(lab);
   rejectsMutation(
     lab,
@@ -849,33 +849,43 @@ it('rejects rebound polling, lifecycle references, and result readers', () => {
     'SLICE_POLL',
     'missing named polling result',
   );
+});
+
+it('rejects a missing lifecycle completion proof in both readers', () => {
   rejectsMutation(
     lab,
-    asyncFacts,
+    asynchronous(lab),
     (data) => {
       data.requestLifecycles[0]!.transitions = [];
     },
     'SLICE_LIFECYCLE',
     'completion proof missing',
   );
-  for (const operationIds of [
-    [],
-    ['readRequestLabTest'],
-    ['confirmConfirmationRetest'],
-  ]) {
+});
+
+it.each([
+  { operationIds: [] },
+  { operationIds: ['readRequestLabTest'] },
+  { operationIds: ['confirmConfirmationRetest'] },
+])(
+  'rejects lifecycle operations $operationIds in both readers',
+  ({ operationIds }) => {
     rejectsMutation(
       lab,
-      asyncFacts,
+      asynchronous(lab),
       (data) => {
         data.requestLifecycles[0]!.transitions[0]!.operationIds = operationIds;
       },
       'SLICE_LIFECYCLE',
       'lifecycle operation binding',
     );
-  }
+  },
+);
+
+it('rejects a rebound request completion rule in both readers', () => {
   rejectsMutation(
     lab,
-    asyncFacts,
+    asynchronous(lab),
     (data) => {
       const request = data.operations.find(
         ({ purpose }) => purpose === 'request',
@@ -885,6 +895,10 @@ it('rejects rebound polling, lifecycle references, and result readers', () => {
     'SLICE_RULE',
     'operation rule binding',
   );
+});
+
+it('rejects a polling result reader with a foreign role in both readers', () => {
+  const asyncFacts = asynchronous(lab);
   rejectsMutation(
     lab,
     asyncFacts,
