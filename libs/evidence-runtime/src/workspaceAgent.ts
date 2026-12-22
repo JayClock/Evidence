@@ -44,7 +44,10 @@ export function createWorkspaceAgent(
     rootPath: editor.root,
     implementationSnapshot: editor.implementationSnapshot,
     approve:
-      writePolicy === 'session-authorized' ? undefined : approvals.request,
+      writePolicy === 'session-authorized'
+        ? (request) =>
+            active?.review ? approvals.request(request) : Promise.resolve(true)
+        : approvals.request,
     mcpEndpoint: () => bridge?.endpoint,
     transport: {
       publishSessionState: (state) => notify('', { state }),

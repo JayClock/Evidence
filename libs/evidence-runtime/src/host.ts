@@ -460,7 +460,11 @@ export function createRuntimeHost(
         }
         if (entry.exports.size >= 10000) throw Error('SESSION_OPERATION_LIMIT');
         if (request.method === 'approval.resolve') {
-          if (!entry.agent || entry.turn !== taskId)
+          if (
+            !entry.agent ||
+            entry.turn !== taskId ||
+            entry.tasks.get(taskId)?.controller.signal.aborted
+          )
             throw Error('APPROVAL_EXPIRED');
           entry.agent.resolve(
             request.params.approvalId,

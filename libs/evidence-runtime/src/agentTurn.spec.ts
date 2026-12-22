@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { parseRequest, state, type Method } from '@evidence/protocol';
+import { MCP_BEARER_TOKEN_ENV, MCP_HTTP_URL_ENV } from '@evidence/mcp';
 import { createRuntimeHost } from './host.js';
 import * as editors from './editor.js';
 
@@ -38,32 +39,43 @@ it('rejects a late stop while an already completed turn is flushing', async () =
   }
   await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
 });
-async function setup() {
+async function setup(supportsMcpPassthrough = false) {
   const root = mkdtempSync(join(tmpdir(), 'agent-turn-'));
   const notify = vi.fn<Parameters<typeof createRuntimeHost>[0]>();
   const prompt = vi.fn(async () => undefined as void);
   const abort = vi.fn(async () => undefined);
   const dispose = vi.fn(async () => undefined);
   const configure = vi.fn(async () => []);
+  let environment: Record<string, string> = {};
   const host = createRuntimeHost(notify, {
     agent: {
       resolveLaunchSpec: async () => ({
         agentId: 'external',
         launch: { command: 'fixture' },
-        supportsMcpPassthrough: false,
+        supportsMcpPassthrough,
       }),
-      sessionFactory: () => ({
-        start: async () => undefined,
-        getSessionId: () => 'session',
-        getConfigOptions: () => [],
-        hasSystemPrompt: () => true,
-        setConfigOption: configure,
-        subscribeConfigOptions: () => () => undefined,
-        subscribe: () => () => undefined,
-        prompt,
-        abort,
-        dispose,
-      }),
+      mcpLaunch: { command: 'fixture', args: [] },
+      sessionFactory: ({ mcpServers }) => {
+        environment = Object.fromEntries(
+          mcpServers.flatMap((server) =>
+            'env' in server
+              ? server.env.map(({ name, value }) => [name, value])
+              : [],
+          ),
+        );
+        return {
+          start: async () => undefined,
+          getSessionId: () => 'session',
+          getConfigOptions: () => [],
+          hasSystemPrompt: () => true,
+          setConfigOption: configure,
+          subscribeConfigOptions: () => () => undefined,
+          subscribe: () => () => undefined,
+          prompt,
+          abort,
+          dispose,
+        };
+      },
     },
   });
   onTestFinished(async () => {
@@ -104,6 +116,10 @@ async function setup() {
     abort,
     dispose,
     configure,
+    notify,
+    get environment() {
+      return environment;
+    },
   };
 }
 
@@ -151,6 +167,98 @@ it.each(['cancelled', 'completed'])(
     expect(t.prompt).toHaveBeenCalledOnce();
   },
 );
+
+it('replays an approval receipt without authorizing another write', async () => {
+  const t = await setup(true);
+  const { sessionId } = t;
+  const taskId = randomUUID();
+  const started = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  t.prompt.mockImplementationOnce(() => {
+    started.resolve();
+    return finish.promise;
+  });
+  await t.start(taskId);
+  await started.promise;
+  try {
+    const pending = fetch(t.environment[MCP_HTTP_URL_ENV], {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${t.environment[MCP_BEARER_TOKEN_ENV]}`,
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'update_model_manifest',
+          arguments: { name: 'approved order model' },
+        },
+      }),
+    });
+    const ticket = await vi.waitFor(() => {
+      const approval = t.notify.mock.calls.find(
+        ([{ params }]) =>
+          params.type === 'approval' && params.taskId === taskId,
+      );
+      if (!approval) throw Error('Waiting for approval');
+      return approval[0].params.data;
+    });
+    expect(ticket).toMatchObject({
+      taskId,
+      revision: 0,
+      operator: 'update_model_manifest',
+    });
+    const operationId = randomUUID();
+    const params = {
+      sessionId,
+      taskId,
+      operationId,
+      expectedRevision: 0,
+      approvalId: ticket.approvalId,
+      allow: true,
+    };
+    await expect(
+      t.call('approval.resolve', { ...params, expectedRevision: 1 }),
+    ).rejects.toThrow('APPROVAL_EXPIRED');
+    const receipt = await t.call('approval.resolve', params);
+    await expect(t.call('approval.resolve', params)).resolves.toEqual(receipt);
+    await expect(
+      t.call('approval.resolve', { ...params, operationId: randomUUID() }),
+    ).rejects.toThrow('APPROVAL_EXPIRED');
+    const response = await pending;
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      result: {
+        content: [
+          { type: 'text', text: expect.stringMatching(/"success"\s*:\s*true/) },
+        ],
+      },
+    });
+    finish.resolve();
+    await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+    await expect(t.call('approval.resolve', params)).resolves.toEqual(receipt);
+    await expect(
+      t.call('approval.resolve', { ...params, allow: false }),
+    ).rejects.toThrow('OPERATION_ID_REUSED');
+    await expect(
+      t.call('workspace.snapshot', { sessionId }),
+    ).resolves.toMatchObject({
+      revision: 1,
+      data: {
+        document: { manifest: { name: 'approved order model' } },
+        checkpoints: [expect.objectContaining({ turnId: taskId })],
+      },
+    });
+    expect(
+      t.notify.mock.calls.filter(([{ params }]) => params.type === 'applied'),
+    ).toHaveLength(1);
+  } finally {
+    finish.resolve();
+  }
+});
 
 it('refuses a writable retry of a read-only or unknown turn while allowing an ordinary retry', async () => {
   const t = await setup();

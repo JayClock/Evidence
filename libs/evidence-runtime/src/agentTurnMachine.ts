@@ -19,6 +19,7 @@ type TurnJob<Turn, Result> = {
   turn: Turn;
   prepare: (signal: AbortSignal) => Promise<PreparedTurn<Result>>;
   receive: (event: AgentStreamEvent) => void;
+  providerFinished: () => void;
   settle: (
     outcome: Outcome<Result>,
     provider: ProviderSettlement | undefined,
@@ -167,7 +168,10 @@ export function createAgentTurnActor<Turn, Result>() {
                   PROVIDER_SETTLED: {
                     guard: ({ context, event }) => context.job === event.job,
                     target: 'finishing',
-                    actions: assign({ provider: ({ event }) => event.event }),
+                    actions: [
+                      assign({ provider: ({ event }) => event.event }),
+                      ({ event }) => event.job.providerFinished(),
+                    ],
                   },
                   STREAM: {
                     guard: ({ context, event }) => context.job === event.job,

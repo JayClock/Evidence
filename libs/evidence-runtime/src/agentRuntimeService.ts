@@ -35,7 +35,6 @@ import {
   compactCanonicalJson,
   digestBytes,
   equalJsonData,
-  type StoryReviewRequest,
 } from '@evidence/schema';
 import type { SensorsEngine } from '@evidence/sensors';
 import {
@@ -57,6 +56,8 @@ import { createRuntimeMcpSession, isMcpModelWrite } from './mcpSession.js';
 import {
   disputeResult,
   prepareReviewDiscussion,
+  validateDisputeTarget,
+  type ReviewWrite,
   type Rewrite,
 } from './reviewTurn.js';
 import { acceptedQuestions, followUpInstructions } from './followUps.js';
@@ -151,14 +152,11 @@ type Turn = {
   rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
   storyReviewFocus?: StoryReviewFocus;
-  reviewRequest?: StoryReviewRequest;
-  reviewWriteApplied?: boolean;
-  reviewWriteRejected?: boolean;
-  rewrite?: Rewrite;
-  discussion?: { lastMessage: string; blockCount: number; marker: string };
+  review?: ReviewWrite;
   controller: AbortController;
   readonly sessionToken: string | undefined;
   readonly running: boolean;
+  discussion?: { lastMessage: string; blockCount: number; marker: string };
   committed: PatchTransaction[];
   lastWriteAt?: number;
 };
@@ -273,7 +271,7 @@ export const createAgentRuntime = ({
         const traced = traces.get(turn.id);
         if (traced) traced.writtenAt = turn.lastWriteAt;
       }
-      if (turn?.reviewRequest) return;
+      if (turn?.review) return;
       try {
         transport.publishPatch(transaction);
       } catch {
@@ -412,11 +410,20 @@ export const createAgentRuntime = ({
         (release ??= (async () => {
           unsubscribeConfig();
           try {
-            if (cancel)
-              await Promise.race([
-                client.abort().catch(() => undefined),
-                delay(2_000, undefined, { ref: false }),
-              ]);
+            if (cancel) {
+              const stopTimer = new AbortController();
+              try {
+                await Promise.race([
+                  client.abort().catch(() => undefined),
+                  delay(2_000, undefined, {
+                    ref: false,
+                    signal: stopTimer.signal,
+                  }),
+                ]);
+              } finally {
+                stopTimer.abort();
+              }
+            }
           } finally {
             await client.dispose();
           }
@@ -515,10 +522,7 @@ export const createAgentRuntime = ({
     return releasing ?? Promise.resolve();
   };
 
-  const canCancelTurn = (turnId: string) => {
-    const turn = activeTurn();
-    return turn?.id === turnId && !turn.controller.signal.aborted;
-  };
+  const canCancelTurn = (turnId: string) => activeTurn()?.id === turnId;
   const resetModel = async ({
     rewarm = false,
     turnId,
@@ -637,9 +641,13 @@ export const createAgentRuntime = ({
       const storyReviewFocus = canvasFocus?.storyReviewFocus;
       if (retryOfTurnId && (review || storyReviewFocus))
         throw new Error('请重新核对审阅事项后发起新的写入。');
-      const previousRewrite = pendingRewrite;
-      pendingRewrite = undefined;
       const authorization = canvasFocus?.reviewExecution;
+      const previousRewrite = pendingRewrite;
+      if (
+        authorization?.kind !== 'assumption' ||
+        previousRewrite?.id === authorization.previewId
+      )
+        pendingRewrite = undefined;
       const discussion = canvasFocus?.reviewDiscussion;
       const before = model.snapshot();
       const storyQuestion = canvasFocus?.storyQuestion;
@@ -685,15 +693,21 @@ export const createAgentRuntime = ({
         rewrite = previousRewrite;
       }
       if (review?.kind === 'dispute') {
-        if (authorization?.kind !== 'dispute')
+        if (authorization?.kind !== 'dispute' || !before)
           throw new Error('请使用当前版本授权举证核对。');
-        if (
-          review.disputeId &&
-          before?.document.disputes?.find(({ id }) => id === review.disputeId)
-            ?.status !== 'gap_reported'
-        )
-          throw new Error('请先报告所选争议的举证缺口。');
+        validateDisputeTarget(before.document, review);
       }
+      if (review?.kind === 'variation') {
+        if (!before || expectedRevision !== before.revision)
+          throw new Error('审阅所依据的版本已变化，请重新核对。');
+        if (!before.document.stories.some(({ id }) => id === review.storyId))
+          throw new Error('审阅事项已变化，请重新定位。');
+      }
+      if (
+        review &&
+        (canvasFocus?.readOnly || canvasFocus?.rehearsal || storyReviewFocus)
+      )
+        throw new Error('每轮只能执行一个审阅事项。');
       const preparedDiscussion =
         discussion &&
         before &&
@@ -718,8 +732,7 @@ export const createAgentRuntime = ({
           focus !== undefined && 'readOnly' in focus && focus.readOnly === true,
         rehearsalSteps,
         whatIf,
-        reviewRequest: review,
-        rewrite,
+        review: review && { request: review, rewrite },
         discussion:
           preparedDiscussion || preparedQuestion
             ? {
@@ -752,15 +765,12 @@ export const createAgentRuntime = ({
         : rehearsalSteps || review || storyReviewFocus
           ? 'scoped-write'
           : 'write';
-      const settleReview = turn.reviewRequest ? model.beginReview() : undefined;
+      const settleReview = turn.review ? model.beginReview() : undefined;
       const firstWrite = committed.length;
       const prepare = async (signal: AbortSignal) => {
         const active = await ensureReady(access, signal);
         signal.throwIfAborted();
-        if (
-          (preparedDiscussion || authorization) &&
-          !active.supportsMcpPassthrough
-        )
+        if ((preparedDiscussion || review) && !active.supportsMcpPassthrough)
           throw new Error(
             '当前 Agent 不支持受控审阅，请使用支持 Evidence MCP 的对话引擎。',
           );
@@ -772,7 +782,7 @@ export const createAgentRuntime = ({
               : `【对象焦点：${selection.nodeIds.join('、')}】\n`;
         const inquiry = turn.readOnly
           ? '本轮任务：只读探问，不提交模型变更。'
-          : turn.reviewRequest
+          : turn.review
             ? '本轮任务：执行在审核台点选的业务请求。用 无参工具 get_focus_context 读取 reviewRequest 与对应记录。选择替代口径时先更新受影响的事实，再记录决议；补证或新增第二例子时只处理所选目标。'
             : turn.storyReviewFocus
               ? '本轮任务：批量修订故事。先调用 无参工具 get_focus_context 读取 storyReviewFocus.comments，一次协调全部批注和关联步骤，完成后用 run_sensors 核对。'
@@ -823,23 +833,22 @@ export const createAgentRuntime = ({
           !turn.readOnly;
         const preamble = `${prefix}${inquiry ? `${inquiry}\n` : ''}${instructions}${needsModelingFallback ? `\n${modelingFallback}` : ''}${reviewInstructions ? `\n${reviewInstructions}` : ''}\n\n`;
         const finish = (): PromptResult => {
-          if (turn.reviewWriteRejected)
+          if (turn.review?.rejected)
             throw new Error('审阅写入未通过授权校验，已保留原业务版本。');
           const staged = model.snapshot()?.document;
           if (
             rewrite &&
-            (!turn.reviewWriteApplied ||
-              !equalJsonData(rewrite.document, staged))
+            (!turn.review?.applied || !equalJsonData(rewrite.document, staged))
           )
             throw new Error(
               '审阅结果与已确认的规则和事实不一致，已保留原业务版本。',
             );
           if (needsModelingFallback) active.sentModelingFallback = true;
           if (
-            turn.reviewRequest &&
-            !turn.reviewWriteApplied &&
-            (turn.reviewRequest.kind !== 'dispute' ||
-              !!turn.reviewRequest.targetStepRef ||
+            review &&
+            !turn.review?.applied &&
+            (review.kind !== 'dispute' ||
+              !!review.targetStepRef ||
               committed.length > firstWrite)
           )
             throw new Error('本轮未完成所选的审阅修改，已保留原业务版本。');
@@ -952,6 +961,7 @@ export const createAgentRuntime = ({
             }
             publishEvent(event);
           },
+          providerFinished: () => turn.controller.abort(),
           settle(outcome, provider) {
             turn.controller.abort();
             let accepted = false;
@@ -989,6 +999,9 @@ export const createAgentRuntime = ({
     },
     discardReviewPreview(previewId: string) {
       if (pendingRewrite?.id === previewId) pendingRewrite = undefined;
+      const turn = activeTurn();
+      if (turn?.review?.rewrite?.id === previewId)
+        void resetModel({ turnId: turn.id }).catch(() => undefined);
     },
     runSensors: model.runSensors,
     latestReport: model.latestReport,

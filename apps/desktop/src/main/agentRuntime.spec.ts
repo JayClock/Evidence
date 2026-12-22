@@ -877,7 +877,14 @@ describe('ACP editor runtime', () => {
     }
   });
 
-  it.each(['complete', 'cancel'] as const)(
+  it.each([
+    'complete',
+    'cancel',
+    'denied',
+    'timeout',
+    'discarded-active',
+    'provider-finished',
+  ] as const)(
     'runs the combined business review through a saved workspace (%s)',
     async (outcome) => {
       const fixture = await loadStoryLensScenario('combined');
@@ -890,6 +897,7 @@ describe('ACP editor runtime', () => {
         await createWorkspace(root, baseline, { githubWorkflows: false });
         const editor = await openEditor(root);
         const initial = editor.snapshot();
+        const commitTurn = vi.spyOn(editor, 'commitTurn');
         const nextApproval = () => {
           let resolve!: (ticket: Approval) => void;
           const promise = new Promise<Approval>((accept) => {
@@ -1039,7 +1047,9 @@ describe('ACP editor runtime', () => {
           fake.prompt.mockImplementationOnce(async () => {
             expect(await approveWrite(rules)).toMatchObject({ success: true });
             const revised = executeOperator(initial.document, rules).document;
-            if (outcome === 'cancel') {
+            if (outcome !== 'complete') {
+              if (outcome === 'timeout')
+                vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
               approval = secondApproval;
               expect(await write(decision, revised)).toMatchObject({
                 success: false,
@@ -1059,7 +1069,7 @@ describe('ACP editor runtime', () => {
             'confirm-payment',
           );
 
-          if (outcome === 'cancel') {
+          if (outcome !== 'complete') {
             const rejected = expect(execution).rejects.toThrow();
             const ticket = await secondApproval.promise;
             expect(ticket).toMatchObject({
@@ -1068,7 +1078,37 @@ describe('ACP editor runtime', () => {
               operator: 'resolve_assumptions',
             });
             expect(await saved()).toEqual(unchanged);
-            await runtime.resetModel({ turnId: 'confirm-payment' });
+            switch (outcome) {
+              case 'cancel':
+                await runtime.resetModel({ turnId: 'confirm-payment' });
+                break;
+              case 'denied':
+                approvals.resolve(
+                  ticket.approvalId,
+                  ticket.taskId,
+                  ticket.revision,
+                  false,
+                );
+                break;
+              case 'timeout':
+                await vi.advanceTimersByTimeAsync(120_000);
+                vi.useRealTimers();
+                break;
+              case 'discarded-active':
+                runtime.discardReviewPreview(preview.id);
+                break;
+              case 'provider-finished':
+                emit({ type: 'agent-settled', aborted: false });
+                expect(() =>
+                  approvals.resolve(
+                    ticket.approvalId,
+                    ticket.taskId,
+                    ticket.revision,
+                    true,
+                  ),
+                ).toThrow('APPROVAL_EXPIRED');
+                break;
+            }
             await rejected;
             expect(() =>
               approvals.resolve(
@@ -1082,10 +1122,23 @@ describe('ACP editor runtime', () => {
             await expect(
               runReview('重放原确认', approvalFocus),
             ).rejects.toThrow('重新核对');
+            expect(commitTurn).not.toHaveBeenCalled();
             expect(editor.snapshot()).toEqual(initial);
             expect(await saved()).toEqual(unchanged);
           } else {
             await execution;
+            expect(commitTurn).toHaveBeenCalledExactlyOnceWith([
+              expect.objectContaining({
+                operator: 'mutate_rules',
+                baseRevision: revision,
+                revision: revision + 1,
+              }),
+              expect.objectContaining({
+                operator: 'resolve_assumptions',
+                baseRevision: revision + 1,
+                revision: revision + 2,
+              }),
+            ]);
             await editor.flush();
             const paid = sync();
             expect(paid.document.assumptions).toContainEqual(
@@ -1238,6 +1291,7 @@ describe('ACP editor runtime', () => {
             });
           }
         } finally {
+          if (outcome === 'timeout') vi.useRealTimers();
           approvals.close();
           await runtime.resetModel();
           runtime.dispose();
@@ -1253,7 +1307,7 @@ describe('ACP editor runtime', () => {
           });
           expect(reopened.state().sessionId).not.toBe(initial.sessionId);
           expect(reopened.snapshot().document.disputes?.[0]?.status).toBe(
-            outcome === 'cancel' ? 'pending_review' : 'accepted',
+            outcome === 'complete' ? 'accepted' : 'pending_review',
           );
           expect(
             directOrderStep(reopened.snapshot().document, 'issued').asOf,
@@ -1273,17 +1327,24 @@ describe('ACP editor runtime', () => {
     'label-only',
     'unrelated-write',
     'wrong-rule',
+    'no-approval',
     'cancelled',
     'incomplete-response',
     'stale',
     'wrong-choice',
+    'wrong-preview',
+    'retry',
     'discarded',
     'commit-conflict',
   ] as const)(
     'I1/I5 W3-W5 binds the computed payment preview and %s',
     async (outcome) => {
       const { document } = await loadStoryLensScenario('decisions');
+      const approve = vi
+        .fn<NonNullable<AgentRuntimeOptions['approve']>>()
+        .mockResolvedValue(true);
       const { runtime, fake, token, patches, emit } = setup({
+        approve: outcome === 'no-approval' ? undefined : approve,
         resolveLaunchSpec: async () => externalLaunch,
       });
       const staged: PatchTransaction[] = [];
@@ -1337,7 +1398,8 @@ describe('ACP editor runtime', () => {
           kind: 'canvas',
           reviewExecution: {
             kind: 'assumption',
-            previewId: preview.id,
+            previewId:
+              outcome === 'wrong-preview' ? crypto.randomUUID() : preview.id,
             revision: 2,
           },
           reviewRequest: {
@@ -1380,13 +1442,37 @@ describe('ACP editor runtime', () => {
             revision: 3,
           });
         if (outcome === 'discarded') runtime.discardReviewPreview(preview.id);
+        if (outcome === 'settles')
+          runtime.discardReviewPreview(crypto.randomUUID());
         fake.prompt.mockImplementationOnce(async () => {
           let next = document;
           if (outcome !== 'label-only') {
             expect(
               await runtime.requestSessionPatch(ruleEdit, token()),
-            ).toMatchObject({ success: outcome !== 'wrong-rule' });
-            if (outcome === 'wrong-rule') return;
+            ).toMatchObject({
+              success: outcome !== 'wrong-rule' && outcome !== 'no-approval',
+            });
+            if (outcome === 'no-approval') return;
+            if (outcome === 'wrong-rule') {
+              await expect(
+                runtime.requestSessionPatch(
+                  commandPatch(document, {
+                    operator: 'mutate_rules',
+                    input: {
+                      upsert: [
+                        {
+                          ruleId: paymentRuleId,
+                          patch: { expression: paymentExpression },
+                        },
+                      ],
+                    },
+                  }),
+                  token(),
+                ),
+              ).resolves.toMatchObject({ success: false, revision: 2 });
+              expect(approve).toHaveBeenCalledOnce();
+              return;
+            }
             next = executeOperator(document, ruleEdit.command).document;
           }
           if (outcome === 'unrelated-write') {
@@ -1423,14 +1509,24 @@ describe('ACP editor runtime', () => {
           outcome === 'stale' ? 3 : 2,
           staged,
           undefined,
-          undefined,
+          outcome === 'retry'
+            ? previewTurn?.reviewProposal?.requestId
+            : undefined,
           () => {
             if (outcome === 'commit-conflict') throw Error('REVISION_CONFLICT');
           },
         );
         if (outcome === 'settles') {
           await execution;
-          expect(staged).toHaveLength(2);
+          expect(
+            staged.map(({ baseRevision, revision }) => [
+              baseRevision,
+              revision,
+            ]),
+          ).toEqual([
+            [2, 3],
+            [3, 4],
+          ]);
           const revised = staged.reduce(
             (doc, transaction) => applyModelPatches(doc, transaction.patches),
             document,
@@ -1459,6 +1555,24 @@ describe('ACP editor runtime', () => {
         } else {
           await expect(execution).rejects.toThrow();
           expect(staged).toHaveLength(0);
+          if (outcome === 'wrong-preview') {
+            expect(fake.prompt).toHaveBeenCalledOnce();
+            await runtime.prompt(
+              '确认当前预览',
+              {
+                ...focus,
+                reviewExecution: {
+                  kind: 'assumption',
+                  previewId: preview.id,
+                  revision: 2,
+                },
+              },
+              2,
+              staged,
+            );
+            expect(staged.map(({ revision }) => revision)).toEqual([3, 4]);
+            return;
+          }
           const revision = outcome === 'stale' ? 3 : 2;
           expect(
             runtime.commitMcpPatch(
@@ -1547,6 +1661,8 @@ describe('ACP editor runtime', () => {
 
   it.each([
     'unreported',
+    'stale-target',
+    'wrong-field',
     'fabricated',
     'changes-reference',
     'nothing-found',
@@ -1567,7 +1683,9 @@ describe('ACP editor runtime', () => {
               operator: 'review_dispute',
               input: { id: paymentDisputeId, status: 'gap_reported' },
             }).document;
-      const { runtime, fake, token, patches } = setup();
+      const { runtime, fake, token, patches } = setup({
+        approve: async () => true,
+      });
       runtime.notifyModelChanged({
         rootPath,
         document,
@@ -1615,7 +1733,17 @@ describe('ACP editor runtime', () => {
           '核对支付流水',
           {
             kind: 'canvas',
-            reviewRequest: { kind: 'dispute', disputeId: paymentDisputeId },
+            reviewRequest:
+              outcome === 'stale-target' || outcome === 'wrong-field'
+                ? {
+                    kind: 'dispute',
+                    targetStepRef: {
+                      storyId: directOrderId,
+                      stepId: outcome === 'stale-target' ? 'unknown' : 'pay',
+                    },
+                    fieldName: 'unknown_field',
+                  }
+                : { kind: 'dispute', disputeId: paymentDisputeId },
             reviewExecution: { kind: 'dispute', revision: 2 },
           },
           2,
@@ -1644,7 +1772,7 @@ describe('ACP editor runtime', () => {
               proofOutcome: 'unchanged',
             });
           else await expect(result).rejects.toThrow();
-          if (outcome === 'unreported')
+          if (['unreported', 'stale-target', 'wrong-field'].includes(outcome))
             expect(fake.prompt).not.toHaveBeenCalled();
           expect(committed).toHaveLength(0);
         }
@@ -1869,8 +1997,8 @@ describe('ACP editor runtime', () => {
       oldListener({ type: 'agent-settled', aborted: true });
       sessions[0].onClose?.();
       oldPrompt.resolve();
-      approval.resolve(true);
       await expect(pendingWrite).resolves.toMatchObject({ success: false });
+      approval.resolve(true);
       await expect(
         runtime.requestSessionPatch(nextPatch, oldToken),
       ).resolves.toMatchObject({ success: false });
