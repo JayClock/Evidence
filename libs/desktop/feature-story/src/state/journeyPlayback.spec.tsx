@@ -4,8 +4,9 @@ import {
   resolveStoryTraces,
   parseModelSourceFiles,
 } from '@evidence/model-core';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
-import { storySnapshot } from '@evidence/desktop-testing/story';
+import { storyFlow, storySnapshot } from '@evidence/desktop-testing/story';
 import { useStoryPlayback } from './useStoryPlayback';
 import { STORY_REFRESH_DELAY } from './storyQueries';
 import { storyQueryTestProvider } from '../../test-support/storyQueryProvider';
@@ -85,5 +86,86 @@ it('follows local rule verdicts and cross-contract evidence through the projecte
   expect(hook.result.current.journeyPreview?.flowKind).toBe('primary');
   expect(hook.result.current.journeyPreview?.triggeredRuleIds).toEqual([]);
   expect(JSON.stringify(document)).toBe(before);
+  expect(api.calls.persistence).toEqual([]);
+});
+
+it('keeps the second signing call across journey edits and clears its branch selection on reopen', async () => {
+  vi.useFakeTimers();
+  const document = createDesktopFixture();
+  const story = storyFlow();
+  const signing = story.steps[0]!;
+  const first = {
+    ...signing,
+    origin: 'delegated' as const,
+    ref: `journey/@first/${signing.ref}`,
+  };
+  const second = {
+    ...first,
+    ref: `journey/@second/${signing.ref}`,
+    sequence: 2,
+  };
+  let journey = {
+    ...storyFlow('journey'),
+    journey: true as const,
+    steps: [first, second],
+  };
+  const api = installDesktopApi({
+    storySource: () => ({ document, flows: [story, journey] }),
+  });
+  api.story.load = async ({ preferredFlowId }) =>
+    storySnapshot([story, journey], preferredFlowId);
+  const hook = renderHook(
+    ({ handle, revision }) =>
+      useStoryPlayback({
+        api: api.story,
+        handle,
+        document,
+        enabled: true,
+        rootPath: '/test',
+        revision,
+      }),
+    {
+      initialProps: { handle: 'first-open', revision: 0 },
+      wrapper: storyQueryTestProvider(),
+    },
+  );
+  const load = async () =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY);
+    });
+  await load();
+  act(() => hook.result.current.selectFlow(journey.flowId, second));
+  await load();
+  expect(hook.result.current.step?.ref).toBe(second.ref);
+  const beforeEdit = hook.result.current;
+
+  const primary = { ...first, ref: `journey/@primary/${signing.ref}` };
+  journey = {
+    ...journey,
+    steps: [primary, first, second].map((step, index) => ({
+      ...step,
+      sequence: index + 1,
+    })),
+  };
+  hook.rerender({ handle: 'first-open', revision: 1 });
+  await load();
+  act(() => beforeEdit.previous());
+  expect(hook.result.current.step).toMatchObject({
+    ref: second.ref,
+    sequence: 3,
+  });
+
+  const beforeReopen = hook.result.current;
+  hook.rerender({ handle: 'reopened', revision: 1 });
+  await load();
+  act(() => beforeReopen.selectFlow(journey.flowId, second));
+  expect(hook.result.current.activeFlowId).toBe(story.flowId);
+  expect(hook.result.current.step?.ref).toBe(signing.ref);
+  act(() => hook.result.current.selectFlow(journey.flowId, second));
+  await load();
+  expect(hook.result.current.step).toMatchObject({
+    ref: second.ref,
+    sequence: 3,
+  });
   expect(api.calls.persistence).toEqual([]);
 });

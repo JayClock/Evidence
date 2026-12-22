@@ -5,9 +5,18 @@ import {
   type FlowScenarioTrace,
   type FlowStepTrace,
 } from '@evidence/model-core';
-import { TERMINAL_REMEDY_LABELS } from '@evidence/schema';
+import {
+  TERMINAL_REMEDY_LABELS,
+  type EvidenceEntityAST,
+} from '@evidence/schema';
 
-export const stepRef = (step: FlowStepTrace) => step.ref;
+export interface ModeledStoryOutcome {
+  entity: EvidenceEntityAST;
+  condition: string | undefined;
+  disposition: string;
+  fork: FlowScenarioTrace | undefined;
+}
+
 export interface StoryFork {
   flow: FlowScenarioTrace;
   step: FlowStepTrace;
@@ -18,7 +27,7 @@ export function modeledStoryOutcomes(
   graph: DomainGraph,
   flows: readonly FlowScenarioTrace[],
   step: FlowStepTrace,
-) {
+): ModeledStoryOutcome[] {
   return resolveModeledBreachOutcomes(graph, flows, step).map(
     ({ branch, entity, fork }) => {
       const disposition =
