@@ -22,6 +22,7 @@ interface WorkspaceCommandPorts {
   openGlossary: () => void;
   closeGlossary: () => void;
   openDelivery: () => void;
+  closeDelivery: () => void;
 }
 
 export const useWorkspaceCommands = (
@@ -104,7 +105,7 @@ export const useWorkspaceCommands = (
       ? ports.closeGlossary
       : ports.openGlossary,
     'delivery.contract': surfaces.deliveryOpen
-      ? surfaces.toggleDelivery
+      ? ports.closeDelivery
       : ports.openDelivery,
     'delivery.openapi': () => ports.openDeliveryArtifact('openapi'),
     'delivery.diff': () => ports.openDeliveryArtifact('diff'),
@@ -134,7 +135,7 @@ export const useWorkspaceCommands = (
     'story.forward': playback.controls.navigation?.forward,
   });
   useEditorShortcuts(commands, {
-    handoffModal: surfaces.handoffModal,
+    handoffModal: surfaces.tool.handoffModal,
     interruptRehearsal: ports.interruptRehearsal,
     temporaryPaneOpen,
   });

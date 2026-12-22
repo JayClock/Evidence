@@ -45,6 +45,10 @@ for await (const line of createInterface({ input: process.stdin })) {
       send({ id, error: { code: -32603, message: 'interrupted' } });
       continue;
     }
+    if (params.prompt.some((part) => part.text?.includes('provider cancels'))) {
+      send({ id, result: { stopReason: 'cancelled' } });
+      continue;
+    }
     if (params.prompt.some((part) => part.text?.includes('rename twice'))) {
       await rename('First');
       await rename('Second');

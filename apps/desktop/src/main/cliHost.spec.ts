@@ -109,9 +109,16 @@ it('supervises one host for two windows, invalidates old handles and never retri
     );
     if (!first.pid) throw Error('No PID');
     process.kill(first.pid, 'SIGKILL');
-    await vi.waitFor(() =>
-      expect(notify).toHaveBeenCalledWith({ type: 'disconnected' }),
-    );
+    await vi.waitFor(() => {
+      expect(notify).toHaveBeenCalledWith({
+        type: 'disconnected',
+        sessionId: a.handle,
+      });
+      expect(notify).toHaveBeenCalledWith({
+        type: 'disconnected',
+        sessionId: b.handle,
+      });
+    });
     await expect(
       supervisor.invoke(1, a.handle, 'workspace.snapshot'),
     ).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
@@ -297,14 +304,45 @@ it('detaches a closing window only once, preserving another writer and resetting
     await expect(
       supervisor.invoke(1, a.handle, 'workspace.detach'),
     ).rejects.toThrow('INVALID_WORKSPACE_METHOD');
+    const rpc = host.call;
+    const dispatched = Promise.withResolvers<void>();
+    const gate = Promise.withResolvers<void>();
+    let gated = false;
+    const call = vi
+      .spyOn(host, 'call')
+      .mockImplementation(async (method, params, signal) => {
+        if (method === 'model.apply' && !gated) {
+          gated = true;
+          dispatched.resolve();
+          await gate.promise;
+        }
+        return rpc(method, params, signal);
+      });
+    const write = supervisor.invoke(1, a.handle, 'model.apply', {
+      expectedRevision: 0,
+      operationId: 'issued',
+      operator: 'update_model_manifest',
+      input: { name: 'issued before close' },
+    });
+    await dispatched.promise;
     const first = supervisor.close(1, a.handle, false, 'workspace.detach');
     const again = supervisor.close(1, a.handle, false, 'workspace.detach');
     await expect(
       supervisor.invoke(1, a.handle, 'workspace.snapshot'),
     ).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
+    expect(call).not.toHaveBeenCalledWith(
+      'workspace.detach',
+      expect.anything(),
+    );
+    gate.resolve();
+    await expect(write).resolves.toMatchObject({ revision: 1 });
     await Promise.all([first, again]);
+    expect(
+      call.mock.calls.filter(([method]) => method === 'workspace.detach'),
+    ).toHaveLength(1);
+    call.mockRestore();
     await supervisor.invoke(2, b.handle, 'model.apply', {
-      expectedRevision: 0,
+      expectedRevision: 1,
       operationId: 'edit',
       operator: 'update_model_manifest',
       input: { name: 'changed' },

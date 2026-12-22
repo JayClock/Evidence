@@ -16,6 +16,76 @@ const patch: McpPatchInput = {
   rationale: 'rename',
   command: { operator: 'update_model_manifest', input: { name: 'after' } },
 };
+it('releases approval timers and abort listeners on every settlement', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  try {
+    const publish = vi.fn<(ticket: Approval) => void>();
+    const approvals = createApprovals(publish, 25);
+    const controller = new AbortController();
+    const added = vi.spyOn(controller.signal, 'addEventListener');
+    const removed = vi.spyOn(controller.signal, 'removeEventListener');
+    const request = () =>
+      approvals.request({
+        taskId: 'turn',
+        revision: 7,
+        patch,
+        signal: controller.signal,
+      });
+
+    const approved = request();
+    const { approvalId } = publish.mock.calls[0][0];
+    approvals.resolve(approvalId, 'turn', 7, true);
+    await expect(approved).resolves.toBe(true);
+    expect(() => approvals.resolve(approvalId, 'turn', 7, true)).toThrow(
+      'APPROVAL_EXPIRED',
+    );
+    const expired = request();
+    await vi.advanceTimersByTimeAsync(25);
+    await expect(expired).resolves.toBe(false);
+    expect(() =>
+      approvals.resolve(publish.mock.calls[1][0].approvalId, 'turn', 7, true),
+    ).toThrow('APPROVAL_EXPIRED');
+
+    const closed = request();
+    approvals.close();
+    await expect(closed).resolves.toBe(false);
+    const failed = Error('approval notification failed');
+    publish.mockImplementationOnce(() => {
+      throw failed;
+    });
+    await expect(request()).rejects.toBe(failed);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(removed.mock.calls).toEqual(
+      added.mock.calls.map(([event, listener]) => [event, listener]),
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('expires an approval even if its timeout callback has not run yet', async () => {
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+  try {
+    const publish = vi.fn<(ticket: Approval) => void>();
+    const approvals = createApprovals(publish, 25);
+    const signal = new AbortController().signal;
+    const pending = approvals.request({
+      taskId: 'turn',
+      revision: 7,
+      patch,
+      signal,
+    });
+    clock.mockReturnValue(25);
+    const { approvalId } = publish.mock.calls[0][0];
+    expect(() => approvals.resolve(approvalId, 'turn', 7, true)).toThrow(
+      'APPROVAL_EXPIRED',
+    );
+    await expect(pending).resolves.toBe(false);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it('limits approvals to one action, owner, revision and lifetime', async () => {
   const requests: Approval[] = [];
   const approvals = createApprovals((value) => requests.push(value), 25);
@@ -139,6 +209,9 @@ it('blocks direct field review replay and still saves and restores an ordinary a
       expect((await runtime.requestSessionPatch(patch, 'wrong')).success).toBe(
         false,
       );
+      expect(
+        runtime.commitMcpPatch(patch, 0, { sessionToken: token }),
+      ).toMatchObject({ success: false, error: '写入未获授权。' });
       expect(events).toHaveLength(0);
       const answer = runtime.requestSessionPatch(patch, token);
       const ticket = events[0];

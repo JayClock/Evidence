@@ -287,9 +287,9 @@ it.skipIf(process.platform === 'win32')(
   30000,
 );
 
-it.skipIf(process.platform === 'win32')(
-  'cancels an acknowledged ACP task only through its owning session',
-  async () => {
+it.skipIf(process.platform === 'win32').each([0, 2])(
+  'cancels an acknowledged ACP task only through its owning session after %i writes',
+  async (writes) => {
     const a = mkdtempSync(resolve(tmpdir(), 'cancel-owner-'));
     const b = mkdtempSync(resolve(tmpdir(), 'cancel-other-'));
     const { call, events, terminal, close } = start(
@@ -306,13 +306,20 @@ it.skipIf(process.platform === 'win32')(
         operationId: 'start',
         taskId,
         expectedRevision: 0,
-        prompt: 'wait for cancellation',
+        prompt: writes
+          ? 'rename twice and wait for cancellation'
+          : 'wait for cancellation',
       });
       await expect
         .poll(() =>
           events.some(
             ({ params }) =>
-              params.taskId === taskId && params.type === 'progress',
+              params.taskId === taskId &&
+              params.type === 'progress' &&
+              !!params.data.event &&
+              typeof params.data.event === 'object' &&
+              'type' in params.data.event &&
+              params.data.event.type === 'assistant-message',
           ),
         )
         .toBe(true);
@@ -328,8 +335,44 @@ it.skipIf(process.platform === 'win32')(
         type: 'cancelled',
       });
       expect(
+        await call('agent.cancel', { sessionId: owner.sessionId, taskId }),
+      ).toMatchObject({ accepted: false });
+      expect(
         await call('workspace.snapshot', { sessionId: owner.sessionId }),
-      ).toMatchObject({ revision: 0 });
+      ).toMatchObject({
+        revision: writes,
+        data: { persistedRevision: writes },
+      });
+      expect(
+        events.filter(
+          ({ params }) =>
+            params.sessionId === owner.sessionId && params.type === 'applied',
+        ),
+      ).toHaveLength(writes);
+      expect(
+        events.filter(
+          ({ params }) =>
+            params.taskId === taskId &&
+            ['cancelled', 'failed', 'completed'].includes(params.type),
+        ),
+      ).toHaveLength(1);
+      if (writes) {
+        const restored = await call('checkpoint.restore', {
+          sessionId: owner.sessionId,
+          operationId: 'restore',
+          expectedRevision: writes,
+          checkpointId: taskId,
+        });
+        expect(restored.revision).toBe(writes + 1);
+        expect(
+          (
+            await call('model.inspect', {
+              sessionId: owner.sessionId,
+              revision: writes + 1,
+            })
+          ).data,
+        ).toMatchObject({ modelName: 'Owner' });
+      }
     } finally {
       await close();
       rmSync(a, { recursive: true, force: true });
@@ -383,6 +426,22 @@ it.skipIf(process.platform === 'win32')(
           )
           .toEqual(['completed']);
       }
+      await call('agent.start', {
+        sessionId,
+        taskId: 'provider-stop',
+        operationId: 'provider-stop',
+        expectedRevision: 0,
+        prompt: 'provider cancels',
+      });
+      await expect
+        .poll(() =>
+          events.flatMap(({ params }) =>
+            params.taskId === 'provider-stop' && params.type !== 'progress'
+              ? [params.type]
+              : [],
+          ),
+        )
+        .toEqual(['cancelled']);
       const replay = await call('events.resume', { sessionId, after: 0 });
       expect(replay.events).toEqual(events);
       expect(JSON.stringify(events)).toContain('本机离线测试');

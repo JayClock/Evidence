@@ -23,7 +23,7 @@ import {
   paymentDecisionId,
   paymentDisputeId,
 } from '../../tests/fixtures/storyLensCutover';
-import { MCP_BEARER_TOKEN_ENV } from '@evidence/mcp';
+import { MCP_BEARER_TOKEN_ENV, type McpPatchResult } from '@evidence/mcp';
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
   commandPatch,
@@ -37,6 +37,7 @@ import { diffDomainModels } from '@evidence/model-core';
 import { createApprovals, type Approval } from '@evidence/runtime';
 import type { SensorsEngine } from '@evidence/sensors';
 import {
+  AgentTurnCancelledError,
   createAgentRuntime,
   createWorkspace,
   loadStorySnapshot,
@@ -88,6 +89,12 @@ const setup = (
     configOptions = options;
     configListener(options);
   };
+  const releaseStream = vi.fn(() => {
+    update = () => undefined;
+  });
+  const releaseConfig = vi.fn(() => {
+    configListener = () => undefined;
+  });
   const fake = {
     start: vi.fn<() => Promise<void>>(async () => undefined),
     getSessionId: () => 'session',
@@ -99,17 +106,15 @@ const setup = (
     }),
     subscribeConfigOptions: (listener: typeof configListener) => {
       configListener = listener;
-      return () => {
-        configListener = () => undefined;
-      };
+      return releaseConfig;
     },
     prompt: vi.fn<AcpAgentSession['prompt']>(async () => undefined),
-    abort: vi.fn(async () => undefined),
-    dispose: vi.fn(async () => undefined),
-    subscribe: (listener: typeof update) => {
+    abort: vi.fn<AcpAgentSession['abort']>(async () => undefined),
+    dispose: vi.fn<AcpAgentSession['dispose']>(async () => undefined),
+    subscribe: vi.fn((listener: typeof update) => {
       update = listener;
-      return () => undefined;
-    },
+      return releaseStream;
+    }),
   } satisfies AcpAgentSession;
   const sessions: AcpAgentSessionOptions[] = [];
   const runtime = createAgentRuntime({
@@ -145,6 +150,8 @@ const setup = (
     states,
     patches,
     publishReport,
+    releaseStream,
+    releaseConfig,
     emitOptions,
     emit: (event: AgentStreamEvent) => update(event),
     token: () =>
@@ -314,6 +321,10 @@ describe('ACP editor runtime', () => {
           journeys: [],
         },
       });
+      if (fake.prompt.mock.calls.length === 2) {
+        const [oldListener] = fake.subscribe.mock.calls[0];
+        oldListener({ type: 'agent-settled', aborted: true });
+      }
       emit({ type: 'agent-settled', aborted: false });
     });
     const turnId = crypto.randomUUID();
@@ -486,6 +497,38 @@ describe('ACP editor runtime', () => {
         'fast',
       );
     } finally {
+      runtime.dispose();
+    }
+  });
+
+  it('locks prompts and forced warmup while applying a config option', async () => {
+    const configuring = Promise.withResolvers<void>();
+    const applied = Promise.withResolvers<readonly AcpConfigOption[]>();
+    const { runtime, fake, emitOptions } = setup({
+      resolveLaunchSpec: async () => externalLaunch,
+    });
+    fake.setConfigOption.mockImplementationOnce(() => {
+      configuring.resolve();
+      return applied.promise;
+    });
+    try {
+      await runtime.warm();
+      const setting = runtime.setConfigOption('model', 'smart');
+      await configuring.promise;
+      await expect(runtime.prompt('核对')).rejects.toThrow('正在切换');
+      await runtime.warm({ force: true });
+      expect(fake.start).toHaveBeenCalledOnce();
+      expect(fake.prompt).not.toHaveBeenCalled();
+      const options = [modelOption('smart')];
+      emitOptions(options);
+      applied.resolve(options);
+      await expect(setting).resolves.toMatchObject({ success: true });
+      await runtime.prompt('配置完成后核对');
+      expect(fake.prompt).toHaveBeenCalledOnce();
+      expect(fake.start).toHaveBeenCalledOnce();
+      expect(fake.setConfigOption).toHaveBeenCalledOnce();
+    } finally {
+      applied.resolve([]);
       runtime.dispose();
     }
   });
@@ -834,7 +877,14 @@ describe('ACP editor runtime', () => {
     }
   });
 
-  it.each(['complete', 'cancel'] as const)(
+  it.each([
+    'complete',
+    'cancel',
+    'denied',
+    'timeout',
+    'discarded-active',
+    'provider-finished',
+  ] as const)(
     'runs the combined business review through a saved workspace (%s)',
     async (outcome) => {
       const fixture = await loadStoryLensScenario('combined');
@@ -847,6 +897,7 @@ describe('ACP editor runtime', () => {
         await createWorkspace(root, baseline, { githubWorkflows: false });
         const editor = await openEditor(root);
         const initial = editor.snapshot();
+        const commitTurn = vi.spyOn(editor, 'commitTurn');
         const nextApproval = () => {
           let resolve!: (ticket: Approval) => void;
           const promise = new Promise<Approval>((accept) => {
@@ -996,7 +1047,9 @@ describe('ACP editor runtime', () => {
           fake.prompt.mockImplementationOnce(async () => {
             expect(await approveWrite(rules)).toMatchObject({ success: true });
             const revised = executeOperator(initial.document, rules).document;
-            if (outcome === 'cancel') {
+            if (outcome !== 'complete') {
+              if (outcome === 'timeout')
+                vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
               approval = secondApproval;
               expect(await write(decision, revised)).toMatchObject({
                 success: false,
@@ -1016,7 +1069,7 @@ describe('ACP editor runtime', () => {
             'confirm-payment',
           );
 
-          if (outcome === 'cancel') {
+          if (outcome !== 'complete') {
             const rejected = expect(execution).rejects.toThrow();
             const ticket = await secondApproval.promise;
             expect(ticket).toMatchObject({
@@ -1025,7 +1078,37 @@ describe('ACP editor runtime', () => {
               operator: 'resolve_assumptions',
             });
             expect(await saved()).toEqual(unchanged);
-            await runtime.abort();
+            switch (outcome) {
+              case 'cancel':
+                await runtime.resetModel({ turnId: 'confirm-payment' });
+                break;
+              case 'denied':
+                approvals.resolve(
+                  ticket.approvalId,
+                  ticket.taskId,
+                  ticket.revision,
+                  false,
+                );
+                break;
+              case 'timeout':
+                await vi.advanceTimersByTimeAsync(120_000);
+                vi.useRealTimers();
+                break;
+              case 'discarded-active':
+                runtime.discardReviewPreview(preview.id);
+                break;
+              case 'provider-finished':
+                emit({ type: 'agent-settled', aborted: false });
+                expect(() =>
+                  approvals.resolve(
+                    ticket.approvalId,
+                    ticket.taskId,
+                    ticket.revision,
+                    true,
+                  ),
+                ).toThrow('APPROVAL_EXPIRED');
+                break;
+            }
             await rejected;
             expect(() =>
               approvals.resolve(
@@ -1039,10 +1122,23 @@ describe('ACP editor runtime', () => {
             await expect(
               runReview('重放原确认', approvalFocus),
             ).rejects.toThrow('重新核对');
+            expect(commitTurn).not.toHaveBeenCalled();
             expect(editor.snapshot()).toEqual(initial);
             expect(await saved()).toEqual(unchanged);
           } else {
             await execution;
+            expect(commitTurn).toHaveBeenCalledExactlyOnceWith([
+              expect.objectContaining({
+                operator: 'mutate_rules',
+                baseRevision: revision,
+                revision: revision + 1,
+              }),
+              expect.objectContaining({
+                operator: 'resolve_assumptions',
+                baseRevision: revision + 1,
+                revision: revision + 2,
+              }),
+            ]);
             await editor.flush();
             const paid = sync();
             expect(paid.document.assumptions).toContainEqual(
@@ -1195,6 +1291,7 @@ describe('ACP editor runtime', () => {
             });
           }
         } finally {
+          if (outcome === 'timeout') vi.useRealTimers();
           approvals.close();
           await runtime.resetModel();
           runtime.dispose();
@@ -1210,7 +1307,7 @@ describe('ACP editor runtime', () => {
           });
           expect(reopened.state().sessionId).not.toBe(initial.sessionId);
           expect(reopened.snapshot().document.disputes?.[0]?.status).toBe(
-            outcome === 'cancel' ? 'pending_review' : 'accepted',
+            outcome === 'complete' ? 'accepted' : 'pending_review',
           );
           expect(
             directOrderStep(reopened.snapshot().document, 'issued').asOf,
@@ -1230,17 +1327,24 @@ describe('ACP editor runtime', () => {
     'label-only',
     'unrelated-write',
     'wrong-rule',
+    'no-approval',
     'cancelled',
     'incomplete-response',
     'stale',
     'wrong-choice',
+    'wrong-preview',
+    'retry',
     'discarded',
     'commit-conflict',
   ] as const)(
     'I1/I5 W3-W5 binds the computed payment preview and %s',
     async (outcome) => {
       const { document } = await loadStoryLensScenario('decisions');
+      const approve = vi
+        .fn<NonNullable<AgentRuntimeOptions['approve']>>()
+        .mockResolvedValue(true);
       const { runtime, fake, token, patches, emit } = setup({
+        approve: outcome === 'no-approval' ? undefined : approve,
         resolveLaunchSpec: async () => externalLaunch,
       });
       const staged: PatchTransaction[] = [];
@@ -1294,7 +1398,8 @@ describe('ACP editor runtime', () => {
           kind: 'canvas',
           reviewExecution: {
             kind: 'assumption',
-            previewId: preview.id,
+            previewId:
+              outcome === 'wrong-preview' ? crypto.randomUUID() : preview.id,
             revision: 2,
           },
           reviewRequest: {
@@ -1337,13 +1442,37 @@ describe('ACP editor runtime', () => {
             revision: 3,
           });
         if (outcome === 'discarded') runtime.discardReviewPreview(preview.id);
+        if (outcome === 'settles')
+          runtime.discardReviewPreview(crypto.randomUUID());
         fake.prompt.mockImplementationOnce(async () => {
           let next = document;
           if (outcome !== 'label-only') {
             expect(
               await runtime.requestSessionPatch(ruleEdit, token()),
-            ).toMatchObject({ success: outcome !== 'wrong-rule' });
-            if (outcome === 'wrong-rule') return;
+            ).toMatchObject({
+              success: outcome !== 'wrong-rule' && outcome !== 'no-approval',
+            });
+            if (outcome === 'no-approval') return;
+            if (outcome === 'wrong-rule') {
+              await expect(
+                runtime.requestSessionPatch(
+                  commandPatch(document, {
+                    operator: 'mutate_rules',
+                    input: {
+                      upsert: [
+                        {
+                          ruleId: paymentRuleId,
+                          patch: { expression: paymentExpression },
+                        },
+                      ],
+                    },
+                  }),
+                  token(),
+                ),
+              ).resolves.toMatchObject({ success: false, revision: 2 });
+              expect(approve).toHaveBeenCalledOnce();
+              return;
+            }
             next = executeOperator(document, ruleEdit.command).document;
           }
           if (outcome === 'unrelated-write') {
@@ -1380,14 +1509,24 @@ describe('ACP editor runtime', () => {
           outcome === 'stale' ? 3 : 2,
           staged,
           undefined,
-          undefined,
+          outcome === 'retry'
+            ? previewTurn?.reviewProposal?.requestId
+            : undefined,
           () => {
             if (outcome === 'commit-conflict') throw Error('REVISION_CONFLICT');
           },
         );
         if (outcome === 'settles') {
           await execution;
-          expect(staged).toHaveLength(2);
+          expect(
+            staged.map(({ baseRevision, revision }) => [
+              baseRevision,
+              revision,
+            ]),
+          ).toEqual([
+            [2, 3],
+            [3, 4],
+          ]);
           const revised = staged.reduce(
             (doc, transaction) => applyModelPatches(doc, transaction.patches),
             document,
@@ -1416,6 +1555,24 @@ describe('ACP editor runtime', () => {
         } else {
           await expect(execution).rejects.toThrow();
           expect(staged).toHaveLength(0);
+          if (outcome === 'wrong-preview') {
+            expect(fake.prompt).toHaveBeenCalledOnce();
+            await runtime.prompt(
+              '确认当前预览',
+              {
+                ...focus,
+                reviewExecution: {
+                  kind: 'assumption',
+                  previewId: preview.id,
+                  revision: 2,
+                },
+              },
+              2,
+              staged,
+            );
+            expect(staged.map(({ revision }) => revision)).toEqual([3, 4]);
+            return;
+          }
           const revision = outcome === 'stale' ? 3 : 2;
           expect(
             runtime.commitMcpPatch(
@@ -1504,6 +1661,8 @@ describe('ACP editor runtime', () => {
 
   it.each([
     'unreported',
+    'stale-target',
+    'wrong-field',
     'fabricated',
     'changes-reference',
     'nothing-found',
@@ -1524,7 +1683,9 @@ describe('ACP editor runtime', () => {
               operator: 'review_dispute',
               input: { id: paymentDisputeId, status: 'gap_reported' },
             }).document;
-      const { runtime, fake, token, patches } = setup();
+      const { runtime, fake, token, patches } = setup({
+        approve: async () => true,
+      });
       runtime.notifyModelChanged({
         rootPath,
         document,
@@ -1572,7 +1733,17 @@ describe('ACP editor runtime', () => {
           '核对支付流水',
           {
             kind: 'canvas',
-            reviewRequest: { kind: 'dispute', disputeId: paymentDisputeId },
+            reviewRequest:
+              outcome === 'stale-target' || outcome === 'wrong-field'
+                ? {
+                    kind: 'dispute',
+                    targetStepRef: {
+                      storyId: directOrderId,
+                      stepId: outcome === 'stale-target' ? 'unknown' : 'pay',
+                    },
+                    fieldName: 'unknown_field',
+                  }
+                : { kind: 'dispute', disputeId: paymentDisputeId },
             reviewExecution: { kind: 'dispute', revision: 2 },
           },
           2,
@@ -1601,7 +1772,7 @@ describe('ACP editor runtime', () => {
               proofOutcome: 'unchanged',
             });
           else await expect(result).rejects.toThrow();
-          if (outcome === 'unreported')
+          if (['unreported', 'stale-target', 'wrong-field'].includes(outcome))
             expect(fake.prompt).not.toHaveBeenCalled();
           expect(committed).toHaveLength(0);
         }
@@ -1691,10 +1862,17 @@ describe('ACP editor runtime', () => {
     }
   });
 
-  it('denies writes during a read-only inquiry and after cancellation', async () => {
-    const { runtime, fake, sessions, token, patches } = setup({
-      resolveLaunchSpec: async () => externalLaunch,
-    });
+  it('revokes read-only credentials before granting writes and reuses ordinary sessions', async () => {
+    const {
+      runtime,
+      fake,
+      sessions,
+      token,
+      patches,
+      events,
+      releaseStream,
+      releaseConfig,
+    } = setup({ resolveLaunchSpec: async () => externalLaunch });
     fake.prompt.mockImplementationOnce(async () => {
       expect(await runtime.requestSessionPatch(patch, token())).toMatchObject({
         success: false,
@@ -1703,25 +1881,312 @@ describe('ACP editor runtime', () => {
       expect(sessions[0].canUseTool?.('get_domain_model')).toBe(true);
       expect(sessions[0].canUseTool?.('upsert_entities')).toBe(false);
     });
-    await runtime.prompt(
-      '体检',
-      { kind: 'entities', nodeIds: [document.entities[0].id], readOnly: true },
-      1,
-    );
-    expect(patches).toHaveLength(0);
-    fake.prompt.mockImplementationOnce(async () => {
-      const current = token();
-      await runtime.abort();
-      expect(sessions[0].canUseTool?.('upsert_entities')).toBe(false);
-      expect(await runtime.requestSessionPatch(patch, current)).toMatchObject({
-        success: false,
+    try {
+      await runtime.prompt(
+        '体检',
+        {
+          kind: 'entities',
+          nodeIds: [document.entities[0].id],
+          readOnly: true,
+        },
+        1,
+      );
+      expect(patches).toHaveLength(0);
+      const readToken = token();
+      const [oldListener] = fake.subscribe.mock.calls[0];
+      fake.prompt.mockImplementationOnce(async () => {
+        expect(runtime.ownsToken(readToken)).toBe(false);
+        expect(sessions[0].canUseTool?.('upsert_entities')).toBe(false);
+        oldListener({ type: 'agent-settled', aborted: true });
+        await expect(
+          runtime.requestSessionPatch(patch, readToken),
+        ).resolves.toMatchObject({ success: false });
+        await expect(
+          runtime.requestSessionPatch(patch, token()),
+        ).resolves.toMatchObject({ success: true, revision: 2 });
       });
-    });
-    await runtime.prompt('停止', undefined, 1);
-    expect(fake.abort).toHaveBeenCalledOnce();
-    runtime.dispose();
+      await runtime.prompt('修改', undefined, 1);
+      const writeToken = token();
+      await runtime.prompt('继续修改', undefined, 2);
+      expect(token()).toBe(writeToken);
+      expect(writeToken).not.toBe(readToken);
+      expect(fake.start).toHaveBeenCalledTimes(2);
+      expect(fake.prompt).toHaveBeenCalledTimes(3);
+      expect(releaseStream).toHaveBeenCalledTimes(3);
+      expect(releaseConfig).toHaveBeenCalledOnce();
+      expect(fake.dispose).toHaveBeenCalledOnce();
+      expect(patches.map(({ revision }) => revision)).toEqual([2]);
+      const settled = { type: 'agent-settled', aborted: false };
+      expect(events).toEqual([settled, settled, settled]);
+    } finally {
+      runtime.dispose();
+    }
   });
 
+  it('cancels once without waiting for the provider and keeps only committed writes', async () => {
+    const oldPrompt = Promise.withResolvers<void>();
+    const oldAbort = Promise.withResolvers<void>();
+    const approval = Promise.withResolvers<boolean>();
+    const firstStarted = Promise.withResolvers<void>();
+    const nextStarted = Promise.withResolvers<void>();
+    const nextPrompt = Promise.withResolvers<void>();
+    const approve = vi
+      .fn<NonNullable<AgentRuntimeOptions['approve']>>()
+      .mockResolvedValue(true)
+      .mockResolvedValueOnce(true)
+      .mockReturnValueOnce(approval.promise);
+    const {
+      runtime,
+      fake,
+      events,
+      patches,
+      sessions,
+      token,
+      releaseStream,
+      releaseConfig,
+    } = setup({ approve, resolveLaunchSpec: async () => externalLaunch });
+    let pendingWrite!: Promise<McpPatchResult>;
+    const committed: PatchTransaction[] = [];
+    const nextPatch = commandPatch(
+      executeOperator(document, patch.command).document,
+      {
+        operator: 'update_model_manifest',
+        input: { name: '第二轮提交' },
+      },
+    );
+    fake.abort.mockReturnValueOnce(oldAbort.promise);
+    fake.prompt.mockImplementationOnce(async () => {
+      await runtime.requestSessionPatch(patch, token());
+      pendingWrite = runtime.requestSessionPatch(nextPatch, token());
+      firstStarted.resolve();
+      await oldPrompt.promise;
+    });
+    fake.prompt.mockImplementationOnce(() => {
+      nextStarted.resolve();
+      return nextPrompt.promise;
+    });
+    try {
+      const first = expect(
+        runtime.prompt('停止', undefined, 1, committed, 'first'),
+      ).rejects.toBeInstanceOf(AgentTurnCancelledError);
+      await firstStarted.promise;
+      const oldToken = token();
+      const [oldListener] = fake.subscribe.mock.calls[0];
+      await runtime.resetModel({ turnId: 'other' });
+      expect(runtime.canCancelTurn('first')).toBe(true);
+      expect(fake.abort).not.toHaveBeenCalled();
+      oldListener({ type: 'agent-settled', aborted: false });
+      await runtime.resetModel({ turnId: 'first' });
+      await first;
+      expect(runtime.canCancelTurn('first')).toBe(false);
+      expect(runtime.ownsToken(oldToken)).toBe(false);
+      expect(releaseStream).toHaveBeenCalledOnce();
+      expect(releaseConfig).toHaveBeenCalledOnce();
+      expect(fake.abort).toHaveBeenCalledOnce();
+      expect(events).toEqual([{ type: 'agent-settled', aborted: true }]);
+      expect(committed.map(({ revision }) => revision)).toEqual([2]);
+      expect(approve.mock.calls[1][0].signal.aborted).toBe(true);
+
+      const second = runtime.prompt('继续', undefined, 2, [], 'second');
+      oldAbort.resolve();
+      await nextStarted.promise;
+      expect(fake.dispose.mock.invocationCallOrder[0]).toBeLessThan(
+        fake.start.mock.invocationCallOrder[1],
+      );
+      oldListener({ type: 'assistant-message', parts: [], done: true });
+      oldListener({ type: 'agent-settled', aborted: true });
+      sessions[0].onClose?.();
+      oldPrompt.resolve();
+      await expect(pendingWrite).resolves.toMatchObject({ success: false });
+      approval.resolve(true);
+      await expect(
+        runtime.requestSessionPatch(nextPatch, oldToken),
+      ).resolves.toMatchObject({ success: false });
+      await expect(
+        runtime.requestSessionPatch(nextPatch, token()),
+      ).resolves.toMatchObject({ success: true, revision: 3 });
+      nextPrompt.resolve();
+      await second;
+      await runtime.resetModel({ turnId: 'second' });
+      expect(runtime.ownsToken(token())).toBe(true);
+      expect(approve).toHaveBeenCalledTimes(3);
+      expect(fake.start).toHaveBeenCalledTimes(2);
+      expect(fake.abort).toHaveBeenCalledOnce();
+      expect(releaseStream).toHaveBeenCalledTimes(2);
+      expect(patches.map(({ turnId, revision }) => [turnId, revision])).toEqual(
+        [
+          ['first', 2],
+          ['second', 3],
+        ],
+      );
+      expect(events).toEqual([
+        { type: 'agent-settled', aborted: true },
+        { type: 'agent-settled', aborted: false },
+      ]);
+    } finally {
+      oldAbort.resolve();
+      oldPrompt.resolve();
+      approval.resolve(false);
+      nextPrompt.resolve();
+      runtime.dispose();
+    }
+  });
+
+  it.each(['completed', 'aborted', 'incomplete'] as const)(
+    'settles a plain %s turn once using the first provider result',
+    async (outcome) => {
+      const started = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      const { runtime, fake, emit, events, token, patches, releaseStream } =
+        setup({ resolveLaunchSpec: async () => externalLaunch });
+      const settled: AgentStreamEvent = {
+        type: 'agent-settled',
+        aborted: outcome === 'aborted',
+        ...(outcome === 'incomplete' && { incomplete: true as const }),
+      };
+      fake.prompt.mockImplementationOnce(async () => {
+        await runtime.requestSessionPatch(patch, token());
+        emit(settled);
+        emit({ type: 'agent-settled', aborted: outcome === 'completed' });
+        emit({ type: 'assistant-message', parts: [], done: true });
+        started.resolve();
+        await release.promise;
+      });
+      try {
+        const pending = runtime.prompt('核对', undefined, 1, [], 'settled');
+        const result =
+          outcome === 'completed'
+            ? expect(pending).resolves.toBeUndefined()
+            : expect(pending).rejects.toThrow(
+                outcome === 'aborted' ? AgentTurnCancelledError : '未完整结束',
+              );
+        await started.promise;
+        expect(runtime.canCancelTurn('settled')).toBe(true);
+        expect(events).toEqual([]);
+        await expect(
+          runtime.setConfigOption('model', 'smart'),
+        ).resolves.toMatchObject({
+          success: false,
+          error: expect.stringContaining('尚未结束'),
+        });
+        const anotherEdit = commandPatch(
+          executeOperator(document, patch.command).document,
+          {
+            operator: 'update_model_manifest',
+            input: { name: '结束后的工具结果' },
+          },
+        );
+        await expect(
+          runtime.requestSessionPatch(anotherEdit, token()),
+        ).resolves.toMatchObject({ success: false });
+        expect(fake.setConfigOption).not.toHaveBeenCalled();
+        release.resolve();
+        await result;
+        expect(events).toEqual([settled]);
+        expect(patches.map(({ revision }) => revision)).toEqual([2]);
+        expect(releaseStream).toHaveBeenCalledOnce();
+        expect(runtime.canCancelTurn('settled')).toBe(false);
+        await expect(
+          runtime.setConfigOption('model', 'smart'),
+        ).resolves.toMatchObject({ success: true });
+        expect(fake.setConfigOption).toHaveBeenCalledOnce();
+      } finally {
+        release.resolve();
+        runtime.dispose();
+      }
+    },
+  );
+
+  it('settles a disconnected turn before its provider rejects and reconnects', async () => {
+    const started = Promise.withResolvers<void>();
+    const provider = Promise.withResolvers<void>();
+    const {
+      runtime,
+      fake,
+      sessions,
+      token,
+      emit,
+      events,
+      releaseStream,
+      releaseConfig,
+    } = setup();
+    fake.prompt.mockImplementationOnce(() => {
+      started.resolve();
+      return provider.promise;
+    });
+    try {
+      const first = expect(
+        runtime.prompt('连接断开', undefined, 1, [], 'disconnected'),
+      ).rejects.toThrow('连接已断开');
+      await started.promise;
+      const oldToken = token();
+      const [oldListener] = fake.subscribe.mock.calls[0];
+      sessions[0].onClose?.();
+      await first;
+      expect(runtime.canCancelTurn('disconnected')).toBe(false);
+      expect(runtime.ownsToken(oldToken)).toBe(false);
+      expect(runtime.getSessionState()).toMatchObject({ phase: 'error' });
+      expect(releaseStream).toHaveBeenCalledOnce();
+      expect(releaseConfig).toHaveBeenCalledOnce();
+      expect(fake.dispose).toHaveBeenCalledOnce();
+      expect(fake.abort).not.toHaveBeenCalled();
+      const fresh = {
+        type: 'assistant-message',
+        parts: [],
+        done: true,
+      } as const;
+      fake.prompt.mockImplementationOnce(async () => {
+        oldListener({ type: 'agent-settled', aborted: true });
+        emit(fresh);
+        provider.reject(new Error('迟到的断线错误'));
+      });
+      await runtime.prompt('重新连接', undefined, 1);
+      const settled = { type: 'agent-settled', aborted: false };
+      expect(events).toEqual([settled, fresh, settled]);
+      expect(fake.start).toHaveBeenCalledTimes(2);
+      expect(releaseStream).toHaveBeenCalledTimes(2);
+    } finally {
+      provider.resolve();
+      runtime.dispose();
+    }
+  });
+
+  it('waits for the previous writer to close before resuming a cancelled session', async () => {
+    const started = Promise.withResolvers<void>();
+    const releasing = Promise.withResolvers<void>();
+    const released = Promise.withResolvers<void>();
+    const { runtime, fake, sessions } = setup();
+    const prompt = Promise.withResolvers<void>();
+    fake.prompt.mockImplementationOnce(() => {
+      started.resolve();
+      return prompt.promise;
+    });
+    fake.dispose.mockImplementationOnce(() => {
+      releasing.resolve();
+      return released.promise;
+    });
+    try {
+      const first = expect(
+        runtime.prompt('first', undefined, 1, [], 'old'),
+      ).rejects.toBeInstanceOf(AgentTurnCancelledError);
+      await started.promise;
+      await runtime.resetModel({ turnId: 'old' });
+      await first;
+      await releasing.promise;
+      const next = runtime.prompt('second');
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(sessions).toHaveLength(1);
+      expect(fake.prompt).toHaveBeenCalledOnce();
+      released.resolve();
+      await next;
+      expect(sessions[1].sessionId).toBe('session');
+      expect(fake.dispose).toHaveBeenCalledOnce();
+    } finally {
+      released.resolve();
+      prompt.resolve();
+      runtime.dispose();
+    }
+  });
   it('negotiates and reloads a saved session ID after replacing the client', async () => {
     const sessionDirectory = await mkdtemp(path.join(tmpdir(), 'editor-acp-'));
     const first = setup({ sessionDirectory });
@@ -1752,28 +2217,53 @@ describe('ACP editor runtime', () => {
     }
   });
 
-  it('disposes a concurrently opening client when configuration changes', async () => {
-    const { runtime, fake, token } = setup();
-    let finish = () => undefined as void;
-    fake.start.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          finish = () => resolve(undefined);
-        }),
-    );
-    const pending = expect(runtime.prompt('obsolete')).rejects.toThrow(
-      '已取消',
-    );
-    await vi.waitFor(() => expect(fake.start).toHaveBeenCalled());
-    expect(runtime.ownsToken(token())).toBe(true);
-    await runtime.resetModel();
-    expect(runtime.ownsToken(token())).toBe(false);
-    finish();
-    await pending;
-    expect(fake.dispose).toHaveBeenCalled();
-    expect(fake.prompt).not.toHaveBeenCalled();
-    runtime.dispose();
-  });
+  it.each(['reset', 'disconnect'] as const)(
+    'settles an opening turn on %s without waiting for startup',
+    async (outcome) => {
+      const starting = Promise.withResolvers<void>();
+      const start = Promise.withResolvers<void>();
+      const { runtime, fake, token, sessions, releaseConfig } = setup();
+      fake.start.mockImplementationOnce(() => {
+        starting.resolve();
+        return start.promise;
+      });
+      try {
+        const warming = runtime.warm();
+        const pending = expect(
+          runtime.prompt('等待连接', undefined, 1, [], 'opening'),
+        ).rejects.toThrow(outcome === 'reset' ? '已取消' : '连接已断开');
+        await starting.promise;
+        const oldToken = token();
+        expect(runtime.canCancelTurn('opening')).toBe(true);
+        await expect(
+          runtime.setConfigOption('model', 'smart'),
+        ).resolves.toMatchObject({
+          success: false,
+          error: expect.stringContaining('尚未结束'),
+        });
+        expect(runtime.ownsToken(oldToken)).toBe(true);
+        if (outcome === 'reset')
+          await runtime.resetModel({ turnId: 'opening' });
+        else sessions[0].onClose?.();
+        await pending;
+        await expect(warming).resolves.toMatchObject({
+          phase: outcome === 'reset' ? 'unconfigured' : 'error',
+        });
+        expect(runtime.ownsToken(oldToken)).toBe(false);
+        expect(fake.dispose).toHaveBeenCalledOnce();
+        expect(releaseConfig).toHaveBeenCalledOnce();
+        expect(fake.prompt).not.toHaveBeenCalled();
+        expect(fake.abort).not.toHaveBeenCalled();
+        await runtime.prompt('重新连接', undefined, 1);
+        expect(fake.prompt).toHaveBeenCalledOnce();
+        expect(fake.start).toHaveBeenCalledTimes(2);
+        expect(runtime.ownsToken(token())).toBe(true);
+      } finally {
+        start.resolve();
+        runtime.dispose();
+      }
+    },
+  );
 
   it('keeps the live sensor baseline and discards stale runs', async () => {
     const pending: ((

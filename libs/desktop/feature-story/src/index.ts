@@ -36,6 +36,8 @@ export {
   type StageStoryComments,
   type StoryCommentBatch,
   type StoryCommentListPosition,
+  type StoryCommentStageResult,
+  type StoryReviewComments,
 } from './state/useStoryReviewComments';
 export { StoryToolsMenu } from './components/story/StoryToolsMenu';
 export {

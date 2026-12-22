@@ -84,13 +84,12 @@ export function observeDraft(
   started: number,
 ) {
   if (
-    !turnId ||
-    (focus &&
-      (focus.kind !== 'canvas' ||
-        focus.readOnly ||
-        focus.reviewRequest ||
-        focus.storyReviewFocus ||
-        focus.rehearsal))
+    focus &&
+    (focus.kind !== 'canvas' ||
+      focus.readOnly ||
+      focus.reviewRequest ||
+      focus.storyReviewFocus ||
+      focus.rehearsal)
   )
     return;
   const inputChars = text.length;

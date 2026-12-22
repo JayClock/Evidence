@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import type { LiveDeliveryInput } from '@evidence/protocol/agent';
 import {
@@ -34,7 +35,6 @@ import {
   compactCanonicalJson,
   digestBytes,
   equalJsonData,
-  type StoryReviewRequest,
 } from '@evidence/schema';
 import type { SensorsEngine } from '@evidence/sensors';
 import {
@@ -46,12 +46,18 @@ import {
   MCP_HTTP_URL_ENV,
   MCP_BEARER_TOKEN_ENV,
   createMcpBearerToken,
+  EvidenceMcpError,
   TOOL_NAMES,
+  type EvidenceMcpAppRequest,
+  type McpBridgeContext,
 } from '@evidence/mcp';
+import { createAgentTurnActor } from './agentTurnMachine.js';
 import { createRuntimeMcpSession, isMcpModelWrite } from './mcpSession.js';
 import {
   disputeResult,
   prepareReviewDiscussion,
+  validateDisputeTarget,
+  type ReviewWrite,
   type Rewrite,
 } from './reviewTurn.js';
 import { acceptedQuestions, followUpInstructions } from './followUps.js';
@@ -112,6 +118,17 @@ export interface AgentRuntimeOptions {
   version?: string;
 }
 
+type TurnAccess = 'read-only' | 'scoped-write' | 'write';
+
+type PromptResult =
+  | {
+      reviewProposal?: ReviewProposal;
+      storyAnswerSource?: StoryAnswerSource;
+      followUps?: FollowUps;
+      proofOutcome?: 'unchanged' | 'incomplete' | 'ready';
+    }
+  | undefined;
+
 type ActiveSession = {
   client: AcpAgentSession;
   agentId: string;
@@ -119,11 +136,13 @@ type ActiveSession = {
   resumeKey: string;
   sentModelingFallback: boolean;
   supportsMcpPassthrough: boolean;
+  access?: TurnAccess;
   close: (cancel?: boolean) => Promise<void>;
 };
 type Opening = {
   candidate?: ActiveSession;
   promise: Promise<AgentSessionState>;
+  interrupt: () => void;
 };
 type Turn = {
   id: string;
@@ -133,16 +152,11 @@ type Turn = {
   rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
   storyReviewFocus?: StoryReviewFocus;
-  reviewRequest?: StoryReviewRequest;
-  reviewWriteApplied?: boolean;
-  reviewWriteRejected?: boolean;
-  rewrite?: Rewrite;
-  discussion?: { lastMessage: string; blockCount: number; marker: string };
-  providerAborted?: boolean;
-  providerIncomplete?: boolean;
+  review?: ReviewWrite;
   controller: AbortController;
-  sessionToken?: string;
-  running: boolean;
+  readonly sessionToken: string | undefined;
+  readonly running: boolean;
+  discussion?: { lastMessage: string; blockCount: number; marker: string };
   committed: PatchTransaction[];
   lastWriteAt?: number;
 };
@@ -154,6 +168,13 @@ const disconnectedMessage = 'ACP 会话连接已断开。';
 const activeTurnMessage = '当前对话尚未结束，请结束后再切换模型或配置。';
 const configuringMessage = '正在切换 ACP 会话配置。';
 const cancelledMessage = '访谈已取消。';
+
+export class AgentTurnCancelledError extends Error {
+  constructor() {
+    super(cancelledMessage);
+    this.name = 'AgentTurnCancelledError';
+  }
+}
 
 // MCP supplies the modeling rules to ACP agents without a custom system prompt.
 const modelingFallback =
@@ -204,9 +225,11 @@ export const createAgentRuntime = ({
   let generation = 0;
   let session: ActiveSession | undefined;
   let opening: Opening | undefined;
-  let closing = Promise.resolve();
+  // A new client may resume the same on-disk ACP conversation.
+  let releasing: Promise<void> | undefined;
   let configuring: ActiveSession | undefined;
-  let activeTurn: Turn | null = null;
+  const turns = createAgentTurnActor<Turn, PromptResult>();
+  const activeTurn = () => turns.getSnapshot().context.job?.turn ?? null;
   const initialState = unconfiguredAgentSessionState(resolvedRoot);
   let sessionState = initialState;
   const publishState = (next: AgentSessionState) => {
@@ -220,6 +243,14 @@ export const createAgentRuntime = ({
     }
     return next;
   };
+  const publishEvent = (event: AgentStreamEvent) => {
+    if (disposed) return;
+    try {
+      transport.publishEvent(event);
+    } catch {
+      // A disconnected window cannot change the provider's outcome.
+    }
+  };
   const references = new Map<
     string,
     { question: string; answer: StoryAnswerSource }
@@ -230,17 +261,17 @@ export const createAgentRuntime = ({
     implementationSnapshot,
     sensors,
     publishReport: transport.publishReport,
-    getTurn: () => activeTurn,
+    getTurn: activeTurn,
     approve,
     onCommit(transaction) {
-      const turn = activeTurn;
+      const turn = activeTurn();
       if (turn) {
         turn.committed.push(transaction);
         turn.lastWriteAt = Date.now();
         const traced = traces.get(turn.id);
         if (traced) traced.writtenAt = turn.lastWriteAt;
       }
-      if (turn?.reviewRequest) return;
+      if (turn?.review) return;
       try {
         transport.publishPatch(transaction);
       } catch {
@@ -253,17 +284,8 @@ export const createAgentRuntime = ({
   const checkGeneration = (current: number) => {
     if (!isCurrent(current)) throw new Error(cancelledMessage);
   };
-  const stop = (previous: ActiveSession, cancel = false) => {
-    closing = Promise.allSettled([closing, previous.close(cancel)]).then(
-      ([, result]) => {
-        if (result.status === 'rejected') throw result.reason;
-      },
-    );
-    return closing;
-  };
-
   const startSession = async (current: number, pending: Opening) => {
-    await closing.catch(() => undefined);
+    if (releasing) await releasing;
     checkGeneration(current);
     const directory =
       sessionDirectory ??
@@ -307,7 +329,6 @@ export const createAgentRuntime = ({
       }
     }
     checkGeneration(current);
-    let disconnected = false;
     const client = sessionFactory({
       cwd: resolvedRoot,
       launch,
@@ -319,7 +340,7 @@ export const createAgentRuntime = ({
       canUseTool:
         supportsMcpPassthrough && agentId !== BUILTIN_AGENT_ID
           ? (toolName) => {
-              const turn = activeTurn;
+              const turn = activeTurn();
               const name = toolName.replace(
                 /^(?:mcp__evidence-mcp__|evidence-mcp\/)/,
                 '',
@@ -336,10 +357,12 @@ export const createAgentRuntime = ({
             }
           : undefined,
       onTurnTrace: (trace) => {
-        const turn = activeTurn;
+        const turn = activeTurn();
         if (
+          !isCurrent(current) ||
           agentId !== BUILTIN_AGENT_ID ||
           !turn ||
+          turn.controller.signal.aborted ||
           turn.sessionToken !== token ||
           trace.turnId !== turn.id
         )
@@ -353,12 +376,16 @@ export const createAgentRuntime = ({
           traces.delete(traces.keys().next().value as string);
       },
       onClose: () => {
-        disconnected = true;
-        if (!isCurrent(current) || session !== created) return;
-        session = undefined;
-        if (configuring === created) configuring = undefined;
-        if (activeTurn?.sessionToken === token) activeTurn.controller.abort();
-        void stop(created).catch(() => undefined);
+        if (
+          !isCurrent(current) ||
+          (session?.token !== token && opening?.candidate?.token !== token)
+        )
+          return;
+        turns.send({
+          type: 'DISCONNECT',
+          error: new Error(disconnectedMessage),
+        });
+        void retireSession().catch(() => undefined);
         publishState({
           ...initialState,
           agentId,
@@ -367,26 +394,8 @@ export const createAgentRuntime = ({
         });
       },
     });
-    const unsubscribeEvents = client.subscribe((event) => {
-      if (event.type === 'turn-usage' && agentId !== BUILTIN_AGENT_ID) return;
-      const turn = activeTurn;
-      if (!isCurrent(current) || !turn || turn.sessionToken !== token) return;
-      if (event.type === 'agent-settled') {
-        turn.providerAborted = event.aborted;
-        turn.providerIncomplete = event.incomplete;
-      }
-      if (turn.discussion && event.type === 'assistant-message' && event.done) {
-        const message = event.parts
-          .flatMap((part) => (part.type === 'text' ? [part.text] : []))
-          .join('');
-        turn.discussion.lastMessage = message.length <= 65536 ? message : '';
-        turn.discussion.blockCount +=
-          message.split(turn.discussion.marker).length - 1;
-      }
-      transport.publishEvent(event);
-    });
     const unsubscribeConfig = client.subscribeConfigOptions((configOptions) => {
-      if (isCurrent(current) && session === created)
+      if (isCurrent(current) && session?.token === token)
         publishState({ ...sessionState, configOptions });
     });
     let release: Promise<void> | undefined;
@@ -399,10 +408,22 @@ export const createAgentRuntime = ({
       supportsMcpPassthrough,
       close: (cancel) =>
         (release ??= (async () => {
-          unsubscribeEvents();
           unsubscribeConfig();
           try {
-            if (cancel) await client.abort();
+            if (cancel) {
+              const stopTimer = new AbortController();
+              try {
+                await Promise.race([
+                  client.abort().catch(() => undefined),
+                  delay(2_000, undefined, {
+                    ref: false,
+                    signal: stopTimer.signal,
+                  }),
+                ]);
+              } finally {
+                stopTimer.abort();
+              }
+            }
           } finally {
             await client.dispose();
           }
@@ -412,7 +433,6 @@ export const createAgentRuntime = ({
     try {
       await client.start();
       checkGeneration(current);
-      if (disconnected) throw new Error(disconnectedMessage);
       const id = client.getSessionId();
       if (id && sessionIds.get(resumeKey) !== id) {
         sessionIds.set(resumeKey, id);
@@ -426,7 +446,6 @@ export const createAgentRuntime = ({
       }
       for (const [configId, value] of preferredOptions.get(resumeKey) ?? []) {
         checkGeneration(current);
-        if (disconnected) throw new Error(disconnectedMessage);
         const option = client
           .getConfigOptions()
           .find(({ id }) => id === configId);
@@ -438,7 +457,6 @@ export const createAgentRuntime = ({
           await client.setConfigOption(configId, value).catch(() => undefined);
       }
       checkGeneration(current);
-      if (disconnected) throw new Error(disconnectedMessage);
       session = created;
       return publishState({
         ...initialState,
@@ -447,7 +465,9 @@ export const createAgentRuntime = ({
         configOptions: client.getConfigOptions(),
       });
     } catch (error) {
-      await created.close().catch(() => undefined);
+      const stopped = created.close();
+      if (isCurrent(current)) releasing = stopped;
+      await stopped;
       throw error;
     }
   };
@@ -455,13 +475,18 @@ export const createAgentRuntime = ({
   const warm = ({ force = false } = {}): Promise<AgentSessionState> => {
     if (disposed) return Promise.resolve(sessionState);
     if (opening) return opening.promise;
-    if (session && (!force || activeTurn || configuring))
+    if (session && (!force || activeTurn() || configuring))
       return Promise.resolve(sessionState);
     if (session) void retireSession().catch(() => undefined);
     const current = generation;
+    const interrupted = Promise.withResolvers<void>();
     const pending: Opening = {
-      promise: Promise.resolve()
-        .then(() => startSession(current, pending))
+      interrupt: interrupted.resolve,
+      promise: Promise.race([
+        interrupted.promise,
+        Promise.resolve().then(() => startSession(current, pending)),
+      ])
+        .then((state) => state ?? sessionState)
         .catch((error: unknown) => {
           if (!isCurrent(current)) return sessionState;
           const message =
@@ -487,42 +512,74 @@ export const createAgentRuntime = ({
     return pending.promise;
   };
 
-  const retireSession = () => {
+  const retireSession = (cancel = false) => {
     ++generation;
-    const previous = session ?? opening?.candidate;
-    const cancel =
-      previous !== undefined && activeTurn?.sessionToken === previous.token;
-    activeTurn?.controller.abort();
+    const pending = opening;
+    const previous = session ?? pending?.candidate;
     session = opening = configuring = undefined;
-    return previous ? stop(previous, cancel) : closing;
+    pending?.interrupt();
+    if (previous) releasing = previous.close(cancel);
+    return releasing ?? Promise.resolve();
   };
 
-  const resetModel = async ({ rewarm = false } = {}) => {
+  const canCancelTurn = (turnId: string) => activeTurn()?.id === turnId;
+  const resetModel = async ({
+    rewarm = false,
+    turnId,
+  }: { rewarm?: boolean; turnId?: string } = {}) => {
+    if (turnId !== undefined && !canCancelTurn(turnId)) return;
+    const turn = activeTurn();
+    const cancel = !!session && turn?.sessionToken === session.token;
+    if (turn) turns.send({ type: 'CANCEL' });
     pendingRewrite = undefined;
-    const stopped = retireSession();
     references.clear();
+    const stopped = retireSession(cancel);
     if (rewarm && !disposed) void warm();
     else publishState(initialState);
-    await stopped;
+    // Settle cancellation immediately. Startup and workspace close still wait
+    // for disposal so two clients cannot append to the same session file.
+    if (turn) void stopped.catch(() => undefined);
+    else await stopped;
   };
 
-  const ensureReady = async (turn: Turn) => {
+  const ensureReady = async (access: TurnAccess, signal: AbortSignal) => {
+    // ACP streams and MCP credentials belong to the session. Rotate them
+    // before changing tool permissions or entering a different scoped write.
+    if (
+      session?.access &&
+      (session.access !== access || access === 'scoped-write')
+    )
+      void retireSession().catch(() => undefined);
     const current = generation;
     if (!session) await warm();
+    signal.throwIfAborted();
     checkGeneration(current);
-    if (turn.controller.signal.aborted) throw new Error(cancelledMessage);
     if (!session) throw new Error(sessionState.error ?? notConfiguredMessage);
     return session;
   };
+  const ownsToken = (token: string) =>
+    !disposed &&
+    (session?.token === token || opening?.candidate?.token === token);
   return {
     rootPath: resolvedRoot,
     modelRoot: model.modelRoot,
     commitMcpPatch: model.commitMcpPatch,
     requestSessionPatch: model.requestSessionPatch,
-    handleMcpRead: model.handleMcpRead,
-    ownsToken: (token: string) =>
-      !disposed &&
-      (session?.token === token || opening?.candidate?.token === token),
+    async handleMcpRead(
+      request: EvidenceMcpAppRequest,
+      context: McpBridgeContext,
+    ) {
+      const turn = activeTurn();
+      const token = context.sessionToken;
+      if (
+        token !== undefined &&
+        (!ownsToken(token) ||
+          (turn && (!turn.running || turn.sessionToken !== token)))
+      )
+        throw new EvidenceMcpError('NO_ACTIVE_PROJECT', 'SESSION_CLOSED');
+      return model.handleMcpRead(request, context);
+    },
+    ownsToken,
     getSessionState: () => sessionState,
     warm,
     async setConfigOption(
@@ -535,11 +592,11 @@ export const createAgentRuntime = ({
         state: sessionState,
       });
       if (disposed) return fail('当前项目已关闭。');
-      if (activeTurn) return fail(activeTurnMessage);
+      if (activeTurn()) return fail(activeTurnMessage);
       const current = generation;
       if (!session) await warm();
       if (!isCurrent(current)) return fail('ACP 会话已更换。');
-      if (activeTurn) return fail(activeTurnMessage);
+      if (activeTurn()) return fail(activeTurnMessage);
       if (configuring) return fail(configuringMessage);
       if (!session) return fail(sessionState.error ?? notConfiguredMessage);
       if (session.agentId === BUILTIN_AGENT_ID)
@@ -574,17 +631,9 @@ export const createAgentRuntime = ({
       turnId: string = randomUUID(),
       retryOfTurnId?: string,
       commitReview?: (transactions: readonly PatchTransaction[]) => void,
-    ): Promise<
-      | {
-          reviewProposal?: ReviewProposal;
-          storyAnswerSource?: StoryAnswerSource;
-          followUps?: FollowUps;
-          proofOutcome?: 'unchanged' | 'incomplete' | 'ready';
-        }
-      | undefined
-    > {
+    ): Promise<PromptResult> {
       if (disposed) throw new Error('当前项目已关闭。');
-      if (activeTurn) throw new Error('本轮访谈尚未结束。');
+      if (activeTurn()) throw new Error('本轮访谈尚未结束。');
       if (configuring) throw new Error(configuringMessage);
       focus = focus && AgentTurnFocusSchema.parse(focus);
       const canvasFocus = focus?.kind === 'canvas' ? focus : undefined;
@@ -592,9 +641,13 @@ export const createAgentRuntime = ({
       const storyReviewFocus = canvasFocus?.storyReviewFocus;
       if (retryOfTurnId && (review || storyReviewFocus))
         throw new Error('请重新核对审阅事项后发起新的写入。');
-      const previousRewrite = pendingRewrite;
-      pendingRewrite = undefined;
       const authorization = canvasFocus?.reviewExecution;
+      const previousRewrite = pendingRewrite;
+      if (
+        authorization?.kind !== 'assumption' ||
+        previousRewrite?.id === authorization.previewId
+      )
+        pendingRewrite = undefined;
       const discussion = canvasFocus?.reviewDiscussion;
       const before = model.snapshot();
       const storyQuestion = canvasFocus?.storyQuestion;
@@ -640,15 +693,21 @@ export const createAgentRuntime = ({
         rewrite = previousRewrite;
       }
       if (review?.kind === 'dispute') {
-        if (authorization?.kind !== 'dispute')
+        if (authorization?.kind !== 'dispute' || !before)
           throw new Error('请使用当前版本授权举证核对。');
-        if (
-          review.disputeId &&
-          before?.document.disputes?.find(({ id }) => id === review.disputeId)
-            ?.status !== 'gap_reported'
-        )
-          throw new Error('请先报告所选争议的举证缺口。');
+        validateDisputeTarget(before.document, review);
       }
+      if (review?.kind === 'variation') {
+        if (!before || expectedRevision !== before.revision)
+          throw new Error('审阅所依据的版本已变化，请重新核对。');
+        if (!before.document.stories.some(({ id }) => id === review.storyId))
+          throw new Error('审阅事项已变化，请重新定位。');
+      }
+      if (
+        review &&
+        (canvasFocus?.readOnly || canvasFocus?.rehearsal || storyReviewFocus)
+      )
+        throw new Error('每轮只能执行一个审阅事项。');
       const preparedDiscussion =
         discussion &&
         before &&
@@ -673,8 +732,7 @@ export const createAgentRuntime = ({
           focus !== undefined && 'readOnly' in focus && focus.readOnly === true,
         rehearsalSteps,
         whatIf,
-        reviewRequest: review,
-        rewrite,
+        review: review && { request: review, rewrite },
         discussion:
           preparedDiscussion || preparedQuestion
             ? {
@@ -687,25 +745,35 @@ export const createAgentRuntime = ({
             : undefined,
         storyReviewFocus,
         controller: new AbortController(),
-        running: false,
+        get sessionToken() {
+          const { job, prepared } = turns.getSnapshot().context;
+          return job?.turn === turn ? prepared?.sessionToken : undefined;
+        },
+        get running() {
+          const snapshot = turns.getSnapshot();
+          return (
+            snapshot.matches({ active: { running: 'streaming' } }) &&
+            snapshot.context.job?.turn === turn &&
+            snapshot.context.prepared?.sessionToken === session?.token &&
+            !turn.controller.signal.aborted
+          );
+        },
         committed,
       };
-      const settleReview = turn.reviewRequest ? model.beginReview() : undefined;
+      const access: TurnAccess = turn.readOnly
+        ? 'read-only'
+        : rehearsalSteps || review || storyReviewFocus
+          ? 'scoped-write'
+          : 'write';
+      const settleReview = turn.review ? model.beginReview() : undefined;
       const firstWrite = committed.length;
-      let reviewAccepted = false;
-      activeTurn = turn;
-      try {
-        const active = await ensureReady(turn);
-        if (turn.controller.signal.aborted || session !== active)
-          throw new Error(cancelledMessage);
-        if (
-          (preparedDiscussion || authorization) &&
-          !active.supportsMcpPassthrough
-        )
+      const prepare = async (signal: AbortSignal) => {
+        const active = await ensureReady(access, signal);
+        signal.throwIfAborted();
+        if ((preparedDiscussion || review) && !active.supportsMcpPassthrough)
           throw new Error(
             '当前 Agent 不支持受控审阅，请使用支持 Evidence MCP 的对话引擎。',
           );
-        turn.sessionToken = active.token;
         const prefix =
           !focus || selection.kind === 'none'
             ? ''
@@ -714,7 +782,7 @@ export const createAgentRuntime = ({
               : `【对象焦点：${selection.nodeIds.join('、')}】\n`;
         const inquiry = turn.readOnly
           ? '本轮任务：只读探问，不提交模型变更。'
-          : turn.reviewRequest
+          : turn.review
             ? '本轮任务：执行在审核台点选的业务请求。用 无参工具 get_focus_context 读取 reviewRequest 与对应记录。选择替代口径时先更新受影响的事实，再记录决议；补证或新增第二例子时只处理所选目标。'
             : turn.storyReviewFocus
               ? '本轮任务：批量修订故事。先调用 无参工具 get_focus_context 读取 storyReviewFocus.comments，一次协调全部批注和关联步骤，完成后用 run_sensors 核对。'
@@ -763,53 +831,29 @@ export const createAgentRuntime = ({
           !active.client.hasSystemPrompt() &&
           !active.sentModelingFallback &&
           !turn.readOnly;
-        turn.running = true;
-        try {
-          if (retryOfTurnId) feedback(retryOfTurnId, 'retry_turn');
-          const preamble = `${prefix}${inquiry ? `${inquiry}\n` : ''}${instructions}${needsModelingFallback ? `\n${modelingFallback}` : ''}${reviewInstructions ? `\n${reviewInstructions}` : ''}\n\n`;
-          await active.client.prompt(
-            preparedDiscussion ? preamble : preamble + text,
-            active.agentId === BUILTIN_AGENT_ID
-              ? {
-                  turnId,
-                  userTextOffset: preamble.length,
-                  emptyModel: emptyModel && !turn.readOnly,
-                }
-              : undefined,
-          );
-          if (settleReview || preparedDiscussion || preparedQuestion) {
-            turn.controller.signal.throwIfAborted();
-            if (turn.providerAborted) throw new Error(cancelledMessage);
-            if (turn.providerIncomplete)
-              throw new Error(
-                preparedQuestion
-                  ? '故事问答未完整结束，请重试。'
-                  : '审阅回合未完整结束，已保留原业务版本。',
-              );
-          }
-          if (turn.reviewWriteRejected)
+        const preamble = `${prefix}${inquiry ? `${inquiry}\n` : ''}${instructions}${needsModelingFallback ? `\n${modelingFallback}` : ''}${reviewInstructions ? `\n${reviewInstructions}` : ''}\n\n`;
+        const finish = (): PromptResult => {
+          if (turn.review?.rejected)
             throw new Error('审阅写入未通过授权校验，已保留原业务版本。');
           const staged = model.snapshot()?.document;
           if (
             rewrite &&
-            (!turn.reviewWriteApplied ||
-              !equalJsonData(rewrite.document, staged))
+            (!turn.review?.applied || !equalJsonData(rewrite.document, staged))
           )
             throw new Error(
               '审阅结果与已确认的规则和事实不一致，已保留原业务版本。',
             );
           if (needsModelingFallback) active.sentModelingFallback = true;
           if (
-            turn.reviewRequest &&
-            !turn.reviewWriteApplied &&
-            (turn.reviewRequest.kind !== 'dispute' ||
-              !!turn.reviewRequest.targetStepRef ||
+            review &&
+            !turn.review?.applied &&
+            (review.kind !== 'dispute' ||
+              !!review.targetStepRef ||
               committed.length > firstWrite)
           )
             throw new Error('本轮未完成所选的审阅修改，已保留原业务版本。');
           if (settleReview && committed.length > firstWrite)
             commitReview?.(committed.slice(firstWrite));
-          reviewAccepted = true;
           if (
             preparedDiscussion &&
             discussion &&
@@ -864,19 +908,100 @@ export const createAgentRuntime = ({
             if (proofOutcome) return { proofOutcome };
           }
           return undefined;
-        } finally {
-          turn.running = false;
-        }
-      } finally {
-        settleReview?.(reviewAccepted);
-        if (settleReview && !reviewAccepted) committed.length = firstWrite;
-        turn.controller.abort();
-        activeTurn = null;
-      }
+        };
+        return {
+          sessionToken: active.token,
+          subscribe: (receive: (event: AgentStreamEvent) => void) =>
+            active.client.subscribe((event) => {
+              if (session !== active) return;
+              if (
+                event.type === 'turn-usage' &&
+                active.agentId !== BUILTIN_AGENT_ID
+              )
+                return;
+              receive(event);
+            }),
+          run: () => {
+            active.access = access;
+            if (retryOfTurnId) feedback(retryOfTurnId, 'retry_turn');
+            return active.client.prompt(
+              preparedDiscussion ? preamble : preamble + text,
+              active.agentId === BUILTIN_AGENT_ID
+                ? {
+                    turnId,
+                    userTextOffset: preamble.length,
+                    emptyModel: emptyModel && !turn.readOnly,
+                  }
+                : undefined,
+            );
+          },
+          finish,
+        };
+      };
+      const { promise, resolve, reject } =
+        Promise.withResolvers<PromptResult>();
+      turns.send({
+        type: 'PROMPT',
+        job: {
+          turn,
+          prepare,
+          receive(event) {
+            if (
+              turn.discussion &&
+              event.type === 'assistant-message' &&
+              event.done
+            ) {
+              const message = event.parts
+                .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+                .join('');
+              turn.discussion.lastMessage =
+                message.length <= 65536 ? message : '';
+              turn.discussion.blockCount +=
+                message.split(turn.discussion.marker).length - 1;
+            }
+            publishEvent(event);
+          },
+          providerFinished: () => turn.controller.abort(),
+          settle(outcome, provider) {
+            turn.controller.abort();
+            let accepted = false;
+            try {
+              if (outcome.type === 'cancelled')
+                throw new AgentTurnCancelledError();
+              if (outcome.type === 'failed') throw outcome.error;
+              if (provider?.aborted) throw new AgentTurnCancelledError();
+              if (provider?.incomplete)
+                throw new Error(
+                  preparedQuestion
+                    ? '故事问答未完整结束，请重试。'
+                    : settleReview || preparedDiscussion
+                      ? '审阅回合未完整结束，已保留原业务版本。'
+                      : '访谈未完整结束，请重试。',
+                );
+              const result = outcome.finish();
+              accepted = true;
+              resolve(result);
+            } catch (error) {
+              reject(error);
+            } finally {
+              settleReview?.(accepted);
+              if (settleReview && !accepted) committed.length = firstWrite;
+              publishEvent(
+                outcome.type === 'cancelled'
+                  ? { type: 'agent-settled', aborted: true }
+                  : (provider ?? { type: 'agent-settled', aborted: false }),
+              );
+            }
+          },
+        },
+      });
+      return promise;
     },
-    abort: () => resetModel({ rewarm: true }),
     discardReviewPreview(previewId: string) {
       if (pendingRewrite?.id === previewId) pendingRewrite = undefined;
+      const turn = activeTurn();
+      if (turn?.review?.rewrite?.id === previewId)
+        void resetModel({ turnId: turn.id }).catch(() => undefined);
     },
     runSensors: model.runSensors,
     latestReport: model.latestReport,
@@ -890,11 +1015,13 @@ export const createAgentRuntime = ({
       }
     },
     setCanvasSelection: model.setCanvasSelection,
+    canCancelTurn,
     resetModel,
     dispose() {
       disposed = true;
-      model.dispose();
       void resetModel().catch(() => undefined);
+      turns.stop();
+      model.dispose();
     },
   };
 };

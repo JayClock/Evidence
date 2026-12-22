@@ -60,7 +60,28 @@ const failed: CallReceipt = {
   navigation: [],
 };
 
-function setup() {
+const deniedCase = { stepRef: step.ref, caseId: 'orders.denied' };
+const missingCase = { stepRef: step.ref, caseId: 'orders.missing' };
+const negativeSnapshot: ChainSnapshot = {
+  ...empty,
+  steps: [{ ...step, caseIds: [deniedCase.caseId, missingCase.caseId] }],
+};
+const deniedReceipt: CallReceipt = {
+  ...failed,
+  flow: deniedCase.caseId,
+  status: 403,
+  expectedStatus: 403,
+  passed: true,
+};
+const deniedResult = {
+  receipt: deniedReceipt,
+  snapshot: {
+    ...negativeSnapshot,
+    caseReceipts: { [deniedCase.caseId]: deniedReceipt },
+  },
+};
+
+function setup(mode?: 'negative') {
   const initial = { rootPath: '/model', revision: 1, flowId: 'purchase' };
   const api = {
     startSession: vi.fn<EvidenceChainDebugApi['startSession']>(
@@ -78,7 +99,7 @@ function setup() {
   const render = () =>
     renderHook(
       ({ request }) =>
-        useChainSession({ api, enabled: true, request, focusEntity }),
+        useChainSession({ api, enabled: true, request, mode, focusEntity }),
       { initialProps: { request: initial }, wrapper: StrictMode },
     );
   return { api, focusEntity, initial, render };
@@ -124,28 +145,201 @@ it('starts once in StrictMode, ignores a double run, and stops once after unmoun
   expect(focusEntity).not.toHaveBeenCalled();
 });
 
-it('waits for a pending start before stopping it and starts the replacement flow at its own revision', async () => {
+it('starts only the final selected flow after the late start has been released', async () => {
   const { api, initial, render } = setup();
+  const start = deferred<ChainSnapshot>();
+  const stop = deferred<void>();
+  const request = { ...initial, revision: 3, flowId: 'final' };
+  const finalStep = stepOf('final#first');
+  const finalSnapshot = { ...empty, flowId: 'final', steps: [finalStep] };
+  api.startSession
+    .mockReturnValueOnce(start.promise)
+    .mockResolvedValueOnce(finalSnapshot);
+  api.stopSession.mockReturnValueOnce(stop.promise);
+  const hook = render();
+  await waitFor(() => expect(api.startSession).toHaveBeenCalledTimes(1));
+  const firstId = api.startSession.mock.calls[0]![0].id;
+
+  await act(async () =>
+    hook.rerender({ request: { ...initial, revision: 2, flowId: 'other' } }),
+  );
+  await act(async () => hook.rerender({ request }));
+  expect(hook.result.current.snapshot).toBeUndefined();
+  expect(api.startSession).toHaveBeenCalledTimes(1);
+  expect(api.stopSession).not.toHaveBeenCalled();
+
+  await act(async () => start.resolve(empty));
+  expect(api.stopSession).toHaveBeenCalledExactlyOnceWith(firstId);
+  expect(api.startSession).toHaveBeenCalledTimes(1);
+  expect(hook.result.current.snapshot).toBeUndefined();
+  await act(async () => hook.result.current.runTo(step.ref));
+  expect(api.invoke).not.toHaveBeenCalled();
+
+  await act(async () => stop.resolve(undefined));
+  expect(hook.result.current.snapshot).toEqual(finalSnapshot);
+  expect(hook.result.current.revision).toBe(request.revision);
+  expect(api.startSession).toHaveBeenCalledTimes(2);
+  expect(api.startSession).toHaveBeenLastCalledWith(
+    expect.objectContaining(request),
+  );
+  expect(api.stopSession).toHaveBeenCalledExactlyOnceWith(firstId);
+  expect(api.stopSession.mock.invocationCallOrder[0]).toBeLessThan(
+    api.startSession.mock.invocationCallOrder[1]!,
+  );
+
+  const finalId = api.startSession.mock.calls[1]![0].id;
+  const receipt = {
+    ...failed,
+    name: finalStep.ref,
+    flow: request.flowId,
+    passed: true,
+    status: 201,
+  };
+  api.invoke.mockResolvedValueOnce({ receipt, snapshot: finalSnapshot });
+  await act(async () => hook.result.current.runTo(finalStep.ref));
+  expect(finalId).not.toBe(firstId);
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith({
+    id: finalId,
+    stepRef: finalStep.ref,
+  });
+});
+
+it('releases a start that finishes after unmount even when the drawer stays closed', async () => {
+  const { api, render } = setup();
   const start = deferred<ChainSnapshot>();
   api.startSession.mockReturnValueOnce(start.promise);
   const hook = render();
   await waitFor(() => expect(api.startSession).toHaveBeenCalledTimes(1));
-  const request = { ...initial, revision: 2, flowId: 'other' };
-  hook.rerender({ request });
-  expect(hook.result.current.snapshot).toBeUndefined();
-  start.resolve(empty);
-  await waitFor(() =>
-    expect(hook.result.current.snapshot?.flowId).toBe('other'),
+  const id = api.startSession.mock.calls[0]![0].id;
+
+  await act(async () => hook.unmount());
+  expect(api.stopSession).not.toHaveBeenCalled();
+  await act(async () => start.resolve(empty));
+
+  expect(api.stopSession).toHaveBeenCalledExactlyOnceWith(id);
+  expect(api.startSession).toHaveBeenCalledTimes(1);
+  expect(api.invoke).not.toHaveBeenCalled();
+});
+
+it('waits for release before opening the same flow on the same API after remount', async () => {
+  const { api, render } = setup();
+  const start = deferred<ChainSnapshot>();
+  const stop = deferred<void>();
+  api.startSession.mockReturnValueOnce(start.promise);
+  api.stopSession.mockReturnValueOnce(stop.promise);
+  const first = render();
+  await waitFor(() => expect(api.startSession).toHaveBeenCalledTimes(1));
+  const firstId = api.startSession.mock.calls[0]![0].id;
+
+  first.unmount();
+  const reopened = render();
+  await act(async () => reopened.result.current.runTo(step.ref));
+  expect(reopened.result.current.snapshot).toBeUndefined();
+  expect(api.startSession).toHaveBeenCalledTimes(1);
+  expect(api.stopSession).not.toHaveBeenCalled();
+  expect(api.invoke).not.toHaveBeenCalled();
+  await act(async () =>
+    start.resolve({ ...empty, steps: [{ ...step, receipt: failed }] }),
   );
+  expect(api.stopSession).toHaveBeenCalledExactlyOnceWith(firstId);
+  expect(api.startSession).toHaveBeenCalledTimes(1);
+  expect(reopened.result.current.snapshot).toBeUndefined();
+
+  await act(async () => stop.resolve(undefined));
+  expect(reopened.result.current.snapshot).toEqual(empty);
+  expect(api.stopSession).toHaveBeenCalledExactlyOnceWith(firstId);
+  expect(api.startSession).toHaveBeenCalledTimes(2);
+  const reopenedId = api.startSession.mock.calls[1]![0].id;
+  expect(reopenedId).not.toBe(firstId);
+  expect(api.invoke).not.toHaveBeenCalled();
+
+  reopened.unmount();
+  await waitFor(() =>
+    expect(api.stopSession.mock.calls).toEqual([[firstId], [reopenedId]]),
+  );
+});
+
+it('does not start the replacement when releasing the current session fails', async () => {
+  const { api, initial, render } = setup();
+  const stopped = deferred<void>();
+  api.stopSession.mockImplementationOnce(async () => {
+    await stopped.promise;
+    throw new Error('stop failed');
+  });
+  const hook = render();
+  await waitFor(() => expect(hook.result.current.snapshot).toEqual(empty));
+  await act(async () =>
+    hook.rerender({ request: { ...initial, revision: 2 } }),
+  );
+  await act(async () => stopped.resolve());
+  expect(hook.result.current.error).toContain('释放失败');
+  expect(hook.result.current.snapshot).toBeUndefined();
+  expect(api.startSession).toHaveBeenCalledTimes(1);
+  expect(api.invoke).not.toHaveBeenCalled();
+});
+
+it('drops a late reset after reopening the same path and revision with a new handle', async () => {
+  const { api, initial, focusEntity } = setup();
+  const reset = deferred<ChainSnapshot>();
+  api.resetSession.mockReturnValueOnce(reset.promise);
+  const hook = renderHook(
+    (workspaceId: string) =>
+      useChainSession({
+        api,
+        enabled: true,
+        workspaceId,
+        request: initial,
+        focusEntity,
+      }),
+    { initialProps: 'first' },
+  );
+  await waitFor(() => expect(hook.result.current.snapshot).toEqual(empty));
+  const old = hook.result.current;
+  act(() => old.reset());
+  await act(async () => hook.rerender('second'));
   expect(api.stopSession).toHaveBeenCalledExactlyOnceWith(
     api.startSession.mock.calls[0]![0].id,
   );
-  expect(api.startSession).toHaveBeenLastCalledWith(
-    expect.objectContaining(request),
-  );
-  expect(api.stopSession.mock.invocationCallOrder[0]).toBeLessThan(
-    api.startSession.mock.invocationCallOrder[1]!,
-  );
+  expect(api.startSession).toHaveBeenCalledTimes(2);
+  act(() => hook.result.current.setRole(step.ref, 'alternate'));
+  await act(async () => reset.resolve(negativeSnapshot));
+  expect(hook.result.current.snapshot).toEqual(empty);
+  expect(hook.result.current.roleOf(step)).toBe('alternate');
+  expect(hook.result.current.resetVersion).toBe(old.resetVersion);
+});
+
+it('shows a startup failure and opens a usable session only after reconnect', async () => {
+  const { api, initial, render } = setup();
+  api.startSession.mockRejectedValueOnce(new Error('Failed to open model'));
+  const hook = render();
+  await waitFor(() => expect(hook.result.current.error).toContain('启动失败'));
+  expect(hook.result.current.snapshot).toBeUndefined();
+  expect(hook.result.current.busy).toBe(false);
+
+  hook.rerender({ request: { ...initial } });
+  await act(async () => hook.result.current.runTo(step.ref));
+  expect(api.startSession).toHaveBeenCalledTimes(1);
+  expect(api.invoke).not.toHaveBeenCalled();
+  expect(hook.result.current.error).toContain('启动失败');
+
+  await act(async () => hook.result.current.reconnect());
+  expect(hook.result.current.snapshot).toEqual(empty);
+  expect(hook.result.current.error).toBeUndefined();
+  expect(api.startSession).toHaveBeenCalledTimes(2);
+  expect(api.invoke).not.toHaveBeenCalled();
+
+  const firstId = api.startSession.mock.calls[0]![0].id;
+  const retryId = api.startSession.mock.calls[1]![0].id;
+  expect(retryId).not.toBe(firstId);
+  api.invoke.mockResolvedValueOnce({
+    receipt: { ...failed, passed: true, status: 201 },
+    snapshot: empty,
+  });
+  await act(async () => hook.result.current.runTo(step.ref));
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith({
+    id: retryId,
+    stepRef: step.ref,
+  });
 });
 
 it('ignores receipts from the old target and clears role choices on reset', async () => {
@@ -232,6 +426,186 @@ it('keeps a negative receipt only for the current revision and session until res
   );
 });
 
+it('resets after the active prerequisite settles and discards its late receipt', async () => {
+  const { api, focusEntity, render } = setup();
+  const target = { ...stepOf('purchase#target'), dependencies: [step.ref] };
+  const snapshot = { ...empty, steps: [step, target] };
+  const receipt = { ...failed, passed: true, status: 201 };
+  const completed = {
+    receipt,
+    snapshot: { ...snapshot, steps: [{ ...step, receipt }, target] },
+  };
+  const response = deferred<typeof completed>();
+  const reset = deferred<ChainSnapshot>();
+  api.startSession.mockResolvedValue(snapshot);
+  api.invoke.mockReturnValueOnce(response.promise);
+  api.resetSession.mockReturnValueOnce(reset.promise);
+  const hook = render();
+  await waitFor(() => expect(hook.result.current.snapshot).toEqual(snapshot));
+  const id = api.startSession.mock.calls[0]![0].id;
+  const version = hook.result.current.resetVersion;
+
+  act(() => {
+    hook.result.current.setRole(step.ref, 'alternate');
+    hook.result.current.runTo(target.ref);
+  });
+  const firstCall = {
+    id,
+    stepRef: step.ref,
+    prerequisite: true,
+    roleRef: 'alternate',
+  };
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith(firstCall);
+  expect(hook.result.current.roleOf(step)).toBe('alternate');
+  expect(hook.result.current.report?.targetRef).toBe(target.ref);
+
+  await act(async () => hook.result.current.reset());
+  expect(api.resetSession).not.toHaveBeenCalled();
+  await act(async () => response.resolve(completed));
+  expect(api.resetSession).toHaveBeenCalledExactlyOnceWith(id);
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith(firstCall);
+  expect(hook.result.current.snapshot?.steps[0]?.receipt).toBeUndefined();
+  expect(hook.result.current.report?.rows[0]?.receipt).toBeUndefined();
+  expect(focusEntity).not.toHaveBeenCalled();
+
+  await act(async () => reset.resolve(snapshot));
+  expect(hook.result.current.snapshot).toEqual(snapshot);
+  expect(hook.result.current.roleOf(step)).toBe('default');
+  expect(hook.result.current.report).toBeUndefined();
+  expect(hook.result.current.resetVersion).toBe(version + 1);
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith(firstCall);
+});
+
+it('discards a late negative result and its callback when resetting a batch', async () => {
+  const { api, render } = setup('negative');
+  const response = deferred<typeof deniedResult>();
+  const reset = deferred<ChainSnapshot>();
+  const onResult = vi.fn();
+  api.startSession.mockResolvedValue(negativeSnapshot);
+  api.invoke.mockReturnValueOnce(response.promise);
+  api.resetSession.mockReturnValueOnce(reset.promise);
+  const hook = render();
+  await waitFor(() =>
+    expect(hook.result.current.snapshot).toEqual(negativeSnapshot),
+  );
+  const id = api.startSession.mock.calls[0]![0].id;
+  const firstCall = { id, ...deniedCase };
+
+  act(() => hook.result.current.invoke([deniedCase, missingCase], onResult));
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith(firstCall);
+  await act(async () => hook.result.current.reset());
+  expect(api.resetSession).not.toHaveBeenCalled();
+
+  await act(async () => response.resolve(deniedResult));
+  expect(api.resetSession).toHaveBeenCalledExactlyOnceWith(id);
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith(firstCall);
+  expect(
+    hook.result.current.snapshot?.caseReceipts[deniedCase.caseId],
+  ).toBeUndefined();
+  expect(onResult).not.toHaveBeenCalled();
+
+  await act(async () => reset.resolve(negativeSnapshot));
+  expect(hook.result.current.snapshot).toEqual(negativeSnapshot);
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith(firstCall);
+  expect(onResult).not.toHaveBeenCalled();
+});
+
+it('stops a negative batch if one concurrent request has an unknown result', async () => {
+  const { api, render } = setup('negative');
+  api.startSession.mockResolvedValue(negativeSnapshot);
+  api.invoke.mockResolvedValueOnce({
+    snapshot: negativeSnapshot,
+    receipt: {
+      ...failed,
+      status: undefined,
+      errored: true,
+      resultUnknown: true,
+    },
+  });
+  const hook = render();
+  await waitFor(() =>
+    expect(hook.result.current.snapshot).toEqual(negativeSnapshot),
+  );
+  await act(async () => hook.result.current.invoke([missingCase, deniedCase]));
+  expect(api.invoke).toHaveBeenCalledTimes(1);
+  expect(hook.result.current.error).toContain('结果未知');
+});
+it('continues a negative batch after a local preflight error without claiming an unknown result', async () => {
+  const { api, render } = setup('negative');
+  api.startSession.mockResolvedValue(negativeSnapshot);
+  api.invoke
+    .mockResolvedValueOnce({
+      snapshot: negativeSnapshot,
+      receipt: {
+        ...failed,
+        status: undefined,
+        errored: true,
+        failureDetails: 'Missing primary auth profile',
+      },
+    })
+    .mockResolvedValueOnce(deniedResult);
+  const hook = render();
+  await waitFor(() =>
+    expect(hook.result.current.snapshot).toEqual(negativeSnapshot),
+  );
+  await act(async () => hook.result.current.invoke([missingCase, deniedCase]));
+  expect(api.invoke.mock.calls.map(([input]) => input.caseId)).toEqual([
+    missingCase.caseId,
+    deniedCase.caseId,
+  ]);
+  expect(hook.result.current.error).toBeUndefined();
+  expect(hook.result.current.snapshot?.caseReceipts).toEqual(
+    deniedResult.snapshot.caseReceipts,
+  );
+});
+it('requires explicit reconnect and a fresh command after a negative disconnection', async () => {
+  const { api, render } = setup('negative');
+  const disconnected = deferred<void>();
+  const onResult = vi.fn();
+  api.startSession.mockResolvedValue(negativeSnapshot);
+  api.invoke.mockImplementationOnce(async () => {
+    await disconnected.promise;
+    throw new Error('CLI_DISCONNECTED');
+  });
+  const hook = render();
+  await waitFor(() =>
+    expect(hook.result.current.snapshot).toEqual(negativeSnapshot),
+  );
+  const firstId = api.startSession.mock.calls[0]![0].id;
+  const firstCall = { id: firstId, ...deniedCase };
+
+  act(() => hook.result.current.invoke([deniedCase, missingCase], onResult));
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith(firstCall);
+  await act(async () => disconnected.resolve(undefined));
+  expect(hook.result.current.error).toContain('结果未知');
+  expect(onResult).not.toHaveBeenCalled();
+
+  await act(async () => hook.result.current.invoke([missingCase], onResult));
+  expect(api.startSession).toHaveBeenCalledTimes(1);
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith(firstCall);
+  expect(hook.result.current.error).toContain('结果未知');
+
+  await act(async () => hook.result.current.reconnect());
+  expect(api.startSession).toHaveBeenCalledTimes(2);
+  expect(hook.result.current.snapshot).toEqual(negativeSnapshot);
+  expect(hook.result.current.error).toBeUndefined();
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith(firstCall);
+  expect(onResult).not.toHaveBeenCalled();
+
+  const newId = api.startSession.mock.calls[1]![0].id;
+  expect(newId).not.toBe(firstId);
+  api.invoke.mockResolvedValueOnce(deniedResult);
+  await act(async () => hook.result.current.invoke([deniedCase], onResult));
+  expect(api.invoke.mock.calls).toEqual([
+    [firstCall],
+    [{ id: newId, ...deniedCase }],
+  ]);
+  expect(hook.result.current.snapshot?.caseReceipts).toEqual(
+    deniedResult.snapshot.caseReceipts,
+  );
+  expect(onResult).toHaveBeenCalledExactlyOnceWith(deniedCase, deniedReceipt);
+});
+
 it('retains the instructed target and marks unattempted downstream steps after failure', async () => {
   const { api, focusEntity, render } = setup();
   const target = { ...stepOf('purchase#target'), dependencies: [step.ref] };
@@ -261,6 +635,7 @@ it.each([
     ...failed,
     status: undefined,
     errored: true,
+    resultUnknown: true as const,
     failureDetails: 'connection lost',
   },
 ])(
@@ -279,6 +654,9 @@ it.each([
     await waitFor(() => expect(hook.result.current.snapshot).toBeDefined());
     await act(async () => hook.result.current.runTo(target.ref));
     expect(hook.result.current.snapshot).toEqual(attempted);
+    if (receipt.errored)
+      expect(hook.result.current.error).toContain('结果未知');
+    else expect(hook.result.current.error).toBeUndefined();
 
     await act(async () => hook.result.current.runTo(target.ref));
     expect(hook.result.current.report).toMatchObject({
@@ -297,6 +675,7 @@ it.each([
       passed: true,
       status: 201,
       errored: false,
+      resultUnknown: undefined,
       failureDetails: undefined,
     };
     api.invoke.mockResolvedValueOnce({
@@ -505,8 +884,13 @@ it('shows an invocation error and waits for an explicit retry', async () => {
       message: 'Session expired',
     }),
   );
-  act(() => hook.result.current.reconnect());
+  expect(hook.result.current.error).toContain('结果未知');
+  expect(api.startSession).toHaveBeenCalledTimes(1);
+  expect(api.invoke).toHaveBeenCalledOnce();
+  await act(async () => hook.result.current.reconnect());
   await waitFor(() => expect(hook.result.current.snapshot).toBeDefined());
+  expect(api.startSession).toHaveBeenCalledTimes(2);
+  expect(hook.result.current.error).toBeUndefined();
   expect(api.invoke).toHaveBeenCalledOnce();
   act(() => hook.result.current.runTo(step.ref));
   await waitFor(() => expect(api.invoke).toHaveBeenCalledTimes(2));

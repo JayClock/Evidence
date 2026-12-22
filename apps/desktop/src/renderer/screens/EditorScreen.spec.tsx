@@ -729,7 +729,9 @@ describe('EditorScreen', () => {
       analysis: liveDeliveryPreview(0),
     });
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
-    fireEvent.click(screen.getByRole('button', { name: '放弃修改并重新加载' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: '放弃修改并重新加载' }),
+    );
     await waitFor(() =>
       expect(screen.queryByText('CLI 连接中断')).not.toBeInTheDocument(),
     );
@@ -1067,6 +1069,51 @@ describe('EditorScreen', () => {
     );
     expect(delivery.queryByRole('button', action)).toBeNull();
     expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('keeps an unknown chain result visible when the editor loses its CLI during a POST', async () => {
+    const document = createReadyChainStoryFixture();
+    const api = readyProject(document);
+    const story = document.stories[0]!;
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
+      }),
+    );
+    vi.spyOn(api.chainDebug, 'startSession').mockResolvedValue({
+      flowId: story.id,
+      steps: [stubChainStep(story)],
+      caseReceipts: {},
+    });
+    let disconnect!: () => void;
+    const invoke = vi.spyOn(api.chainDebug, 'invoke').mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          disconnect = () => reject(Error('CLI_DISCONNECTED'));
+        }),
+    );
+    const stop = vi.spyOn(api.chainDebug, 'stopSession');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    const drawer = await openChainWorkbench();
+    fireEvent.click(await drawer.findByRole('button', { name: '▶ 运行' }));
+    expect(invoke).toHaveBeenCalledOnce();
+    await act(async () => {
+      api.disconnectRuntime();
+      disconnect();
+    });
+    expect(await drawer.findByRole('alert')).toHaveTextContent(
+      /执行结果未知.*核对后端记录/,
+    );
+    expect(drawer.queryByRole('button', { name: '重新连接' })).toBeNull();
+    expect(drawer.queryByRole('button', { name: '▶ 运行' })).toBeNull();
+    expect(stop).toHaveBeenCalledOnce();
+    expect(invoke).toHaveBeenCalledOnce();
   });
 
   it('keeps the attached chain session and AI draft when switching between them', async () => {

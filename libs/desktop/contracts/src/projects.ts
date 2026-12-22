@@ -30,6 +30,20 @@ export interface ProjectSourceHandoff {
   startAiDraft?: boolean;
 }
 
+export type InspectDiskResult =
+  | {
+      success: true;
+      rootPath: string;
+      document: DomainModelDocument;
+      sourceDigest: string;
+    }
+  | { success: false; error: string };
+
+export interface ReloadProjectInput {
+  persistenceId: string;
+  sourceDigest: string;
+}
+
 export type OpenProjectResult =
   | ({
       success: true;
@@ -48,9 +62,10 @@ export type PersistenceResult =
 
 export type PersistenceState =
   | { kind: 'queued' | 'writing' | 'persisted' }
-  | { kind: 'conflict' | 'failed'; error: string };
+  | { kind: 'conflict' | 'failed' | 'unknown'; error: string };
 
 export type PersistenceStatus = PersistenceState & {
+  seq: number;
   persistenceId: string;
   revision: number;
 };

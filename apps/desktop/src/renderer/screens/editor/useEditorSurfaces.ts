@@ -1,7 +1,9 @@
 import type { StoryLocationRequest } from '@evidence/desktop-feature-story';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CameraFollowMode } from '@evidence/canvas-interaction';
-import type { EditorView, ModelSelection } from '@evidence/model-session/view';
+import type { ModelSelection } from '@evidence/model-session/view';
+import type { remoteProjection } from '../../state/remoteProjection';
+import { useToolReturn } from './useToolReturn';
 import { toast } from '@evidence/desktop-ui-kit';
 import { type CanvasViewportMemory } from '@evidence/desktop-feature-canvas';
 import { useWorkspaceLayoutState } from '../../state/useWorkspaceLayoutState';
@@ -35,9 +37,10 @@ export type StoryStageView =
     };
 
 export const useEditorSurfaces = (
-  session: EditorView,
+  projection: ReturnType<typeof remoteProjection>,
   preferences: EvidenceSettingsApi,
 ) => {
+  const session = projection.client;
   const canvasStageRef = useRef<HTMLDivElement>(null);
   const commandBarRef = useRef<HTMLDivElement>(null);
   const allowModelAction = useCallback(() => {
@@ -55,12 +58,8 @@ export const useEditorSurfaces = (
   const [chainSessionOpen, setChainSessionOpen] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const origins = useRef<
-    Partial<Record<keyof typeof surfaceSelectors, HTMLElement>>
+    Partial<Record<keyof typeof surfaceSelectors, HTMLElement | null>>
   >({});
-  const modalSuccessor = useRef<{
-    surface: 'delivery' | 'glossary' | 'comparison';
-    run: () => void;
-  }>(undefined);
   const restoring = useRef(true);
   const chainFallback = useRef<string>(undefined);
   const layout = useWorkspaceLayoutState(
@@ -87,22 +86,18 @@ export const useEditorSurfaces = (
       document.querySelector(`${surfaceSelectors[surface]}[data-state="open"]`)
     )
       return;
-    const successor = modalSuccessor.current;
-    if (successor?.surface === surface) modalSuccessor.current = undefined;
-    if (surface === 'comparison') {
-      if (successor?.surface === surface && workspaceRef.current)
-        successor.run();
-      return;
-    }
+    const workspace = workspaceRef.current;
+    if (!workspace) return;
+    if (surface !== 'chain' && tool.release(surface, event.target)) return;
+    if (surface === 'comparison') return;
     const origin = origins.current[surface];
-    if (successor?.surface !== surface) delete origins.current[surface];
+    delete origins.current[surface];
+    if (origin === null) return;
     const fallbackSelector =
       surface === 'chain' ? chainFallback.current : undefined;
     if (surface === 'chain') chainFallback.current = undefined;
     if (surface === 'chain' && !restoring.current) return;
-    const workspace = workspaceRef.current;
     if (
-      !workspace ||
       document.querySelector(
         '[role="dialog"][data-state="open"]:not([data-workbench-chain-debug])',
       )
@@ -111,7 +106,6 @@ export const useEditorSurfaces = (
     // Radix releases its focus scope after unmount. A new shortcut can
     // already have moved focus into another surface by then.
     if (
-      !successor &&
       workspace.contains(document.activeElement) &&
       document.activeElement !== origin &&
       document.activeElement !== workspace &&
@@ -125,10 +119,7 @@ export const useEditorSurfaces = (
       )
     ) {
       origin.focus({ preventScroll: true });
-      if (document.activeElement === origin) {
-        if (successor?.surface === surface) successor.run();
-        return;
-      }
+      if (document.activeElement === origin) return;
     }
     const reading = workspace.querySelector<HTMLElement>(
       '[data-workbench-story-reading]:not([hidden], [inert] *)',
@@ -145,7 +136,6 @@ export const useEditorSurfaces = (
     fallback?.focus({ preventScroll: true });
     if (!fallback || document.activeElement !== fallback)
       workspace.focus({ preventScroll: true });
-    if (successor?.surface === surface) successor.run();
   };
   const closeChainDebug = useCallback(() => {
     setChainDebugOpen(false);
@@ -200,23 +190,7 @@ export const useEditorSurfaces = (
     requestDeliveryCheck((request) => request + 1);
     showDeliveryWorkspace();
   }, [showDeliveryWorkspace]);
-  const toggleDelivery = lens.deliveryOpen ? closeDelivery : showDelivery;
   const closeGlossary = useCallback(() => setGlossaryOpen(false), []);
-  const cancelHandoff = useCallback(() => {
-    modalSuccessor.current = undefined;
-  }, []);
-  const handoffModal = (run: () => void) => {
-    if (lens.deliveryOpen) {
-      modalSuccessor.current = { surface: 'delivery', run };
-      closeDelivery();
-    } else if (glossaryOpen) {
-      modalSuccessor.current = { surface: 'glossary', run };
-      closeGlossary();
-    } else if (stageView.kind === 'variation_compare') {
-      modalSuccessor.current = { surface: 'comparison', run };
-      exitStageView();
-    } else run();
-  };
   const [stageView, setStageView] = useState<StoryStageView>({
     kind: 'story',
     flowId: null,
@@ -342,6 +316,33 @@ export const useEditorSurfaces = (
   const [storyLocation, setStoryLocation] = useState<StoryLocationRequest>();
   const clearStoryLocation = useCallback(() => setStoryLocation(undefined), []);
   const [stepFocusVersion, setStepFocusVersion] = useState(0);
+  const modal = lens.deliveryOpen
+    ? 'delivery'
+    : glossaryOpen
+      ? 'glossary'
+      : stageView.kind === 'variation_compare'
+        ? 'comparison'
+        : undefined;
+  const tool = useToolReturn(
+    projection,
+    modal && {
+      surface: modal,
+      element: () => document.querySelector(surfaceSelectors[modal]),
+      close:
+        modal === 'delivery'
+          ? closeDelivery
+          : modal === 'glossary'
+            ? closeGlossary
+            : exitStageView,
+    },
+    stepFocusVersion,
+  );
+  const closeDeliveryForAction = () => {
+    if (!lens.deliveryOpen) return;
+    tool.clear();
+    origins.current.delivery = null;
+    closeDelivery();
+  };
   const [previewFlowStep, setPreviewFlowStep] = useState<number | null>(null);
   const [collapsedContextIds, setCollapsedContextIds] = useState<
     ReadonlySet<string>
@@ -430,7 +431,6 @@ export const useEditorSurfaces = (
     restoreDelivery,
     restoreGlossary,
     deliveryCheckRequest,
-    toggleDelivery,
     chainDebugOpen,
     chainSessionOpen,
     closeChainDebug,
@@ -439,8 +439,8 @@ export const useEditorSurfaces = (
     hideChainDebug,
     openChainDebug,
     restoreSurfaceFocus,
-    handoffModal,
-    cancelHandoff,
+    tool,
+    closeDeliveryForAction,
     glossaryOpen,
     openGlossary,
     closeGlossary,

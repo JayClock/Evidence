@@ -1,6 +1,10 @@
 import { projectModelStories } from '@evidence/model-core';
+import type { AgentTurnFocus } from '@evidence/protocol/agent';
 import { createWorkspaceAgent, type AgentPorts } from './workspaceAgent.js';
-import { workspaceAgentSessionDirectory } from './agentRuntimeService.js';
+import {
+  AgentTurnCancelledError,
+  workspaceAgentSessionDirectory,
+} from './agentRuntimeService.js';
 import { WorkspaceOwner, WorkspaceQueue } from './workspaceOwner.js';
 import { workspaceIdentities } from './lease.js';
 import { DetachedWorkspaces } from './detachedWorkspaces.js';
@@ -22,6 +26,7 @@ import {
 } from '@evidence/protocol';
 import {
   compactCanonicalJson,
+  equalJsonData,
   deriveModelId,
   createEmptyDomainModel,
 } from '@evidence/schema';
@@ -111,7 +116,8 @@ type Entry = {
   seq: number;
   events: Notification[];
   tasks: Map<string, Pending>;
-  seen: Set<string>;
+  // Only ordinary Agent tasks can be retried, within their original scope.
+  seen: Map<string, { focus?: AgentTurnFocus } | null>;
   exports: Map<string, { key: string; receipt: unknown }>;
   automation?: ReturnType<typeof automateWorkspace>;
   mcp?: ReturnType<typeof bindWorkspaceMcp>;
@@ -220,7 +226,7 @@ export function createRuntimeHost(
         seq: 0,
         events: [],
         tasks: new Map(),
-        seen: new Set(),
+        seen: new Map(),
         exports: new Map(),
         chains: new Map(),
         clients: 1,
@@ -254,30 +260,24 @@ export function createRuntimeHost(
     await chain.session.close();
   }
   async function close(entry: Entry, discard = false, detach = false) {
-    for (const task of entry.tasks.values()) task.controller.abort();
-    for (const id of entry.chains.keys()) await stopChain(entry, id);
-    await Promise.allSettled(
-      [...entry.tasks.values()].map((task) => task.done),
-    );
-    await entry.agent?.close();
-    entry.agent = undefined;
-    if (!discard) {
-      await entry.editor.flush();
-      if (entry.owner && !(await entry.editor.checkSource()))
-        throw new EditorError('SOURCE_CHANGED', entry.editor.state().revision);
-    }
-    const pending =
-      detach && !discard && entry.automation
-        ? await entry.automation.detach()
-        : undefined;
-    if (!pending) await entry.automation?.close(discard);
+    let retire: (() => void) | undefined;
+    await entry.editor.close(discard, async () => {
+      for (const task of entry.tasks.values()) task.controller.abort();
+      for (const id of entry.chains.keys()) await stopChain(entry, id);
+      await Promise.allSettled(
+        [...entry.tasks.values()].map((task) => task.done),
+      );
+      await entry.agent?.close();
+      entry.agent = undefined;
+      if (detach && !discard && entry.automation) {
+        const pending = await entry.automation.detach();
+        retire = () => detached.retire(entry.editor.root, pending);
+      } else await entry.automation?.close(discard);
+    });
     entry.mcp?.close();
-    // Flush has succeeded or the caller explicitly discarded. Stop the editor
-    // before freeing its session, without a second flush after watcher teardown.
-    await entry.editor.close(true);
     sessions.delete(entry.editor.state().sessionId);
     roots.delete(entry.identity);
-    if (pending) detached.retire(entry.editor.root, pending);
+    if (retire) retire();
     else entry.owner?.release();
   }
   function start(
@@ -285,37 +285,48 @@ export function createRuntimeHost(
     taskId: string,
     requestSignal: AbortSignal | undefined,
     execute: (signal: AbortSignal) => Promise<unknown>,
+    retry: { focus?: AgentTurnFocus } | null = null,
   ) {
     requestSignal?.throwIfAborted();
     if (entry.seen.has(taskId)) throw Error('TASK_ID_REUSED');
     if (entry.tasks.size >= 8 || entry.seen.size >= 10000)
       throw Error('TASK_LIMIT');
     const { sessionId, revision } = entry.editor.state();
-    entry.seen.add(taskId);
+    entry.seen.set(taskId, retry);
     const controller = new AbortController();
     const signal = requestSignal
       ? AbortSignal.any([requestSignal, controller.signal])
       : controller.signal;
+    const finish = (
+      type: 'completed' | 'cancelled' | 'failed',
+      data: unknown,
+    ) => {
+      entry.tasks.delete(taskId);
+      if (entry.turn === taskId) entry.turn = undefined;
+      emit(entry, revision, type, data, taskId);
+    };
     const done = Promise.resolve()
       .then(() => execute(signal))
-      .then((data) => {
-        signal.throwIfAborted();
-        emit(entry, revision, 'completed', data, taskId);
-      })
-      .catch((error: unknown) =>
-        emit(
-          entry,
-          revision,
-          signal.aborted ? 'cancelled' : 'failed',
-          !signal.aborted && error instanceof AcceptanceInputError
-            ? { code: error.code }
-            : {},
-          taskId,
-        ),
-      )
-      .finally(() => {
-        entry.tasks.delete(taskId);
-      });
+      .then(
+        // The Agent may already have committed its result and be flushing it.
+        (data) =>
+          signal.aborted && entry.turn !== taskId
+            ? finish('cancelled', {})
+            : finish('completed', data),
+        (error: unknown) =>
+          finish(
+            (
+              entry.turn === taskId
+                ? error instanceof AgentTurnCancelledError
+                : signal.aborted
+            )
+              ? 'cancelled'
+              : 'failed',
+            !signal.aborted && error instanceof AcceptanceInputError
+              ? { code: error.code }
+              : {},
+          ),
+      );
     entry.tasks.set(taskId, { controller, done });
     return { sessionId, taskId, accepted: true };
   }
@@ -372,7 +383,10 @@ export function createRuntimeHost(
     const entry = sessions.get(sessionId);
     if (!entry) throw Error('SESSION_CLOSED');
     const { editor } = entry;
-    if (request.method !== 'workspace.close')
+    if (
+      request.method !== 'workspace.close' &&
+      request.method !== 'workspace.detach'
+    )
       entry.owner?.assertHeld(editor.root);
     const { revision, sourceDigest, document, readOnly } = editor.snapshot();
     const root = editor.root;
@@ -443,7 +457,11 @@ export function createRuntimeHost(
         }
         if (entry.exports.size >= 10000) throw Error('SESSION_OPERATION_LIMIT');
         if (request.method === 'approval.resolve') {
-          if (!entry.agent || entry.turn !== taskId)
+          if (
+            !entry.agent ||
+            entry.turn !== taskId ||
+            entry.tasks.get(taskId)?.controller.signal.aborted
+          )
             throw Error('APPROVAL_EXPIRED');
           entry.agent.resolve(
             request.params.approvalId,
@@ -455,21 +473,37 @@ export function createRuntimeHost(
           if (revision !== expectedRevision)
             throw new EditorError('REVISION_CONFLICT', revision);
           if (entry.turn) throw Error('TURN_BUSY');
+          const { focus } = request.params;
+          const retryOf =
+            request.method === 'agent.start'
+              ? request.params.retryOfTurnId
+              : undefined;
+          const controlled =
+            focus &&
+            (('readOnly' in focus && focus.readOnly) ||
+              (focus.kind === 'canvas' &&
+                (focus.reviewRequest || focus.storyReviewFocus)));
+          if (retryOf) {
+            const original = entry.seen.get(retryOf);
+            if (!original || !equalJsonData(original.focus, focus))
+              throw Error('INVALID_AGENT_RETRY');
+          }
           const agent = getAgent();
           const prompt =
             request.method === 'agent.start'
               ? request.params.prompt
               : request.params.message;
-          start(entry, taskId, signal, async (signal) => {
-            try {
+          start(
+            entry,
+            taskId,
+            signal,
+            async (signal) => {
               const result = await agent.run(
                 taskId,
                 prompt,
                 signal,
-                request.params.focus,
-                request.method === 'agent.start'
-                  ? request.params.retryOfTurnId
-                  : undefined,
+                focus,
+                retryOf,
               );
               if (
                 result.followUps &&
@@ -478,10 +512,9 @@ export function createRuntimeHost(
               )
                 delete result.followUps;
               return result;
-            } finally {
-              entry.turn = undefined;
-            }
-          });
+            },
+            controlled ? null : { focus },
+          );
           entry.turn = taskId;
         }
         const receipt = {
@@ -498,21 +531,25 @@ export function createRuntimeHost(
         return view({});
       case 'agent.cancel':
       case 'task.cancel': {
-        if (
-          request.method === 'agent.cancel' &&
-          entry.turn !== request.params.taskId
-        )
-          return { sessionId, taskId: request.params.taskId, accepted: false };
         const { taskId } = request.params;
         const task = entry.tasks.get(taskId);
-        task?.controller.abort();
-        return { sessionId, taskId, accepted: !!task };
+        if (
+          !task ||
+          task.controller.signal.aborted ||
+          (entry.turn === taskId
+            ? !entry.agent?.canCancelTurn(taskId)
+            : request.method === 'agent.cancel')
+        )
+          return { sessionId, taskId, accepted: false };
+        task.controller.abort();
+        return { sessionId, taskId, accepted: true };
       }
 
       case 'workspace.status':
         return view({
           persistence: editor.status(),
           artifacts: entry.automation?.status(),
+          seq: entry.seq,
         });
       case 'workspace.settings':
         return view(
@@ -530,7 +567,7 @@ export function createRuntimeHost(
         return view(getAgent().state());
       case 'agent.warm':
         if (readOnly) throw Error('READ_ONLY');
-        return view(await getAgent().warm());
+        return view(entry.turn ? getAgent().state() : await getAgent().warm());
       case 'agent.reset':
         if (readOnly || entry.turn) throw Error('TURN_BUSY');
         await entry.agent?.close();
@@ -538,6 +575,12 @@ export function createRuntimeHost(
         return view({});
       case 'agent.configure':
         if (readOnly) throw Error('READ_ONLY');
+        if (entry.turn)
+          return view({
+            success: false,
+            error: '当前对话尚未结束，请结束后再切换模型或配置。',
+            state: getAgent().state(),
+          });
         return view(
           await getAgent().configure(
             request.params.configId,
@@ -567,13 +610,15 @@ export function createRuntimeHost(
           seq: entry.seq,
         });
       case 'workspace.flush':
-        return editor.flush();
+        return editor.flush(true);
       case 'workspace.detach':
       case 'workspace.close': {
         const detach = request.method === 'workspace.detach';
         if (detach && !options.automated) throw Error('METHOD_NOT_FOUND');
-        if (entry.clients > 1) entry.clients--;
-        else await close(entry, request.params.discard, detach);
+        if (entry.clients > 1) {
+          if (!request.params.discard) await editor.verifySaved();
+          entry.clients--;
+        } else await close(entry, request.params.discard, detach);
         return {};
       }
       case 'events.resume': {

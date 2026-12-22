@@ -8,8 +8,8 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import { afterEach, it, expect } from 'vitest';
-import { workspacePaths } from '@evidence/model-io';
+import { afterEach, it, expect, vi } from 'vitest';
+import * as modelIO from '@evidence/model-io';
 import { createEmptyDomainModel } from '@evidence/schema';
 import {
   openEditor,
@@ -23,6 +23,7 @@ afterEach(async () => {
   for (const e of editors.splice(0)) await e.close(true);
   for (const root of dirs.splice(0))
     rmSync(root, { recursive: true, force: true });
+  vi.restoreAllMocks();
 });
 async function setup() {
   const root = mkdtempSync(path.join(tmpdir(), 'editor-'));
@@ -107,7 +108,7 @@ it('restores a named checkpoint as an undoable change without resetting the vers
 it('restores the original rule path when undo queues behind a deletion write', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'editor-'));
   dirs.push(root);
-  const { model } = workspacePaths(root);
+  const { model } = modelIO.workspacePaths(root);
   cpSync(
     path.resolve(
       import.meta.dirname,
@@ -203,4 +204,87 @@ it('retains unsaved edits and ownership after an external source change', async 
   expect((await readWorkspaceSnapshot(e.root)).document.manifest.name).toBe(
     'Initial',
   );
+});
+it('keeps external bytes and the latest draft when a slow save conflicts', async () => {
+  const { editor, workspace } = await setup();
+  const reached = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const commit = modelIO.commitModelDirectory;
+  const write = vi
+    .spyOn(modelIO, 'commitModelDirectory')
+    .mockImplementationOnce(async (...args) => {
+      reached.resolve();
+      await release.promise;
+      return commit(...args);
+    });
+  editor.edit(rename(editor, 'first', 'first'));
+  const flushing = expect(editor.flush()).rejects.toThrow('SOURCE_CHANGED');
+  await reached.promise;
+  editor.edit(rename(editor, 'latest', 'latest'));
+  const closing = expect(editor.close()).rejects.toThrow('SOURCE_CHANGED');
+  try {
+    const external = await readWorkspaceSnapshot(editor.root);
+    external.document.manifest.name = 'external';
+    await commit(workspace.model, external.document, {
+      expectedDigest: external.sourceDigest,
+    });
+  } finally {
+    release.resolve();
+    await Promise.all([flushing, closing]);
+  }
+  expect(editor.snapshot()).toMatchObject({
+    revision: 2,
+    persistedRevision: 0,
+    document: { manifest: { name: 'latest' } },
+  });
+  await expect(editor.flush(true)).rejects.toThrow('SOURCE_CHANGED');
+  await expect(openEditor(editor.root)).rejects.toThrow('WORKSPACE_BUSY');
+  expect(write).toHaveBeenCalledOnce();
+  expect(
+    (await readWorkspaceSnapshot(editor.root)).document.manifest.name,
+  ).toBe('external');
+});
+
+it('locks out edits through close teardown before releasing the workspace', async () => {
+  const { editor } = await setup();
+  editor.edit(rename(editor, 'saved', 'accepted'));
+  const reached = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const closed = editor.close(false, async () => {
+    reached.resolve();
+    await release.promise;
+  });
+  try {
+    await reached.promise;
+    expect(() => editor.edit(rename(editor, 'too late', 'late'))).toThrow(
+      'SESSION_CLOSED',
+    );
+    await expect(openEditor(editor.root)).rejects.toThrow('WORKSPACE_BUSY');
+  } finally {
+    release.resolve();
+    await closed;
+  }
+  const reopened = await openEditor(editor.root);
+  editors.push(reopened);
+  expect(reopened.snapshot().document.manifest.name).toBe('saved');
+});
+
+it('retains the lease when the disk changes during close teardown', async () => {
+  const { editor, workspace } = await setup();
+  editor.edit(rename(editor, 'saved', 'accepted'));
+  await expect(
+    editor.close(false, async () => {
+      appendFileSync(workspace.manifest, '\n');
+    }),
+  ).rejects.toThrow('SOURCE_CHANGED');
+  expect(editor.snapshot()).toMatchObject({
+    revision: 1,
+    persistedRevision: 1,
+    document: { manifest: { name: 'saved' } },
+  });
+  await expect(openEditor(editor.root)).rejects.toThrow('WORKSPACE_BUSY');
+  await editor.close(true);
+  const reopened = await openEditor(editor.root);
+  editors.push(reopened);
+  expect(reopened.state().sourceDigest).not.toBe(editor.state().sourceDigest);
 });

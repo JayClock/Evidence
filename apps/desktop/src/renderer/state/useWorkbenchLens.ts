@@ -40,10 +40,6 @@ export const useWorkbenchLens = (preferences: EvidenceSettingsApi) => {
   );
   const showDelivery = useCallback(() => setDeliveryOpen(true), []);
   const closeDelivery = useCallback(() => setDeliveryOpen(false), []);
-  const toggleDelivery = useCallback(
-    () => setDeliveryOpen((open) => !open),
-    [],
-  );
 
   return {
     canvasLens: lens,
@@ -55,6 +51,5 @@ export const useWorkbenchLens = (preferences: EvidenceSettingsApi) => {
     setDeliveryOpen,
     showDelivery,
     closeDelivery,
-    toggleDelivery,
   };
 };

@@ -19,11 +19,16 @@ import {
 } from '@evidence/model-core';
 import type {
   RehearsalScope,
-  StoryReviewComment,
   StoryReviewFocus,
   WhatIfFocus,
 } from '@evidence/desktop-contracts/agentIpc';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   ACCEPTANCE_STATUS_LABELS,
   Badge,
@@ -52,10 +57,10 @@ import { disputeStepIn } from '../../state/disputeStepIn';
 import { StoryCommentList } from './StoryCommentList';
 import { useStoryRehearsal } from '../../state/useStoryRehearsal';
 import {
-  useStoryReviewComments,
   type QueuedComment,
   type StageStoryComments,
   type StoryCommentListPosition,
+  type StoryReviewComments,
   type ValidateComments,
 } from '../../state/useStoryReviewComments';
 
@@ -75,9 +80,7 @@ export function useStoryDrawerViewState() {
     },
     [],
   );
-  const comments = useStoryReviewComments();
   return {
-    comments,
     scrollPositions,
     prerequisites,
     setPrerequisites,
@@ -141,14 +144,14 @@ interface StoryDrawerProps {
   favorite?: boolean;
   onToggleFavorite?: () => void;
   onReview?: (focus: StoryReviewFocus) => Promise<boolean>;
-  reviewComments?: ReturnType<typeof useStoryReviewComments>;
+  reviewComments: StoryReviewComments;
   commentFlowLabels?: ReadonlyMap<string, string>;
   onStageComments?: StageStoryComments;
   onLocateComment?: (
     item: QueuedComment,
     position: StoryCommentListPosition,
   ) => boolean;
-  validateComments?: ValidateComments;
+  validateComments: ValidateComments;
   fieldReviewRequest?: number;
   onActiveFieldChange?: (fieldName?: string) => void;
   onVisitField?: (fieldName: string) => void;
@@ -223,7 +226,7 @@ export const StoryDrawer = ({
   favorite,
   onToggleFavorite,
   onReview,
-  reviewComments,
+  reviewComments: comments,
   commentFlowLabels,
   onStageComments,
   onLocateComment,
@@ -262,48 +265,17 @@ export const StoryDrawer = ({
 }: StoryDrawerProps) => {
   const localView = useStoryDrawerViewState();
   const {
-    comments: localComments,
     scrollPositions,
     prerequisites,
     setPrerequisites,
     systemFields,
     setSystemFields,
   } = viewState ?? localView;
-  const comments = reviewComments ?? localComments;
   const [localCommentListFlow, setCommentListFlow] = useState<string>();
   const [stepJump, setStepJump] = useState<{
     flowId?: string;
     sequence: number;
   }>();
-  type CommentDraft = {
-    flowId: string;
-    scene: StoryScene;
-    fieldName?: string;
-    immediate?: boolean;
-    text: string;
-  };
-  const [drafts, setDrafts] = useState<Record<string, CommentDraft>>({});
-  const [draftTarget, setDraftTarget] = useState<Record<string, string>>({});
-  const setDraft = (value: CommentDraft | undefined) => {
-    const key = value
-      ? JSON.stringify([
-          value.flowId,
-          storyProjectionStepKey(value.scene),
-          value.fieldName,
-        ])
-      : draftTarget[flowId ?? ''];
-    if (!key) return;
-    if (value)
-      setDraftTarget((previous) => ({ ...previous, [value.flowId]: key }));
-    setDrafts((previous) => {
-      const next = { ...previous };
-      if (value) next[key] = value;
-      else delete next[key];
-      return next;
-    });
-  };
-  const [sending, setSending] = useState(false);
-  const [commentError, setCommentError] = useState(false);
   const [challenge, setChallenge] = useState<{
     flowId: string;
     stepIndex: number;
@@ -321,15 +293,8 @@ export const StoryDrawer = ({
   }>(undefined);
   const [lostAnchor, setLostAnchor] = useState<string>();
   const scrollKey = playback.activeFlowId ?? '';
-  const restoreScroll = useCallback(
-    (element: HTMLDivElement | null) => {
-      scrollRoot.current = element;
-      if (element)
-        element.scrollTop = scrollPositions.current.get(scrollKey) ?? 0;
-    },
-    [scrollKey, scrollPositions],
-  );
   const { step, activeFlowId, projection } = playback;
+  const positionKey = JSON.stringify([activeFlowId, step?.ref]);
   const activeStep = activeReviewStep ?? step?.sequence;
   const [revealVersion, setRevealVersion] = useState(0);
   const transport = useStoryRehearsal({
@@ -348,7 +313,7 @@ export const StoryDrawer = ({
     if (!root || !projection || projection.flowId !== scrollKey) return;
     const previous = readingAnchor.current;
     if (previous?.flow !== scrollKey)
-      root.scrollTop = scrollPositions.current.get(scrollKey) ?? 0;
+      root.scrollTop = scrollPositions.current.get(positionKey) ?? 0;
     const anchor =
       root.querySelector<HTMLElement>(`[data-story-step="${activeStep}"]`) ??
       root.querySelector<HTMLElement>('[data-story-step][aria-current="step"]');
@@ -367,7 +332,7 @@ export const StoryDrawer = ({
           matching.getBoundingClientRect().top -
           root.getBoundingClientRect().top;
         root.scrollTop += offset - previous.offset;
-        scrollPositions.current.set(scrollKey, root.scrollTop);
+        scrollPositions.current.set(positionKey, root.scrollTop);
       } else if (!matching) {
         setLostAnchor(scrollKey);
       }
@@ -398,7 +363,7 @@ export const StoryDrawer = ({
       if (saved?.flow === scrollKey && saved.key === key)
         root.scrollTop += offset() - saved.offset;
       remember();
-      scrollPositions.current.set(scrollKey, root.scrollTop);
+      scrollPositions.current.set(positionKey, root.scrollTop);
     });
     observer.observe(root);
     return () => {
@@ -410,6 +375,7 @@ export const StoryDrawer = ({
     projection,
     reviewJump,
     scrollKey,
+    positionKey,
     scrollPositions,
     diff,
     assumptions,
@@ -517,16 +483,10 @@ export const StoryDrawer = ({
       `[data-story-step="${jumpSequence}"]`,
     );
     if (jumpSequence !== undefined && !scene) return;
-    if (
-      pendingReview?.source === 'history' &&
-      reviewScene &&
-      scrollPositions.current.has(scrollKey)
-    ) {
-      root.scrollTop = scrollPositions.current.get(scrollKey)!;
-      consumedJumpRef.current = pendingReview.nonce;
-      setConsumedReviewJump(pendingReview.nonce);
-      rememberReadingOffset.current?.();
-      return;
+    const fromHistory = pendingReview?.source === 'history';
+    if (fromHistory && reviewScene) {
+      const saved = scrollPositions.current.get(positionKey);
+      if (saved !== undefined) root.scrollTop = saved;
     }
     let target = scene ?? undefined;
     let status: string | undefined;
@@ -595,6 +555,7 @@ export const StoryDrawer = ({
       root.scrollTop += bounds.bottom - viewport.bottom;
     if (
       pendingStep ||
+      fromHistory ||
       field ||
       item ||
       pendingReview?.source === 'diagnostic' ||
@@ -608,6 +569,7 @@ export const StoryDrawer = ({
         setLocationStatus({ nonce: pendingReview.nonce, text: status });
       consumedJumpRef.current = pendingReview.nonce;
       setConsumedReviewJump(pendingReview.nonce);
+      rememberReadingOffset.current?.();
       if (!status && item) onReviewLocated?.(pendingReview.nonce);
       setLostAnchor(undefined);
       if (
@@ -631,28 +593,29 @@ export const StoryDrawer = ({
     onReviewLocated,
     reviewScene,
     setSystemFields,
-    scrollKey,
+    positionKey,
     scrollPositions,
   ]);
   const queued = comments.forFlow(flowId);
-  const currentDraft = drafts[draftTarget[flowId ?? ''] ?? ''];
+  const currentDraft = useSyncExternalStore(comments.subscribe, () =>
+    comments.editorForFlow(flowId),
+  );
+  const sending = useSyncExternalStore(comments.subscribe, comments.isSending);
+  const failedDirectDraftId = useSyncExternalStore(
+    comments.subscribe,
+    comments.getFailedDirectDraftId,
+  );
+  const commentError =
+    !!currentDraft && currentDraft.id === failedDirectDraftId;
   const canComment = projection?.source === 'authored' && !!flowId;
   const openComment = canComment
-    ? (scene: StoryScene, fieldName?: string, immediate?: boolean) => {
-        setCommentError(false);
-        const key = JSON.stringify([
-          flowId,
-          storyProjectionStepKey(scene),
-          fieldName,
-        ]);
-        setDraft({
+    ? (scene: StoryScene, fieldName?: string, immediate?: boolean) =>
+        comments.openEditor({
           flowId,
           scene,
           fieldName,
-          immediate: !!onReview && immediate,
-          text: drafts[key]?.text ?? '',
-        });
-      }
+          direct: !!onReview && !!immediate,
+        })
     : undefined;
   const onDispute =
     onReviewRequest && !busy && projection?.source === 'authored' && flowId
@@ -742,60 +705,6 @@ export const StoryDrawer = ({
       )
     );
   };
-  const submitReview = async (send: () => Promise<boolean>) => {
-    if (sending || busy) return false;
-    setSending(true);
-    setCommentError(false);
-    try {
-      if (await send()) return true;
-      setCommentError(true);
-      return false;
-    } catch {
-      setCommentError(true);
-      return false;
-    } finally {
-      setSending(false);
-    }
-  };
-  const sendDraft = () => {
-    if (!currentDraft || !flowId) return;
-    const { scene, fieldName, immediate, text } = currentDraft;
-    if (!text.trim()) return;
-    const comment: StoryReviewComment = {
-      storyId: scene.storyId,
-      stepId: scene.stepId,
-      stepSequence: scene.stepIndex,
-      workObjectRef: scene.activity.workObject.entityId,
-      fieldName,
-      comment: text.trim(),
-    };
-    if (immediate && onReview) {
-      const focus = { flowId, comments: [comment] };
-      void submitReview(() => {
-        const validated = validateComments?.(focus, [
-          { stepKey: storyProjectionStepKey(scene) },
-        ]);
-        if (validated && !validated.focus) return Promise.resolve(false);
-        return onReview(validated?.focus ?? focus);
-      }).then((success) => {
-        if (success)
-          setDrafts((previous) => {
-            const key = JSON.stringify([
-              flowId,
-              storyProjectionStepKey(scene),
-              fieldName,
-            ]);
-            if (previous[key] !== currentDraft) return previous;
-            const next = { ...previous };
-            delete next[key];
-            return next;
-          });
-      });
-    } else if (queued.length < 50) {
-      comments.add(flowId, comment, storyProjectionStepKey(scene));
-      setDraft(undefined);
-    }
-  };
   return (
     <section
       aria-label="业务故事"
@@ -845,7 +754,7 @@ export const StoryDrawer = ({
                   className="bg-accent text-primary"
                   aria-label={playLabel}
                   disabled={!transport.ready || playback.stepCount < 2}
-                  onClick={transport.start}
+                  onClick={transport.playing ? transport.stop : transport.start}
                 >
                   <PlayIcon aria-hidden="true" className="size-3.5" />
                   <span className="hidden @min-[440px]/stage:inline">
@@ -984,14 +893,14 @@ export const StoryDrawer = ({
         </p>
       )}
       <div
-        ref={restoreScroll}
+        ref={scrollRoot}
         tabIndex={0}
         aria-label="故事阅读区"
         data-story-scroll=""
         onScroll={(event) => {
           if (projection?.flowId === scrollKey)
             scrollPositions.current.set(
-              scrollKey,
+              positionKey,
               event.currentTarget.scrollTop,
             );
           rememberReadingOffset.current?.();
@@ -1194,58 +1103,59 @@ export const StoryDrawer = ({
           {checkpointControl}
         </div>
       )}
-      {(currentDraft || commentError) && (
+      {currentDraft && (
         <footer className="shrink-0 space-y-2 border-t border-border bg-surface p-3">
-          {currentDraft && (
-            <form
-              className="space-y-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                sendDraft();
-              }}
-            >
-              <label className="block space-y-1 font-medium">
-                <span>
-                  第 {currentDraft.scene.stepIndex} 步《
-                  {currentDraft.scene.activity.workObject.entityLabel}》
-                  {currentDraft.fieldName ? ` · ${currentDraft.fieldName}` : ''}
-                </span>
-                <Textarea
-                  autoFocus
-                  value={currentDraft.text}
-                  maxLength={4000}
-                  placeholder="说明这一步应该怎么改"
-                  onChange={(event) =>
-                    setDraft({
-                      ...currentDraft,
-                      text: event.currentTarget.value,
-                    })
-                  }
-                />
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                <Button
-                  type="submit"
-                  size="xs"
-                  disabled={
-                    sending ||
-                    !currentDraft.text.trim() ||
-                    (currentDraft.immediate ? busy : queued.length >= 50)
-                  }
-                >
-                  {currentDraft.immediate ? '交给 AI 修改' : '保存修改意见'}
-                </Button>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => setDraft(undefined)}
-                >
-                  取消
-                </Button>
-              </div>
-            </form>
-          )}
+          <form
+            className="space-y-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (currentDraft.direct && onReview) {
+                if (!busy)
+                  void comments.submitDirect(
+                    currentDraft.key,
+                    validateComments,
+                    onReview,
+                  );
+              } else comments.saveEditor(currentDraft.key);
+            }}
+          >
+            <label className="block space-y-1 font-medium">
+              <span>
+                第 {currentDraft.scene.stepIndex} 步《
+                {currentDraft.scene.activity.workObject.entityLabel}》
+                {currentDraft.fieldName ? ` · ${currentDraft.fieldName}` : ''}
+              </span>
+              <Textarea
+                autoFocus
+                value={currentDraft.text}
+                maxLength={4000}
+                placeholder="说明这一步应该怎么改"
+                onChange={(event) =>
+                  comments.edit(currentDraft.key, event.currentTarget.value)
+                }
+              />
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              <Button
+                type="submit"
+                size="xs"
+                disabled={
+                  !currentDraft.text.trim() ||
+                  (currentDraft.direct ? busy || sending : queued.length >= 50)
+                }
+              >
+                {currentDraft.direct ? '交给 AI 修改' : '保存修改意见'}
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                onClick={() => comments.closeEditor(currentDraft.key)}
+              >
+                取消
+              </Button>
+            </div>
+          </form>
           {commentError && (
             <p role="alert" className="text-destructive">
               本轮修订未完成，可重试。已收集的意见仍保留。

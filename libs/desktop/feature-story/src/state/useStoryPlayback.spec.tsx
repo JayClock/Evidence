@@ -54,6 +54,7 @@ const setup = (enabled = true) => {
     {
       document: DomainModelDocument;
       enabled: boolean;
+      handle?: string;
       revision?: number;
       flowId?: string;
       stepSequence?: number | null;
@@ -239,6 +240,52 @@ describe('story playback', () => {
     expect(hook.result.current.canNext).toBe(false);
     hook.rerender({ ...props, stepSequence: null });
     expect(hook.result.current.journeyPreview).toBeNull();
+  });
+
+  it('drops old navigation when the editor revisits a step or reopens the same workspace path', async () => {
+    const { hook, load, tick, flow } = setup(false);
+    const onPositionChange = vi.fn();
+    const props = {
+      document: createDesktopFixture(),
+      enabled: true,
+      flowId: flow.flowId,
+      stepSequence: 1,
+      onPositionChange,
+    };
+    hook.rerender(props);
+    await tick(0);
+    const first = hook.result.current;
+    act(() => first.next());
+    expect(onPositionChange).toHaveBeenCalledExactlyOnceWith(flow.flowId, 2);
+    expect(hook.result.current.step?.ref).toBe(flow.steps[0]!.ref);
+    onPositionChange.mockClear();
+
+    hook.rerender({ ...props, stepSequence: 2 });
+    act(() => first.next());
+    hook.rerender(props);
+    act(() => first.selectFlow(flow.flowId, flow.steps[2]));
+    expect(onPositionChange).not.toHaveBeenCalled();
+    expect(load).toHaveBeenCalledOnce();
+
+    const beforeClose = hook.result.current;
+    hook.rerender({ ...props, enabled: false });
+    act(() => beforeClose.next());
+    hook.rerender({ ...props, handle: 'reopened' });
+    await tick(0);
+    act(() => beforeClose.jumpToStep(3));
+    expect(onPositionChange).not.toHaveBeenCalled();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.playbackScope).toBe(
+      JSON.stringify(['reopened', '/models/test', 0]),
+    );
+    expect(hook.result.current.step?.ref).toBe(flow.steps[0]!.ref);
+
+    const reopened = hook.result.current;
+    act(() => reopened.next());
+    expect(onPositionChange).toHaveBeenCalledExactlyOnceWith(flow.flowId, 2);
+    hook.unmount();
+    act(() => reopened.next());
+    expect(onPositionChange).toHaveBeenCalledTimes(1);
   });
 
   it('uses the injected transport without a desktop global', async () => {
@@ -555,9 +602,8 @@ describe('story playback', () => {
       });
       return simulate(input);
     });
-    act(() => {
-      void hook.result.current.selectWhatIfTrigger(trigger);
-    });
+    await act(async () => hook.result.current.selectWhatIfTrigger(trigger));
+    expect(api.story.simulate).toHaveBeenCalledOnce();
     expect(hook.result.current.pendingWhatIfTrigger).toBe(trigger.id);
     await act(async () => hook.result.current.selectWhatIfTrigger(trigger));
     await act(async () => release());
@@ -667,15 +713,24 @@ describe('story playback', () => {
 
   it('uses the new application instance after switching during a pending trial', async () => {
     const { api, hook, flow, load, tick } = setup();
-    const first = flow.steps[1]!;
+    const first = {
+      ...flow.steps[1]!,
+      origin: 'delegated' as const,
+      ref: `journey/@first/${flow.steps[1]!.ref}`,
+    };
     const second = {
       ...first,
-      ref: `${flow.flowId}#repeat`,
-      stepId: 'repeat',
+      ref: `journey/@second/${flow.steps[1]!.ref}`,
       sequence: 4,
     };
     load.mockResolvedValue(
-      storySnapshot([{ ...flow, steps: [...flow.steps, second] }]),
+      storySnapshot([
+        {
+          ...flow,
+          journey: true,
+          steps: [flow.steps[0]!, first, flow.steps[2]!, second],
+        },
+      ]),
     );
     await tick(0);
     await act(async () => hook.result.current.jumpToStep(first.sequence));
@@ -683,6 +738,7 @@ describe('story playback', () => {
     if (firstCapability?.status !== 'eligible')
       throw Error('Missing hypotheses');
     const trigger = firstCapability.triggers[0]!;
+    const firstPlayback = hook.result.current;
     let release!: () => void;
     const simulate = vi.fn<typeof api.story.simulate>(async () => {
       await new Promise<void>((resolve) => {
@@ -716,7 +772,26 @@ describe('story playback', () => {
     expect(hook.result.current.activeEvaluation).toBeUndefined();
     expect(simulate).toHaveBeenCalledOnce();
     await act(async () => releaseDetail());
-    expect(hook.result.current.whatIfCapability?.status).toBe('eligible');
+    const secondCapability = hook.result.current.whatIfCapability;
+    assert(secondCapability?.status === 'eligible');
+    act(() => {
+      expect(firstPlayback.beginWhatIfDiscussion()).toBeNull();
+      firstPlayback.selectWhatIfTrigger(trigger);
+      firstPlayback.jumpToStep(first.sequence);
+    });
+    expect(hook.result.current.step?.ref).toBe(second.ref);
+    expect(simulate).toHaveBeenCalledOnce();
+    const secondTrigger = secondCapability.triggers[0]!;
+    await act(async () =>
+      hook.result.current.selectWhatIfTrigger(secondTrigger),
+    );
+    act(() => firstPlayback.resetSceneTrial());
+    expect(hook.result.current.pendingWhatIfTrigger).toBe(secondTrigger.id);
+    expect(simulate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ stepRef: second.ref }),
+    );
+    await act(async () => release());
+    expect(hook.result.current.activeEvaluation?.breached).toBe(true);
   });
 
   it('clears an open-ended interview when its snapshot is revised', async () => {

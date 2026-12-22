@@ -1,3 +1,7 @@
+import type {
+  CallReceipt,
+  ChainSnapshot,
+} from '@evidence/desktop-contracts/chainDebug';
 import type { EvidenceDesktopApi } from '@evidence/desktop-contracts/ipc';
 import type { StorySnapshot } from '@evidence/desktop-contracts/story';
 import type { RuntimeEvent } from '../main/cliHost';
@@ -72,6 +76,7 @@ export function workspaceQueries(
     handle: string;
     rootPath: string;
     revision: number;
+    pendingInvokes: Set<(error: unknown) => void>;
   };
   let active: Chain | undefined;
   function chain(id: string) {
@@ -83,30 +88,43 @@ export function workspaceQueries(
       throw Error('CHAIN_EXPIRED');
     return active;
   }
+  function alreadyReleased(current: Chain, error: unknown) {
+    if (!(error instanceof Error)) return false;
+    const code = error.message.replace(
+      /^Error invoking remote method '[^']+': Error: /,
+      '',
+    );
+    if (code === 'CHAIN_EXPIRED') return true;
+    if (code !== 'INVALID_WORKSPACE_HANDLE') return false;
+    // Main releases the workspace's chains before replacing its handle.
+    try {
+      return owner(current.rootPath).handle !== current.handle;
+    } catch {
+      return true;
+    }
+  }
   const chainDebug: EvidenceDesktopApi['chainDebug'] = {
     async startSession({ rootPath, id, flowId, target, revision: v }) {
       if (active) await chainDebug.stopSession(active.id);
-      const current = {
+      const current: Chain = {
         id,
         handle: owner(rootPath).handle,
         revision: revision(rootPath, v),
         rootPath,
+        pendingInvokes: new Set(),
       };
       active = current;
       try {
-        const result = await query<
-          Awaited<ReturnType<typeof chainDebug.startSession>>
-        >(rootPath, 'debug.start', {
+        const result = await query<ChainSnapshot>(rootPath, 'debug.start', {
           revision: current.revision,
           chainId: id,
           flowId,
           target,
         });
-        chain(id);
+        if (current !== chain(id)) throw Error('CHAIN_EXPIRED');
         return result;
       } catch (error) {
-        if (active === current)
-          await chainDebug.stopSession(id).catch(() => undefined);
+        if (active === current) await chainDebug.stopSession(id);
         throw error;
       }
     },
@@ -118,28 +136,40 @@ export function workspaceQueries(
       });
     },
     async stopSession(id) {
-      if (active?.id !== id) return;
-      const { handle } = active;
+      const current = active;
+      if (current?.id !== id) return;
       active = undefined;
-      await bridge.request(handle, 'debug.stop', { chainId: id });
+      for (const fail of current.pendingInvokes) fail(Error('CHAIN_EXPIRED'));
+      try {
+        await bridge.request(current.handle, 'debug.stop', { chainId: id });
+      } catch (error) {
+        if (!alreadyReleased(current, error)) throw error;
+      }
     },
     async invoke({ id, ...input }) {
       const current = chain(id);
+      const { pendingInvokes } = current;
       const taskId = crypto.randomUUID();
-      type Result = Awaited<ReturnType<typeof chainDebug.invoke>>;
+      type Result = { receipt: CallReceipt; snapshot: ChainSnapshot };
       return new Promise<Result>((resolve, reject) => {
-        function fail(error: unknown) {
+        function cleanup() {
+          if (!pendingInvokes.delete(fail)) return false;
           off();
-          reject(error);
+          return true;
+        }
+        function fail(error: unknown) {
+          if (cleanup()) reject(error);
         }
         const off = bridge.subscribe((raw) => {
-          const e = raw as RuntimeEvent | { type: 'disconnected' };
+          const e = raw as
+            | RuntimeEvent
+            | { type: 'disconnected'; sessionId: string };
+          if (e.sessionId !== current.handle) return;
           if (e.type === 'disconnected') return fail(Error('CLI_DISCONNECTED'));
-          if (e.sessionId !== current.handle || e.taskId !== taskId) return;
+          if (e.taskId !== taskId) return;
           if (e.type === 'failed' || e.type === 'cancelled')
             return fail(Error('CHAIN_FAILED'));
-          if (e.type !== 'completed') return;
-          off();
+          if (e.type !== 'completed' || !cleanup()) return;
           try {
             if (
               current !== chain(id) ||
@@ -151,14 +181,19 @@ export function workspaceQueries(
             reject(error);
           }
         });
-        void bridge
-          .request(current.handle, 'debug.invoke', {
-            ...input,
-            revision: current.revision,
-            chainId: id,
-            taskId,
-          })
-          .catch(fail);
+        pendingInvokes.add(fail);
+        try {
+          void bridge
+            .request(current.handle, 'debug.invoke', {
+              ...input,
+              revision: current.revision,
+              chainId: id,
+              taskId,
+            })
+            .catch(fail);
+        } catch (error) {
+          fail(error);
+        }
       });
     },
   };

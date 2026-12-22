@@ -151,6 +151,91 @@ describe('chain session', () => {
   });
 });
 
+it('keeps a lost response after sibling POSTs finish in a four-way singleton race', async () => {
+  const { document: model } = await readModelDirectory(
+    fileURLToPath(
+      new URL(
+        '../../../../examples/commodity-rfp/.evidence/model',
+        import.meta.url,
+      ),
+    ),
+  );
+  const delivery = buildDelivery(model);
+  const projection = projectAcceptanceTests(
+    model,
+    delivery.routes,
+    undefined,
+    delivery.openapi,
+    {
+      delivery,
+      execution: {
+        ...fixtureExecution,
+        acceptance: {
+          ...fixtureExecution.acceptance,
+          singletonRaceConcurrency: 4,
+        },
+      },
+    },
+  );
+  const stepRef = 'direct-order#bill';
+  const race = projection.flows.find(
+    ({ derivation }) =>
+      derivation?.rule === 'concurrency.singleton_race' &&
+      derivation.sourceStepRef === stepRef,
+  );
+  if (!race) throw Error('Missing procurement singleton race');
+  const session = await startChainSession(
+    projection,
+    {
+      ...delivery,
+      model,
+      document: delivery.openapi,
+      contextIds: [
+        ...new Set(delivery.routes.map(({ contextRef }) => contextRef)),
+      ],
+    },
+    'direct-order',
+    { mode: 'stub' },
+    new AbortController().signal,
+  );
+  const request = globalThis.fetch;
+  const replies: Promise<void>[] = [];
+  const fetchSpy = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (url, init) => {
+      const response = await request(url, init);
+      if (init?.method !== 'POST' || !response.url.endsWith('/payment'))
+        return response;
+      const body = response.arrayBuffer().then(() => undefined);
+      replies.push(body);
+      if (replies.length < 4) {
+        await body;
+        return new Response(null, {
+          status: response.status,
+          headers: response.headers,
+        });
+      }
+      // Deliver the transport error only after all three competing responses.
+      await Promise.all(replies);
+      throw Error('last payment response lost');
+    });
+  try {
+    const { receipt } = await session.invoke({ stepRef, caseId: race.id });
+    expect(replies).toHaveLength(4);
+    expect(receipt).toMatchObject({
+      errored: true,
+      flow: race.id,
+      failureDetails: expect.stringMatching(
+        /^HTTP POST failed for .*\/payment$/,
+      ),
+      resultUnknown: true,
+    });
+  } finally {
+    fetchSpy.mockRestore();
+    await session.close();
+  }
+});
+
 it.each([false, true])(
   'discovers signing in the resource owner context with reversed routes: %s',
   async (reverse) => {

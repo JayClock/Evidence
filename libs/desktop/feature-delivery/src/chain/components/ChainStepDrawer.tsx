@@ -439,7 +439,7 @@ export function ChainStepDrawer({
   const index = targets.findIndex(
     ({ ref, sequence }) => ref === target?.ref && sequence === target.sequence,
   );
-  const starting = chain.busy && !chain.snapshot;
+  const starting = chain.busy && !chain.snapshot && !chain.error;
   const originalTarget = report?.rows.find(
     ({ ref }) => ref === report.targetRef,
   );
@@ -449,6 +449,7 @@ export function ChainStepDrawer({
       : undefined;
   const retry =
     report?.stop &&
+    !report.stop.resultUnknown &&
     !chain.busy &&
     (report.revision === revision || canRetryAcrossRevisions) &&
     originalTarget &&
@@ -520,7 +521,7 @@ export function ChainStepDrawer({
               variant="ghost"
               className="ml-auto shrink-0 font-semibold text-primary"
               title="重置会话（不会回滚真实后端数据）"
-              disabled={!chain.snapshot || chain.busy}
+              disabled={!chain.canReset}
               onClick={chain.reset}
             >
               重置会话

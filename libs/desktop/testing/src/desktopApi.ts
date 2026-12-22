@@ -32,6 +32,7 @@ import {
 import {
   unconfiguredAgentSessionState,
   type AgentEventPayload,
+  type AgentTurnIdentity,
   type AgentSessionState,
   type SetAgentConfigOptionInput,
   type AgentPromptInput,
@@ -191,7 +192,10 @@ export const healthyReport = (
 export interface AgentMockController {
   emitSessionState: (state: AgentSessionState) => void;
   /** Streams one agent event to every renderer subscriber. */
-  emitEvent: (event: AgentEventPayload['event']) => void;
+  emitEvent: (
+    event: AgentEventPayload['event'],
+    turn: AgentTurnIdentity,
+  ) => void;
   /** Streams one sensor verdict to every renderer subscriber. */
   emitReport: (report: SensorReport) => void;
   /** Publishes a new snapshot from the simulated server. */
@@ -241,7 +245,9 @@ export interface DesktopApiMock extends EvidenceDesktopApi {
   disconnectRuntime: () => void;
   setReloadResult: (result: OpenProjectResult) => void;
   emitArtifactStatus: (event: ArtifactStatus) => void;
-  emitPersistenceStatus: (event: PersistenceStatus) => void;
+  emitPersistenceStatus: (
+    event: Omit<PersistenceStatus, 'seq'> & { seq?: number; error?: string },
+  ) => void;
   agentMock: AgentMockController;
   mcpMock: McpMockController;
 }
@@ -321,8 +327,14 @@ export const installDesktopApi = ({
   const reportListeners = new Set<(payload: SensorReportPayload) => void>();
   const artifactListeners = new Set<(status: ArtifactStatus) => void>();
   const persistenceListeners = new Set<(status: PersistenceStatus) => void>();
-  const emitPersistenceStatus = (status: PersistenceStatus) => {
-    for (const listener of persistenceListeners) listener(status);
+  let persistenceSeq = 0;
+  const emitPersistenceStatus: DesktopApiMock['emitPersistenceStatus'] = (
+    status,
+  ) => {
+    const seq = status.seq ?? ++persistenceSeq;
+    persistenceSeq = Math.max(persistenceSeq, seq);
+    for (const listener of persistenceListeners)
+      listener({ ...status, seq } as PersistenceStatus);
   };
   let live: LiveModelInput | undefined;
   let reloadResult: OpenProjectResult | undefined;
@@ -463,9 +475,9 @@ export const installDesktopApi = ({
       sessionStates.set(state.rootPath, state);
       for (const listener of sessionListeners) listener(state);
     },
-    emitEvent: (event) => {
+    emitEvent: (event, { rootPath, persistenceId, turnId }) => {
       for (const listener of eventListeners) {
-        listener({ rootPath, event });
+        listener({ rootPath, persistenceId, turnId, event });
       }
     },
     emitReport: (report) => {
@@ -530,7 +542,7 @@ export const installDesktopApi = ({
     emitPersistenceStatus,
     disconnectRuntime: () => {
       for (const listener of runtimeListeners)
-        listener({ type: 'disconnected' });
+        listener({ type: 'disconnected', sessionId: live?.editorId });
     },
     setReloadResult: (result) => {
       reloadResult = result;
@@ -617,8 +629,7 @@ export const installDesktopApi = ({
       listTemplates: async () => ({ success: true, templates }),
       open: async (rootPath, reload) => {
         calls.open.push(rootPath);
-        const replacement =
-          reload === 'discard-pending' ? reloadResult : undefined;
+        const replacement = reload ? reloadResult : undefined;
         const result = replacement ?? openResult;
         if (!result.success || !result.document.entities) return result;
         const persistenceId = result.persistenceId ?? 'editor';
@@ -633,7 +644,16 @@ export const installDesktopApi = ({
           };
           calls.modelChanged.push(rootPath);
         }
-        return { ...result, persistenceId, snapshot: snapshot() };
+        return {
+          ...result,
+          project: { ...result.project, rootPath },
+          persistenceId,
+          snapshot: {
+            ...snapshot(),
+            sessionId: persistenceId,
+            sourceDigest: result.sourceDigest ?? 'test',
+          },
+        };
       },
       onRuntimeEvent(listener) {
         runtimeListeners.add(listener);
@@ -650,6 +670,16 @@ export const installDesktopApi = ({
               params,
             ),
           };
+        if (method === 'workspace.flush') {
+          calls.flushPersistence.push(sessionId);
+          return {
+            sessionId,
+            revision: live.revision,
+            persistedRevision: live.revision,
+            sourceDigest: 'test',
+            readOnly: false,
+          };
+        }
         if (method === 'workspace.snapshot')
           return { sessionId, revision: live.revision, data: snapshot() };
         const { expectedRevision, operationId, ...command } = params;
@@ -678,9 +708,16 @@ export const installDesktopApi = ({
         if (model.getDocument() !== before) applied();
         return { sessionId, revision: live.revision, operationId };
       },
-      flushPersistence: async (id) => {
-        calls.flushPersistence.push(id);
-        return { success: true };
+      inspectDisk: async (rootPath) => {
+        const disk = reloadResult ?? openResult;
+        return disk.success
+          ? {
+              success: true,
+              rootPath,
+              document: disk.document,
+              sourceDigest: disk.sourceDigest ?? 'test',
+            }
+          : disk;
       },
       readPersistenceStatus: async () => null,
       onPersistenceStatus: (listener) => {

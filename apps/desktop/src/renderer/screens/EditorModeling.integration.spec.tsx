@@ -28,6 +28,7 @@ import {
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
   commandPatch,
+  deferred,
   readyCanvas,
   closeWorkbenchDialog,
   findGlossary,
@@ -506,15 +507,26 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.prompt[1].turnId).not.toBe(first.turnId);
     // The original reply already matches while the regenerated turn is pending.
     await waitFor(() => expect(screen.getAllByText('已核对')).toHaveLength(2));
+    expect(input).toHaveValue('');
+    fireEvent.change(input, { target: { value: '交付确认的草稿' } });
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
+    expect(input).toHaveValue('留待下轮的问题');
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付确认（履约确认）' }),
+    );
+    expect(input).toHaveValue('交付确认的草稿');
     fireEvent.click(screen.getByRole('button', { name: '移除对话对象' }));
     expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue(
       '全局问题',
     );
   });
 
-  it('restores separate drafts and sends a glossary question in a read-only entity turn', async () => {
+  it('isolates glossary drafts across terms and workspaces and sends only a read-only turn', async () => {
     const model = createDesktopFixture();
     const agreement = model.entities.find(({ label }) => label === '采购协议')!;
+    const delivery = model.entities.find(({ label }) => label === '交付请求')!;
     const api = readyProject(model);
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
     api.aiConfig.getStatus = async () =>
@@ -535,24 +547,24 @@ describe('Editor modeling and patch review', () => {
         },
       ],
     });
-    render(editorWithAi());
+    const view = render(editorWithAi());
     await readyCanvas();
     const original = '尚未发送的普通建模草稿';
     fireEvent.change(screen.getByRole('textbox', { name: '业务场景' }), {
       target: { value: original },
     });
 
-    const stageQuestion = async () => {
+    const stageQuestion = async (entityId: string) => {
       fireEvent.keyDown(window, { key: '1', metaKey: true });
       const glossary = within(await findGlossary());
       const search = glossary.getByRole('searchbox', { name: '搜索词典' });
-      fireEvent.change(search, { target: { value: agreement.id } });
+      fireEvent.change(search, { target: { value: entityId } });
       fireEvent.keyDown(search, { key: 'Enter' });
       fireEvent.click(glossary.getByRole('button', { name: '问 AI' }));
       return screen.findByRole('textbox', { name: '词典提问' });
     };
 
-    const question = await stageQuestion();
+    const question = await stageQuestion(agreement.id);
     expect((question as HTMLTextAreaElement).value).toContain('采购协议');
     fireEvent.change(question, { target: { value: '确认修改' } });
     expect(api.calls.prompt).toHaveLength(0);
@@ -560,7 +572,11 @@ describe('Editor modeling and patch review', () => {
     expect(
       await screen.findByRole('textbox', { name: '业务场景' }),
     ).toHaveValue(original);
-    const resumed = await stageQuestion();
+    const other = await stageQuestion(delivery.id);
+    expect((other as HTMLTextAreaElement).value).toContain('交付请求');
+    fireEvent.change(other, { target: { value: '交付请求的边界在哪里？' } });
+    fireEvent.click(screen.getByRole('button', { name: '取消词典提问' }));
+    const resumed = await stageQuestion(agreement.id);
     expect(resumed).toHaveValue('确认修改');
     fireEvent.keyDown(resumed, { key: 'Enter' });
     await waitFor(() =>
@@ -571,6 +587,17 @@ describe('Editor modeling and patch review', () => {
         }),
       ]),
     );
+    await screen.findByText('请在字段审阅中重新核实修改目标。〔1〕〔999〕');
+    fireEvent.click(screen.getByRole('button', { name: '取消词典提问' }));
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue(
+      original,
+    );
+    expect(screen.queryByRole('button', { name: '重新生成' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '编辑问题' })).toBeNull();
+    expect(await stageQuestion(delivery.id)).toHaveValue(
+      '交付请求的边界在哪里？',
+    );
+    expect(screen.queryByRole('button', { name: '编辑问题' })).toBeNull();
     fireEvent.click(
       await screen.findByRole('button', { name: '核实依据（1）' }),
     );
@@ -584,6 +611,58 @@ describe('Editor modeling and patch review', () => {
     ).toBeVisible();
     expect(invoke).not.toHaveBeenCalled();
     expect(api.calls.persistence).toHaveLength(0);
+
+    await closeWorkbenchDialog('业务概念词典');
+    api.setReloadResult({
+      success: true,
+      project: projectSummary(),
+      document: model,
+      persistenceId: 'reopened-editor',
+      issues: [],
+    });
+    act(() => {
+      api.emitPersistenceStatus({
+        persistenceId: 'editor',
+        revision: 0,
+        kind: 'conflict',
+        error: '外部源文件已更新',
+      });
+    });
+    fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: '放弃修改并重新加载' }),
+    );
+    expect(
+      await screen.findByRole('textbox', { name: '业务场景' }),
+    ).toHaveValue(original);
+    expect(
+      screen.queryByText('请在字段审阅中重新核实修改目标。〔1〕〔999〕'),
+    ).not.toBeInTheDocument();
+    expect(await stageQuestion(delivery.id)).toHaveValue(
+      '交付请求的边界在哪里？',
+    );
+
+    const otherApi = installDesktopApi({
+      openResult: {
+        success: true,
+        project: projectSummary({ rootPath: '/models/other' }),
+        document: model,
+        persistenceId: 'other-editor',
+        issues: [],
+      },
+    });
+    view.rerender(
+      <AiConfigurationProvider>
+        <EditorScreen rootPath="/models/other" />
+      </AiConfigurationProvider>,
+    );
+    await readyCanvas();
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue('');
+    const nextWorkspace = await stageQuestion(delivery.id);
+    expect((nextWorkspace as HTMLTextAreaElement).value).toContain('交付请求');
+    expect(nextWorkspace).not.toHaveValue('交付请求的边界在哪里？');
+    expect(api.calls.prompt).toHaveLength(1);
+    expect(otherApi.calls.prompt).toHaveLength(0);
   });
 
   it.each(['keep', 'revert'] as const)(
@@ -627,11 +706,14 @@ describe('Editor modeling and patch review', () => {
       api.agent.prompt = async (input) => {
         const response = await submit(input);
         api.agentMock.commitPatch(patch);
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          parts: [{ type: 'text', text: draft }],
-          done: true,
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text: draft }],
+            done: true,
+          },
+          input,
+        );
         return response;
       };
       render(
@@ -1269,16 +1351,19 @@ describe('Editor modeling and patch review', () => {
         }
       } else if (api.calls.prompt.length === 1) {
         api.agentMock.commitPatch(patch, undefined, input.turnId);
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          done: true,
-          parts: [
-            {
-              type: 'text',
-              text: '付款故事已起草。',
-            },
-          ],
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            done: true,
+            parts: [
+              {
+                type: 'text',
+                text: '付款故事已起草。',
+              },
+            ],
+          },
+          input,
+        );
       }
       return response;
     };
@@ -1399,6 +1484,97 @@ describe('Editor modeling and patch review', () => {
     ).toBeVisible();
   });
 
+  it.each(['before', 'after'] as const)(
+    'M04 blocks the entire batch when a step disappears %s staging',
+    async (when) => {
+      const document = createDesktopStoryFixture();
+      const authored = document.stories[0]!;
+      const removedStep = authored.steps.at(-1)!;
+      const api = readyProject(document);
+      api.story.load = async ({ preferredFlowId }) => ({
+        ...projectModelStories(api.agentMock.liveModel()!.document, {
+          preferredFlowId,
+        }),
+        snapshotId: crypto.randomUUID(),
+      });
+      render(<EditorScreen rootPath="/models/procurement" />);
+      const stage = await screen.findByRole('region', { name: '业务故事' });
+      const script = within(stage);
+      const add = async (text: string) => {
+        fireEvent.click(
+          await script.findByRole('button', { name: '添加修改意见' }),
+        );
+        fireEvent.change(script.getByRole('textbox'), {
+          target: { value: text },
+        });
+        fireEvent.click(script.getByRole('button', { name: '保存修改意见' }));
+      };
+      await add('首步仍有效');
+      const laterStep = stage.querySelector(
+        `[data-story-step="${removedStep.sequence}"] [data-story-step-toggle]`,
+      );
+      assert(laterStep);
+      fireEvent.click(laterStep);
+      await add('末步将移除');
+      const openComments = async () => {
+        await selectStoryTool('修改意见');
+        return within(await screen.findByRole('dialog', { name: '修改意见' }));
+      };
+      const list = await openComments();
+      const fill = list.getByRole('button', { name: '生成 AI 修订草稿' });
+      if (when === 'after') {
+        fireEvent.click(fill);
+        await waitFor(() =>
+          expect(screen.queryByRole('dialog', { name: '修改意见' })).toBeNull(),
+        );
+        expect(
+          screen.getByRole<HTMLTextAreaElement>('textbox', { name: '业务场景' })
+            .value,
+        ).toContain('末步将移除');
+      }
+      expect(api.calls.prompt).toHaveLength(0);
+      await act(async () => {
+        api.mcpMock.requestWrite(
+          commandPatch(document, {
+            operator: 'upsert_stories',
+            input: {
+              stories: [
+                {
+                  kind: 'fulfillment',
+                  storyId: authored.id,
+                  steps: { remove: [removedStep.id] },
+                },
+              ],
+            },
+          }),
+        );
+      });
+      await waitFor(() =>
+        expect(
+          stage.querySelector(`[data-story-step="${removedStep.sequence}"]`),
+        ).toBeNull(),
+      );
+      if (when === 'after') {
+        fireEvent.click(screen.getByRole('button', { name: '发送' }));
+        await waitFor(() =>
+          expect(
+            screen.queryByRole('button', { name: '移除对话对象' }),
+          ).toBeNull(),
+        );
+      }
+      const remaining = when === 'before' ? list : await openComments();
+      fireEvent.click(
+        remaining.getByRole('button', { name: '生成 AI 修订草稿' }),
+      );
+      expect(remaining.getByRole('alert')).toHaveTextContent(
+        '请纠正或移除失效意见',
+      );
+      expect(remaining.getByText('首步仍有效')).toBeVisible();
+      expect(remaining.getByText('末步将移除')).toBeVisible();
+      expect(api.calls.prompt).toHaveLength(0);
+    },
+  );
+
   it('M04 and M05 stage one flow, detach ordinary chat, and settle only sent versions', async () => {
     const document = createDesktopStoryFixture();
     const primary = document.stories[0]!;
@@ -1416,14 +1592,18 @@ describe('Editor modeling and patch review', () => {
       snapshotId: crypto.randomUUID(),
     });
     const prompt = api.agent.prompt;
-    let finish: ((success: boolean) => void) | undefined;
+    type Outcome = 'completed' | 'cancelled' | 'failed';
+    let finish: ((outcome: Outcome) => void) | undefined;
     api.agent.prompt = async (input) => {
       const result = await prompt(input);
       if (input.focus?.kind !== 'canvas' || !input.focus.storyReviewFocus)
         return result;
-      return (await new Promise<boolean>((resolve) => {
+      const outcome = await new Promise<Outcome>((resolve) => {
         finish = resolve;
-      }))
+      });
+      if (outcome === 'cancelled')
+        return { success: false, cancelled: true, error: '访谈已取消。' };
+      return outcome === 'completed'
         ? result
         : { success: false, error: '修订连接中断' };
     };
@@ -1471,6 +1651,9 @@ describe('Editor modeling and patch review', () => {
       );
     const send = () =>
       fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    const instructionForm = within(
+      screen.getByRole('form', { name: 'AI 指令' }),
+    );
 
     await selectCanvasFlow(/采购履约流/);
     await script.findByRole('heading', { name: primary.title });
@@ -1479,6 +1662,7 @@ describe('Editor modeling and patch review', () => {
     await script.findByRole('heading', { name: alternate.title });
     await add('第二条流程原意见');
     await add('另一条待发意见');
+    await add('回执到达时仍在编辑');
     const composer = screen.getByLabelText<HTMLTextAreaElement>('业务场景');
     fireEvent.change(composer, { target: { value: '我原有的聊天草稿' } });
     let list = await openList();
@@ -1502,13 +1686,18 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.prompt[0]?.focus).not.toHaveProperty('storyReviewFocus');
 
     await stage(await openList());
-    send();
+    const sendButton = screen.getByRole('button', { name: '发送' });
+    act(() => {
+      fireEvent.click(sendButton);
+      fireEvent.click(sendButton);
+    });
     await waitFor(() => expect(finish).toBeDefined());
+    expect(api.calls.prompt).toHaveLength(2);
     expect(api.calls.prompt[1]).toMatchObject({
       text: expect.stringContaining('第二条流程新意见'),
       focus: { kind: 'canvas', storyReviewFocus: { flowId: alternate.id } },
     });
-    await act(async () => finish?.(false));
+    await act(async () => finish?.('failed'));
     expect(composer.value).toContain('第二条流程新意见');
     list = await openList();
     expect(list.getByText('第二条流程新意见')).toBeVisible();
@@ -1517,35 +1706,119 @@ describe('Editor modeling and patch review', () => {
     finish = undefined;
     send();
     await waitFor(() => expect(finish).toBeDefined());
-    fireEvent.click(
-      within(screen.getByRole('form', { name: 'AI 指令' })).getByRole(
-        'button',
-        { name: '停止' },
-      ),
-    );
-    await act(async () => finish?.(true));
+    fireEvent.click(instructionForm.getByRole('button', { name: '停止' }));
+    await act(async () => finish?.('cancelled'));
     expect(api.calls.abort).toHaveLength(1);
     expect(composer.value).toContain('第二条流程新意见');
 
     finish = undefined;
     send();
     await waitFor(() => expect(finish).toBeDefined());
+    fireEvent.click(instructionForm.getByRole('button', { name: '停止' }));
     list = await openList();
     edit(list, '第二条流程新意见', '发送后编辑的意见');
+    edit(list, '发送后编辑的意见', '第二条流程新意见');
     closeList();
     await add('发送后新增的意见');
     await selectCanvasFlow(/采购履约流/);
     list = await openList();
     expect(list.getByText('第一条流程修改意见')).toBeVisible();
-    await act(async () => finish?.(true));
+    closeList();
+    await add('发送期间在第一条流程新增');
+    await selectCanvasFlow(/第二条履约流/);
+    list = await openList();
+    const row = within(list.getByText('回执到达时仍在编辑').closest('li')!);
+    fireEvent.click(row.getByRole('button', { name: '编辑' }));
+    const input = list.getByRole('textbox', { name: '修改意见原话' });
+    fireEvent.change(input, { target: { value: '尚未保存' } });
+    fireEvent.change(input, { target: { value: '回执到达时仍在编辑' } });
+    await act(async () => finish?.('completed'));
+    expect(api.calls.abort).toHaveLength(2);
+    expect(input).toBeVisible();
+    expect(input).toHaveValue('回执到达时仍在编辑');
+    fireEvent.click(list.getByRole('button', { name: '保存修改意见' }));
+    closeList();
+    await selectCanvasFlow(/采购履约流/);
+    list = await openList();
     expect(list.getByText('第一条流程修改意见')).toBeVisible();
+    expect(list.getByText('发送期间在第一条流程新增')).toBeVisible();
     closeList();
     await selectCanvasFlow(/第二条履约流/);
     list = await openList();
-    expect(list.getByText('发送后编辑的意见')).toBeVisible();
+    expect(list.getByText('回执到达时仍在编辑')).toBeVisible();
+    expect(list.getByText('第二条流程新意见')).toBeVisible();
     expect(list.getByText('发送后新增的意见')).toBeVisible();
     expect(list.queryByText('另一条待发意见')).toBeNull();
     expect(api.calls.prompt).toHaveLength(4);
+  });
+
+  it('M05 leaves the new workspace draft intact when an old workspace replies successfully', async () => {
+    const document = createDesktopStoryFixture();
+    const open = (rootPath: string, persistenceId: string) => {
+      const api = installDesktopApi({
+        openResult: {
+          success: true,
+          project: projectSummary({ rootPath }),
+          document,
+          persistenceId,
+          issues: [],
+        },
+      });
+      api.story.load = async ({ preferredFlowId }) => ({
+        ...projectModelStories(document, { preferredFlowId }),
+        snapshotId: crypto.randomUUID(),
+      });
+      return api;
+    };
+    const original = open('/models/procurement', 'old-editor');
+    const prompt = original.agent.prompt;
+    const receipt = deferred<void>();
+    original.agent.prompt = async (input) => {
+      const result = await prompt(input);
+      await receipt.promise;
+      return result;
+    };
+    const stage = async (text: string) => {
+      const script = within(
+        await screen.findByRole('region', { name: '业务故事' }),
+      );
+      fireEvent.click(
+        await script.findByRole('button', { name: '添加修改意见' }),
+      );
+      fireEvent.change(script.getByRole('textbox'), {
+        target: { value: text },
+      });
+      fireEvent.click(script.getByRole('button', { name: '保存修改意见' }));
+      await selectStoryTool('修改意见');
+      fireEvent.click(
+        await screen.findByRole('button', { name: '生成 AI 修订草稿' }),
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: '修改意见' })).toBeNull(),
+      );
+    };
+    const view = render(<EditorScreen rootPath="/models/procurement" />);
+    await stage('原工作区的待发意见');
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(original.calls.prompt).toHaveLength(1));
+
+    const replacement = open('/models/procurement-next', 'new-editor');
+    view.rerender(<EditorScreen rootPath="/models/procurement-next" />);
+    await stage('新工作区的待发意见');
+    await act(async () => receipt.resolve());
+    const composer = screen.getByRole<HTMLTextAreaElement>('textbox', {
+      name: '业务场景',
+    });
+    expect(composer.value).toContain('新工作区的待发意见');
+    expect(replacement.calls.prompt).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(replacement.calls.prompt).toHaveLength(1));
+    expect(replacement.calls.prompt[0]?.focus).toMatchObject({
+      kind: 'canvas',
+      storyReviewFocus: {
+        comments: [expect.objectContaining({ comment: '新工作区的待发意见' })],
+      },
+    });
   });
 
   it('opens the new Journey ahead of its newly authored root Story', async () => {
@@ -1678,11 +1951,14 @@ describe('Editor modeling and patch review', () => {
     let finish!: () => void;
     api.agent.prompt = async (input) => {
       api.calls.prompt.push(input);
-      api.agentMock.emitEvent({
-        type: 'assistant-message',
-        parts: [{ type: 'text', text: '正在核对付款期限' }],
-        done: false,
-      });
+      api.agentMock.emitEvent(
+        {
+          type: 'assistant-message',
+          parts: [{ type: 'text', text: '正在核对付款期限' }],
+          done: false,
+        },
+        input,
+      );
       await new Promise<void>((resolve) => {
         finish = resolve;
       });
@@ -2013,7 +2289,7 @@ describe('Editor modeling and patch review', () => {
       await new Promise<void>((resolve) => {
         finish = resolve;
       });
-      return { success: true };
+      return { success: false, cancelled: true, error: '访谈已取消。' };
     };
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -2117,20 +2393,24 @@ describe('Editor modeling and patch review', () => {
     const api = readyProject();
     const prompt = api.agent.prompt;
     api.agent.prompt = (input) => {
-      api.agentMock.emitEvent({
-        type: 'assistant-message',
-        parts: [
-          {
-            type: 'text',
-            text:
-              input.focus?.kind === 'canvas'
-                ? '已核对业务全景'
-                : '供货方负责交付',
-          },
-        ],
-        done: true,
-      });
-      return prompt(input);
+      const result = prompt(input);
+      api.agentMock.emitEvent(
+        {
+          type: 'assistant-message',
+          parts: [
+            {
+              type: 'text',
+              text:
+                input.focus?.kind === 'canvas'
+                  ? '已核对业务全景'
+                  : '供货方负责交付',
+            },
+          ],
+          done: true,
+        },
+        input,
+      );
+      return result;
     };
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -2223,6 +2503,13 @@ describe('Editor modeling and patch review', () => {
     )!;
     if ('responsibleRoleRef' in request) delete request.responsibleRoleRef;
     const api = readyProject(document);
+    const { promise: pending, resolve: finish } = deferred<void>();
+    const sendPrompt = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const result = await sendPrompt(input);
+      await pending;
+      return result;
+    };
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
@@ -2305,6 +2592,19 @@ describe('Editor modeling and patch review', () => {
         ),
       }),
     );
+    const followUp = '还有哪些资料可以核实责任方？';
+    expect(draft).toHaveValue('');
+    fireEvent.change(draft, { target: { value: followUp } });
+    await act(async () => finish());
+    expect(draft).toHaveValue(followUp);
+    fireEvent.keyDown(draft, { key: 'Enter' });
+    await waitFor(() =>
+      expect(api.calls.prompt[1]).toMatchObject({
+        focus: { kind: 'entities', nodeIds: [request.id], readOnly: true },
+        text: followUp,
+      }),
+    );
+    await waitFor(() => expect(draft).toHaveValue(''));
     expect(api.calls.persistence).toHaveLength(0);
   });
 
@@ -2580,13 +2880,16 @@ describe('Editor modeling and patch review', () => {
         );
       } else if (input.focus?.kind === 'canvas') {
         if (input.text === example) {
-          api.agentMock.emitEvent({
-            type: 'assistant-message',
-            parts: [
-              { type: 'text', text: '请复核询价、报价、签约、付款四步。' },
-            ],
-            done: true,
-          });
+          api.agentMock.emitEvent(
+            {
+              type: 'assistant-message',
+              parts: [
+                { type: 'text', text: '请复核询价、报价、签约、付款四步。' },
+              ],
+              done: true,
+            },
+            input,
+          );
           return result;
         }
         expect(input.text).toBe(confirmation);
@@ -2756,11 +3059,14 @@ describe('Editor modeling and patch review', () => {
         input.text !== confirmedPayment
       ) {
         expect(input.text).toContain('split_to_pair');
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          parts: [{ type: 'text', text: '**谁向谁主张付款**？' }],
-          done: true,
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text: '**谁向谁主张付款**？' }],
+            done: true,
+          },
+          input,
+        );
       } else if (input.text === confirmedPayment) {
         apply(
           '已确认业务事实',

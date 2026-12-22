@@ -1,8 +1,12 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { it, expect } from 'vitest';
-import { createEmptyDomainModel } from '@evidence/schema';
+import { it, expect, vi } from 'vitest';
+import * as modelIO from '@evidence/model-io';
+import {
+  createEmptyDomainModel,
+  isDomainModelDocumentShape,
+} from '@evidence/schema';
 import { openEditor } from './editor.js';
 import { createWorkspace, readWorkspaceSnapshot } from './workspaces.js';
 import {
@@ -49,6 +53,53 @@ it('leases a standalone workspace through persistence and checks the saved edit 
     rmSync(root, { force: true, recursive: true });
   }
 });
+it('retains the standalone binding after a failed close and retries only on an accepted write', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'mcp-recovery-'));
+  await createWorkspace(root, baseline);
+  const mcp = await openStandaloneMcp(root);
+  const write = vi
+    .spyOn(modelIO, 'commitModelDirectory')
+    .mockRejectedValueOnce(Error('disk full'));
+  try {
+    await expect(mcp.handle(request)).rejects.toThrow('SAVE_FAILED');
+    await expect(mcp.close()).rejects.toThrow('SAVE_FAILED');
+    await expect(
+      mcp.handle({ method: 'run_stage_gate', target: 'api' }),
+    ).rejects.toThrow('SAVE_FAILED');
+    const current = await mcp.handle({ method: 'get_domain_model' });
+    if (
+      !current ||
+      typeof current !== 'object' ||
+      !('document' in current) ||
+      !isDomainModelDocumentShape(current.document)
+    )
+      throw Error('Missing draft');
+    expect(current.document.manifest.name).toBe('after');
+    expect(write).toHaveBeenCalledOnce();
+    await expect(
+      mcp.handle({
+        ...request,
+        request: {
+          ...request.request,
+          baseline: current.document,
+          command: {
+            operator: 'update_model_manifest',
+            input: { name: 'latest' },
+          },
+        },
+      }),
+    ).resolves.toMatchObject({ success: true, revision: 2 });
+    expect(write).toHaveBeenCalledTimes(2);
+    expect((await readWorkspaceSnapshot(root)).document.manifest.name).toBe(
+      'latest',
+    );
+  } finally {
+    write.mockRestore();
+    await mcp.close();
+    rmSync(root, { force: true, recursive: true });
+  }
+});
+
 it('isolates bridge credentials, handles and undo state', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'mcp-bridge-'));
   await createWorkspace(root, baseline);

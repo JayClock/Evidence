@@ -48,14 +48,10 @@ import {
   resolveWorkspaceConfig,
   workspacePaths,
 } from '@evidence/model-io';
-import {
-  canonicalStepRef,
-  equalJsonData,
-  type StoryReviewRequest,
-} from '@evidence/schema';
+import { canonicalStepRef, equalJsonData } from '@evidence/schema';
 import type { WorkspaceEditor } from './editor.js';
 import { parseLiveDeliveryInput } from './liveInput.js';
-import type { Rewrite } from './reviewTurn.js';
+import type { ReviewWrite } from './reviewTurn.js';
 import { readDelivery } from './readDelivery.js';
 import { storyReadinessFor } from './storyService.js';
 
@@ -165,13 +161,10 @@ type ActiveTurn = {
   rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
   storyReviewFocus?: StoryReviewFocus;
-  reviewRequest?: StoryReviewRequest;
-  reviewWriteApplied?: boolean;
-  reviewWriteRejected?: boolean;
-  rewrite?: Rewrite;
+  review?: ReviewWrite;
   controller: AbortController;
-  sessionToken?: string;
-  running: boolean;
+  readonly sessionToken?: string;
+  readonly running: boolean;
 };
 
 export function createRuntimeMcpSession({
@@ -224,9 +217,9 @@ export function createRuntimeMcpSession({
     { sessionToken }: McpBridgeContext = {},
   ) => {
     const turn = getTurn();
+    const review = turn?.review;
     const reject = (error: string) => {
-      if (turn?.rewrite || turn?.reviewRequest?.kind === 'dispute')
-        turn.reviewWriteRejected = true;
+      if (review) review.rejected = true;
       return { result: session.rejected(error).result, transaction: undefined };
     };
     if (
@@ -248,17 +241,17 @@ export function createRuntimeMcpSession({
     if (turn?.readOnly) return reject('本轮探问只读，未提交模型变更。');
     try {
       const command = request.command;
-      if (turn?.rewrite) {
+      if (review?.rejected) return reject('本轮审阅已失效，请重新核对。');
+      if (review?.rewrite) {
         if (
-          turn.reviewWriteRejected ||
-          turn.reviewWriteApplied ||
+          review.applied ||
           (command.operator !== 'mutate_rules' &&
             command.operator !== 'resolve_assumptions')
         )
           return reject('本轮只能保存已预览的规则和所选决议。');
         if (command.operator === 'mutate_rules') {
           const { upsert, removeIds } = command.input;
-          const approved = turn.rewrite.expressions;
+          const approved = review.rewrite.expressions;
           if (
             removeIds?.length ||
             !upsert?.length ||
@@ -277,13 +270,13 @@ export function createRuntimeMcpSession({
           command.operator === 'resolve_assumptions' &&
           !equalJsonData(
             session.snapshot()?.document.rules,
-            turn.rewrite.document.rules,
+            review.rewrite.document.rules,
           )
         )
           return reject('请先完整保存已预览的规则变更。');
       }
       if (
-        turn?.reviewRequest?.kind === 'dispute' &&
+        review?.request.kind === 'dispute' &&
         command.operator !== 'upsert_dispute_playbacks'
       )
         return reject('举证核对只能记录所选争议的来源。');
@@ -293,14 +286,14 @@ export function createRuntimeMcpSession({
       )
         return reject('该操作由工作台执行。');
       if (
-        turn?.reviewWriteApplied &&
+        review?.applied &&
         ['resolve_assumptions', 'spawn_variation_story'].includes(
           command.operator,
         )
       )
         return reject('本轮已记录所选业务动作。');
       if (command.operator === 'resolve_assumptions') {
-        const decision = turn?.reviewRequest;
+        const decision = review?.request;
         if (
           decision?.kind !== 'assumption' ||
           !['select_alternative', 'override'].includes(
@@ -311,7 +304,7 @@ export function createRuntimeMcpSession({
           return reject('请先在审核台选择需要改写的业务口径。');
       }
       if (command.operator === 'spawn_variation_story') {
-        const decision = turn?.reviewRequest;
+        const decision = review?.request;
         if (
           decision?.kind !== 'variation' ||
           command.input.sourceStoryId !== decision.storyId ||
@@ -321,13 +314,13 @@ export function createRuntimeMcpSession({
       }
       if (
         command.operator === 'upsert_dispute_playbacks' &&
-        turn?.reviewRequest?.kind === 'dispute'
+        review?.request.kind === 'dispute'
       ) {
-        const { disputeId, targetStepRef, fieldName } = turn.reviewRequest;
+        const { disputeId, targetStepRef, fieldName } = review.request;
         const [item] = command.input.disputes;
         const before = session.snapshot()?.document;
         if (
-          turn.reviewWriteApplied ||
+          review.applied ||
           command.input.disputes.length !== 1 ||
           !item ||
           !before
@@ -390,12 +383,10 @@ export function createRuntimeMcpSession({
             existing.add(key);
           }
         } else if (targetStepRef && fieldName) {
-          const step = index.steps.get(
-            canonicalStepRef(targetStepRef.storyId, targetStepRef.stepId),
-          )?.step;
           if (
-            !step ||
             previous ||
+            (item.fieldTarget &&
+              !equalJsonData(item.fieldTarget, { targetStepRef, fieldName })) ||
             !item.evidenceChain.every(
               ({ stepRef, proofField }) =>
                 stepRef.storyId === targetStepRef.storyId &&
@@ -403,20 +394,6 @@ export function createRuntimeMcpSession({
                 proofField === fieldName,
             ) ||
             item.evidenceChain.length !== 1 ||
-            !(
-              fieldName === 'asOf' ||
-              graph
-                .attributesOf(step.workObjectRef)
-                .some(({ name }) => name === fieldName) ||
-              index.sampleValue(
-                targetStepRef.storyId,
-                targetStepRef.stepId,
-                fieldName,
-              ) !== undefined
-            ) ||
-            (before.disputes ?? []).some(({ fieldTarget }) =>
-              equalJsonData(fieldTarget, { targetStepRef, fieldName }),
-            ) ||
             projectDisputeEvidenceChain(index, item).some(
               ({ status, proofValue }) =>
                 proofValue !== undefined && status !== 'supported',
@@ -524,25 +501,21 @@ export function createRuntimeMcpSession({
         expectedRevision,
         turn ? 'agent' : 'mcp',
       );
-      if (
-        !result.success &&
-        (turn?.rewrite || turn?.reviewRequest?.kind === 'dispute')
-      )
-        turn.reviewWriteRejected = true;
+      if (!result.success && review) review.rejected = true;
       if (!transaction) return { result, transaction: undefined };
       if (
-        turn &&
+        review &&
         ['resolve_assumptions', 'spawn_variation_story'].includes(
           command.operator,
         )
       )
-        turn.reviewWriteApplied = true;
+        review.applied = true;
       if (
-        turn?.reviewRequest?.kind === 'variation' &&
+        review?.request.kind === 'variation' &&
         command.operator === 'upsert_stories' &&
         command.input.journeys?.length
       ) {
-        const decision = turn.reviewRequest;
+        const decision = review.request;
         const document = session.snapshot()?.document;
         const comparison = document?.journeys.find(
           ({ id }) => id === decision.comparisonFlowId,
@@ -574,13 +547,13 @@ export function createRuntimeMcpSession({
             );
           })
         )
-          turn.reviewWriteApplied = true;
+          review.applied = true;
       }
       if (
-        turn?.reviewRequest?.kind === 'dispute' &&
+        review?.request.kind === 'dispute' &&
         command.operator === 'upsert_dispute_playbacks'
       )
-        turn.reviewWriteApplied = true;
+        review.applied = true;
       const committed: PatchTransaction = {
         ...transaction,
         id: randomUUID(),
@@ -675,6 +648,17 @@ export function createRuntimeMcpSession({
       expectedRevision: number,
       context?: McpBridgeContext,
     ): McpWriteSettlement {
+      const turn = getTurn();
+      if (
+        context?.sessionToken !== undefined &&
+        turn?.running &&
+        turn.sessionToken === context.sessionToken &&
+        !turn.readOnly &&
+        (approve || turn.review)
+      ) {
+        if (turn.review) turn.review.rejected = true;
+        return { success: false, error: '写入未获授权。' };
+      }
       const { result, transaction } = commit(patch, expectedRevision, context);
       if (!result.success)
         return {
@@ -696,6 +680,7 @@ export function createRuntimeMcpSession({
     async requestSessionPatch(
       patch: McpPatchInput,
       sessionToken: string,
+      requestSignal?: AbortSignal,
     ): Promise<McpPatchResult> {
       const turn = getTurn();
       const revision = session.snapshot()?.revision ?? 0;
@@ -706,17 +691,44 @@ export function createRuntimeMcpSession({
         turn.controller.signal.aborted
       )
         return commit(patch, revision, { sessionToken }).result;
+      if (requestSignal?.aborted) {
+        if (turn.review) turn.review.rejected = true;
+        return session.rejected('写入请求已取消。').result;
+      }
+      if (turn.review?.rejected)
+        return session.rejected('本轮审阅已失效，请重新核对。').result;
+      if (!approve) {
+        if (!turn.review)
+          return commit(patch, revision, { sessionToken }).result;
+        turn.review.rejected = true;
+        return session.rejected('写入未获授权。').result;
+      }
       const action = structuredClone(patch);
-      if (
-        approve &&
-        !(await approve({
+      const signal = requestSignal
+        ? AbortSignal.any([turn.controller.signal, requestSignal])
+        : turn.controller.signal;
+      const decision = Promise.withResolvers<boolean>();
+      const expire = () => {
+        if (turn.review) turn.review.rejected = true;
+        decision.resolve(false);
+      };
+      signal.addEventListener('abort', expire, { once: true });
+      let allow: boolean;
+      try {
+        void approve({
           taskId: turn.id,
           revision,
           patch: structuredClone(action),
-          signal: turn.controller.signal,
-        }))
-      ) {
-        turn.reviewWriteRejected = true;
+          signal,
+        }).then(decision.resolve, decision.reject);
+        allow = await decision.promise;
+      } catch {
+        allow = false;
+      } finally {
+        signal.removeEventListener('abort', expire);
+      }
+      if (!allow || signal.aborted) {
+        if (turn.review) turn.review.rejected = true;
         return session.rejected('写入未获授权。').result;
       }
       if (getTurn() !== turn) return session.rejected('本轮已结束。').result;
@@ -740,7 +752,7 @@ export function createRuntimeMcpSession({
             selection: turn?.canvas.selection ?? publishedSelection,
             whatIf: turn?.whatIf,
             storyReviewFocus: turn?.storyReviewFocus,
-            reviewRequest: turn?.reviewRequest,
+            reviewRequest: turn?.review?.request,
           });
         case 'get_domain_model':
           return session.client.getDomainModel(request);

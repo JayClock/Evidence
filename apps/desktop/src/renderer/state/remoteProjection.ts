@@ -7,24 +7,57 @@ import {
 import { isDomainModelDocumentShape } from '@evidence/schema';
 import type { workspaceBridge } from '../../workspaceBridge';
 
+const isCounter = (value: number) => Number.isSafeInteger(value) && value >= 0;
+
+export function validateEditorSnapshot(
+  handle: string,
+  snapshot: EditorSnapshot,
+): void {
+  if (
+    !snapshot ||
+    !isCounter(snapshot.revision) ||
+    !isCounter(snapshot.seq) ||
+    !isCounter(snapshot.persistedRevision) ||
+    snapshot.persistedRevision > snapshot.revision ||
+    typeof snapshot.sourceDigest !== 'string' ||
+    !snapshot.sourceDigest.trim() ||
+    (snapshot.sessionId !== undefined && snapshot.sessionId !== handle) ||
+    !isDomainModelDocumentShape(snapshot.document) ||
+    typeof snapshot.canUndo !== 'boolean' ||
+    typeof snapshot.canRedo !== 'boolean' ||
+    !Array.isArray(snapshot.checkpoints) ||
+    snapshot.checkpoints.some(
+      (checkpoint) => !checkpoint || typeof checkpoint !== 'object',
+    )
+  )
+    throw Error('INVALID_SNAPSHOT');
+}
+
 export function remoteProjection(
   handle: string,
   initial: EditorSnapshot,
   bridge: Pick<ReturnType<typeof workspaceBridge>, 'request'>,
 ) {
-  let baselineDocument = initial.document;
-  const port: EditorPort = {
+  validateEditorSnapshot(handle, initial);
+  type Port = EditorPort & {
+    handle: string;
+    baselineDocument: EditorSnapshot['document'];
+  };
+  const createPort = (
+    handle: string,
+    baselineDocument: Port['baselineDocument'],
+  ): Port => ({
+    handle,
+    baselineDocument,
     async snapshot() {
       const response = (await bridge.request(handle, 'workspace.snapshot')) as {
         sessionId: string;
         revision: number;
         data: EditorSnapshot;
       };
-      if (
-        response.sessionId !== handle ||
-        response.revision !== response.data.revision ||
-        !isDomainModelDocumentShape(response.data.document)
-      )
+      if (response?.sessionId !== handle) throw Error('INVALID_SNAPSHOT');
+      validateEditorSnapshot(handle, response.data);
+      if (response.revision !== response.data.revision)
         throw Error('INVALID_SNAPSHOT');
       return response.data;
     },
@@ -42,37 +75,38 @@ export function remoteProjection(
         expectedRevision,
       })) as { sessionId: string; operationId: string; revision: number };
       if (
-        receipt.sessionId !== handle ||
+        receipt?.sessionId !== handle ||
         receipt.operationId !== operationId ||
+        !isCounter(receipt.revision) ||
         receipt.revision < expectedRevision
       )
         throw Error('INVALID_RECEIPT');
       return receipt;
     },
-  };
-  const projection = createEditorProjection(initial, port);
+  });
+  const { boundPort, replaceBinding, readAtRevision, ...projection } =
+    createEditorProjection(initial, createPort(handle, initial.document));
   const client: EditorClient = {
     ...projection.view,
     revision: () => projection.state().revision,
-    async deleteImpact(storyId, options) {
-      const revision = projection.state().revision;
-      const current = handle;
-      const response = (await bridge.request(handle, 'story.deleteImpact', {
-        storyId,
-        revision,
-        ...options,
-      })) as {
-        revision: number;
-        data: Awaited<ReturnType<EditorClient['deleteImpact']>>;
-      };
-      if (
-        response.revision !== revision ||
-        projection.state().revision !== revision ||
-        current !== handle
-      )
-        throw Error('REVISION_CONFLICT');
-      return response.data;
-    },
+    deleteImpact: (storyId, options) =>
+      readAtRevision(async ({ handle }, revision) => {
+        const response = (await bridge.request(handle, 'story.deleteImpact', {
+          storyId,
+          revision,
+          ...options,
+        })) as {
+          sessionId?: string;
+          revision: number;
+          data: Awaited<ReturnType<EditorClient['deleteImpact']>>;
+        };
+        if (
+          response.revision !== revision ||
+          (response.sessionId !== undefined && response.sessionId !== handle)
+        )
+          throw Error('REVISION_CONFLICT');
+        return response.data;
+      }),
     requestEdit: (command, options) =>
       projection.submit(
         { method: 'model.apply', command },
@@ -91,20 +125,15 @@ export function remoteProjection(
     ...projection,
     client,
     get handle() {
-      return handle;
+      return boundPort().handle;
     },
     get baselineDocument() {
-      return baselineDocument;
+      return boundPort().baselineDocument;
     },
     rebind(nextHandle: string, snapshot: EditorSnapshot) {
-      if (
-        nextHandle === handle ||
-        !isDomainModelDocumentShape(snapshot.document)
-      )
-        throw Error('INVALID_SNAPSHOT');
-      handle = nextHandle;
-      baselineDocument = snapshot.document;
-      projection.replaceBinding(snapshot);
+      if (nextHandle === boundPort().handle) throw Error('INVALID_SNAPSHOT');
+      validateEditorSnapshot(nextHandle, snapshot);
+      replaceBinding(snapshot, createPort(nextHandle, snapshot.document));
     },
   };
 }

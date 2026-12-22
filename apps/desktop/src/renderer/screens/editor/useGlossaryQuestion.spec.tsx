@@ -167,10 +167,40 @@ it('A02 binds fields and amount rules to verified hosts and invalidates old draf
     state: {
       ...state,
       session: { getGraph: () => otherGraph, revision },
+      persistenceId: 'workspace-2',
       persistenceRevision: 8,
     },
   });
   expect(result.current.answer(turn.id, '不能跨项目引用〔1〕')).toBeUndefined();
   expect(result.current.active).toBeUndefined();
   act(() => expect(result.current.open(question)).toBe(false));
+});
+
+it('invalidates active questions and old citations on a same-session rebind', async () => {
+  const { graph, result, rerender, state, openTerm } = await fixture();
+  const entity = graph.entities().find(({ label }) => label === '采购企业')!;
+  const question: GlossaryQuestion = {
+    terms: [{ kind: 'object', entityId: entity.id }],
+    labels: [entity.label],
+    nodeIds: [entity.id],
+    prompt: '采购企业指什么？',
+  };
+  act(() => {
+    result.current.open(question);
+  });
+  const old = result.current.active!;
+  act(() => expect(result.current.beginSend(old)).toBe(true));
+  const citation = result.current.answer(old.id, '采购企业〔1〕')!.sources[0];
+
+  rerender({ state: { ...state, persistenceId: 'reopened' } });
+  expect(result.current.active).toBeUndefined();
+  expect(result.current.beginSend(old)).toBe(false);
+  expect(result.current.answer(old.id, '旧引用〔1〕')).toBeUndefined();
+  citation.open();
+  expect(openTerm).not.toHaveBeenCalled();
+  act(() => {
+    result.current.open(question);
+  });
+  expect(result.current.active?.scope).toBe(old.scope);
+  expect(result.current.active?.id).not.toBe(old.id);
 });

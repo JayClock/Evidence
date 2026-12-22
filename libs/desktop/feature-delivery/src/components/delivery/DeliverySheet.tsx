@@ -311,7 +311,14 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   const attachCheckButton = useCallback(
     (node: HTMLButtonElement | null) => {
       checkButton.current = node;
-      if (node && checksExpanded) node.focus({ preventScroll: true });
+      if (
+        node &&
+        checksExpanded &&
+        !node
+          .closest('[data-workbench-delivery]')
+          ?.contains(document.activeElement)
+      )
+        node.focus({ preventScroll: true });
     },
     [checksExpanded],
   );
@@ -355,6 +362,8 @@ export function DeliverySheet<Finding extends PreflightFinding>({
           node.parentElement,
           restorePosition.state.position,
         );
+        // A ref can reattach before the restored scroll event is dispatched.
+        scrollPositions.current[view] = node.scrollTop;
       }
     },
     [open, view, current, tab, restorePosition],

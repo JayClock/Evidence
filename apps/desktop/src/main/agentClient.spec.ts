@@ -15,8 +15,14 @@ function setup() {
   );
   const rootPath = '/test';
   client.bind(rootPath, 'window', 0);
-  const prompt = () =>
-    client.api.prompt({ rootPath, revision: 0, turnId: 'one', text: 'change' });
+  const prompt = (persistenceId = 'window') =>
+    client.api.prompt({
+      rootPath,
+      persistenceId,
+      revision: 0,
+      turnId: 'one',
+      text: 'change',
+    });
   return {
     client,
     request,
@@ -52,9 +58,11 @@ it('invalidates the old binding and never retries the active turn after a discon
   const first = prompt();
   client.bind('/test', 'reopened', 1);
   await expect(first).resolves.toMatchObject({ success: false });
-  const next = prompt();
+  const next = prompt('reopened');
   send('completed');
   send('disconnected');
+  expect(client.owner('/test').handle).toBe('reopened');
+  send('disconnected', {}, 'reopened');
   await expect(next).resolves.toMatchObject({
     success: false,
     error: expect.stringContaining('未知'),
@@ -65,7 +73,11 @@ it('invalidates the old binding and never retries the active turn after a discon
 it('routes cancellation to only the current task', async () => {
   const { client, request, prompt, send } = setup();
   const result = prompt();
-  await client.api.abort({ rootPath: '/test' });
+  await client.api.abort({
+    rootPath: '/test',
+    persistenceId: 'window',
+    turnId: 'one',
+  });
   expect(request).toHaveBeenLastCalledWith(
     'workspace:invoke',
     'window',
@@ -73,7 +85,79 @@ it('routes cancellation to only the current task', async () => {
     { taskId: 'one' },
   );
   send('cancelled');
-  await expect(result).resolves.toMatchObject({ success: false });
+  send('completed');
+  await expect(result).resolves.toMatchObject({
+    success: false,
+    cancelled: true,
+  });
+});
+
+it('waits for start acceptance and drops a stop overtaken by completion', async () => {
+  const { client, request, prompt, send } = setup();
+  let accept!: () => void;
+  request.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        accept = () => resolve({ revision: 0, data: {} });
+      }),
+  );
+  const first = prompt();
+  const stopping = client.api.abort({
+    rootPath: '/test',
+    persistenceId: 'window',
+    turnId: 'one',
+  });
+  expect(request).toHaveBeenCalledTimes(2);
+  send('completed');
+  send('cancelled');
+  await expect(first).resolves.toEqual({ success: true });
+  const second = client.api.prompt({
+    rootPath: '/test',
+    persistenceId: 'window',
+    text: 'next',
+    turnId: 'two',
+  });
+  accept();
+  await stopping;
+  await client.api.abort({
+    rootPath: '/test',
+    persistenceId: 'window',
+    turnId: 'one',
+  });
+  expect(request).toHaveBeenCalledTimes(3);
+  send('completed', {}, 'window', 'two');
+  await expect(second).resolves.toEqual({ success: true });
+});
+
+it('ignores a late start rejection and stale commands after the same path and task id reopen', async () => {
+  const { client, request, prompt, send } = setup();
+  let rejectStart!: (error: Error) => void;
+  request.mockImplementationOnce(
+    () =>
+      new Promise((_, reject) => {
+        rejectStart = reject;
+      }),
+  );
+  const old = prompt();
+  send('disconnected');
+  await expect(old).resolves.toMatchObject({
+    success: false,
+    error: expect.stringContaining('未知'),
+  });
+  client.bind('/test', 'new', 0);
+  const stale = { rootPath: '/test', persistenceId: 'window', turnId: 'one' };
+  await expect(client.api.prompt({ ...stale, text: 'old' })).rejects.toThrow(
+    'INVALID_WORKSPACE_HANDLE',
+  );
+  const next = prompt('new');
+  rejectStart(Error('stale start'));
+  await expect(client.api.abort(stale)).rejects.toThrow(
+    'INVALID_WORKSPACE_HANDLE',
+  );
+  send('cancelled');
+  send('completed', {}, 'new');
+  await expect(next).resolves.toEqual({ success: true });
+  expect(request).toHaveBeenCalledTimes(4);
 });
 
 it('returns a discussion result only with its completed task and matching workspace revision', async () => {
@@ -94,6 +178,7 @@ it('returns a discussion result only with its completed task and matching worksp
   const start = () =>
     client.api.prompt({
       rootPath,
+      persistenceId: 'window',
       turnId,
       text,
       revision: 0,
@@ -118,13 +203,26 @@ it('returns a discussion result only with its completed task and matching worksp
   await expect(stale).resolves.toEqual({ success: true });
 
   const previewId = crypto.randomUUID();
-  await client.api.discardReviewPreview({ rootPath, previewId });
+  const discard = () =>
+    client.api.discardReviewPreview({
+      rootPath,
+      persistenceId: 'window',
+      previewId,
+    });
+  await discard();
   expect(request).toHaveBeenLastCalledWith(
     'workspace:invoke',
     'window',
     'agent.reviewDiscard',
     { previewId },
   );
+  client.bind(rootPath, 'reopened', 0);
+  await expect(discard()).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
+  expect(
+    request.mock.calls.filter(
+      ([, , method]) => method === 'agent.reviewDiscard',
+    ),
+  ).toHaveLength(1);
 });
 
 it('only forwards questions for the accepted story source and active request', async () => {
@@ -140,6 +238,7 @@ it('only forwards questions for the accepted story source and active request', a
   const run = () =>
     client.api.prompt({
       rootPath: '/test',
+      persistenceId: 'window',
       revision: 1,
       turnId: 'one',
       text: '下一步？',

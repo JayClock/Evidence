@@ -66,4 +66,60 @@ describe('read-only projection', () => {
     await projection.notify(10, 6);
     expect(read).toHaveBeenCalledTimes(3);
   });
+
+  it('releases a disconnected drain and retires the old queue before a receipt arrives', async () => {
+    const oldReceipt = Promise.withResolvers<{ revision: number }>();
+    const started = Promise.withResolvers<void>();
+    const oldPort = {
+      submit: vi.fn(() => {
+        started.resolve();
+        return oldReceipt.promise;
+      }),
+      snapshot: vi.fn(async () => snapshot(8, 20)),
+    };
+    const original = snapshot(3, 5);
+    const projection = createEditorProjection(original, oldPort);
+    const first = expect(
+      projection.submit({ method: 'model.undo' }),
+    ).rejects.toThrow('SESSION_CLOSED');
+    const queued = expect(
+      projection.submit({ method: 'model.redo' }),
+    ).rejects.toThrow('SESSION_CLOSED');
+    const notification = projection.notify(20, 8);
+    const oldDrain = projection.drain();
+    await started.promise;
+
+    projection.disconnect();
+    projection.setLocked(false);
+    expect(projection.view.isDocumentLocked()).toBe(true);
+    expect(projection.view.getDocument()).toBe(original.document);
+    await expect(projection.submit({ method: 'model.undo' })).rejects.toThrow(
+      'EDITOR_UNAVAILABLE',
+    );
+    await Promise.all([oldDrain, first, queued, notification]);
+    await projection.refresh();
+    await projection.notify(21, 9);
+    expect(oldPort.submit).toHaveBeenCalledTimes(1);
+    expect(oldPort.snapshot).not.toHaveBeenCalled();
+
+    const newPort = {
+      submit: vi.fn(async () => ({ revision: 1 })),
+      snapshot: vi.fn(async () => snapshot(1, 2)),
+    };
+    projection.replaceBinding(snapshot(), newPort);
+    projection.setLocked(false);
+    await expect(projection.submit({ method: 'model.undo' })).resolves.toBe(
+      true,
+    );
+    oldReceipt.resolve({ revision: 8 });
+    await oldReceipt.promise;
+    expect(newPort.submit).toHaveBeenCalledWith(
+      { method: 'model.undo' },
+      0,
+      expect.any(String),
+    );
+    expect(newPort.snapshot).toHaveBeenCalledTimes(1);
+    expect(oldPort.snapshot).not.toHaveBeenCalled();
+    expect(projection.state()).toMatchObject({ revision: 1, seq: 2 });
+  });
 });

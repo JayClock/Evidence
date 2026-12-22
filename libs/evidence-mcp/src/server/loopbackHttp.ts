@@ -1,6 +1,13 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import {
+  CancelledNotificationSchema,
+  isJSONRPCNotification,
+  isJSONRPCRequest,
+  type RequestId,
+} from '@modelcontextprotocol/sdk/types.js';
 import type {
   EvidenceMcpAppRequest,
   EvidenceMcpAppResult,
@@ -20,12 +27,17 @@ export async function startEvidenceMcpHttp({
   handleRequest: (
     request: EvidenceMcpAppRequest,
     context: McpBridgeContext,
+    signal?: AbortSignal,
   ) => Promise<EvidenceMcpAppResult>;
   ownsSessionToken?: (token: string) => boolean;
   onConnectionChange?: (connections: number) => void;
 }) {
   const token = createMcpBearerToken();
   const tokenBytes = Buffer.from(token);
+  // A cancellation arrives on another POST. Each POST has its own SDK server,
+  // and a JSON-RPC batch can contain more than one independently cancellable call.
+  const calls = new Map<string, AbortController>();
+  const currentCall = new AsyncLocalStorage<AbortSignal>();
   let active = 0;
   const server = createServer({ requestTimeout: 30_000 }, (req, res) => {
     const address = server.address();
@@ -63,14 +75,50 @@ export async function startEvidenceMcpHttp({
     });
     const mcp = createEvidenceMcpServer({
       appClient: createMcpRequestClient((request) =>
-        handleRequest(request, context),
+        global
+          ? handleRequest(request, context)
+          : handleRequest(request, context, currentCall.getStore()),
       ),
     });
-    const close = () => void mcp.close().catch(() => undefined);
+    const owned = new Set<string>();
+    const close = () => {
+      for (const key of owned) {
+        calls.get(key)?.abort();
+        calls.delete(key);
+      }
+      owned.clear();
+      void mcp.close().catch(() => undefined);
+    };
     res.once('close', close);
     void (async () => {
       try {
         await mcp.connect(transport);
+        if (!global) {
+          const dispatch = transport.onmessage!;
+          const keyFor = (id: RequestId) => `${bearer}:${typeof id}:${id}`;
+          transport.onmessage = (message, extra) => {
+            if (isJSONRPCRequest(message) && message.method === 'tools/call') {
+              const key = keyFor(message.id);
+              if (calls.has(key))
+                throw Error('Duplicate active MCP request ID');
+              const controller = new AbortController();
+              calls.set(key, controller);
+              owned.add(key);
+              currentCall.run(controller.signal, dispatch, message, extra);
+              return;
+            }
+            if (
+              isJSONRPCNotification(message) &&
+              message.method === 'notifications/cancelled'
+            ) {
+              const cancelled = CancelledNotificationSchema.safeParse(message);
+              const id = cancelled.data?.params.requestId;
+              if (id !== undefined) calls.get(keyFor(id))?.abort();
+              return;
+            }
+            dispatch(message, extra);
+          };
+        }
         await transport.handleRequest(req, res);
       } catch {
         if (!res.headersSent) res.writeHead(500);

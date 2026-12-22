@@ -1,4 +1,5 @@
 export { PI_AGENT_DIR_ENV } from './completion/modelOptions.js';
+export { MCP_WRITE_APPROVAL_MS } from './harness/mcpToPiTools.js';
 
 // ─── Agent session and prompts ───────────────────────────────────────────
 export {

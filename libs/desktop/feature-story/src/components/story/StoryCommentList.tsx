@@ -5,7 +5,7 @@ import type {
   StageStoryComments,
   StoryCommentListPosition,
   ValidateComments,
-  useStoryReviewComments,
+  StoryReviewComments,
 } from '../../state/useStoryReviewComments';
 
 export function StoryCommentList({
@@ -19,11 +19,11 @@ export function StoryCommentList({
   position,
   onClose,
 }: {
-  comments: ReturnType<typeof useStoryReviewComments>;
+  comments: StoryReviewComments;
   flowId: string;
   flowLabels?: ReadonlyMap<string, string>;
   queue: readonly QueuedComment[];
-  validate?: ValidateComments;
+  validate: ValidateComments;
   onStageComments?: StageStoryComments;
   onLocate?: (
     item: QueuedComment,
@@ -32,7 +32,14 @@ export function StoryCommentList({
   position?: StoryCommentListPosition;
   onClose: () => void;
 }) {
-  const [editing, setEditing] = useState<{ id: number; text: string }>();
+  const [editing, setEditing] = useState<{
+    item: QueuedComment;
+    text: string;
+  }>();
+  // A successful send can remove the original while its replacement is still being typed.
+  const settledEdit =
+    editing && !queue.some(({ id }) => id === editing.item.id);
+  const rows = settledEdit ? [...queue, editing.item] : queue;
   const [exit, setExit] = useState<
     | { kind: 'draft'; onListExited?: () => void }
     | { kind: 'locate'; position: StoryCommentListPosition }
@@ -69,7 +76,7 @@ export function StoryCommentList({
   );
 
   const stage = () => {
-    if (!validate || !onStageComments || editing || exit) return;
+    if (!onStageComments || editing || exit) return;
     const { batch, invalid } = comments.prepare(flowId, validate);
     setInvalid(invalid);
     if (!batch) {
@@ -112,9 +119,9 @@ export function StoryCommentList({
         aria-label="当前故事的修改意见"
         className="min-h-0 space-y-2 overflow-y-auto text-xs"
       >
-        {queue.map((item) => {
+        {rows.map((item) => {
           const { id, flowId, comment } = item;
-          const draft = editing?.id === id ? editing : undefined;
+          const draft = editing?.item.id === id ? editing : undefined;
           return (
             <li
               key={id}
@@ -125,16 +132,23 @@ export function StoryCommentList({
                 {flowLabels?.get(flowId) ?? flowId} · 第 {comment.stepSequence}{' '}
                 步{comment.fieldName && ` · ${comment.fieldName}`}
               </p>
-              {invalid.includes(item) && (
-                <p className="text-destructive">目标或意见内容已失效</p>
-              )}
+              {invalid.some(
+                ({ id, version }) => id === item.id && version === item.version,
+              ) && <p className="text-destructive">目标或意见内容已失效</p>}
               {draft ? (
                 <form
                   className="space-y-2"
                   onSubmit={(event) => {
                     event.preventDefault();
-                    if (!draft.text.trim()) return;
-                    comments.update(id, draft.text.trim());
+                    const text = draft.text.trim();
+                    if (!text) return;
+                    if (settledEdit)
+                      comments.add(
+                        flowId,
+                        { ...comment, comment: text },
+                        item.stepKey,
+                      );
+                    else comments.update(id, text);
                     setEditing(undefined);
                   }}
                 >
@@ -144,7 +158,7 @@ export function StoryCommentList({
                     value={draft.text}
                     maxLength={4000}
                     onChange={(event) =>
-                      setEditing({ id, text: event.currentTarget.value })
+                      setEditing({ item, text: event.currentTarget.value })
                     }
                   />
                   <div className="flex gap-1">
@@ -200,7 +214,10 @@ export function StoryCommentList({
                     <Button
                       size="xs"
                       variant="ghost"
-                      onClick={() => setEditing({ id, text: comment.comment })}
+                      disabled={!!editing}
+                      onClick={() =>
+                        setEditing({ item, text: comment.comment })
+                      }
                     >
                       编辑
                     </Button>
@@ -218,7 +235,7 @@ export function StoryCommentList({
           );
         })}
       </ul>
-      {queue.length === 0 && (
+      {rows.length === 0 && (
         <p className="text-xs text-muted-foreground">暂无修改意见</p>
       )}
       {positionMissing && (
@@ -234,7 +251,7 @@ export function StoryCommentList({
       <div className="flex justify-end">
         <Button
           size="xs"
-          disabled={!onStageComments || !validate || !queue.length || !!editing}
+          disabled={!onStageComments || !queue.length || !!editing}
           onClick={stage}
         >
           生成 AI 修订草稿

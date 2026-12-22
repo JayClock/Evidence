@@ -9,6 +9,7 @@ import {
 } from '@evidence/desktop-ui-kit';
 import { Check, ChevronDown, FileText, History } from 'lucide-react';
 import type { TriageItem } from '@evidence/desktop-feature-story';
+import { matchesCanvasFocus } from '@evidence/model-session/view';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { AgentComposer } from '@evidence/desktop-feature-agent';
 import {
@@ -36,7 +37,10 @@ import { reviewCharacterLimit, type EditorReview } from './useEditorReview';
 import type { EditorPlayback } from './useEditorPlayback';
 import { StoryConversationMenu } from './StoryConversationMenu';
 import { useConversationQuestions } from './useConversationQuestions';
-import { useStoryConversation } from './useStoryConversation';
+import {
+  storyQuestionDraftScope,
+  useStoryConversation,
+} from './useStoryConversation';
 import type { GlossaryQuestions } from './useGlossaryQuestion';
 
 const canvasFocus = { kind: 'canvas' } as const;
@@ -111,14 +115,15 @@ export const EditorAiComposer = ({
   const draftFocus = modeling.composerDraft?.focus;
   const storyCommentDraft =
     !reviewSubject &&
-    modeling.composerDraft?.storyComments &&
+    modeling.composerDraft?.storyCommentBatchId &&
     draftFocus?.kind === 'canvas' &&
     draftFocus.storyReviewFocus?.flowId === surfaces.selectedFlowId
       ? modeling.composerDraft
       : undefined;
   const variationDraft =
     draftFocus?.kind === 'canvas' &&
-    draftFocus.reviewRequest?.kind === 'variation'
+    draftFocus.reviewRequest?.kind === 'variation' &&
+    state.selection.kind === 'none'
       ? draftFocus
       : undefined;
   const whatIfDraft =
@@ -131,11 +136,13 @@ export const EditorAiComposer = ({
     draftFocus.targetedRuleId === activeWhatIfFocus.targetedRuleId
       ? modeling.composerDraft
       : undefined;
-  const composerDraft = modeling.composerDraft?.storyComments
+  const composerDraft = modeling.composerDraft?.storyCommentBatchId
     ? storyCommentDraft
     : draftFocus?.kind === 'what_if'
       ? whatIfDraft
-      : modeling.composerDraft;
+      : draftFocus && matchesCanvasFocus(draftFocus, state.selection)
+        ? modeling.composerDraft
+        : undefined;
   const whatIfFocus =
     !storyCommentDraft &&
     state.selection.kind === 'none' &&
@@ -213,6 +220,7 @@ export const EditorAiComposer = ({
     review,
     triage,
     otherLabel: label,
+    setReadOnly,
     ordinary:
       !glossary &&
       (!explicitFocus ||
@@ -379,7 +387,7 @@ export const EditorAiComposer = ({
   );
   return (
     <AgentComposer
-      agent={reviewSubject ? { ...agent, stop: review.stop } : agent}
+      agent={agent}
       activeFocus={reviewSubject ? canvasFocus : activeFocus}
       readOnlyQuestion={
         glossary && {
@@ -405,13 +413,13 @@ export const EditorAiComposer = ({
                 readOnlyContextId: glossary.id,
               },
             );
-            return result.success;
+            return result.success && !result.cancelled;
           },
         }
       }
       label={label}
       emptyModel={!state.document.entities.length}
-      readOnlyStory={readOnlyStory}
+      readOnlyStoryScope={readOnlyStory ? scope : undefined}
       suggestions={questions}
       onQuestion={glossary ? undefined : onQuestion}
       renderModeling={(hasDraft) =>
@@ -482,7 +490,7 @@ export const EditorAiComposer = ({
           );
         if (!draft || review.subject)
           return dispatchIntent(intent, '', conversationDraftScope);
-        if (draft.storyComments && intent.prompt?.trim() !== draft.text) {
+        if (draft.storyCommentBatchId && intent.prompt?.trim() !== draft.text) {
           const focus =
             focusOfSelection(state.selection) ??
             (receiptId
@@ -497,25 +505,26 @@ export const EditorAiComposer = ({
             return sent;
           });
         }
+        if (draft.storyCommentBatchId)
+          return modeling
+            .submitStoryComments(draft.storyCommentBatchId, {
+              ...intent,
+              focus: draft.focus,
+            })
+            .then((result) => {
+              if (result === 'stale')
+                toast.info('故事或修改意见已更新，请重新核对后生成草稿。');
+              return result === 'committed';
+            });
         if (draft.revision !== state.session.revision()) {
           modeling.dismissComposerDraft(draft);
-          toast.info(
-            draft.storyComments
-              ? '模型已更新，请重新核对修改意见后生成草稿。'
-              : '模型已更新，请重新检查后准备修复草稿。',
-          );
+          toast.info('模型已更新，请重新检查后准备修复草稿。');
           return Promise.resolve(false);
         }
-        return dispatchIntent(
-          { ...intent, ...draft.intent },
-          '',
-          draft.storyComments?.scope,
-          draft.storyComments && {
-            revision: draft.revision,
-            onCommitted: draft.storyComments.settle,
-          },
-        ).then((sent) => {
-          if (sent) modeling.dismissComposerDraft(draft);
+        return dispatchIntent({ ...intent, ...draft.intent }, '', draft.scope, {
+          revision: draft.revision,
+        }).then((sent) => {
+          if (sent) modeling.completeComposerDraft(draft);
           return sent;
         });
       }}
@@ -552,15 +561,16 @@ export const EditorAiComposer = ({
         glossary
           ? glossary.draft
           : review.subject ||
+              composerDraft?.prefillSent ||
               (whatIfDraft && !whatIfFocus) ||
               (variationDraft && activeFocus !== variationDraft)
             ? undefined
             : composerDraft
       }
-      transientDraftScope={modeling.composerDraft?.storyComments?.scope}
+      transientDraftScope={modeling.composerDraft?.scope}
       draftScope={
         glossary?.scope ??
-        storyCommentDraft?.storyComments?.scope ??
+        composerDraft?.scope ??
         (whatIfFocus
           ? JSON.stringify([
               'what_if',
@@ -572,7 +582,9 @@ export const EditorAiComposer = ({
             ])
           : variationDraft
             ? JSON.stringify(variationDraft.reviewRequest)
-            : conversationDraftScope)
+            : readOnlyStory && scope
+              ? storyQuestionDraftScope(scope)
+              : conversationDraftScope)
       }
       reviewDraft={glossary ? undefined : review.restoreDraft}
       reviewScope={glossary ? undefined : review.scope}
@@ -794,7 +806,11 @@ export const EditorAiComposer = ({
                   </Button>
                 }
                 rows={storyConversation.recent(drafts)}
-                currentScope={storyConversation.currentScope}
+                currentScope={
+                  readOnlyStory && scope
+                    ? storyQuestionDraftScope(scope)
+                    : storyConversation.currentScope
+                }
                 onSelect={storyConversation.selectRecent}
               />
             )
@@ -847,7 +863,7 @@ export const EditorAiComposer = ({
           }
           whatIf={!reviewSubject && activeFocus.kind === 'what_if'}
           busy={agent.running}
-          onStop={reviewSubject ? review.stop : agent.stop}
+          onStop={agent.stop}
         />
       )}
     />

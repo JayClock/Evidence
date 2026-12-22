@@ -13,6 +13,10 @@ import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { ToolErrorGuard } from './toolErrorGuard.js';
 
+export const MCP_WRITE_APPROVAL_MS = 120_000;
+// Allow the approval deadline to expire and the bridge to return its decision.
+const writeTimeout = MCP_WRITE_APPROVAL_MS + 30_000;
+
 const validateServers = (servers: McpServer[]): McpServerStdio[] => {
   const names = new Set<string>();
   return servers.map((server) => {
@@ -152,7 +156,10 @@ export async function connectMcpTools({
                   const result = await mcp.callTool(
                     { name: remoteName, arguments: input },
                     undefined,
-                    { signal: toolSignal },
+                    {
+                      signal: toolSignal,
+                      timeout: isReadOnly ? undefined : writeTimeout,
+                    },
                   );
                   if (!('content' in result) || !Array.isArray(result.content))
                     throw new Error('MCP returned no tool content.');

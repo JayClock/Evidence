@@ -36,10 +36,10 @@ export class AgentTurnMessages {
   private finished: Part[] = [];
   private partial: readonly Part[] = [];
   private tools = new Map<string, ToolPart>();
-  failure: string | null = null;
-  interrupted = false;
+  private settled = false;
 
   receive(event: AgentStreamEvent) {
+    if (this.settled || event.type === 'turn-usage') return false;
     switch (event.type) {
       case 'assistant-message': {
         const parts = event.parts.map<Part>((part) =>
@@ -55,7 +55,6 @@ export class AgentTurnMessages {
         if (event.done) {
           this.finished.push(...parts);
           this.partial = [];
-          this.failure = null;
         } else {
           this.partial = parts;
         }
@@ -86,13 +85,12 @@ export class AgentTurnMessages {
         break;
       case 'agent-error':
         this.partial = [];
-        this.failure = event.message;
         break;
       case 'agent-settled':
-        this.interrupted ||= event.aborted;
-        if (event.incomplete) this.failure = '回答未完整结束，请重试。';
-        break;
+        this.settled = true;
+        return false;
     }
+    return true;
   }
 
   content(): readonly Part[] {

@@ -36,6 +36,7 @@ the local installer, version preview and GitHub release commands.
 - **交付** or **Cmd/Ctrl+E** opens the delivery center. Its preflight lists blockers and links to their story steps or graph objects. **Cmd/Ctrl+Shift+R** reruns checks. The three tabs are **OpenAPI 3.1 契约** with context filtering and read-only JSON preview, **会话变更 (Diff)**, and **Bruno 黑盒验收**.
 - **Cmd/Ctrl+K** searches commands and business objects. Open **支撑域** to follow a service credential to the story. Choose a candidate field when the model links only the credential. Drag during playback to take over the camera, then choose **重新跟随** to resume tracking.
 - **Cmd/Ctrl+L** focuses the AI composer. In a story, use **选择讨论对象** to discuss the receipt, a field, an assumption or a dispute. **最近对话** returns to the original step and restores its unsent draft within this workspace session. Switching subjects invalidates a pending proposal. Clicking the story or graph leaves the conversation open. **Esc** dismisses a menu first, then closes the conversation. The latest checkpoint still offers **撤回本轮** above the input.
+- **停止** requests cancellation of the current turn. If the turn finishes first, its result stands. Edits already saved remain available for undo. If the CLI disconnects, reload the project and check the model before sending another request. The editor never resends the turn automatically. Glossary questions stay read-only in conversation history.
 - With an empty composer, a story can offer up to three **建议问题**. The first questions come from the current step. Each answer can replace them or clear the row. Selecting one sends it immediately and turns on **只读提问** for that receipt until you turn it off. Use **建模操作** to start an explicit task such as a rehearsal. A revision still needs separate confirmation.
 - Verified citations link to the source receipt or field, its contract and delivery checks. Use **编辑问题** to revise a question and **恢复原草稿** to bring back any unsent text.
 - At a fulfillment request, **如果违约或超时** offers the exceptions
@@ -59,8 +60,13 @@ the local installer, version preview and GitHub release commands.
   compensation or a terminal handoff, and review changes in the same conversation.
   Ordinary modeling turns apply when they settle. Use the checkpoint summary to revert the turn or restore a previous version.
   **Esc** closes the active AI thread or focuses the current canvas selection.
-  Opening **概念词典** pauses playback and the selected step remains available
-  when you return to review.
+  Opening **概念词典** pauses playback. Follow a field into **交付中心** and
+  use the return buttons to retrace your steps. Playback stays paused at the
+  selected call. If the model changes, select the destination again. A missing
+  field opens its object with a notice. A missing acceptance case requires a
+  new selection.
+- In **待确认收件箱**, check the proposed changes before choosing **确认这项修订**. Changing the question, target or model revision invalidates an open preview. Each **仅允许本次** prompt applies to one proposed write. If a write is denied or fails, review the proposal again before retrying.
+- Preparing a draft from **修改意见** leaves it in the composer until you send it. If a step is no longer available, correct the affected comments before submitting the batch. Edits made while a request is running remain in the list, even if the wording matches the original.
 - Open **链式联调** from **故事工具**, **联调此步** from the central contract,
   or **在工程视角原位联调** from a step in delivery. Inspect the example before sending any requests. Use **运行至此** or press **Cmd/Ctrl+Enter** in the positive run panel to run
   just the unpassed prerequisites and stop after that node. If a prerequisite
@@ -224,14 +230,22 @@ and protocol version. The desktop works without a separate installation of Node
 or a global CLI. Each window receives an opaque handle. Edits carry the expected
 revision and an operation ID. Only the runtime holds the workspace write lock.
 
-If the host disconnects, stop editing and check the saved project before retrying.
+If the host disconnects, the canvas stays locked and unconfirmed writes have an
+unknown outcome. The View menu and its reload shortcuts cannot replace a
+disconnected canvas. **重新加载** compares the canvas revision with a read-only copy
+of the project on disk. Use **复制画布草稿** to keep the current model as JSON.
+Cancel to stay on the canvas, or choose **放弃修改并重新加载** to adopt the
+checked version. If the files change again, inspect them again. Reconnecting
+never resubmits edits.
 Reopen with a complete matching build. Never mix a different CLI into the app.
 For rollback, preserve unsaved material, close all writers and first test a copy
 of the project with the previous complete desktop distribution.
 
 - There is no Save button. `Cmd/Ctrl+S` flushes queued edits immediately or
   regenerates artifacts for an already persisted model. Normal close and quit
-  drain writes; an actual failure keeps the editor open for retry or reload.
+  drain writes. If saving fails, return to the editor, explicitly retry, save
+  a separate copy, or discard. A conflict blocks retry. An unknown outcome
+  allows only returning to the editor or explicitly discarding the draft.
 - Writes use temporary files and per-file atomic replacement, not a transaction
   over the whole model tree. Unchanged file bytes stay unchanged. Disk digests
   distinguish self-writes from external changes. The status bar reports

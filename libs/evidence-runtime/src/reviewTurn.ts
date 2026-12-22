@@ -420,10 +420,54 @@ export function prepareReviewDiscussion(
 
 export type { Rewrite };
 
+export type ReviewWrite = {
+  request: StoryReviewRequest;
+  rewrite?: Rewrite;
+  applied?: boolean;
+  rejected?: boolean;
+};
+
+type DisputeRequest = Extract<StoryReviewRequest, { kind: 'dispute' }>;
+
+export function validateDisputeTarget(
+  document: DomainModelDocument,
+  request: DisputeRequest,
+) {
+  if (request.disputeId) {
+    if (
+      document.disputes?.find(({ id }) => id === request.disputeId)?.status !==
+      'gap_reported'
+    )
+      throw new Error('请先报告所选争议的举证缺口。');
+    return;
+  }
+  const { targetStepRef, fieldName } = request;
+  if (!targetStepRef || !fieldName) throw new Error('请选择要质询的步骤字段。');
+  const graph = createDomainGraph(document);
+  const index = indexStoryReview(document, graph);
+  const step = index.steps.get(stepKey(targetStepRef))?.step;
+  if (
+    !step ||
+    (fieldName !== 'asOf' &&
+      !graph
+        .attributesOf(step.workObjectRef)
+        .some(({ name }) => name === fieldName) &&
+      index.sampleValue(
+        targetStepRef.storyId,
+        targetStepRef.stepId,
+        fieldName,
+      ) === undefined) ||
+    document.disputes?.some(({ fieldTarget }) =>
+      equalJsonData(fieldTarget, { targetStepRef, fieldName }),
+    )
+  )
+    throw new Error('审阅字段已变化，请重新定位。');
+}
+
 export function disputeResult(
   before: DomainModelDocument,
   after: DomainModelDocument,
-  request: Extract<StoryReviewRequest, { kind: 'dispute' }>,
+  request: DisputeRequest,
 ) {
   if (!request.disputeId) return;
   const previous = before.disputes?.find(({ id }) => id === request.disputeId);

@@ -6,6 +6,7 @@ import type {
 } from '@evidence/protocol/agent';
 import type { WorkspaceEditor } from './editor.js';
 import {
+  AgentTurnCancelledError,
   createAgentRuntime,
   type AgentRuntimeOptions,
 } from './agentRuntimeService.js';
@@ -30,7 +31,12 @@ export function createWorkspaceAgent(
 ) {
   const baseline = editor.snapshot().document;
   const approvals = createApprovals(ask);
-  type Turn = { id: string; review: boolean; writeError?: unknown };
+  type Turn = {
+    id: string;
+    review: boolean;
+    connecting: boolean;
+    writeError?: unknown;
+  };
   let active: Turn | undefined;
   let bridge: Awaited<ReturnType<typeof startEvidenceMcpHttp>> | undefined;
   const runtime = createAgentRuntime({
@@ -38,7 +44,10 @@ export function createWorkspaceAgent(
     rootPath: editor.root,
     implementationSnapshot: editor.implementationSnapshot,
     approve:
-      writePolicy === 'session-authorized' ? undefined : approvals.request,
+      writePolicy === 'session-authorized'
+        ? (request) =>
+            active?.review ? approvals.request(request) : Promise.resolve(true)
+        : approvals.request,
     mcpEndpoint: () => bridge?.endpoint,
     transport: {
       publishSessionState: (state) => notify('', { state }),
@@ -61,7 +70,7 @@ export function createWorkspaceAgent(
   async function connect() {
     bridge ??= await startEvidenceMcpHttp({
       ownsSessionToken: runtime.ownsToken,
-      async handleRequest(request, context) {
+      async handleRequest(request, context, signal) {
         if (
           !context.sessionToken ||
           !runtime.ownsToken(context.sessionToken) ||
@@ -74,6 +83,7 @@ export function createWorkspaceAgent(
           const result = await runtime.requestSessionPatch(
             request.request,
             context.sessionToken,
+            signal,
           );
           if (turn.writeError) throw turn.writeError;
           if (!turn.review && result.success && result.undoable)
@@ -103,6 +113,8 @@ export function createWorkspaceAgent(
     state: runtime.getSessionState,
     setCanvasSelection: runtime.setCanvasSelection,
     configure: runtime.setConfigOption,
+    canCancelTurn: (id: string) =>
+      active?.id === id && (active.connecting || runtime.canCancelTurn(id)),
     async warm() {
       await connect();
       return runtime.warm({ force: true });
@@ -121,18 +133,20 @@ export function createWorkspaceAgent(
       if (readOnly) throw Error('READ_ONLY');
       const turn: Turn = {
         id: taskId,
+        connecting: true,
         review: focus?.kind === 'canvas' && !!focus.reviewRequest,
       };
       active = turn;
       const abort = () => {
-        void runtime.resetModel().catch(() => undefined);
+        void runtime.resetModel({ turnId: taskId }).catch(() => undefined);
       };
       const committed: PatchTransaction[] = [];
       try {
-        signal.throwIfAborted();
-        signal.addEventListener('abort', abort, { once: true });
+        if (signal.aborted) throw new AgentTurnCancelledError();
         await connect();
-        signal.throwIfAborted();
+        if (signal.aborted) throw new AgentTurnCancelledError();
+        turn.connecting = false;
+        signal.addEventListener('abort', abort, { once: true });
         runtime.notifyModelChanged({
           rootPath: editor.root,
           document,
@@ -151,7 +165,6 @@ export function createWorkspaceAgent(
             editor.commitTurn(transactions);
           },
         );
-        signal.throwIfAborted();
         if (turn.writeError) throw turn.writeError;
         const saved =
           focus && 'readOnly' in focus && focus.readOnly

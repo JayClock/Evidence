@@ -1,25 +1,23 @@
 import type { LocalReviewQuestion } from '@evidence/desktop-feature-story';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import {
-  ReviewProposalSchema,
-  type ReviewDiscussion,
-  type ReviewProposal,
-} from '@evidence/desktop-contracts/agentIpc';
-import { equalJsonData, type DisputePlayback } from '@evidence/schema';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createActor, type ActorRefFrom, type SnapshotFrom } from 'xstate';
+import type { ReviewProposal } from '@evidence/desktop-contracts/agentIpc';
+import type { DisputePlayback } from '@evidence/schema';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorModeling } from './useEditorModeling';
 import type { EditorSurfaces } from './useEditorSurfaces';
+import {
+  editorReviewMachine,
+  emptyReview,
+  reviewScopeOf,
+  type ReviewSubject,
+} from './editorReviewMachine';
 
-export type ReviewSubject = Pick<
-  ReviewDiscussion,
-  'target' | 'flowId' | 'step' | 'sequence'
-> & { label: string };
-
-export type ReviewReceipt = {
-  proposal: ReviewProposal;
-  status: 'request' | 'running' | 'done' | 'denied' | 'stale' | 'failed';
-  error?: string;
-};
+export {
+  reviewScopeOf,
+  type ReviewReceipt,
+  type ReviewSubject,
+} from './editorReviewMachine';
 
 const proofResultText = {
   unchanged: '暂未找到新增可核实凭证，可继续核对来源。',
@@ -28,14 +26,6 @@ const proofResultText = {
 };
 
 export const reviewCharacterLimit = 4000;
-
-export const reviewScopeOf = ({
-  target,
-  flowId,
-  step,
-  sequence,
-}: Omit<ReviewSubject, 'label'>) =>
-  JSON.stringify([target, flowId, step?.storyId, step?.stepId, sequence]);
 
 export function useEditorReview(
   state: EditorSessionState,
@@ -54,177 +44,130 @@ export function useEditorReview(
   const [disputeFeedback, setDisputeFeedback] = useState<
     ReadonlyMap<string, { busy: boolean; text: string; error?: boolean }>
   >(() => new Map());
-  const disputeAction = useRef(false);
-  const [subject, setSubject] = useState<ReviewSubject>();
-  const [receipts, setReceipts] = useState<ReadonlyMap<string, ReviewReceipt>>(
-    () => new Map(),
+  const workspace = useMemo(
+    () => ({ rootPath, persistenceId }),
+    [rootPath, persistenceId],
   );
-  const [notice, setNotice] = useState<string>();
-  const [restoreDraft, setRestoreDraft] = useState<{ text: string }>();
-  const [inputs, setInputs] = useState<ReadonlyMap<string, string[]>>(
-    () => new Map(),
-  );
-  const [draftText, setDraftText] = useState<ReadonlyMap<string, string>>(
-    () => new Map(),
-  );
+  const actor = useRef<ActorRefFrom<typeof editorReviewMachine>>(null);
+  const [review, setReview] =
+    useState<SnapshotFrom<typeof editorReviewMachine>>();
+  const { subject, receipts, notice, restoreDraft, inputs, draftText } =
+    review?.context ?? emptyReview;
   const [questions, setQuestions] = useState<LocalReviewQuestion[]>([]);
   const nextQuestionId = useRef(0);
-  const blockedAssumptions = new Set<string>();
-  for (const [key, text] of draftText) {
-    const [target] = JSON.parse(key) as [ReviewSubject['target']];
-    if (target.kind === 'assumption' && text.trim())
-      blockedAssumptions.add(target.id);
-  }
-  for (const [key, values] of inputs) {
-    const [target] = JSON.parse(key) as [ReviewSubject['target']];
-    if (target.kind === 'assumption' && values.length)
-      blockedAssumptions.add(target.id);
-  }
-  const active = useRef<ReviewSubject | undefined>(undefined);
   const afterNavigation = useRef<ReviewSubject | undefined>(undefined);
-  const current = useRef<ReviewReceipt | undefined>(undefined);
-  const mounted = useRef(false);
   const origin = useRef<HTMLElement | null>(null);
-  const generation = useRef(0);
-  const sending = useRef(false);
-  const discard = useCallback(
-    (previewId?: string) => {
-      if (previewId)
-        void window.evidenceAPI.agent
-          .discardReviewPreview({ rootPath, previewId })
-          .catch(() => undefined);
-    },
-    [rootPath],
-  );
+  const disputeAction = useRef<object>(null);
 
-  const saveReceipt = useCallback((value: ReviewReceipt) => {
-    if (mounted.current)
-      setReceipts((previous) =>
-        new Map(previous).set(value.proposal.requestId, value),
-      );
+  useLayoutEffect(() => {
+    const next = createActor(editorReviewMachine);
+    const subscription = next.subscribe(setReview);
+    actor.current = next.start();
+    return () => {
+      actor.current = null;
+      subscription.unsubscribe();
+      next.send({ type: 'CLEAR' });
+      next.stop();
+    };
   }, []);
 
-  const record = useCallback(
-    (value: ReviewReceipt) => {
-      current.current = value;
-      saveReceipt(value);
-    },
-    [saveReceipt],
-  );
-
-  const invalidate = useCallback(
-    (status: 'stale' | 'denied' = 'stale') => {
-      generation.current++;
-      const value = current.current;
-      if (value?.status === 'request') {
-        discard(value.proposal.preview?.id);
-        record({ ...value, status });
-      }
-    },
-    [discard, record],
-  );
-
-  const exit = useCallback(
-    (restoreFocus = false) => {
-      invalidate();
-      afterNavigation.current = undefined;
-      active.current = undefined;
-      current.current = undefined;
-      setSubject(undefined);
-      setNotice(undefined);
-      setRestoreDraft(undefined);
-      if (restoreFocus && origin.current?.isConnected)
-        origin.current.focus({ preventScroll: true });
-    },
-    [invalidate],
-  );
+  useLayoutEffect(() => {
+    actor.current?.send({ type: 'WORKSPACE', workspace });
+    afterNavigation.current = undefined;
+    origin.current = null;
+    disputeAction.current = null;
+    setDisputeFeedback((previous) => (previous.size ? new Map() : previous));
+  }, [workspace]);
 
   const { focusComposer } = modeling;
-  const open = useCallback(
-    (next: ReviewSubject) => {
-      invalidate();
-      if (!active.current || !equalJsonData(active.current, next)) {
-        current.current = undefined;
-        setNotice(undefined);
-        setRestoreDraft(undefined);
-      }
-      active.current = next;
-      setSubject(next);
+  const { selectedFlowId, activeFlowStep, stepFocusVersion } = surfaces;
+  useLayoutEffect(() => {
+    const next = afterNavigation.current;
+    afterNavigation.current = undefined;
+    if (
+      next &&
+      next.flowId === selectedFlowId &&
+      next.sequence === activeFlowStep
+    ) {
+      actor.current?.send({ type: 'SUBJECT', subject: next });
       origin.current =
         document.activeElement instanceof HTMLElement
           ? document.activeElement
           : null;
       focusComposer();
-    },
-    [invalidate, focusComposer],
-  );
-
-  // Navigation clears the active scope while the composer retains drafts by target.
-  const { selectedFlowId, activeFlowStep, stepFocusVersion } = surfaces;
-  useLayoutEffect(() => {
-    const next = afterNavigation.current;
-    exit();
-    if (
-      next &&
-      next.flowId === selectedFlowId &&
-      next.sequence === activeFlowStep
-    )
-      open(next);
+    } else {
+      actor.current?.send({ type: 'SUBJECT' });
+    }
   }, [
-    exit,
-    open,
+    activeFlowStep,
+    focusComposer,
+    selectedFlowId,
     stepFocusVersion,
     surfaces.stageView.kind,
-    persistenceId,
-    selectedFlowId,
-    activeFlowStep,
+    workspace,
   ]);
 
+  const blocked = persistence.kind === 'conflict' || !!state.reloadError;
   useLayoutEffect(() => {
-    const value = current.current;
-    if (
-      persistence.kind === 'conflict' ||
-      state.reloadError ||
-      (value?.status === 'request' &&
-        (value.proposal.revision !== persistenceRevision ||
-          (!!value.proposal.preview && !aiAvailable)))
-    )
-      invalidate();
-  }, [
-    persistenceRevision,
-    persistence.kind,
-    state.reloadError,
-    aiAvailable,
-    invalidate,
-  ]);
+    actor.current?.send({
+      type: 'CHECK',
+      signals: { blocked, aiAvailable, revision: persistenceRevision },
+    });
+  }, [persistenceRevision, blocked, aiAvailable]);
 
+  const lastAssistantId = agent.messages.findLast(
+    ({ role }) => role === 'assistant',
+  )?.id;
   useLayoutEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      generation.current++;
-      if (current.current?.status === 'request')
-        discard(current.current.proposal.preview?.id);
-    };
-  }, [discard]);
+    actor.current?.send({ type: 'ASSISTANT_CHANGED', id: lastAssistantId });
+  }, [lastAssistantId]);
+
+  const currentActor = () => {
+    const current = actor.current;
+    return current?.getSnapshot().context.workspace === workspace
+      ? current
+      : undefined;
+  };
+  const subjectActor = () => {
+    const current = currentActor();
+    return current?.getSnapshot().context.subject === subject
+      ? current
+      : undefined;
+  };
+  const open = (next: ReviewSubject) => {
+    const current = currentActor();
+    if (!current) return;
+    current.send({ type: 'SUBJECT', subject: next });
+    origin.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    focusComposer();
+  };
+  const exit = (restoreFocus = false) => {
+    const current = currentActor();
+    if (!current) return;
+    afterNavigation.current = undefined;
+    current.send({ type: 'SUBJECT' });
+    if (restoreFocus && origin.current?.isConnected)
+      origin.current.focus({ preventScroll: true });
+  };
 
   const allowed = () =>
-    !modeling.modelActionsBlocked &&
-    persistence.kind !== 'conflict' &&
-    !state.reloadError &&
-    surfaces.allowModelAction();
+    !modeling.modelActionsBlocked && !blocked && surfaces.allowModelAction();
 
   const actOnDispute = async (
     id: string,
     action: DisputePlayback['status'] | 'supplement',
   ) => {
-    if (disputeAction.current || !allowed()) return;
+    const current = currentActor();
+    if (!current || disputeAction.current || !allowed()) return;
     const revision = session.revision();
     const dispute = session
       .getDocument()
       .disputes?.find((item) => item.id === id);
     const report = (text: string, busy = false, error = false) => {
-      if (mounted.current)
+      if (currentActor() === current)
         setDisputeFeedback((previous) =>
           new Map(previous).set(id, { text, busy, error }),
         );
@@ -247,11 +190,12 @@ export function useEditorReview(
       return;
     }
 
-    disputeAction.current = true;
+    const operation = {};
+    disputeAction.current = operation;
     report(action === 'supplement' ? '正在补证…' : '正在保存…', true);
     try {
       if (action === 'supplement') {
-        invalidate();
+        current.send({ type: 'INVALIDATE' });
         modeling.openCanvasAi();
         const result = await agent.submit(
           '请核对这条争议的缺失凭证，有可靠依据时补齐并更新举证链。',
@@ -286,218 +230,64 @@ export function useEditorReview(
         true,
       );
     } finally {
-      disputeAction.current = false;
+      if (disputeAction.current === operation) disputeAction.current = null;
     }
   };
 
   const send = async (original: string) => {
-    const item = active.current;
-    if (
-      !item ||
-      item !== subject ||
-      sending.current ||
-      !allowed() ||
-      !aiAvailable
-    )
-      return false;
+    const current = currentActor();
+    if (!current || !subject || !allowed() || !aiAvailable) return false;
     if (original.length > reviewCharacterLimit) {
-      setNotice('审阅问题最多可输入 ' + reviewCharacterLimit + ' 个字符。');
+      current.send({
+        type: 'NOTICE',
+        notice: `审阅问题最多可输入 ${reviewCharacterLimit} 个字符。`,
+      });
       return false;
     }
-    invalidate();
-    current.current = undefined;
-    setNotice(undefined);
-    const ticket = generation.current;
-    const key = reviewScopeOf(item);
-    const previous = inputs.get(key) ?? [];
-    const { target, flowId, step, sequence } = item;
-    const revision = session.revision();
-    const binding: ReviewDiscussion = {
-      target,
-      flowId,
-      step,
-      sequence,
-      revision,
-    };
-    setDraftText((current) =>
-      current.get(key)?.trim() === original
-        ? new Map(current).set(key, '')
-        : current,
-    );
-    setInputs((current) =>
-      new Map(current).set(key, [...previous, original].slice(-8)),
-    );
-    sending.current = true;
-    try {
-      const result = await agent.submit(
+    const { inputs } = current.getSnapshot().context;
+    const event = {
+      type: 'SEND' as const,
+      request: {
+        workspace,
+        subject,
         original,
-        {
-          kind: 'canvas',
-          readOnly: true,
-          reviewDiscussion: {
-            ...binding,
-            ...(previous.length && { context: previous }),
-          },
-        },
-        '',
-        { composerScope: key },
-      );
-      const parsed = ReviewProposalSchema.safeParse(result.reviewProposal);
-      const proposal = parsed.success ? parsed.data : undefined;
-      const stillCurrent =
-        ticket === generation.current &&
-        active.current === item &&
-        revision === session.revision();
-      if (
-        result.success &&
-        proposal &&
-        proposal.requestId === result.turnId &&
-        proposal.rootPath === rootPath &&
-        proposal.revision === revision &&
-        proposal.original === original &&
-        equalJsonData(proposal.target, target) &&
-        proposal.flowId === flowId &&
-        equalJsonData(proposal.step, step) &&
-        proposal.sequence === sequence
-      ) {
-        if (stillCurrent) {
-          record({ proposal, status: 'request' });
-        } else {
-          discard(proposal.preview?.id);
-          saveReceipt({ proposal, status: 'stale' });
-        }
-      } else {
-        discard(proposal?.preview?.id);
-        if (stillCurrent)
-          setNotice(
-            result.success
-              ? '本轮没有可核对的结构化建议。原话已保留。'
-              : result.error,
-          );
-      }
-      return true;
-    } finally {
-      sending.current = false;
-    }
+        revision: session.revision(),
+        previous: inputs.get(reviewScopeOf(subject)) ?? [],
+        session,
+        submit: agent.submit,
+      },
+    };
+    if (!current.getSnapshot().can(event)) return false;
+    current.send(event);
+    return true;
   };
 
   const approve = async (proposal: ReviewProposal) => {
-    const value = current.current;
-    if (
-      !value ||
-      value.proposal !== proposal ||
-      value.status !== 'request' ||
-      proposal.target.kind !== 'assumption' ||
-      !active.current ||
-      !equalJsonData(active.current.target, proposal.target) ||
-      !allowed()
-    )
-      return;
-    const { id } = proposal.target;
-    const assumption = session
-      .getDocument()
-      .assumptions?.find((item) => item.id === id);
-    if (
-      session.revision() !== proposal.revision ||
-      assumption?.status !== 'ai_assumed' ||
-      assumption.currentChoice !== proposal.currentChoice
-    ) {
-      invalidate();
-      return;
-    }
-
-    const { preview } = proposal;
-    if (preview) {
-      if (
-        !aiAvailable ||
-        proposal.suggestion.kind !== 'revise' ||
-        proposal.suggestion.unresolved.length ||
-        preview.resolution.id !== id ||
-        preview.beforeChoice !== assumption.currentChoice ||
-        preview.choice !== proposal.suggestion.choice ||
-        (preview.resolution.action !== 'override' &&
-          preview.resolution.action !== 'select_alternative')
-      )
-        return;
-    } else if (proposal.suggestion.kind !== 'keep') return;
-
-    const running: ReviewReceipt = { ...value, status: 'running' };
-    record(running);
-    try {
-      if (preview) {
-        const result = await agent.submit(
-          '请按已确认的完整业务口径和预览修订，完成后记录决议。',
-          {
-            kind: 'canvas',
-            reviewRequest: {
-              kind: 'assumption',
-              resolution: preview.resolution,
-            },
-            reviewExecution: {
-              kind: 'assumption',
-              revision: proposal.revision,
-              previewId: preview.id,
-            },
-          },
-        );
-        const updated = session
-          .getDocument()
-          .assumptions?.find((item) => item.id === id);
-        if (!result.success) throw Error(result.error);
-        if (
-          updated?.status !== 'user_overridden' ||
-          updated.currentChoice !== preview.choice
-        )
-          throw Error('尚未读到已提交的业务口径，请重新核对当前版本。');
-      } else {
-        await session.requestEdit(
-          {
-            operator: 'resolve_assumptions',
-            input: { resolutions: [{ id, action: 'confirm' }] },
-          },
-          { expectedRevision: proposal.revision },
-        );
-      }
-      const settled = { ...running, status: 'done' } as const;
-      if (current.current === running) record(settled);
-      else saveReceipt(settled);
-    } catch (error) {
-      discard(preview?.id);
-      const settled = {
-        ...running,
-        status: 'failed',
-        error: error instanceof Error ? error.message : '审阅未完成。',
-      } as const;
-      if (current.current === running) record(settled);
-      else saveReceipt(settled);
-    }
+    const current = currentActor();
+    if (!current || !allowed() || proposal.target.kind !== 'assumption') return;
+    current.send({
+      type: 'APPROVE',
+      submission: {
+        workspace,
+        proposal,
+        assumptionId: proposal.target.id,
+        session,
+        submit: agent.submit,
+      },
+      aiAvailable,
+    });
   };
 
-  const lastAssistantId = agent.messages.findLast(
-    ({ role }) => role === 'assistant',
-  )?.id;
-  useLayoutEffect(() => {
-    const value = current.current;
-    if (
-      value?.status === 'request' &&
-      value.proposal.requestId !== lastAssistantId
-    )
-      invalidate();
-  }, [lastAssistantId, invalidate]);
-
-  const stop = async () => {
-    invalidate();
-    await agent.stop();
-  };
-
-  const recentInput = subject && inputs.get(reviewScopeOf(subject))?.at(-1);
+  const scope = subject && reviewScopeOf(subject);
+  const recentInput = scope && inputs.get(scope)?.at(-1);
 
   const questionText =
     subject?.target.kind === 'step'
-      ? draftText.get(reviewScopeOf(subject))?.trim() || recentInput
+      ? (scope && draftText.get(scope)?.trim()) || recentInput
       : undefined;
   const recordQuestion = () => {
-    if (subject?.target.kind !== 'step' || !questionText) return;
+    const current = subjectActor();
+    if (!current || subject?.target.kind !== 'step' || !questionText) return;
     const {
       target: { storyId, stepId, fieldName },
       flowId,
@@ -530,8 +320,23 @@ export function useEditorReview(
         },
       ];
     });
-    setNotice('问题已保存到本地会话的审阅清单。');
+    current.send({
+      type: 'NOTICE',
+      notice: '问题已保存到本地会话的审阅清单。',
+    });
   };
+
+  const blockedAssumptions = new Set<string>();
+  for (const [key, text] of draftText) {
+    const [target] = JSON.parse(key) as [ReviewSubject['target']];
+    if (target.kind === 'assumption' && text.trim())
+      blockedAssumptions.add(target.id);
+  }
+  for (const [key, values] of inputs) {
+    const [target] = JSON.parse(key) as [ReviewSubject['target']];
+    if (target.kind === 'assumption' && values.length)
+      blockedAssumptions.add(target.id);
+  }
 
   return {
     subject,
@@ -547,51 +352,36 @@ export function useEditorReview(
 
     aiAvailable,
     unsupportedAgent,
-    scope: subject && reviewScopeOf(subject),
+    scope,
     receipts,
     notice,
     restoreDraft,
     open,
     openAfterNavigation: (next: ReviewSubject) => {
+      if (!currentActor()) return;
       exit();
       afterNavigation.current = next;
     },
     exit,
-    stop,
     send,
     approve,
     blockedAssumptions,
     disputeFeedback,
     actOnDispute,
-    editDraft: (text: string) => {
-      invalidate();
-      const item = active.current;
-      if (item)
-        setDraftText((previous) =>
-          new Map(previous).set(reviewScopeOf(item), text),
-        );
-    },
-    deny: () => invalidate('denied'),
+    editDraft: (text: string) => subjectActor()?.send({ type: 'EDIT', text }),
+    deny: (proposal: ReviewProposal) =>
+      currentActor()?.send({ type: 'DENY', proposal }),
     recentInput,
     clear: () => {
-      exit();
-      setReceipts(new Map());
-      setInputs(new Map());
-      setDraftText(new Map());
+      afterNavigation.current = undefined;
+      currentActor()?.send({ type: 'CLEAR' });
     },
-    discardRecentInput: () => {
-      invalidate('denied');
-      if (subject)
-        setInputs((previous) => {
-          const next = new Map(previous);
-          next.delete(reviewScopeOf(subject));
-          return next;
-        });
-    },
+    discardRecentInput: () => subjectActor()?.send({ type: 'DROP_INPUT' }),
     restore: (text: string) => {
-      invalidate();
-      setRestoreDraft({ text });
-      modeling.focusComposer();
+      const current = subjectActor();
+      if (!current) return;
+      current.send({ type: 'RESTORE', text });
+      focusComposer();
     },
   };
 }

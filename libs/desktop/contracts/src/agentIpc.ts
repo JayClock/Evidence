@@ -69,10 +69,14 @@ export const SetAgentConfigOptionSchema = z
 export type SetAgentConfigOptionInput = z.infer<
   typeof SetAgentConfigOptionSchema
 >;
-export interface AgentPromptInput extends AgentProjectInput {
+export interface AgentTurnIdentity extends AgentProjectInput {
+  persistenceId: string;
+  turnId: string;
+}
+
+export interface AgentPromptInput extends AgentTurnIdentity {
   text: string;
   focus?: AgentTurnFocus;
-  turnId?: string;
   retryOfTurnId?: string;
   /** The editor's last published document revision. */
   revision?: number;
@@ -84,6 +88,9 @@ export type AgentActionResult =
 
 /** On settlement, replay committed events if the renderer missed any live broadcasts. */
 export type AgentPromptResult = AgentActionResult & {
+  cancelled?: true;
+  /** No task was registered, so an explicit resubmission starts a new turn. */
+  notStarted?: true;
   events?: readonly AgentStreamEvent[];
   reviewProposal?: ReviewProposal;
   storyAnswerSource?: StoryAnswerSource;
@@ -92,9 +99,7 @@ export type AgentPromptResult = AgentActionResult & {
   checkpointId?: string;
 };
 
-export interface AgentEventPayload {
-  rootPath: string;
-  turnId?: string;
+export interface AgentEventPayload extends AgentTurnIdentity {
   event: AgentStreamEvent;
 }
 
@@ -135,9 +140,9 @@ export interface EvidenceAgentApi {
     listener: (state: AgentSessionState) => void,
   ) => () => void;
   prompt: (input: AgentPromptInput) => Promise<AgentPromptResult>;
-  abort: (input: AgentProjectInput) => Promise<AgentActionResult>;
+  abort: (input: AgentTurnIdentity) => Promise<AgentActionResult>;
   discardReviewPreview: (
-    input: AgentProjectInput & { previewId: string },
+    input: AgentProjectInput & { persistenceId: string; previewId: string },
   ) => Promise<void>;
   triggerSensors: (input: SensorTriggerInput) => Promise<SensorReport>;
   latestReport: (input: SensorReportInput) => Promise<SensorReport | null>;

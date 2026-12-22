@@ -44,6 +44,7 @@ import {
   ownsEditorProject,
   setDevelopmentDockIcon,
   takeEditorInitialPrompt,
+  viewMenu,
 } from './windows';
 
 const isMac = process.platform === 'darwin';
@@ -146,27 +147,7 @@ const startApplication = async (): Promise<void> => {
     ownsProject: ownsEditorProject,
     takeInitialPrompt: takeEditorInitialPrompt,
   });
-  let draining = false,
-    finished = false;
-  app.on('before-quit', (event) => {
-    if (finished) return;
-    event.preventDefault();
-    if (draining) return;
-    draining = true;
-    void persistence
-      .drain()
-      .then(async (ok) => {
-        if (ok) {
-          await supervisor.shutdown();
-          finished = true;
-          app.quit();
-        }
-      })
-      .catch(() => console.warn('Workspace shutdown failed'))
-      .finally(() => {
-        draining = false;
-      });
-  });
+  persistence.registerQuit();
   const aiConfigIpc = registerAiConfigIpc(aiConfig, persistence.resetModels);
   app.once('will-quit', () => aiConfigIpc.dispose());
   registerSettingsIpc({
@@ -308,7 +289,7 @@ const startApplication = async (): Promise<void> => {
         ],
       },
       { role: 'editMenu' },
-      { role: 'viewMenu' },
+      viewMenu(persistence.reloadWindow),
       { role: 'windowMenu' },
     ]),
   );

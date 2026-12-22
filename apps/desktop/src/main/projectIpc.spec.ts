@@ -1,6 +1,13 @@
 import { EventEmitter } from 'node:events';
+import type { WebContents } from 'electron';
 import { createWorkspaceWindows } from './workspaceWindows';
 import { createCliSupervisor } from './cliSupervisor';
+import { createWorkspace } from '@evidence/runtime';
+import { executeOperator } from '@evidence/model-session';
+import {
+  loadStoryLensScenario,
+  paymentDisputeId,
+} from '../../tests/fixtures/storyLensCutover';
 import { runtimeChannels } from '../workspaceBridge';
 import { writeModelDirectory } from '@evidence/model-io';
 import {
@@ -16,7 +23,10 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/ipc';
-import type { OpenProjectResult } from '@evidence/desktop-contracts/projects';
+import type {
+  OpenProjectResult,
+  InspectDiskResult,
+} from '@evidence/desktop-contracts/projects';
 import { registerProjectIpc } from './projectIpc';
 import { createAppPreferences } from './appPreferences';
 import { createProjectCatalog } from '@evidence/desktop-native/projects';
@@ -41,11 +51,21 @@ const mocks = vi.hoisted(() => ({
   confirmClose: vi.fn(),
   reveal: vi.fn(),
   pickDirectory: vi.fn(),
+  quit: vi.fn(),
+  appEvents: new Map<string, (event: { preventDefault: () => void }) => void>(),
 
   loadURL: vi.fn(async (_url: string) => undefined),
 }));
 vi.mock('electron', () => ({
-  app: { isPackaged: false, getAppPath: () => process.cwd() },
+  app: {
+    isPackaged: false,
+    getAppPath: () => process.cwd(),
+    on: (
+      event: string,
+      callback: (event: { preventDefault: () => void }) => void,
+    ) => mocks.appEvents.set(event, callback),
+    quit: mocks.quit,
+  },
   ipcMain: {
     on: (channel: string, handler: (...args: unknown[]) => unknown) =>
       mocks.handlers.set(channel, handler),
@@ -83,8 +103,7 @@ afterEach(stopHosts);
 function connect(
   projectCatalog: ReturnType<typeof createProjectCatalog>,
   drafts: string,
-  owner = (sender: import('electron').WebContents, _root: string) =>
-    sender.id === 1,
+  owner = (sender: WebContents, _root: string) => sender.id === 1,
 ) {
   const directory = path.resolve(
     import.meta.dirname,
@@ -112,6 +131,171 @@ const editor = (id: number) =>
     isDestroyed: vi.fn(() => false),
   });
 
+it('routes a single-use review to its initiating window and ignores late approval after cancellation', async () => {
+  const root = await realpath(
+    await mkdtemp(path.join(tmpdir(), 'review-approval-')),
+  );
+  const { document } = await loadStoryLensScenario('dispute');
+  const draft = executeOperator(document, {
+    operator: 'review_dispute',
+    input: { id: paymentDisputeId, status: 'gap_reported' },
+  }).document;
+  const dispute = draft.disputes![0];
+  const proof = {
+    ...dispute,
+    evidenceChain: [
+      ...dispute.evidenceChain,
+      {
+        stepRef: dispute.fieldTarget!.targetStepRef,
+        proofField: 'paid_minor',
+        proofValue: 4500,
+        evidenceLabel: '支付回执',
+        explanation: '从现有回执重算。',
+      },
+    ],
+  };
+  const directory = path.resolve(
+    import.meta.dirname,
+    '../../../../dist/cli-host',
+  );
+  const supervisor = createCliSupervisor({
+    directory,
+    native: path.resolve(directory, '../oasdiff/oasdiff'),
+    drafts: root,
+    executable: process.execPath,
+    resolveLaunchSpec: async () => ({
+      agentId: 'external',
+      supportsMcpPassthrough: true,
+      launch: {
+        command: process.execPath,
+        args: [
+          path.resolve(
+            import.meta.dirname,
+            '../../tests/fixtures/review-agent.mjs',
+          ),
+          JSON.stringify(proof),
+        ],
+      },
+    }),
+  });
+  const request = vi.spyOn(supervisor, 'request');
+  const projectCatalog = createProjectCatalog({
+    starterModelsDirectory,
+    recentProjectsFile: path.join(root, 'recents.json'),
+  });
+  const projects = createWorkspaceWindows(
+    supervisor,
+    projectCatalog,
+    () => true,
+  );
+  const first = editor(1),
+    second = editor(2);
+  const popup = new EventEmitter();
+  const window = Object.assign(popup, { isDestroyed: () => false });
+  mocks.fromWebContents.mockReturnValue(window);
+  const late = Promise.withResolvers<{ response: number }>();
+  mocks.confirmClose
+    .mockReturnValueOnce(late.promise)
+    .mockResolvedValueOnce({ response: 1 });
+  try {
+    await createWorkspace(root, draft, { githubWorkflows: false });
+    registerProjectIpc({
+      projects,
+      projectCatalog,
+      preferences: createAppPreferences(root, root),
+      isDashboard: () => false,
+      ownsProject: () => true,
+      openEditorWindow: vi.fn(),
+    });
+    const open = async (sender: object) => {
+      const result = await invoke<OpenProjectResult>(
+        channels.open,
+        sender,
+        root,
+      );
+      if (!result.success) throw Error(result.error);
+      return result.persistenceId;
+    };
+    await open(first);
+    const handle = await open(second);
+    mocks.fromWebContents.mockClear();
+    const call = (method: string, params: object) =>
+      invoke(runtimeChannels.invoke, second, handle, method, params);
+    const start = (taskId: string) =>
+      call('agent.start', {
+        taskId,
+        operationId: taskId,
+        expectedRevision: 0,
+        prompt: '核对支付流水',
+        focus: {
+          kind: 'canvas',
+          reviewRequest: { kind: 'dispute', disputeId: paymentDisputeId },
+          reviewExecution: { kind: 'dispute', revision: 0 },
+        },
+      });
+    const resolutions = () =>
+      request.mock.calls.filter(
+        ([, , method]) => method === 'approval.resolve',
+      );
+    const terminal = (taskId: string, type: string) =>
+      vi.waitFor(
+        () =>
+          expect(second.send).toHaveBeenCalledWith(
+            runtimeChannels.event,
+            expect.objectContaining({ taskId, type }),
+          ),
+        { timeout: 5000 },
+      );
+    await start('cancel');
+    await vi.waitFor(() => expect(mocks.confirmClose).toHaveBeenCalledOnce(), {
+      timeout: 5000,
+    });
+    expect(mocks.fromWebContents).toHaveBeenCalledExactlyOnceWith(second);
+    const signal: AbortSignal = mocks.confirmClose.mock.calls[0][1].signal;
+    expect(signal.aborted).toBe(false);
+    await call('agent.cancel', { taskId: 'cancel' });
+    await terminal('cancel', 'cancelled');
+    expect(signal.aborted).toBe(true);
+    late.resolve({ response: 1 });
+    await expect(call('workspace.snapshot', {})).resolves.toMatchObject({
+      revision: 0,
+    });
+    expect(resolutions()).toHaveLength(0);
+    await start('approved');
+    await terminal('approved', 'completed');
+    expect(resolutions()).toEqual([
+      [
+        second.id,
+        handle,
+        'approval.resolve',
+        expect.objectContaining({
+          taskId: 'approved',
+          allow: true,
+          expectedRevision: 0,
+        }),
+      ],
+    ]);
+    await expect(call('workspace.snapshot', {})).resolves.toMatchObject({
+      revision: 1,
+      data: {
+        document: {
+          disputes: [
+            expect.objectContaining({
+              id: paymentDisputeId,
+              status: 'pending_review',
+            }),
+          ],
+        },
+      },
+    });
+  } finally {
+    late.resolve({ response: 0 });
+    mocks.confirmClose.mockReset();
+    mocks.fromWebContents.mockReset();
+    await supervisor.shutdown();
+    await rm(root, { recursive: true, force: true });
+  }
+}, 25000);
 it('suggests safe unused paths and only reveals known projects', async () => {
   const root = await realpath(
     await mkdtemp(path.join(tmpdir(), 'dashboard-ipc-')),
@@ -289,9 +473,24 @@ describe('project persistence IPC', () => {
       expect(JSON.stringify(opened.success && opened.document)).not.toContain(
         '开通确认函',
       );
-      expect(
-        await invoke(channels.open, contents, root, 'discard-pending'),
-      ).not.toHaveProperty('initialPrompt');
+      if (!opened.success || !opened.persistenceId || !opened.sourceDigest)
+        throw Error('Opening did not bind the editor');
+      const reloaded = await invoke<OpenProjectResult>(
+        channels.open,
+        contents,
+        root,
+        {
+          persistenceId: opened.persistenceId,
+          sourceDigest: opened.sourceDigest,
+        },
+      );
+      expect(reloaded).toMatchObject({ success: true });
+      expect(reloaded).not.toHaveProperty('initialPrompt');
+      expect(reloaded).not.toHaveProperty(
+        'persistenceId',
+        opened.persistenceId,
+      );
+      expect(await projects.drain()).toBe(true);
     } finally {
       listEditorWindows().forEach((window) => window.destroy());
       vi.unstubAllGlobals();
@@ -337,6 +536,7 @@ describe('project persistence IPC', () => {
       );
       if (!opened.success) throw new Error(opened.error);
       const { persistenceId } = opened;
+      if (!persistenceId) throw Error('Opening did not bind the editor');
       const input = {
         expectedRevision: 0,
         operationId: 'edit',
@@ -403,7 +603,11 @@ describe('project persistence IPC', () => {
       await vi.waitFor(() =>
         expect(sender.send).toHaveBeenCalledWith(
           channels.persistenceStatus,
-          expect.objectContaining({ persistenceId, kind: 'conflict' }),
+          expect.objectContaining({
+            persistenceId,
+            kind: 'conflict',
+            seq: expect.any(Number),
+          }),
         ),
       );
       await expect(
@@ -423,15 +627,68 @@ describe('project persistence IPC', () => {
       ).rejects.toThrow('SOURCE_CHANGED');
       expect(await readFile(file, 'utf8')).toBe(external);
       expect(other.send).not.toHaveBeenCalled();
-      const reloaded = await invoke<OpenProjectResult>(
-        channels.open,
+      await expect(
+        invoke(channels.inspectDisk, other, root),
+      ).resolves.toMatchObject({ success: false });
+      const inspected = await invoke<InspectDiskResult>(
+        channels.inspectDisk,
         sender,
         root,
-        'discard-pending',
       );
+      if (!inspected.success || !inspected.sourceDigest)
+        throw Error('No disk version');
+      expect(inspected).toMatchObject({
+        document: { manifest: { name: 'external title' } },
+      });
+      expect(inspected).not.toHaveProperty('persistenceId');
+      const reload = (sourceDigest: string, handle = persistenceId) =>
+        invoke<OpenProjectResult>(channels.open, sender, root, {
+          persistenceId: handle,
+          sourceDigest,
+        });
+      await expect(
+        reload(inspected.sourceDigest, 'previous-handle'),
+      ).resolves.toEqual({
+        success: false,
+        error: 'INVALID_WORKSPACE_HANDLE',
+      });
+      await writeFile(
+        file,
+        external.replace('external title', 'newer disk title'),
+      );
+      await expect(reload(inspected.sourceDigest)).resolves.toEqual({
+        success: false,
+        error: 'WORKSPACE_DISK_CHANGED',
+      });
+      const snapshot = () =>
+        invoke(
+          runtimeChannels.invoke,
+          sender,
+          persistenceId,
+          'workspace.snapshot',
+        );
+      await expect(snapshot()).resolves.toMatchObject({
+        data: {
+          revision: 1,
+          document: { manifest: { name: 'Editable project 2' } },
+        },
+      });
+      const fresh = await invoke<InspectDiskResult>(
+        channels.inspectDisk,
+        sender,
+        root,
+      );
+      if (!fresh.success || !fresh.sourceDigest)
+        throw Error('No fresh disk version');
+      const reloaded = await reload(fresh.sourceDigest);
       expect(reloaded).toMatchObject({
         success: true,
-        document: { manifest: { name: 'external title' } },
+        snapshot: {
+          revision: 0,
+          persistedRevision: 0,
+          sourceDigest: fresh.sourceDigest,
+        },
+        document: { manifest: { name: 'newer disk title' } },
       });
       await expect(change(sender)).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
       expect(await projects.drain()).toBe(true);
@@ -442,6 +699,314 @@ describe('project persistence IPC', () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+});
+
+it('verifies the disk after a shared writer leaves and ignores callbacks from the retired binding', async () => {
+  const root = await realpath(
+    await mkdtemp(path.join(tmpdir(), 'workspace-reload-')),
+  );
+  const sender = editor(10);
+  const other = editor(11);
+  try {
+    const projectCatalog = createProjectCatalog({
+      starterModelsDirectory,
+      recentProjectsFile: path.join(root, 'recent.json'),
+    });
+    const owns = (_sender: WebContents, candidate: string) =>
+      candidate === root;
+    const projects = connect(projectCatalog, root, owns);
+    const [supervisor] = hosts;
+    if (!supervisor) throw Error('CLI supervisor missing');
+    const attach = supervisor.attach;
+    const attaching = vi.spyOn(supervisor, 'attach');
+    await expect(
+      projects.create({ targetPath: root, name: 'Shared model' }),
+    ).resolves.toMatchObject({ success: true });
+    registerProjectIpc({
+      isDashboard: () => false,
+      projects,
+      projectCatalog,
+      preferences: createAppPreferences(root, root),
+      openEditorWindow: vi.fn(),
+      ownsProject: owns,
+    });
+    const first = await invoke<OpenProjectResult>(channels.open, sender, root);
+    const second = await invoke<OpenProjectResult>(channels.open, other, root);
+    if (
+      !first.success ||
+      !first.persistenceId ||
+      !first.sourceDigest ||
+      !second.success ||
+      !second.persistenceId
+    )
+      throw Error('Editors did not open');
+    const { persistenceId, sourceDigest } = first;
+    const reload = (digest: string) =>
+      invoke<OpenProjectResult>(channels.open, sender, root, {
+        persistenceId,
+        sourceDigest: digest,
+      });
+    await expect(reload(sourceDigest)).resolves.toEqual({
+      success: false,
+      error: 'WORKSPACE_RELOAD_IN_USE',
+    });
+    await expect(
+      invoke(
+        runtimeChannels.invoke,
+        sender,
+        persistenceId,
+        'workspace.snapshot',
+      ),
+    ).resolves.toMatchObject({ sessionId: persistenceId });
+    other.isDestroyed.mockReturnValue(true);
+    other.emit('destroyed');
+    await vi.waitFor(() =>
+      expect(supervisor.connected(second.persistenceId!)).toBe(false),
+    );
+
+    const file = path.join(first.project.modelDirectory, 'model.json');
+    const modified = (await readFile(file, 'utf8')).replace(
+      'Shared model',
+      'Version replaced on disk',
+    );
+    attaching.mockImplementationOnce(async (...args) => {
+      await writeFile(file, modified);
+      return attach(...args);
+    });
+    await expect(reload(sourceDigest)).resolves.toEqual({
+      success: false,
+      error: 'WORKSPACE_RELOAD_RESULT_UNKNOWN',
+    });
+    expect(sender.send).toHaveBeenCalledWith(runtimeChannels.event, {
+      type: 'disconnected',
+      sessionId: persistenceId,
+    });
+    await expect(
+      invoke(
+        runtimeChannels.invoke,
+        sender,
+        persistenceId,
+        'workspace.snapshot',
+      ),
+    ).rejects.toThrow('CLI_DISCONNECTED_RESULT_UNKNOWN');
+    const disk = await invoke<InspectDiskResult>(
+      channels.inspectDisk,
+      sender,
+      root,
+    );
+    if (!disk.success || !disk.sourceDigest) throw Error('No disk version');
+    expect(disk.document.manifest.name).toBe('Version replaced on disk');
+    const reloaded = await reload(disk.sourceDigest);
+    expect(reloaded).toMatchObject({
+      success: true,
+      snapshot: { sourceDigest: disk.sourceDigest },
+    });
+    expect(reloaded).not.toHaveProperty('persistenceId', persistenceId);
+    const originalNotify = attaching.mock.calls[0]![2];
+    sender.send.mockClear();
+    originalNotify({ type: 'disconnected', sessionId: persistenceId });
+    originalNotify({
+      sessionId: persistenceId,
+      seq: 99,
+      revision: 99,
+      type: 'persistence',
+      data: { status: { kind: 'failed' } },
+    });
+    expect(sender.send).not.toHaveBeenCalled();
+    await expect(projects.drain()).resolves.toBe(true);
+  } finally {
+    await stopHosts();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('keeps the conflicted draft when copy is canceled and saves it separately on confirmation', async () => {
+  const base = await realpath(
+    await mkdtemp(path.join(tmpdir(), 'editor-copy-')),
+  );
+  const root = path.join(base, 'project');
+  const copy = path.join(base, 'copy');
+  const sender = editor(1);
+  mocks.confirmClose.mockReset();
+  try {
+    await mkdir(root);
+    await mkdir(copy);
+    const projectCatalog = createProjectCatalog({
+      starterModelsDirectory,
+      recentProjectsFile: path.join(base, 'recent.json'),
+    });
+    const projects = connect(projectCatalog, base);
+    const created = await projects.create({
+      targetPath: root,
+      name: 'Canvas title',
+    });
+    if (!created.success) throw Error(created.error);
+    registerProjectIpc({
+      isDashboard: () => false,
+      projects,
+      projectCatalog,
+      preferences: createAppPreferences(base, base),
+      openEditorWindow: vi.fn(),
+      ownsProject: (contents, candidate) =>
+        contents.id === sender.id && candidate === root,
+    });
+    const opened = await invoke<OpenProjectResult>(channels.open, sender, root);
+    if (!opened.success || !opened.persistenceId)
+      throw Error('Missing workspace');
+    const file = path.join(created.project.modelDirectory, 'model.json');
+    const external = (await readFile(file, 'utf8')).replace(
+      'Canvas title',
+      'External title',
+    );
+    await invoke(
+      runtimeChannels.invoke,
+      sender,
+      opened.persistenceId,
+      'model.apply',
+      {
+        expectedRevision: 0,
+        operationId: 'unsaved-title',
+        operator: 'update_model_manifest',
+        input: { name: 'Unsaved draft' },
+      },
+    );
+    await writeFile(file, external);
+    mocks.confirmClose.mockResolvedValueOnce({ response: 1 });
+    mocks.pickDirectory.mockResolvedValueOnce({
+      canceled: true,
+      filePaths: [],
+    });
+    expect(await projects.drain()).toBe(false);
+    expect(mocks.confirmClose).toHaveBeenCalledWith(
+      expect.objectContaining({
+        buttons: ['返回编辑器', '另存副本', '放弃并关闭'],
+      }),
+    );
+    expect(projects.hasPending()).toBe(true);
+    mocks.confirmClose
+      .mockResolvedValueOnce({ response: 1 })
+      .mockResolvedValueOnce({ response: 0 });
+    mocks.pickDirectory.mockResolvedValueOnce({
+      canceled: false,
+      filePaths: [root],
+    });
+    expect(await projects.drain()).toBe(false);
+    expect(mocks.confirmClose).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        buttons: ['返回编辑器', '另存副本', '放弃并关闭'],
+        detail: expect.stringContaining('另存副本失败'),
+      }),
+    );
+    mocks.confirmClose.mockResolvedValueOnce({ response: 1 });
+    mocks.pickDirectory.mockResolvedValueOnce({
+      canceled: false,
+      filePaths: [copy],
+    });
+    expect(await projects.drain()).toBe(true);
+    expect(await readFile(file, 'utf8')).toBe(external);
+    expect(
+      JSON.parse(
+        await readFile(path.join(copy, path.relative(root, file)), 'utf8'),
+      ).name,
+    ).toBe('Unsaved draft');
+    expect(projects.hasPending()).toBe(false);
+  } finally {
+    mocks.confirmClose.mockReset();
+    mocks.pickDirectory.mockReset();
+    await stopHosts();
+    await rm(base, { recursive: true, force: true });
+  }
+});
+
+it('keeps a disconnected editor on canceled quit and requires explicit discard to quit', async () => {
+  const root = await realpath(
+    await mkdtemp(path.join(tmpdir(), 'workspace-disconnect-')),
+  );
+  const sender = editor(1);
+  mocks.confirmClose.mockReset();
+  mocks.quit.mockClear();
+  try {
+    const projectCatalog = createProjectCatalog({
+      starterModelsDirectory,
+      recentProjectsFile: path.join(root, 'recent.json'),
+    });
+    const projects = connect(projectCatalog, root);
+    const [supervisor] = hosts;
+    if (!supervisor) throw Error('CLI supervisor missing');
+    await expect(
+      projects.create({ targetPath: root, name: 'Saved model' }),
+    ).resolves.toMatchObject({ success: true });
+    registerProjectIpc({
+      isDashboard: () => false,
+      projects,
+      projectCatalog,
+      preferences: createAppPreferences(root, root),
+      openEditorWindow: vi.fn(),
+      ownsProject: () => true,
+    });
+    const opened = await invoke<OpenProjectResult>(channels.open, sender, root);
+    if (!opened.success || !opened.persistenceId)
+      throw Error('Editor did not open');
+    const host = await supervisor.start();
+    if (!host.pid) throw Error('No CLI PID');
+    const reload = vi.fn();
+    const reloadIgnoringCache = vi.fn();
+    const contents = Object.assign(sender, {
+      reload,
+      reloadIgnoringCache,
+    }) as unknown as WebContents;
+    projects.reloadWindow(contents, false);
+    expect(reload).toHaveBeenCalledOnce();
+    process.kill(host.pid, 'SIGKILL');
+    await host.exit;
+    expect(sender.send).toHaveBeenCalledWith(runtimeChannels.event, {
+      type: 'disconnected',
+      sessionId: opened.persistenceId,
+    });
+    projects.reloadWindow(contents, false);
+    projects.reloadWindow(contents, true);
+    expect(reload).toHaveBeenCalledOnce();
+    expect(reloadIgnoringCache).not.toHaveBeenCalled();
+    const overrideUnload = vi.fn();
+    sender.emit('will-prevent-unload', { preventDefault: overrideUnload });
+    expect(overrideUnload).not.toHaveBeenCalled();
+    projects.registerQuit();
+    const beforeQuit = mocks.appEvents.get('before-quit')!;
+    const preventDefault = vi.fn();
+    mocks.confirmClose.mockResolvedValueOnce({ response: 0 });
+    beforeQuit({ preventDefault });
+    beforeQuit({ preventDefault });
+    await vi.waitFor(() => expect(mocks.confirmClose).toHaveBeenCalledOnce());
+    expect(mocks.confirmClose).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining('写入结果未知'),
+        buttons: ['返回编辑器', '放弃并关闭'],
+      }),
+    );
+    expect(mocks.quit).not.toHaveBeenCalled();
+    expect(projects.hasPending()).toBe(true);
+    await expect(
+      invoke(channels.inspectDisk, sender, root),
+    ).resolves.toMatchObject({
+      success: true,
+      document: { manifest: { name: 'Saved model' } },
+      sourceDigest: opened.sourceDigest,
+    });
+    mocks.confirmClose.mockResolvedValueOnce({ response: 1 });
+    beforeQuit({ preventDefault });
+    await vi.waitFor(() => expect(mocks.quit).toHaveBeenCalledOnce());
+    expect(projects.hasPending()).toBe(false);
+    sender.emit('will-prevent-unload', { preventDefault: overrideUnload });
+    expect(overrideUnload).toHaveBeenCalledOnce();
+    expect(preventDefault).toHaveBeenCalledTimes(3);
+    beforeQuit({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(3);
+  } finally {
+    mocks.confirmClose.mockReset();
+    mocks.appEvents.clear();
+    await stopHosts();
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 it('starts a draft with source text and saves persisted changes into an existing repository directory', async () => {
@@ -640,12 +1205,43 @@ it('remembers only successful CLI creates and opens and preserves starter files'
     if (!host) throw Error('CLI supervisor missing');
     vi.spyOn(host, 'close').mockRejectedValueOnce(new Error('save failed'));
     mocks.fromWebContents.mockReturnValueOnce({ isDestroyed: () => false });
-    mocks.confirmClose.mockResolvedValueOnce({ response: 0 });
-    expect(await projects.drain()).toBe(false);
+    const choice = Promise.withResolvers<{ response: number }>();
+    mocks.confirmClose.mockReturnValueOnce(choice.promise);
+    const draining = projects.drain();
+    await expect(
+      invoke(
+        runtimeChannels.invoke,
+        sender,
+        reopened.persistenceId,
+        'workspace.snapshot',
+      ),
+    ).rejects.toThrow('WORKSPACE_CLOSE_IN_PROGRESS');
+    choice.resolve({ response: 0 });
+    expect(await draining).toBe(false);
+    expect(sender.send).toHaveBeenCalledWith(runtimeChannels.event, {
+      type: 'closeCancelled',
+      sessionId: reopened.persistenceId,
+    });
     expect(mocks.confirmClose).toHaveBeenCalledOnce();
     expect(projects.hasPending()).toBe(true);
     await rename(1, 'saved on quit');
+    const closeRequests = vi.mocked(host.close);
+    closeRequests
+      .mockClear()
+      .mockRejectedValueOnce(new Error('save failed again'));
+    const recoveryRequests = vi.spyOn(host, 'request');
+    mocks.confirmClose.mockResolvedValueOnce({ response: 1 });
     expect(await projects.drain()).toBe(true);
+    expect(recoveryRequests).toHaveBeenCalledExactlyOnceWith(
+      sender.id,
+      reopened.persistenceId,
+      'workspace.flush',
+      {},
+    );
+    const [failedClose, retriedClose] = closeRequests.mock.invocationCallOrder;
+    const [flushed] = recoveryRequests.mock.invocationCallOrder;
+    expect(failedClose).toBeLessThan(flushed);
+    expect(flushed).toBeLessThan(retriedClose);
     expect(projects.hasPending()).toBe(false);
     expect(
       JSON.parse(

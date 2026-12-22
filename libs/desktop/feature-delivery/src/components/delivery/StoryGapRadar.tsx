@@ -975,9 +975,11 @@ export function StoryGapRadar({
               <p role={invalid || selectedCallMissing ? 'status' : undefined}>
                 {ambiguous
                   ? '指定的契约目标有多个匹配项，请重新选择。'
-                  : invalid || selectedCallMissing
-                    ? '指定的契约目标已失效。'
-                    : '没有符合条件的契约条目。'}
+                  : invalid && selected?.caseId !== undefined
+                    ? '所选验收用例已失效，请重新选择。'
+                    : invalid || selectedCallMissing
+                      ? '指定的契约目标已失效。'
+                      : '没有符合条件的契约条目。'}
               </p>
               <Button variant="outline" size="xs" onClick={() => onView({})}>
                 清除筛选

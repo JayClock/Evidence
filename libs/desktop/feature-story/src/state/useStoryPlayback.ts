@@ -1,17 +1,42 @@
-import { useCallback, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { skipToken, useQuery } from '@tanstack/react-query';
+import { createActor } from 'xstate';
 import {
   collectBlockedStorySteps,
   createDomainGraph,
   resolveStorySteps,
+  type BusinessStoryProjection,
   type FlowScenarioTrace,
   type FlowStepTrace,
+  type JourneyStepPreview,
+  type StoryActSummary,
   type StoryScene,
 } from '@evidence/model-core';
-import type { WhatIfTrigger } from '@evidence/fulfillment';
-import type { DomainModelDocument, StoryStepAST } from '@evidence/schema';
-import { modeledStoryOutcomes, stepRef, storyForks } from './storyForks';
-import { isFulfillmentRequest } from '@evidence/schema';
+import type {
+  WhatIfTrigger,
+  WhatIfTriggerEvaluation,
+} from '@evidence/fulfillment';
+import {
+  isFulfillmentRequest,
+  type DomainModelDocument,
+  type StoryStepAST,
+} from '@evidence/schema';
+import {
+  modeledStoryOutcomes,
+  storyForks,
+  type ModeledStoryOutcome,
+  type StoryFork,
+} from './storyForks';
+import {
+  storyPlaybackMachine,
+  type PlaybackTarget,
+} from './storyPlaybackMachine';
 import { type WhatIfCapability, hasWhatIfBreach } from './whatIfCapability';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import type { EvidenceStoryApi } from '@evidence/desktop-contracts/story';
@@ -42,6 +67,53 @@ export interface StoryPlaybackOptions {
   onPositionChange?: (flowId: string, sequence: number) => void;
 }
 
+export interface StoryPlaybackController {
+  playbackScope?: string;
+  flows: readonly FlowScenarioTrace[];
+  activeFlowId: string | undefined;
+  currentStepSequence: number;
+  step: FlowStepTrace | undefined;
+  scene: StoryScene | undefined;
+  activeAct: StoryActSummary | undefined;
+  scenes: readonly StoryScene[];
+  forksByStep: Map<number, StoryFork[]> | undefined;
+  forkedFrom: FlowScenarioTrace['forkedFrom'];
+  journeyPreview: JourneyStepPreview | null;
+  projection: BusinessStoryProjection | undefined;
+  loading: boolean;
+  error: string | undefined;
+  stale: boolean;
+  ready: boolean;
+  stepError: string | undefined;
+  stepDetailReady: boolean;
+  stepCount: number;
+  stepNumber: number;
+  canPrevious: boolean;
+  canNext: boolean;
+  selectFlow: (flowId: string, atStep?: FlowStepTrace) => void;
+  openAtEntityExample: (entityId: string) => boolean;
+  first: () => void;
+  previous: () => void;
+  next: () => void;
+  retry: () => void;
+  whatIfCapability: WhatIfCapability | undefined;
+  whatIfRequests: FlowStepTrace[];
+  whatIfRequestTarget: FlowStepTrace | undefined;
+  isWhatIfRequest: boolean;
+  pendingWhatIfTrigger: string | undefined;
+  jumpToStep: (sequence: number) => void;
+  selectWhatIfTrigger: (trigger: WhatIfTrigger) => void;
+  activeEvaluation: WhatIfTriggerEvaluation | undefined;
+  evaluationError: string | undefined;
+  activeWhatIfFocus: WhatIfFocus | null;
+  beginWhatIfDiscussion: () => WhatIfFocus | null;
+  modeledOutcomes: ModeledStoryOutcome[];
+  hasSandboxBreach: boolean;
+  breachedStep: number | undefined;
+  blockedScenes: Map<number, StoryScene>;
+  resetSceneTrial: () => void;
+}
+
 /** The stage, narration and sandbox share the same story snapshot. */
 export const useStoryPlayback = ({
   api,
@@ -53,21 +125,40 @@ export const useStoryPlayback = ({
   flowId,
   stepSequence,
   onPositionChange,
-}: StoryPlaybackOptions) => {
-  const [localFlowId, setPreferredFlowId] = useState<string>();
-  const [position, setPosition] = useState<{
-    flowId?: string;
-    ref?: string;
-    index: number;
-  }>({ index: 0 });
-  const preferredFlowId =
-    flowId === undefined ? localFlowId : (flowId ?? undefined);
-  const controlled = stepSequence !== undefined;
+}: StoryPlaybackOptions): StoryPlaybackController => {
   const activeHandle = enabled ? handle : undefined;
+  const workspace = useMemo(
+    () => ({ activeHandle, rootPath }),
+    [activeHandle, rootPath],
+  );
+  const [actor] = useState(() =>
+    createActor(storyPlaybackMachine, { input: workspace }),
+  );
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      const subscription = actor.subscribe(notify);
+      return () => subscription.unsubscribe();
+    },
+    [actor],
+  );
+  const selection = useSyncExternalStore(
+    subscribe,
+    () => actor.getSnapshot().context.selection,
+  );
+  const controlled = stepSequence !== undefined;
+  const local =
+    !controlled && selection.workspace === workspace ? selection : undefined;
+  const position = local?.position;
+  const preferredFlowId =
+    flowId === undefined ? local?.preferredFlowId : (flowId ?? undefined);
+  const playbackScope = useMemo(
+    () => JSON.stringify([activeHandle, rootPath, revision]),
+    [activeHandle, rootPath, revision],
+  );
   const scope = storyQueryScope(activeHandle, rootPath, revision);
   const waitingForEdit = useStoryEditDelay(activeHandle, rootPath, revision, {
     flowId: preferredFlowId,
-    step: controlled ? stepSequence : position.ref,
+    step: controlled ? stepSequence : position?.ref,
   });
   const project = useQuery({
     ...storyQueryPolicy,
@@ -107,19 +198,17 @@ export const useStoryPlayback = ({
     project.error === null ? undefined : storyReadError(project.error);
   const stale =
     !project.data || project.isPlaceholderData || loading || !!error;
-  if (!controlled && !stale && selected?.flow.flowId !== position.flowId)
-    setPosition({ flowId: selected?.flow.flowId, index: 0 });
   const matchesFlow = !controlled || selected?.flow.flowId === flowId;
   const flow = matchesFlow ? selected?.flow : undefined;
   const projection = matchesFlow ? selected?.projection : undefined;
   const localSteps = useMemo(() => localStepsOf(flow), [flow]);
-  const sameFlow = position.flowId === flow?.flowId;
+  const sameFlow = position !== undefined && position.flowId === flow?.flowId;
   const matchingIndex =
     sameFlow && position.ref !== undefined
-      ? localSteps.findIndex((step) => stepRef(step) === position.ref)
+      ? localSteps.findIndex((step) => step.ref === position.ref)
       : -1;
   const index = controlled
-    ? (localSteps.findIndex((step) => step.sequence === stepSequence) ?? -1)
+    ? localSteps.findIndex((step) => step.sequence === stepSequence)
     : matchingIndex >= 0
       ? matchingIndex
       : sameFlow
@@ -147,6 +236,37 @@ export const useStoryPlayback = ({
   );
   const flowReady = activeHandle !== undefined && !stale && flow !== undefined;
   const ready = flowReady && step !== undefined;
+  const currentFlowId = flow?.flowId;
+  const currentStepRef = step?.ref;
+  const target = useMemo<PlaybackTarget>(
+    () => ({
+      playbackScope,
+      preferredFlowId,
+      flowId: currentFlowId,
+      stepRef: currentStepRef,
+      stepSequence,
+      currentProjection: !stale,
+    }),
+    [
+      playbackScope,
+      preferredFlowId,
+      currentFlowId,
+      currentStepRef,
+      stepSequence,
+      stale,
+    ],
+  );
+  useLayoutEffect(() => {
+    actor.start();
+    actor.send({ type: 'bind', workspace, target });
+    return () => actor.send({ type: 'unbind' });
+  }, [actor, workspace, target, position]);
+  const isCurrentTarget = useCallback(
+    () =>
+      activeHandle !== undefined &&
+      actor.getSnapshot().context.target === target,
+    [activeHandle, actor, target],
+  );
   const activeStepFlowId = ready ? flow.flowId : undefined;
   const activeStepRef = ready ? step.ref : undefined;
   const detail = useQuery({
@@ -173,19 +293,27 @@ export const useStoryPlayback = ({
   const moveTo = useCallback(
     (nextIndex: number) => {
       const next = localSteps[nextIndex];
-      if (next && flow) {
+      if (next && flow && isCurrentTarget()) {
         if (controlled) {
           onPositionChange?.(flow.flowId, next.sequence);
           return;
         }
-        setPosition({
-          flowId: flow.flowId,
-          ref: stepRef(next),
-          index: nextIndex,
+        actor.send({
+          type: 'move',
+          target,
+          position: { flowId: flow.flowId, ref: next.ref, index: nextIndex },
         });
       }
     },
-    [flow, localSteps, controlled, onPositionChange],
+    [
+      flow,
+      localSteps,
+      controlled,
+      onPositionChange,
+      isCurrentTarget,
+      actor,
+      target,
+    ],
   );
 
   const whatIfCapability = useMemo<WhatIfCapability | undefined>(() => {
@@ -237,6 +365,7 @@ export const useStoryPlayback = ({
     !!step && !!graph && isFulfillmentRequest(graph.getEntity(step.entityId));
   const openAtEntityExample = useCallback(
     (entityId: string) => {
+      if (!isCurrentTarget()) return false;
       if (ready) {
         const target =
           step.entityId === entityId
@@ -285,11 +414,16 @@ export const useStoryPlayback = ({
           return false;
         }
       }
-      setPosition({ flowId, ref: `${flowId}#${selected.id}`, index: 0 });
-      setPreferredFlowId(flowId);
+      actor.send({
+        type: 'move',
+        target,
+        position: { flowId, ref: `${flowId}#${selected.id}`, index: 0 },
+        selectFlow: true,
+      });
       return true;
     },
     [
+      isCurrentTarget,
       ready,
       localSteps,
       step,
@@ -300,28 +434,13 @@ export const useStoryPlayback = ({
       controlled,
       onPositionChange,
       flows,
+      actor,
+      target,
     ],
   );
 
-  const sceneTarget = useMemo(
-    () => ({
-      activeHandle,
-      rootPath,
-      revision,
-      activeStepFlowId,
-      activeStepRef,
-    }),
-    [activeHandle, rootPath, revision, activeStepFlowId, activeStepRef],
-  );
-  type SandboxMode =
-    | { kind: 'discuss' }
-    | { kind: 'simulate'; triggerId: string };
-  const [sandbox, setSandbox] = useState<{
-    target: typeof sceneTarget;
-    mode?: SandboxMode;
-  }>({ target: sceneTarget });
-  if (sandbox.target !== sceneTarget) setSandbox({ target: sceneTarget });
-  const mode = sandbox.target === sceneTarget ? sandbox.mode : undefined;
+  const mode =
+    selection.trial?.target === target ? selection.trial.mode : undefined;
   const triggerId =
     mode?.kind === 'simulate' &&
     whatIfCapability?.status === 'eligible' &&
@@ -352,29 +471,29 @@ export const useStoryPlayback = ({
         : skipToken,
   });
   const activeEvaluation =
-    triggerId && !simulation.isFetching && !simulation.isError
+    triggerId !== undefined && !simulation.isFetching && !simulation.isError
       ? simulation.data?.evaluation
       : undefined;
   const resetSceneTrial = useCallback(() => {
-    setSandbox((current) =>
-      current.mode ? { target: current.target } : current,
-    );
-  }, []);
+    actor.send({ type: 'resetTrial', target });
+  }, [actor, target]);
   const selectWhatIfTrigger = (trigger: WhatIfTrigger) => {
     if (
+      !isCurrentTarget() ||
       whatIfCapability?.status !== 'eligible' ||
       !whatIfCapability.triggers.some(({ id }) => id === trigger.id)
     )
       return;
-    if (trigger.id !== triggerId) {
-      setSandbox({
-        target: sceneTarget,
-        mode: { kind: 'simulate', triggerId: trigger.id },
-      });
-    } else if (simulation.isError) {
+    const selectedMode = actor.getSnapshot().context.selection.trial?.mode;
+    if (
+      selectedMode?.kind === 'simulate' &&
+      selectedMode.triggerId === trigger.id &&
+      triggerId === trigger.id &&
+      simulation.isError
+    ) {
       void simulation.refetch({ cancelRefetch: false });
     } else {
-      resetSceneTrial();
+      actor.send({ type: 'simulate', target, triggerId: trigger.id });
     }
   };
   const hasSandboxBreach = hasWhatIfBreach(activeEvaluation);
@@ -409,8 +528,9 @@ export const useStoryPlayback = ({
   const activeWhatIfFocus =
     activeEvaluation || mode?.kind === 'discuss' ? discussionFocus : null;
   const beginWhatIfDiscussion = () => {
+    if (!isCurrentTarget()) return null;
     if (discussionFocus && !activeEvaluation)
-      setSandbox({ target: sceneTarget, mode: { kind: 'discuss' } });
+      actor.send({ type: 'discuss', target });
     return discussionFocus;
   };
   const blockedScenes = useMemo(() => {
@@ -431,17 +551,24 @@ export const useStoryPlayback = ({
     return blocked;
   }, [flow, breachedStep, scenes, activeEvaluation]);
   const selectFlow = (flowId: string, atStep?: FlowStepTrace) => {
+    if (!isCurrentTarget()) return;
     const targetFlow = flows.find((flow) => flow.flowId === flowId);
-    const start =
-      atStep && (targetFlow?.journey || atStep.origin === 'local')
-        ? atStep
-        : localStepsOf(targetFlow)[0];
+    const steps = localStepsOf(targetFlow);
+    let start: FlowStepTrace | undefined = steps[0];
+    if (atStep && (targetFlow?.journey || atStep.origin === 'local')) {
+      start = targetFlow ? steps.find(({ ref }) => ref === atStep.ref) : atStep;
+      if (!start) return;
+    }
     if (controlled) {
       onPositionChange?.(flowId, start?.sequence ?? 1);
       return;
     }
-    setPosition({ flowId, ref: start && stepRef(start), index: 0 });
-    setPreferredFlowId(flowId);
+    actor.send({
+      type: 'move',
+      target,
+      position: { flowId, ref: start?.ref, index: 0 },
+      selectFlow: true,
+    });
   };
   const jumpToStep = (sequence: number) => {
     if (!flowReady || blockedScenes.has(sequence)) return;
@@ -469,6 +596,7 @@ export const useStoryPlayback = ({
     [ready, graph, flows, step],
   );
   return {
+    playbackScope,
     flows,
     activeFlowId,
     currentStepSequence: step?.sequence ?? 0,
@@ -506,9 +634,9 @@ export const useStoryPlayback = ({
       }
     },
     retry: () => {
+      if (!isCurrentTarget()) return;
       if (stepError) void detail.refetch({ cancelRefetch: false });
-      else if (activeHandle !== undefined && !waitingForEdit)
-        void project.refetch({ cancelRefetch: false });
+      else if (!waitingForEdit) void project.refetch({ cancelRefetch: false });
     },
     whatIfCapability,
     whatIfRequests: whatIfRequestOptions?.linked.length
@@ -524,7 +652,7 @@ export const useStoryPlayback = ({
     selectWhatIfTrigger,
     activeEvaluation,
     evaluationError:
-      triggerId && simulation.error !== null
+      triggerId !== undefined && simulation.error !== null
         ? storyReadError(simulation.error)
         : undefined,
     activeWhatIfFocus,
@@ -536,5 +664,3 @@ export const useStoryPlayback = ({
     resetSceneTrial,
   };
 };
-
-export type StoryPlaybackController = ReturnType<typeof useStoryPlayback>;

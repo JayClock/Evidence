@@ -27,9 +27,10 @@ import { STORY_REFRESH_DELAY } from '../../state/storyQueries';
 import { storyQueryTestProvider } from '../../../test-support/storyQueryProvider';
 import { StoryDrawer } from './StoryDrawer';
 import { STORY_REHEARSAL_INTERVAL } from '../../state/useStoryRehearsal';
-import type {
-  StageStoryComments,
-  ValidateComments,
+import {
+  useStoryReviewComments,
+  type StageStoryComments,
+  type ValidateComments,
 } from '../../state/useStoryReviewComments';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
 
@@ -46,7 +47,7 @@ const setup = async ({
   onViewConcept = undefined as React.ComponentProps<
     typeof StoryDrawer
   >['onViewConcept'],
-  validateComments = undefined as ValidateComments | undefined,
+  validateComments = ((focus) => ({ focus, invalid: [] })) as ValidateComments,
   onLocateComment = undefined as React.ComponentProps<
     typeof StoryDrawer
   >['onLocateComment'],
@@ -130,6 +131,7 @@ const setup = async ({
     });
     source = liveDocument;
     const [lens, setLens] = useState(engineering);
+    const reviewComments = useStoryReviewComments('drawer-test');
     const playback = useStoryPlayback({
       api: window.evidenceAPI.story,
       handle: 'drawer-test',
@@ -142,6 +144,7 @@ const setup = async ({
       <>
         <button onClick={() => setLens(!lens)}>切换视角</button>
         <StoryDrawer
+          reviewComments={reviewComments}
           playback={drawerPlayback(playback)}
           aiConfigured={aiConfigured}
           onConfigureAi={onConfigureAi}
@@ -228,6 +231,29 @@ describe('StoryDrawer', () => {
       vi.advanceTimersByTimeAsync(STORY_REHEARSAL_INTERVAL * 2),
     );
     expect(currentStep()).toHaveAttribute('data-story-step-key', first.ref);
+  });
+
+  it('cancels autoplay from the pause button and can explicitly resume', async () => {
+    const { flow } = await setup();
+    const transport = within(screen.getByRole('group', { name: '故事演练' }));
+    fireEvent.click(transport.getByRole('button', { name: '开始演练' }));
+    fireEvent.click(transport.getByRole('button', { name: '暂停演练' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STORY_REHEARSAL_INTERVAL * 2);
+    });
+    expect(currentStep()).toHaveAttribute(
+      'data-story-step-key',
+      flow.steps[0]!.ref,
+    );
+
+    fireEvent.click(transport.getByRole('button', { name: '开始演练' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STORY_REHEARSAL_INTERVAL);
+    });
+    expect(currentStep()).toHaveAttribute(
+      'data-story-step-key',
+      flow.steps[1]!.ref,
+    );
   });
 
   it('shows the flow title and progress without tabs or dispute chrome for a historical story', async () => {
