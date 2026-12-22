@@ -71,8 +71,7 @@ export function createLivePersistence({
   let pending: LivePersistenceInput | undefined;
   let running: Promise<void> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let failure: string | undefined;
-  let conflict: string | undefined;
+  let blocked: Extract<PersistenceState, { error: string }> | undefined;
   let paused = false;
   let disposed = false;
   let latest: PersistenceStatus = {
@@ -91,42 +90,40 @@ export function createLivePersistence({
     clearTimeout(timer);
     timer = undefined;
   };
-  const start = async () => {
-    if (
-      !pending ||
-      running ||
-      timer ||
-      paused ||
-      disposed ||
-      failure ||
-      conflict
-    )
-      return;
+  const canWrite = () => !paused && !disposed && !blocked;
+  const start = () => {
+    if (!pending || running || timer || !canWrite()) return;
     const input = pending;
     pending = undefined;
     ++writes;
-    const run = async () => {
-      emit({ kind: 'writing', revision: input.revision });
-      let result: WriteProjectResult;
-      try {
-        result = await write(input.document, sourceDigest, input.sourcePaths);
-      } catch (error) {
-        result = { success: false, error: String(error) };
-      }
-      if (!result.success) {
-        pending ??= input;
-        if (result.conflict) conflict = result.error;
-        else failure = result.error;
-        emit({
-          kind: conflict ? 'conflict' : 'failed',
-          revision,
-          error: result.error,
-        });
-        return;
-      }
-      sourceDigest = result.sourceDigest;
-      emit({ kind: 'persisted', revision: input.revision });
-      if (!disposed)
+    // Reserve the writer before publishing a status that can call back into the queue.
+    running = Promise.resolve()
+      .then(async () => {
+        if (!canWrite()) {
+          if (!disposed) pending ??= input;
+          return;
+        }
+        let result: WriteProjectResult;
+        try {
+          result = await write(input.document, sourceDigest, input.sourcePaths);
+        } catch (error) {
+          result = { success: false, error: String(error) };
+        }
+        if (disposed) return;
+        if (!result.success) {
+          pending ??= input;
+          if (blocked?.kind !== 'conflict') {
+            blocked = {
+              kind: result.conflict ? 'conflict' : 'failed',
+              error: result.error,
+            };
+            emit({ ...blocked, revision });
+          }
+          return;
+        }
+        sourceDigest = result.sourceDigest;
+        if (blocked?.kind !== 'conflict')
+          emit({ kind: 'persisted', revision: input.revision });
         committed({
           persistenceId: id,
           revision: input.revision,
@@ -136,18 +133,17 @@ export function createLivePersistence({
           document: result.savedDocument ?? input.document,
           sourcePaths: result.sourcePaths,
         });
-    };
-    running = run();
-    try {
-      await running;
-    } finally {
-      running = undefined;
-      void start();
-    }
+      })
+      .finally(() => {
+        running = undefined;
+        void start();
+      });
+    emit({ kind: 'writing', revision: input.revision });
+    return running;
   };
   const arm = () => {
     clearTimer();
-    if (paused || disposed || !pending || failure || conflict) return;
+    if (!pending || !canWrite()) return;
     timer = setTimeout(() => {
       timer = undefined;
       void start();
@@ -181,29 +177,30 @@ export function createLivePersistence({
         return { success: false, error: '当前编辑会话已失效。' };
       revision = input.revision;
       pending = input;
-      if (conflict) emit({ kind: 'conflict', revision, error: conflict });
-      else if (failure) emit({ kind: 'failed', revision, error: failure });
-      else emit({ kind: 'queued', revision });
+      emit({ ...(blocked ?? { kind: 'queued' }), revision });
       arm();
       return { success: true };
     },
     markExternalChange() {
+      if (disposed || blocked?.kind === 'conflict') return;
       clearTimer();
-      conflict = '磁盘上的模型已变更，请从磁盘重新加载。';
-      emit({ kind: 'conflict', revision, error: conflict });
+      blocked = {
+        kind: 'conflict',
+        error: '磁盘上的模型已变更，请从磁盘重新加载。',
+      };
+      emit({ ...blocked, revision });
     },
-    async flush(): Promise<PersistenceResult> {
-      if (paused || disposed)
-        return { success: false, error: '正在重新加载模型。' };
-      failure = undefined;
-      while (pending || running) {
+    async flush(retry = false): Promise<PersistenceResult> {
+      if (!paused && !disposed && retry && blocked?.kind === 'failed')
+        blocked = undefined;
+      while (!paused && !disposed) {
         clearTimer();
         if (running) await running;
-        else if (conflict || failure)
-          return { success: false, error: conflict ?? failure! };
-        else await start();
+        else if (blocked) return { success: false, error: blocked.error };
+        else if (pending) await start();
+        else return { success: true };
       }
-      return { success: true };
+      return { success: false, error: '正在重新加载模型。' };
     },
     async pause() {
       paused = true;
@@ -216,6 +213,7 @@ export function createLivePersistence({
     },
     dispose() {
       disposed = true;
+      pending = undefined;
       clearTimer();
     },
   };

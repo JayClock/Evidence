@@ -260,30 +260,24 @@ export function createRuntimeHost(
     await chain.session.close();
   }
   async function close(entry: Entry, discard = false, detach = false) {
-    for (const task of entry.tasks.values()) task.controller.abort();
-    for (const id of entry.chains.keys()) await stopChain(entry, id);
-    await Promise.allSettled(
-      [...entry.tasks.values()].map((task) => task.done),
-    );
-    await entry.agent?.close();
-    entry.agent = undefined;
-    if (!discard) {
-      await entry.editor.flush();
-      if (entry.owner && !(await entry.editor.checkSource()))
-        throw new EditorError('SOURCE_CHANGED', entry.editor.state().revision);
-    }
-    const pending =
-      detach && !discard && entry.automation
-        ? await entry.automation.detach()
-        : undefined;
-    if (!pending) await entry.automation?.close(discard);
-    entry.mcp?.close();
-    // Flush has succeeded or the caller explicitly discarded. Stop the editor
-    // before freeing its session, without a second flush after watcher teardown.
-    await entry.editor.close(true);
+    let retire: (() => void) | undefined;
+    await entry.editor.close(discard, async () => {
+      for (const task of entry.tasks.values()) task.controller.abort();
+      for (const id of entry.chains.keys()) await stopChain(entry, id);
+      await Promise.allSettled(
+        [...entry.tasks.values()].map((task) => task.done),
+      );
+      await entry.agent?.close();
+      entry.agent = undefined;
+      if (detach && !discard && entry.automation) {
+        const pending = await entry.automation.detach();
+        retire = () => detached.retire(entry.editor.root, pending);
+      } else await entry.automation?.close(discard);
+      entry.mcp?.close();
+    });
     sessions.delete(entry.editor.state().sessionId);
     roots.delete(entry.identity);
-    if (pending) detached.retire(entry.editor.root, pending);
+    if (retire) retire();
     else entry.owner?.release();
   }
   function start(
@@ -389,7 +383,10 @@ export function createRuntimeHost(
     const entry = sessions.get(sessionId);
     if (!entry) throw Error('SESSION_CLOSED');
     const { editor } = entry;
-    if (request.method !== 'workspace.close')
+    if (
+      request.method !== 'workspace.close' &&
+      request.method !== 'workspace.detach'
+    )
       entry.owner?.assertHeld(editor.root);
     const { revision, sourceDigest, document, readOnly } = editor.snapshot();
     const root = editor.root;
@@ -552,6 +549,7 @@ export function createRuntimeHost(
         return view({
           persistence: editor.status(),
           artifacts: entry.automation?.status(),
+          seq: entry.seq,
         });
       case 'workspace.settings':
         return view(
@@ -612,13 +610,15 @@ export function createRuntimeHost(
           seq: entry.seq,
         });
       case 'workspace.flush':
-        return editor.flush();
+        return editor.flush(true);
       case 'workspace.detach':
       case 'workspace.close': {
         const detach = request.method === 'workspace.detach';
         if (detach && !options.automated) throw Error('METHOD_NOT_FOUND');
-        if (entry.clients > 1) entry.clients--;
-        else await close(entry, request.params.discard, detach);
+        if (entry.clients > 1) {
+          if (!request.params.discard) await editor.verifySaved();
+          entry.clients--;
+        } else await close(entry, request.params.discard, detach);
         return {};
       }
       case 'events.resume': {

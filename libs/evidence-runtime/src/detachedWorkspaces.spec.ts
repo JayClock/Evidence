@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createEmptyDomainModel } from '@evidence/schema';
-import { commitModelDirectory, openWorkspace } from '@evidence/model-io';
+import * as modelIO from '@evidence/model-io';
 import { fixture, pausePublication } from '../tests/publication.js';
 import { openEditor } from './editor.js';
 import { createWorkspace, readWorkspaceSnapshot } from './workspaces.js';
@@ -118,6 +118,69 @@ it('drains detached publication before shutdown releases the lease', async () =>
   }
 }, 15000);
 
+it('keeps both clients on a failed detach until an explicit retry or discard', async () => {
+  const root = await setup();
+  const { host, call } = fixture();
+  const write = vi
+    .spyOn(modelIO, 'commitModelDirectory')
+    .mockRejectedValueOnce(new Error('disk full'));
+  try {
+    const { sessionId } = await call('workspace.open', { root });
+    expect(await call('workspace.open', { root })).toMatchObject({ sessionId });
+    const apply = (name: string, expectedRevision: number) =>
+      call('model.apply', {
+        sessionId,
+        operationId: name,
+        expectedRevision,
+        operator: 'update_model_manifest',
+        input: { name },
+      });
+    await apply('first', 0);
+    await expect(call('workspace.detach', { sessionId })).rejects.toThrow(
+      'SAVE_FAILED',
+    );
+    await apply('latest', 1);
+    await expect(call('workspace.close', { sessionId })).rejects.toThrow(
+      'SAVE_FAILED',
+    );
+    expect(write).toHaveBeenCalledOnce();
+    expect((await readWorkspaceSnapshot(root)).document.manifest.name).toBe(
+      'example',
+    );
+
+    await call('workspace.detach', { sessionId, discard: true });
+    await expect(openEditor(root)).rejects.toThrow('WORKSPACE_BUSY');
+    await expect(call('workspace.close', { sessionId })).rejects.toThrow(
+      'SAVE_FAILED',
+    );
+    expect(write).toHaveBeenCalledOnce();
+    expect(await call('workspace.snapshot', { sessionId })).toMatchObject({
+      data: {
+        revision: 2,
+        persistedRevision: 0,
+        document: { manifest: { name: 'latest' } },
+      },
+    });
+    await expect(call('workspace.flush', { sessionId })).resolves.toMatchObject(
+      {
+        persistedRevision: 2,
+      },
+    );
+    await call('workspace.close', { sessionId });
+    expect(write.mock.calls.map(([, doc]) => doc.manifest.name)).toEqual([
+      'first',
+      'latest',
+    ]);
+    expect((await readWorkspaceSnapshot(root)).document.manifest.name).toBe(
+      'latest',
+    );
+    await (await openEditor(root)).close();
+  } finally {
+    await host.shutdown(true);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 it('keeps the live editor recoverable when external changes prevent detach', async () => {
   const root = await setup();
   const { host, call } = fixture();
@@ -125,9 +188,11 @@ it('keeps the live editor recoverable when external changes prevent detach', asy
     const { sessionId } = await call('workspace.open', { root });
     const { document, sourceDigest } = await readWorkspaceSnapshot(root);
     document.manifest.name = 'external';
-    await commitModelDirectory(openWorkspace(root).model, document, {
-      expectedDigest: sourceDigest,
-    });
+    await modelIO.commitModelDirectory(
+      modelIO.openWorkspace(root).model,
+      document,
+      { expectedDigest: sourceDigest },
+    );
     await expect(call('workspace.detach', { sessionId })).rejects.toThrow(
       'SOURCE_CHANGED',
     );

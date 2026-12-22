@@ -8,11 +8,12 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { parseRequest, type Method } from '@evidence/protocol';
+import { parseRequest, replay, state, type Method } from '@evidence/protocol';
 import { createEmptyDomainModel } from '@evidence/schema';
+import * as modelIO from '@evidence/model-io';
 import { openEditor } from './editor.js';
 import { createRuntimeHost } from './host.js';
-import { createWorkspace } from './workspaces.js';
+import { createWorkspace, readWorkspaceSnapshot } from './workspaces.js';
 import {
   Publication,
   WorkspaceOwner,
@@ -115,6 +116,69 @@ it('joins simultaneous opens through a symlink, keeps readers distinct, and seri
     await (await openEditor(root)).close();
   } finally {
     await host.shutdown(true);
+  }
+});
+
+it('drains a slow save and the latest queued edit before reopening the same path', async () => {
+  const root = dir();
+  await createWorkspace(root, createEmptyDomainModel({ name: 'before' }));
+  const host = createRuntimeHost(() => undefined);
+  const call = (method: Method, params: unknown) =>
+    host.handle(parseRequest(method, params));
+  const reached = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const commit = modelIO.commitModelDirectory;
+  const write = vi
+    .spyOn(modelIO, 'commitModelDirectory')
+    .mockImplementationOnce(async (...args) => {
+      reached.resolve();
+      await release.promise;
+      return commit(...args);
+    });
+  try {
+    const { sessionId } = state.parse(await call('workspace.open', { root }));
+    const apply = (name: string, expectedRevision: number) =>
+      call('model.apply', {
+        sessionId,
+        expectedRevision,
+        operationId: name,
+        operator: 'update_model_manifest',
+        input: { name },
+      });
+    await apply('first', 0);
+    await reached.promise;
+    await apply('latest', 1);
+    const status = await call('workspace.status', { sessionId });
+    const { seq } = replay.parse(
+      await call('events.resume', { sessionId, after: 0 }),
+    );
+    expect(status).toMatchObject({
+      data: { persistence: { kind: 'queued', revision: 2 }, seq },
+    });
+    const closed = call('workspace.close', { sessionId });
+    const reopened = vi.fn(state.parse);
+    const opening = call('workspace.open', { root }).then(reopened);
+    const expired = expect(apply('late', 2)).rejects.toThrow('SESSION_CLOSED');
+    await expect(openEditor(root)).rejects.toThrow('WORKSPACE_BUSY');
+    expect(reopened).not.toHaveBeenCalled();
+    release.resolve();
+    const [next] = await Promise.all([opening, closed, expired]);
+    expect(next.revision).toBe(0);
+    expect(next.sessionId).not.toBe(sessionId);
+    expect(write.mock.calls.map(([, doc]) => doc.manifest.name)).toEqual([
+      'first',
+      'latest',
+    ]);
+    expect((await readWorkspaceSnapshot(root)).document.manifest.name).toBe(
+      'latest',
+    );
+  } finally {
+    release.resolve();
+    try {
+      await host.shutdown(true);
+    } finally {
+      write.mockRestore();
+    }
   }
 });
 

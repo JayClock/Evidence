@@ -31,7 +31,7 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import type { WorkspaceOwner } from './workspaceOwner.js';
-import { acquireWorkspaceLease } from './lease.js';
+import { acquireWorkspaceLease, workspaceIdentities } from './lease.js';
 import {
   createLivePersistence,
   type PersistedModel,
@@ -89,8 +89,9 @@ export interface WorkspaceEditor {
   hasOperation(id: string): boolean;
   commitTurn(transactions: readonly PatchTransaction[]): EditReceipt;
   edit(request: EditRequest): EditReceipt;
-  flush(): Promise<EditorState>;
-  close(discard?: boolean): Promise<void>;
+  flush(retry?: boolean): Promise<EditorState>;
+  verifySaved(): Promise<void>;
+  close(discard?: boolean, teardown?: () => Promise<void>): Promise<void>;
 }
 export class EditorError extends Error {
   readonly code: string;
@@ -119,11 +120,22 @@ export async function openEditor(
     options.readOnly || owner ? undefined : acquireWorkspaceLease([root]);
   const writable = !!(lock || owner);
   try {
+    const identity = lock && JSON.stringify(workspaceIdentities(root));
+    const ownsSource = () => {
+      try {
+        owner?.assertHeld(root);
+        return (
+          !identity || identity === JSON.stringify(workspaceIdentities(root))
+        );
+      } catch {
+        return false;
+      }
+    };
     const initial = await readWorkspaceSnapshot(root);
-    owner?.assertHeld(root);
     if (
-      options.expectedDigest !== undefined &&
-      options.expectedDigest !== initial.sourceDigest
+      !ownsSource() ||
+      (options.expectedDigest !== undefined &&
+        options.expectedDigest !== initial.sourceDigest)
     )
       throw new EditorError('SOURCE_CHANGED', 0);
     const workspace = openWorkspace(initial.root);
@@ -180,7 +192,8 @@ export async function openEditor(
       sourceDigest,
       async write(document, expectedDigest, sourcePaths) {
         try {
-          owner?.assertHeld(root);
+          if (!ownsSource())
+            throw new ModelSourceChangedError('磁盘上的模型目录已变更。');
           const saved = await commitModelDirectory(workspace.model, document, {
             expectedDigest,
             sourcePaths,
@@ -211,14 +224,35 @@ export async function openEditor(
         options.persisted?.(saved);
       },
     });
-    const flush = async () => {
+    const checkSource = async () => {
+      if (closed) return true;
+      const ok = await queue.matchesDisk(async () => {
+        const digest = await workspaceFingerprint(initial.root).catch(
+          () => null,
+        );
+        return ownsSource() ? digest : null;
+      });
+      if (!ok && !closed) queue.markExternalChange();
+      return ok;
+    };
+    const flush = async (retry = false) => {
       if (closed) fail('SESSION_CLOSED');
-      const result = await queue.flush();
+      const result = await queue.flush(retry);
       if (!result.success || queue.status().kind === 'conflict')
         fail(
           queue.status().kind === 'conflict' ? 'SOURCE_CHANGED' : 'SAVE_FAILED',
         );
       return state();
+    };
+    const verifySaved = async () => {
+      do {
+        await flush();
+        if (
+          writable &&
+          (!(await checkSource()) || queue.status().kind === 'conflict')
+        )
+          fail('SOURCE_CHANGED');
+      } while (queue.hasPending());
     };
     const track = trackPatchFeedback();
     let feedback: LiveModelInput['feedback'];
@@ -295,16 +329,10 @@ export async function openEditor(
         }
         return lastSnapshot;
       },
-      async checkSource() {
-        if (closed || closing) return true;
-        const ok = await queue.matchesDisk(() =>
-          workspaceFingerprint(initial.root).catch(() => null),
-        );
-        if (!ok && !closed && !closing) queue.markExternalChange();
-        return ok;
-      },
+      checkSource,
       state,
       flush,
+      verifySaved,
       snapshot: () => ({
         ...state(),
         document: model.getDocument(),
@@ -405,17 +433,21 @@ export async function openEditor(
         if (changed) publishChange();
         return structuredClone(receipt);
       },
-      async close(discard = false) {
+      async close(discard = false, teardown) {
         if (closed) return;
         if (closing) fail('SESSION_CLOSING');
         closing = true;
         try {
-          if (!discard) await flush();
-          await queue.pause();
+          if (discard) await queue.pause();
+          else await verifySaved();
+          await teardown?.();
+          if (!discard && queue.status().kind === 'conflict')
+            fail('SOURCE_CHANGED');
           queue.dispose();
           closed = true;
           lock?.release();
         } finally {
+          if (discard && !closed) queue.resume();
           closing = false;
         }
       },
