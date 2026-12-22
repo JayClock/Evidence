@@ -972,10 +972,11 @@ export async function main(options, signal) {
         'build,test',
         '-p',
         projects,
+        '--parallel=1',
         '--skipNxCache',
         '--output-style=static',
       ],
-      env,
+      { ...env, VITEST_MAX_WORKERS: '2' },
       check,
     );
     const blindDirectory =
