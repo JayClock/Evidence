@@ -791,7 +791,7 @@ describe('EditorScreen stage navigation', () => {
     },
   );
 
-  it('looks up a contract field and returns to the exact selected route example and filter', async () => {
+  it('returns through a nested glossary and contract to the exact procurement call, focus, filter and draft', async () => {
     const { document } = await loadStoryLensScenario('normal');
     const api = readyProject(document);
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
@@ -806,6 +806,25 @@ describe('EditorScreen stage navigation', () => {
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
+    const start = vi.spyOn(api.chainDebug, 'startSession');
+    const draft = '先问清两次签约的已付金额';
+    fireEvent.change(await screen.findByRole('textbox', { name: '业务场景' }), {
+      target: { value: draft },
+    });
+    const currentStep = () =>
+      screen
+        .getByLabelText('故事阅读区')
+        .querySelector('[aria-current="step"]');
+    await waitFor(() =>
+      expect(currentStep()).toHaveAttribute(
+        'data-story-step-key',
+        'direct-order#sign',
+      ),
+    );
+    const play = screen.getByRole('button', { name: '开始演练' });
+    await waitFor(() => expect(play).toBeEnabled());
+    fireEvent.click(play);
+    expect(screen.getByRole('button', { name: '暂停演练' })).toBeEnabled();
     fireEvent.keyDown(window, { key: 'e', metaKey: true });
     const delivery = within(
       await screen.findByRole('dialog', { name: '交付中心' }),
@@ -819,6 +838,12 @@ describe('EditorScreen stage navigation', () => {
         name: 'POST /commodity-orders/{contractId}/payment/confirmation',
       }),
     );
+    fireEvent.click(
+      await delivery.findByRole('button', {
+        name: /^直接签约 .*direct-order#pay$/,
+      }),
+    );
+    expect(delivery.getByLabelText('HAL 响应体')).toHaveTextContent('4500');
     const example = /^经询价报价签约 .*order-from-quotation#pay$/;
     fireEvent.click(await delivery.findByRole('button', { name: example }));
     expect(delivery.getByLabelText('HAL 响应体')).toHaveTextContent('15000');
@@ -832,6 +857,21 @@ describe('EditorScreen stage navigation', () => {
         name: '已付货款',
       }),
     ).toBeVisible();
+    const name = /^查看契约 · 经询价报价签约/;
+    const nested = await within(await findGlossary()).findByRole('button', {
+      name,
+    });
+    nested.focus();
+    fireEvent.click(nested);
+    const inner = await screen.findByRole('dialog', { name: '交付中心' });
+    expect(await within(inner).findByLabelText('HAL 响应体')).toHaveTextContent(
+      '15000',
+    );
+    fireEvent.keyDown(inner, { key: 'e', metaKey: true });
+    const back = within(await findGlossary());
+    await waitFor(() =>
+      expect(back.getByRole('button', { name })).toHaveFocus(),
+    );
     closeWorkbenchDialog('业务概念词典');
     const returned = within(
       await screen.findByRole('dialog', { name: '交付中心' }),
@@ -850,6 +890,19 @@ describe('EditorScreen stage navigation', () => {
         returned.getByRole('button', { name: '词典：paid_minor' }),
       ).toHaveFocus(),
     );
+    closeWorkbenchDialog('交付中心');
+    expect(
+      await screen.findByRole('button', { name: '开始演练' }),
+    ).toBeEnabled();
+    expect(currentStep()).toHaveAttribute(
+      'data-story-step-key',
+      'direct-order#sign',
+    );
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue(
+      draft,
+    );
+    expect(api.calls.prompt).toEqual([]);
+    expect(start).not.toHaveBeenCalled();
     expect(invoke).not.toHaveBeenCalled();
     expect(api.calls.persistence).toHaveLength(0);
   });

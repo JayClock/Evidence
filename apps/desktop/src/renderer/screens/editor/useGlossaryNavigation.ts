@@ -72,7 +72,6 @@ export function useGlossaryNavigation({
     useState<ComponentProps<typeof ChainStepDrawer>['restoreConceptState']>();
   const {
     closeGlossary,
-    cancelHandoff,
     glossaryOpen,
     stageView,
     activeFlowStep,
@@ -92,7 +91,6 @@ export function useGlossaryNavigation({
       return;
     workspace.current = state.persistenceId;
     if (!blocked && !changed) return;
-    cancelHandoff();
     closeGlossary();
     clear();
     captured.current = undefined;
@@ -107,7 +105,6 @@ export function useGlossaryNavigation({
     state.session,
     clear,
     closeGlossary,
-    cancelHandoff,
     tool.visit?.target.kind,
     glossaryOpen,
   ]);
@@ -125,21 +122,17 @@ export function useGlossaryNavigation({
       surfaces.openGlossary();
       return;
     }
-    const request = tool.begin(
-      origin.kind === 'delivery' ? origin.tab : origin.kind,
-      { kind: 'glossary', origin },
+    tool.open(
+      {
+        source: origin.kind === 'delivery' ? origin.tab : origin.kind,
+        target: { kind: 'glossary', origin },
+      },
+      () => {
+        setReading(next);
+        surfaces.openGlossary();
+        return true;
+      },
     );
-    surfaces.handoffModal(() => {
-      if (!tool.pending(request) || state.session.isDocumentLocked()) return;
-      if (request.revision !== state.session.revision()) {
-        clear();
-        announce('来源已变化，请重新选择概念。');
-        return;
-      }
-      setReading(next);
-      surfaces.openGlossary();
-      tool.publish(request);
-    });
   };
   const view = (
     entityId?: string,
@@ -192,15 +185,7 @@ export function useGlossaryNavigation({
       return;
     }
     const { origin } = tool.visit.target;
-    tool.consume((frame) => {
-      if (
-        state.session.isDocumentLocked() ||
-        state.session.revision() !== frame.revision
-      ) {
-        clear();
-        announce('来源已变化，请重新选择。');
-        return;
-      }
+    tool.back(() => {
       const requestId = ++serial.current;
       switch (origin.kind) {
         case 'comparison':
@@ -233,7 +218,7 @@ export function useGlossaryNavigation({
           setChainRestore({ requestId, state: origin.state });
           break;
       }
-    }, surfaces.handoffModal);
+    });
   };
   const bindings = useMemo(() => {
     if (!glossaryOpen || !analysis) return;
@@ -270,7 +255,7 @@ export function useGlossaryNavigation({
       return;
     }
     const snapshot = visit.reading;
-    tool.consume(() => {
+    tool.back(() => {
       setReading({ ...snapshot, followTerm: { term, id: ++serial.current } });
       surfaces.restoreGlossary();
     });

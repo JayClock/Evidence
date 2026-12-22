@@ -1,4 +1,12 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  assign,
+  createActor,
+  setup,
+  type ActorRefFrom,
+  type SnapshotFrom,
+} from 'xstate';
+import type { remoteProjection } from '../../state/remoteProjection';
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import type {
   GlossaryOccurrence,
@@ -55,7 +63,13 @@ const labels = {
 };
 export type ToolSource = keyof typeof labels;
 type Destination =
-  | { kind: 'story'; flowId: string; stepRef?: string; fieldName?: string }
+  | {
+      kind: 'story';
+      flowId: string;
+      stepRef?: string;
+      fieldName?: string;
+      stage?: Exclude<StoryStageView, { kind: 'story' }>;
+    }
   | { kind: 'entity'; entityId: string }
   | { kind: 'glossary'; origin: GlossaryOrigin }
   | { kind: 'delivery'; routeId: string }
@@ -69,99 +83,198 @@ type Destination =
   | { kind: 'conversation'; contextId?: string }
   | { kind: 'debug'; flowId: string; intent: ChainStepOpenIntent };
 
-interface Visit {
+interface DestinationVisit {
   source: ToolSource;
   target: Destination;
-  request: number;
-  revision: number;
   reading?: GlossaryReading;
+}
+interface Visit extends DestinationVisit {
   previous?: Visit;
 }
-
-export interface ToolReturn {
-  visit?: Visit;
+type Modal = 'glossary' | 'delivery' | 'comparison';
+type Passage = {
+  surface?: Modal;
+  accepts?: (target: EventTarget | null) => boolean;
   leavingGlossary: boolean;
-  label?: string;
-  begin: (
-    source: ToolSource,
-    target: Destination,
-    reading?: GlossaryReading,
-  ) => Visit;
-  pending: (request: Visit) => boolean;
-  publish: (request: Visit) => void;
-  consume: (
-    restore: (frame: Visit) => void,
-    handoff?: (run: () => void) => void,
-  ) => void;
-  clear: () => void;
-}
+  run: () => Visit | undefined;
+};
+type NavigationEvent =
+  | { type: 'GO'; passage: Passage }
+  | { type: 'CLOSED'; surface: Modal }
+  | { type: 'ARRIVED'; visit?: Visit }
+  | { type: 'CLEAR' };
 
-// The editor is keyed by workspace. A successor may run after its modal unmounts.
-export function useToolReturn(revision: number): ToolReturn {
-  const [visit, setVisit] = useState<Visit>();
-  const [leavingGlossary, setLeavingGlossary] = useState(false);
-  const generation = useRef(0);
-  const clear = useCallback(() => {
-    generation.current++;
-    setLeavingGlossary(false);
-    setVisit(undefined);
-  }, []);
-  useLayoutEffect(
-    () => () => {
-      generation.current++;
+// The source modal must release its focus scope before the destination opens.
+// While it closes, duplicate clicks cannot schedule a second trip or pop a parent.
+const navigation = setup({
+  types: {
+    context: {} as { visit?: Visit; pending?: Passage },
+    events: {} as NavigationEvent,
+  },
+  actions: {
+    run: ({ context, self }) =>
+      self.send({ type: 'ARRIVED', visit: context.pending!.run() }),
+  },
+}).createMachine({
+  context: {},
+  initial: 'ready',
+  on: {
+    CLEAR: {
+      target: '.ready',
+      actions: assign({ visit: undefined, pending: undefined }),
     },
-    [],
-  );
-  const begin = (
-    source: ToolSource,
-    target: Destination,
-    reading?: GlossaryReading,
-  ): Visit => {
-    clear();
-    setLeavingGlossary(source === 'glossary');
-    // A lookup from a tool and the subsequent visit back to that tool nest.
-    const previous =
-      target.kind === 'glossary' || visit?.target.kind === 'glossary'
-        ? visit
-        : undefined;
-    return {
-      source,
-      target,
-      request: generation.current,
-      revision,
-      reading,
-      previous,
+  },
+  states: {
+    ready: {
+      on: {
+        GO: {
+          target: 'closing',
+          actions: assign({
+            pending: ({ event }) => event.passage,
+            visit: undefined,
+          }),
+        },
+      },
+    },
+    closing: {
+      always: {
+        guard: ({ context }) => !context.pending?.surface,
+        target: 'moving',
+      },
+      on: {
+        CLOSED: {
+          guard: ({ context, event }) =>
+            context.pending?.surface === event.surface,
+          target: 'moving',
+        },
+      },
+    },
+    moving: {
+      entry: 'run',
+      on: {
+        ARRIVED: {
+          target: 'ready',
+          actions: assign({
+            visit: ({ event }) => event.visit,
+            pending: undefined,
+          }),
+        },
+      },
+    },
+  },
+});
+
+export function useToolReturn(
+  projection: ReturnType<typeof remoteProjection>,
+  modal:
+    | { surface: Modal; element: () => Element | null; close: () => void }
+    | undefined,
+  cursor: number,
+) {
+  const { handle, client } = projection;
+  const revision = client.revision();
+  const scope = useMemo(() => ({ handle, revision }), [handle, revision]);
+  const actor = useRef<ActorRefFrom<typeof navigation>>(null);
+  const [snapshot, setSnapshot] = useState<SnapshotFrom<typeof navigation>>();
+  useLayoutEffect(() => {
+    const next = createActor(navigation);
+    const subscription = next.subscribe(setSnapshot);
+    actor.current = next.start();
+    return () => {
+      actor.current = null;
+      subscription.unsubscribe();
+      next.stop();
     };
+  }, [scope]);
+  const clear = useCallback(() => {
+    const current = actor.current;
+    const context = current?.getSnapshot().context;
+    if (context?.visit || context?.pending) current?.send({ type: 'CLEAR' });
+  }, []);
+  const surface = modal?.surface;
+  useLayoutEffect(() => {
+    // Reversing an exit or selecting a different step cancels the old handoff.
+    if (actor.current?.getSnapshot().matches('closing') && surface) clear();
+  }, [surface, clear]);
+  useLayoutEffect(() => {
+    if (actor.current?.getSnapshot().matches('closing')) clear();
+  }, [cursor, clear]);
+  const visit = snapshot?.context.visit;
+  const valid = () =>
+    projection.handle === handle &&
+    client.revision() === revision &&
+    !client.isDocumentLocked();
+  const go = (run: Passage['run'], wait: boolean, leavingGlossary = false) => {
+    const current = actor.current;
+    if (
+      !current ||
+      current.getSnapshot() !== snapshot ||
+      !snapshot.matches('ready') ||
+      !valid()
+    )
+      return;
+    const source = wait ? modal : undefined;
+    const element = source?.element();
+    current.send({
+      type: 'GO',
+      passage: {
+        surface: source?.surface,
+        accepts: (target) => target === element,
+        leavingGlossary,
+        run: () => (valid() ? run() : undefined),
+      },
+    });
+    source?.close();
   };
-  const pending = (request: Visit) => request.request === generation.current;
-  const publish = (request: Visit) => {
-    if (!pending(request)) return;
-    setLeavingGlossary(false);
-    setVisit(request);
-  };
-  const consume = (
-    restore: (frame: Visit) => void,
-    handoff?: (run: () => void) => void,
+  const open = (
+    next: DestinationVisit,
+    navigate?: () => boolean | Destination,
   ) => {
-    if (!visit || !pending(visit)) return;
-    clear();
-    const request = generation.current;
-    const resume = () => {
-      if (generation.current !== request) return;
-      if (visit.previous) setVisit({ ...visit.previous, request });
+    go(
+      () => {
+        const result = navigate?.() ?? true;
+        if (!result) return visit;
+        const target = result === true ? next.target : result;
+        const previous =
+          target.kind === 'glossary' ||
+          visit?.target.kind === 'glossary' ||
+          visit?.source === 'glossary'
+            ? visit
+            : undefined;
+        return { ...next, target, previous };
+      },
+      !!navigate,
+      next.source === 'glossary',
+    );
+  };
+  const back = (restore: (frame: Visit) => void) => {
+    if (!visit) return;
+    go(() => {
       restore(visit);
-    };
-    if (handoff) handoff(resume);
-    else resume();
+      return visit.previous;
+    }, true);
+  };
+  const handoffModal = (run: () => void) =>
+    go(() => {
+      run();
+      return undefined;
+    }, true);
+  const release = (closed: Modal, target: EventTarget | null) => {
+    const current = actor.current;
+    const pending = current?.getSnapshot().context.pending;
+    if (!current || pending?.surface !== closed) return false;
+    if (!pending.accepts?.(target)) return true;
+    current.send({ type: 'CLOSED', surface: closed });
+    return true;
   };
   return {
-    begin,
-    pending,
-    publish,
-    consume,
+    open,
+    back,
     clear,
+    handoffModal,
+    release,
     visit,
-    leavingGlossary,
+    leavingGlossary: snapshot?.context.pending?.leavingGlossary ?? false,
     label:
       visit &&
       '返回' +
@@ -169,3 +282,4 @@ export function useToolReturn(revision: number): ToolReturn {
         labels[visit.source],
   };
 }
+export type ToolReturn = ReturnType<typeof useToolReturn>;

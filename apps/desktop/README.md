@@ -60,8 +60,11 @@ the local installer, version preview and GitHub release commands.
   compensation or a terminal handoff, and review changes in the same conversation.
   Ordinary modeling turns apply when they settle. Use the checkpoint summary to revert the turn or restore a previous version.
   **Esc** closes the active AI thread or focuses the current canvas selection.
-  Opening **概念词典** pauses playback and the selected step remains available
-  when you return to review.
+  Opening **概念词典** pauses playback. Follow a field into **交付中心** and
+  use the return buttons to retrace your steps. Playback stays paused at the
+  selected call. If the model changes, select the destination again. A missing
+  field opens its object with a notice. A missing acceptance case requires a
+  new selection.
 - In **待确认收件箱**, check the proposed changes before choosing **确认这项修订**. Changing the question, target or model revision invalidates an open preview. Each **仅允许本次** prompt applies to one proposed write. If a write is denied or fails, review the proposal again before retrying.
 - Preparing a draft from **修改意见** leaves it in the composer until you send it. If a step is no longer available, correct the affected comments before submitting the batch. Edits made while a request is running remain in the list, even if the wording matches the original.
 - Open **链式联调** from **故事工具**, **联调此步** from the central contract,

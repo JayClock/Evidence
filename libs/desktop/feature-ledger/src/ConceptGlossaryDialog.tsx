@@ -429,7 +429,16 @@ function GlossaryDialogSession({
     const focusKey = content.current?.contains(active ?? null)
       ? active?.dataset.glossaryFocus
       : undefined;
-    anchors.set(reading.frame, { ...anchors.get(reading.frame), focusKey });
+    // A click can hand off before the browser dispatches the last scroll event.
+    const viewport = active?.closest<HTMLElement>(
+      '[data-glossary-reader] [data-radix-scroll-area-viewport]',
+    );
+    anchors.set(reading.frame, {
+      focusKey,
+      scroll: viewport
+        ? { top: viewport.scrollTop, left: viewport.scrollLeft }
+        : anchors.get(reading.frame)?.scroll,
+    });
   }
 
   function selectTerm(term: TermRef, source?: GlossaryOccurrence) {
@@ -704,7 +713,7 @@ function GlossaryDialogSession({
               className={cn(!showIndex && 'max-[730px]:hidden')}
               getScroll={getIndexScroll}
               onScrollPositionChange={(scroll) => {
-                if (positions.current) positions.current.index = scroll;
+                if (open && positions.current) positions.current.index = scroll;
               }}
               collapsedGroups={session.collapsedGroups}
               onSetCollapsed={(label, collapsed) =>
@@ -722,7 +731,8 @@ function GlossaryDialogSession({
             <ReadingArea
               getScroll={getReadingScroll}
               onScrollPositionChange={(scroll) => {
-                if (!positions.current) return;
+                // Exit animation keeps the empty viewport mounted at scrollTop 0.
+                if (!open || !positions.current) return;
                 const anchors = positions.current.reading;
                 anchors.set(reading.frame, {
                   ...anchors.get(reading.frame),

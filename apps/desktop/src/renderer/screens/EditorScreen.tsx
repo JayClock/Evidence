@@ -1,9 +1,5 @@
 import { buildStoryToolGroups, readStoryTools } from './editor/storyToolGroups';
-import {
-  useToolReturn,
-  type GlossaryOrigin,
-  type ToolSource,
-} from './editor/useToolReturn';
+import { type GlossaryOrigin, type ToolSource } from './editor/useToolReturn';
 import {
   DeliveryStepContext,
   stepFindings,
@@ -169,14 +165,13 @@ const EditorWorkspace = ({
       window.evidenceAPI.projects,
     );
   });
-  const model = projection.client;
   const ai = useAiConfiguration();
   const setSettingsWorkspace = ai?.setWorkspace;
   useLayoutEffect(() => {
     setSettingsWorkspace?.({ rootPath: project.rootPath, name: project.name });
     return () => setSettingsWorkspace?.(null);
   }, [setSettingsWorkspace, project.rootPath, project.name]);
-  const surfaces = useEditorSurfaces(model, window.evidenceAPI.settings);
+  const surfaces = useEditorSurfaces(projection, window.evidenceAPI.settings);
   const {
     glossaryOpen,
     selectedFlowId,
@@ -211,17 +206,12 @@ const EditorWorkspace = ({
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
   const [deliveryTarget, setDeliveryTarget] =
     useState<React.ComponentProps<typeof DeliverySheet>['openTarget']>();
-  const deliveryHandoff = useRef(false);
   const deliveryRequest = useRef(0);
-  const tool = useToolReturn(liveModel.revision);
+  const { tool, closeDeliveryForAction } = surfaces;
   let comparisonReturn:
     | Extract<GlossaryOrigin, { kind: 'comparison' }>
     | undefined;
-  for (
-    let visit = tool.visit;
-    visit && visit.revision === state.persistenceRevision;
-    visit = visit.previous
-  ) {
+  for (let visit = tool.visit; visit; visit = visit.previous) {
     const { target } = visit;
     if (target.kind === 'glossary' && target.origin.kind === 'comparison') {
       comparisonReturn = target.origin;
@@ -246,11 +236,6 @@ const EditorWorkspace = ({
     >();
   const [fieldReviewRequest, requestFieldReview] = useState(0);
   const [activeField, setActiveField] = useState<string>();
-  const stageToRestore =
-    useRef<Exclude<typeof surfaces.stageView, { kind: 'story' }>>(undefined);
-  useLayoutEffect(() => {
-    if (isDeliveryOpen) deliveryHandoff.current = false;
-  }, [isDeliveryOpen]);
   const { storyLocation } = surfaces;
   const navigatorHandoff = useRef(false);
   const showLocatedStory = () => {
@@ -765,29 +750,23 @@ const EditorWorkspace = ({
   };
   const handoffTool = (
     source: ToolSource,
-    target: Parameters<typeof tool.begin>[1],
+    target: Parameters<typeof tool.open>[0]['target'],
     navigate: () => boolean,
   ) => {
-    const request = tool.begin(
-      source,
-      target,
-      source === 'glossary' ? glossary.reading : undefined,
+    tool.open(
+      {
+        source,
+        target,
+        reading: source === 'glossary' ? glossary.reading : undefined,
+      },
+      () => {
+        if (navigate()) return true;
+        setAnnouncement('目标已变化，请重新选择。');
+        if (source === 'glossary') surfaces.restoreGlossary();
+        else surfaces.restoreDelivery();
+        return false;
+      },
     );
-    const handoff = () => {
-      if (!tool.pending(request) || state.session.isDocumentLocked()) return;
-      if (state.session.revision() === request.revision && navigate()) {
-        tool.publish(request);
-        return;
-      }
-      setAnnouncement('目标已变化，请重新选择。');
-      if (request.previous)
-        tool.publish({ ...request.previous, request: request.request });
-      else tool.clear();
-      if (source === 'glossary') surfaces.restoreGlossary();
-      else surfaces.restoreDelivery();
-    };
-    if (isDeliveryOpen || glossaryOpen) surfaces.handoffModal(handoff);
-    else handoff();
   };
   const openDeliveryStepDebug = (
     flowId: string,
@@ -1495,6 +1474,10 @@ const EditorWorkspace = ({
       openDeliveryArtifact,
       openGlossary: glossary.openDefault,
       closeGlossary: glossary.close,
+      closeDelivery: () => {
+        if (tool.visit?.target.kind === 'delivery') returnToTool();
+        else closeDelivery();
+      },
       openDelivery: () => {
         setDiagnosticFocus(undefined);
         showDelivery();
@@ -1610,55 +1593,51 @@ const EditorWorkspace = ({
       )
     : [];
   const returnToTool = () =>
-    tool.consume(
-      ({ source, reading, target }) => {
-        if (state.session.isDocumentLocked()) return;
-        if (surfaces.chainDebugOpen && target.kind === 'debug')
-          surfaces.suspendChainDebug();
-        switch (source) {
-          case 'glossary':
-            if (reading) glossary.restore(reading);
-            break;
-          case 'review':
-            setReviewList(reviewAnchor.current);
-            break;
-          case 'comments':
-            setCommentListOpen(true);
-            break;
-          case 'fields':
-            requestFieldReview((count) => count + 1);
-            break;
-          case 'domain':
-          case 'comparison': {
-            const stage = stageToRestore.current;
-            stageToRestore.current = undefined;
-            if (!stage) return;
-            if (
-              stage.kind === 'variation_compare' &&
-              !playback.localFlows.some(
-                (flow) => flow.flowId === stage.baseStoryId,
-              )
-            ) {
-              setAnnouncement('主例已删除，请重新选择故事。');
-              return;
-            }
-            if (
-              stage.kind === 'domain_zoom' &&
-              !isContextEntity(state.graph.getEntity(stage.contextRef))
-            ) {
-              setAnnouncement('原边界已删除，已返回来源故事。');
-              surfaces.exitDomain();
-              return;
-            }
-            surfaces.restoreStage(stage);
-            break;
+    tool.back(({ source, reading, target }) => {
+      if (state.session.isDocumentLocked()) return;
+      if (surfaces.chainDebugOpen && target.kind === 'debug')
+        surfaces.suspendChainDebug();
+      switch (source) {
+        case 'glossary':
+          if (reading) glossary.restore(reading);
+          break;
+        case 'review':
+          setReviewList(reviewAnchor.current);
+          break;
+        case 'comments':
+          setCommentListOpen(true);
+          break;
+        case 'fields':
+          requestFieldReview((count) => count + 1);
+          break;
+        case 'domain':
+        case 'comparison': {
+          const stage = target.kind === 'story' ? target.stage : undefined;
+          if (!stage) return;
+          if (
+            stage.kind === 'variation_compare' &&
+            !playback.localFlows.some(
+              (flow) => flow.flowId === stage.baseStoryId,
+            )
+          ) {
+            setAnnouncement('主例已删除，请重新选择故事。');
+            return;
           }
-          default:
-            surfaces.restoreDelivery();
+          if (
+            stage.kind === 'domain_zoom' &&
+            !isContextEntity(state.graph.getEntity(stage.contextRef))
+          ) {
+            setAnnouncement('原边界已删除，已返回来源故事。');
+            surfaces.exitDomain();
+            return;
+          }
+          surfaces.restoreStage(stage);
+          break;
         }
-      },
-      isDeliveryOpen ? surfaces.handoffModal : undefined,
-    );
+        default:
+          surfaces.restoreDelivery();
+      }
+    });
   const target = tool.visit?.target;
   const currentRef = activeStory?.steps.find(
     (step) => step.sequence === surfaces.activeFlowStep,
@@ -1798,11 +1777,6 @@ ${intent.prompt}`,
         'receipt',
       );
     }
-  };
-  const closeDeliveryForAction = () => {
-    if (!isDeliveryOpen) return;
-    deliveryHandoff.current = true;
-    closeDelivery();
   };
   const visitStory = (source: ToolSource, location: StoryLocation) => {
     if (!isDeliveryOpen) {
@@ -2118,12 +2092,6 @@ ${intent.prompt}`,
                 )?.entityRef,
               )}
               onOpenSource={({ flowId, stepRef, fieldName }) => {
-                const request = tool.begin('domain', {
-                  kind: 'story',
-                  flowId,
-                  stepRef,
-                  fieldName,
-                });
                 if (
                   !playback.locate({
                     flowId,
@@ -2134,10 +2102,17 @@ ${intent.prompt}`,
                   })
                 )
                   setAnnouncement('来源步骤已变化，请重新选择。');
-                else {
-                  stageToRestore.current = domain;
-                  tool.publish(request);
-                }
+                else
+                  tool.open({
+                    source: 'domain',
+                    target: {
+                      kind: 'story',
+                      flowId,
+                      stepRef,
+                      fieldName,
+                      stage: domain,
+                    },
+                  });
               }}
               boundary={boundary}
               stories={domainStories}
@@ -2223,12 +2198,6 @@ ${intent.prompt}`,
                       flowId = owner.flowId;
                       stepRef = source.ref;
                     }
-                    const request = tool.begin('comparison', {
-                      kind: 'story',
-                      flowId,
-                      stepRef,
-                      fieldName,
-                    });
                     const located = playback.locate({
                       flowId,
                       stepKey: stepRef,
@@ -2239,11 +2208,16 @@ ${intent.prompt}`,
                     });
                     if (located) {
                       setComparisonState(restoreState);
-                      stageToRestore.current = {
-                        ...comparison,
-                        variantStoryId,
-                      };
-                      tool.publish(request);
+                      tool.open({
+                        source: 'comparison',
+                        target: {
+                          kind: 'story',
+                          flowId,
+                          stepRef,
+                          fieldName,
+                          stage: { ...comparison, variantStoryId },
+                        },
+                      });
                     }
                     return located;
                   }}
@@ -2295,14 +2269,15 @@ ${intent.prompt}`,
               onActiveFieldChange={setActiveField}
               onVisitField={(fieldName) => {
                 if (selectedFlowId && currentRef)
-                  tool.publish(
-                    tool.begin('fields', {
+                  tool.open({
+                    source: 'fields',
+                    target: {
                       kind: 'story',
                       flowId: selectedFlowId,
                       stepRef: currentRef,
                       fieldName,
-                    }),
-                  );
+                    },
+                  });
               }}
               commentListPosition={commentPosition}
               onLocateComment={({ flowId, comment, stepKey }, position) => {
@@ -2329,14 +2304,15 @@ ${intent.prompt}`,
                 });
                 if (located) {
                   setCommentPosition(position);
-                  tool.publish(
-                    tool.begin('comments', {
+                  tool.open({
+                    source: 'comments',
+                    target: {
                       kind: 'story',
                       flowId,
                       stepRef: step.ref,
                       fieldName: comment.fieldName,
-                    }),
-                  );
+                    },
+                  });
                 }
                 return located;
               }}
@@ -3017,12 +2993,9 @@ ${intent.prompt}`,
           if (!open && target?.kind === 'delivery') returnToTool();
           else surfaces.setDeliveryOpen(open);
         }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          if (!deliveryHandoff.current)
-            surfaces.restoreSurfaceFocus(event, 'delivery');
-          deliveryHandoff.current = false;
-        }}
+        onCloseAutoFocus={(event) =>
+          surfaces.restoreSurfaceFocus(event, 'delivery')
+        }
         tab={deliveryTab}
         onTabChange={setDeliveryTab}
         hub={
@@ -3264,38 +3237,22 @@ ${intent.prompt}`,
           modelActionsBlocked
             ? undefined
             : (question) => {
-                const request = tool.begin(
-                  'glossary',
-                  { kind: 'conversation' },
-                  glossary.reading,
-                );
-                surfaces.handoffModal(() => {
-                  if (
-                    !tool.pending(request) ||
-                    state.session.isDocumentLocked()
-                  )
-                    return;
-                  const contextId =
-                    request.revision === state.session.revision() &&
-                    glossaryQuestion.open(question);
-                  if (!contextId) {
-                    if (request.previous)
-                      tool.publish({
-                        ...request.previous,
-                        request: request.request,
-                      });
-                    else tool.clear();
+                tool.open(
+                  {
+                    source: 'glossary',
+                    target: { kind: 'conversation' },
+                    reading: glossary.reading,
+                  },
+                  () => {
+                    const contextId = glossaryQuestion.open(question);
+                    if (contextId) return { kind: 'conversation', contextId };
                     setAnnouncement(
                       '当前无法发起解读，请核对模型版本和 AI 配置。',
                     );
                     surfaces.restoreGlossary();
-                    return;
-                  }
-                  tool.publish({
-                    ...request,
-                    target: { kind: 'conversation', contextId },
-                  });
-                });
+                    return false;
+                  },
+                );
               }
         }
         onRevealOnGraph={(id) =>
@@ -3480,14 +3437,15 @@ ${intent.prompt}`,
               restore: anchor,
             };
             if (reviewList.flowId)
-              tool.publish(
-                tool.begin('review', {
+              tool.open({
+                source: 'review',
+                target: {
                   kind: 'story',
                   flowId: flow.flowId,
                   stepRef: step.ref,
                   fieldName: item.fieldName,
-                }),
-              );
+                },
+              });
             setReviewList(undefined);
             return true;
           }}
@@ -3500,13 +3458,14 @@ ${intent.prompt}`,
               restore: anchor,
             };
             if (reviewList.flowId)
-              tool.publish(
-                tool.begin('review', {
+              tool.open({
+                source: 'review',
+                target: {
                   kind: 'story',
                   flowId: item.flowId,
                   stepRef: item.stepKey,
-                }),
-              );
+                },
+              });
             setReviewList(undefined);
             return true;
           }}
