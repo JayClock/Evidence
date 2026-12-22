@@ -5,12 +5,16 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { openRenameForm } from './rename.mjs';
 import {
+  focusStep,
+  selectStory,
+} from '../../apps/desktop/scripts/recording/actions/story.mjs';
+import {
   withDesktop,
   openEditor,
   isolatedEnvironment,
 } from '../../apps/desktop/scripts/recording/runtime/desktop.mjs';
 import {
-  copyExample,
+  copyFixture,
   fileDigest,
   treeDigest,
 } from '../../apps/desktop/scripts/recording/runtime/workspace.mjs';
@@ -27,11 +31,10 @@ const report = {
   status: 'failed',
   checks: [],
 };
-const contract =
-  '.evidence/model/entities/evidence-contract--commodity-order.json';
-const label = '采购订单（已核验）';
-const modelName = '终端起草的采购订单';
-const saved = join(run, '采购 交接');
+const contract = '.evidence/model/entities/evidence-contract--agreement.json';
+const label = '付款协议（已核验）';
+const modelName = '终端起草的付款协议';
+const saved = join(run, '付款 交接');
 const read = (root) => JSON.parse(readFileSync(join(root, contract), 'utf8'));
 function evidence(root, ...args) {
   const result = execFileSync(process.execPath, [cli, ...args], {
@@ -57,7 +60,7 @@ try {
     new AbortController().signal,
     async ({ dashboard, temp, appDigest }) => {
       report.app = appDigest;
-      const root = await copyExample(temp, 'commodity-rfp');
+      const root = await copyFixture(temp, 'procurement');
       const ops = join(run, 'ops.json');
       writeFileSync(
         ops,
@@ -100,6 +103,13 @@ try {
         ).success,
       );
       const page = await openEditor(dashboard, root);
+      const story = {
+        page,
+        story: page.getByRole('region', { name: '业务故事' }),
+        click: (button) => button.click(),
+      };
+      await selectStory(story, 'payment', 'payment');
+      await focusStep(story, '买方签署《采购协议》');
       const opened = await page.evaluate(async (root) => {
         const result = await window.evidenceAPI.projects.open(root);
         return result.success ? result.snapshot.document.manifest.name : null;

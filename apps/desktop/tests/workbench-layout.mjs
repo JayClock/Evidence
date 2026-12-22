@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { copyFixture } from '../scripts/recording/runtime/workspace.mjs';
 
 // Check rendered geometry against the active theme, not the default pixel
 // values: sm and md happen to coincide in the first reskin experiment.
@@ -306,14 +307,8 @@ function referenceColumns(width) {
   }
 }
 
-// Use the same authored story as 02a/02b, not the generated template flow.
 export async function checkDirectOrder(editor, context, temp) {
-  const sample = path.join(temp, 'direct-order');
-  await cp(
-    new URL('../../../examples/commodity-rfp/.evidence/', import.meta.url),
-    path.join(sample, '.evidence'),
-    { recursive: true },
-  );
+  const sample = await copyFixture(temp, 'commodity-rfp');
   const modelFile = path.join(
     sample,
     '.evidence/model/entities/evidence-contract--commodity-order.json',
@@ -1064,12 +1059,7 @@ export async function checkBreakpoints(editor) {
 }
 
 export async function checkQuestions(editor, context, temp) {
-  const sample = path.join(temp, 'questions');
-  await cp(
-    new URL('../../../examples/commodity-rfp/.evidence/', import.meta.url),
-    path.join(sample, '.evidence'),
-    { recursive: true },
-  );
+  const sample = await copyFixture(temp, 'commodity-rfp');
   const [page] = await Promise.all([
     context.waitForEvent('page'),
     editor.evaluate(

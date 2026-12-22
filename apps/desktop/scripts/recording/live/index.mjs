@@ -3,7 +3,7 @@ import { cp, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { withDesktop, ready, openEditor } from '../runtime/desktop.mjs';
 import { createRun } from '../runtime/manifest.mjs';
-import { treeDigest } from '../runtime/workspace.mjs';
+import { demoWorkspace, treeDigest } from '../runtime/workspace.mjs';
 import { button, configure, model, endpoint } from './settings.mjs';
 import { ask, finishTurn } from './conversation.mjs';
 import { readReceipt } from './receipt.mjs';
@@ -58,6 +58,8 @@ async function draft({ dashboard, temp, signal, manifest, save }) {
 export async function runLive({ scene, signal }) {
   authorize(scene);
   signal.throwIfAborted();
+  const drafting = scene === 'draft-review';
+  const input = drafting ? undefined : demoWorkspace();
   const { runDir, manifest, save } = await createRun({ id: scene }, 'verify');
   const evidence = path.join(runDir, 'evidence');
   Object.assign(manifest, {
@@ -78,11 +80,11 @@ export async function runLive({ scene, signal }) {
       await configure(ctx.dashboard);
       manifest.stage = 'prepare';
       await save();
-      const drafting = scene === 'draft-review';
       const prepare = drafting ? draft : subscription;
       const { page, workspace, restore } = await prepare({
         ...ctx,
         evidence,
+        input,
         manifest,
         signal,
         save,

@@ -3,7 +3,6 @@ import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -14,6 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
+import { copyFixture } from '../../apps/desktop/scripts/recording/runtime/workspace.mjs';
 const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
   encoding: 'utf8',
 }).trim();
@@ -64,23 +64,16 @@ try {
     version: VERSION,
   });
   for (const name of [
-    'commodity-rfp',
+    'procurement',
+    'home-renovation',
+    'multi-context-procurement',
     'column-subscription',
-    'freight-dispatch',
   ]) {
-    const a = join(temporary, name, 'terminal'),
-      b = join(temporary, name, 'server');
-    for (const root of [a, b]) {
-      cpSync(
-        resolve('examples', name, '.evidence/model'),
-        join(root, '.evidence/model'),
-        { recursive: true },
-      );
-      cpSync(
-        resolve('examples', name, '.evidence/config.json'),
-        join(root, '.evidence/config.json'),
-      );
-    }
+    const [a, b] = await Promise.all(
+      ['terminal', 'server'].map((side) =>
+        copyFixture(join(temporary, side), name),
+      ),
+    );
     const { sessionId, revision, sourceDigest } = await call('workspace.open', {
       root: b,
     });
@@ -103,6 +96,7 @@ try {
       rmSync(file);
     }
     const stories = json('story', '--format', 'json');
+    assert(stories.length > 0, `Missing story projections for ${name}`);
     const projection = await data('story.project');
     assert.deepEqual(
       projection.selected.projection,
@@ -115,9 +109,11 @@ try {
         { sourceDigest, ...journey },
         json('journey', 'run', '--flow', flowId),
       );
-      const stepRef = journey.flow.steps.find(
+      const request = journey.flow.steps.find(
         (s) => s.entityKind === 'fulfillment_request' && s.asOf,
-      ).ref;
+      );
+      assert(request, `Missing request with an authored time in ${flowId}`);
+      const stepRef = request.ref;
       const simulate = await data('story.simulate', {
         flowId,
         changes: { stepRef },

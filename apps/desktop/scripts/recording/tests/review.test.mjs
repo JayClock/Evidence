@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { subtitles } from '../review.mjs';
 const shot = {
-  id: 'sign',
-  captions: { zh: ['签约', '成功'], en: ['Sign', 'Accepted'] },
+  id: 'confirm',
+  captions: { zh: ['付款确认', '成功'], en: ['Confirm payment', 'Accepted'] },
   video: { seconds: 6.033333 },
 };
 test('bilingual subtitles follow measured cuts and avoid bottom assertions', () => {

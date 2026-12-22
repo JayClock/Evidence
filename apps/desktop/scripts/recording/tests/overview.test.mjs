@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import snapshots from '../fixtures/snapshots.json' with { type: 'json' };
 import { overview, validateSources } from '../overview.mjs';
 function inputs() {
-  const sample = snapshots['column-subscription'];
+  const sample = {
+    modelDigest: 'a'.repeat(64),
+    acceptanceDigest: 'b'.repeat(64),
+  };
   const shared = {
     mode: 'record',
     review: 'pending',
@@ -12,8 +14,20 @@ function inputs() {
     shots: overview.cues.map(({ id }) => ({ id, status: 'passed' })),
   };
   return [
-    { ...shared, ...sample, scene: 'subscription-proof' },
-    { ...shared, ...sample, scene: 'story-whatif' },
+    {
+      ...shared,
+      ...sample,
+      input: 'column-subscription',
+      afterSnapshot: { ...sample },
+      scene: 'subscription-proof',
+    },
+    {
+      ...shared,
+      ...sample,
+      input: 'column-subscription',
+      afterSnapshot: { ...sample },
+      scene: 'story-whatif',
+    },
     {
       ...shared,
       scene: 'payment-channel',

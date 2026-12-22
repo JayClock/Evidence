@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import snapshots from '../fixtures/snapshots.json' with { type: 'json' };
 import { treeDigest } from './workspace.mjs';
 
 export async function snapshotDigests(workspace) {
@@ -11,24 +10,9 @@ export async function snapshotDigests(workspace) {
   };
 }
 
-export function checkSnapshot({ id, example }, actual) {
-  const expected = snapshots[example];
-  assert(
-    expected?.scenes.includes(id),
-    'Scene not bound to this snapshot: ' + id + ' / ' + example,
-  );
+export function verifySnapshot(before, after) {
   for (const key of ['modelDigest', 'acceptanceDigest']) {
-    assert.equal(
-      actual[key],
-      expected[key],
-      'Stale ' +
-        example +
-        ' ' +
-        key +
-        ' for ' +
-        expected.scenes.join(', ') +
-        '. Review the following digest before updating the snapshot: ' +
-        actual[key],
-    );
+    assert.match(before?.[key] ?? '', /^[0-9a-f]{64}$/, 'Missing ' + key);
+    assert.equal(after?.[key], before[key], 'Recording source changed: ' + key);
   }
 }

@@ -18,6 +18,7 @@ import path from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- Exercise the real CLI entry point from this cross-surface test.
 import { dispatch } from '../../../cli/src/router';
+import { procurementReviewRoot } from '../../tests/fixtures/storyLensCutover';
 import { agentClient } from '../preload/agent';
 import { workspaceQueries } from '../preload/queries';
 import { workspaceBridge } from '../workspaceBridge';
@@ -45,14 +46,9 @@ it('D5: keeps CLI, MCP, and Desktop implementation context in parity across all 
     }
   });
 
-  cpSync(
-    path.resolve(
-      import.meta.dirname,
-      '../../../../examples/commodity-rfp/.evidence/model',
-    ),
-    paths.model,
-    { recursive: true },
-  );
+  cpSync(path.join(procurementReviewRoot, '.evidence/model'), paths.model, {
+    recursive: true,
+  });
 
   const movedRule = 'rules/定价/order total.json';
   mkdirSync(path.dirname(path.join(paths.model, movedRule)));

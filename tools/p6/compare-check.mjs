@@ -5,7 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
-  copyExample,
+  copyFixture,
   treeDigest,
 } from '../../apps/desktop/scripts/recording/runtime/workspace.mjs';
 import { summary } from './performance-metrics.mjs';
@@ -23,7 +23,7 @@ const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
 const run = resolve('dist/p6', sha, randomUUID());
 mkdirSync(run, { recursive: true, mode: 0o700 });
 console.log(run);
-const project = await copyExample(run, 'commodity-rfp');
+const project = await copyFixture(run, 'procurement');
 const files = [baseline, candidate].map((f) => resolve(f));
 const hash = (data) => createHash('sha256').update(data).digest('hex');
 const report = {

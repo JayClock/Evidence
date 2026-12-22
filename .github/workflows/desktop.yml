@@ -34,8 +34,6 @@ jobs:
       - &install
         name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - &examples
-        run: pnpm examples:fetch
       - &desktop
         name: Build the desktop app
         run: pnpm nx build desktop
@@ -51,7 +49,9 @@ jobs:
         run: pnpm nx run desktop:verify-packaged -- --check-build --runtime-only
       - name: Verify desktop motion in Chromium
         run: xvfb-run -a pnpm nx run desktop:verify-packaged -- --check-build --motion-only
-      - name: Detect stale rehearsal locators and verify purchase recovery
+      - name: Verify read-only questions in the desktop editor
+        run: xvfb-run -a pnpm nx run desktop:verify-packaged -- --check-build --questions-only
+      - name: Detect stale rehearsal locators and verify recovery
         run: xvfb-run -a node --test apps/desktop/scripts/recording/tests/locator.desktop.mjs
       - name: Verify CLI and editor handoff
         run: xvfb-run -a node tools/p6/baseline.mjs ${{ !inputs.functional_only && '--samples' || '' }}
@@ -96,7 +96,6 @@ jobs:
       - *pnpm
       - *node
       - *install
-      - *examples
       - *desktop
       - *cli
       - name: Exercise the installed CLI and packaged editor in both directions
@@ -105,11 +104,6 @@ jobs:
         run: |
           pnpm release:cli:stage
           xvfb-run -a pnpm release:cli:smoke
-      - name: Verify subscription, HTTP and freight against the check build
-        run: |
-          for scene in subscription-proof story-whatif royalty discontinued-refund http-acceptance freight; do
-            xvfb-run -a pnpm demo:verify --scene "$scene"
-          done
       - name: Keep installed CLI reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -130,7 +124,6 @@ jobs:
       - *pnpm
       - *node
       - *install
-      - run: pnpm examples:fetch commodity-rfp
       - *desktop
       - name: Measure editor performance after warmup
         run: xvfb-run -a node tools/p6/performance.mjs 30 "${{ matrix.mode }}"

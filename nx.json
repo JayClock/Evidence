@@ -86,7 +86,8 @@
       "inputs": [
         "...",
         "{workspaceRoot}/tools/vitest/**/*",
-        "{workspaceRoot}/examples.lock.json"
+        "{workspaceRoot}/libs/evidence-model-core/tests/fixtures/**/*",
+        "{workspaceRoot}/libs/evidence-acceptance/tests/support/paymentServer.*"
       ]
     }
   },

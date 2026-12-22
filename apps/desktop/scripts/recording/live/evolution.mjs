@@ -5,7 +5,11 @@ import path from 'node:path';
 import { openEditor, withDesktop } from '../runtime/desktop.mjs';
 import { director } from '../runtime/director.mjs';
 import { createRun, summary } from '../runtime/manifest.mjs';
-import { copyExample, treeDigest } from '../runtime/workspace.mjs';
+import {
+  copyDemoWorkspace,
+  demoWorkspace,
+  treeDigest,
+} from '../runtime/workspace.mjs';
 import { selectJourney } from '../actions/subscription.mjs';
 import { focusSubscription } from './subscription.mjs';
 import { readReceipt } from './receipt.mjs';
@@ -31,6 +35,7 @@ assert(
     process.env.EVIDENCE_LIVE_SCENE === scene,
   'Local attended approval required',
 );
+const input = demoWorkspace();
 const signal = AbortSignal.timeout(900000);
 const filming = scene === 'E12' && process.argv[3] === '--record';
 const {
@@ -46,7 +51,8 @@ try {
   await withDesktop(signal, async ({ dashboard, temp, appDigest }) => {
     m.appDigest = appDigest;
     await configure(dashboard);
-    const workspace = await copyExample(temp, 'column-subscription');
+    const workspace = await copyDemoWorkspace(temp, input);
+    await verifyExport({ workspace, signal });
     const source = path.join(workspace, '.evidence/model');
     const page = await openEditor(dashboard, workspace);
     const d = director({ page, workspace, temp, runDir, manifest: m, signal });

@@ -13,6 +13,7 @@ export function director({ page, workspace, runDir, temp, manifest, signal }) {
     page,
     workspace,
     runDir,
+    temp,
     manifest,
     signal,
     // Reserve room for pointer movement within narrated shots.
@@ -50,7 +51,7 @@ export function director({ page, workspace, runDir, temp, manifest, signal }) {
       if (
         mode === 'record' &&
         manifest.scene === 'http-acceptance' &&
-        ['sign', 'reject-total'].includes(id)
+        ['confirm', 'reject-total'].includes(id)
       ) {
         const selector =
           'button[aria-label^="配置联调环境：http"] span.truncate';

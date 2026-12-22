@@ -57,7 +57,7 @@ test('screen only verified files and keep missing chapters out of the player', a
     assert.match(html, lang === 'index' ? /缺片/ : /Missing/);
     assert.match(
       html,
-      lang === 'index' ? /运单与撮合使用替身/ : /waybill and matching stubs/,
+      lang === 'index' ? /验证签收后的结算/ : /settlement after signoff/,
     );
     assert.doesNotMatch(html, /sensitive details|overview\.mp4|private\.log/);
     assert.equal(html.match(/data:text\/vtt;base64,/g).length, 4);

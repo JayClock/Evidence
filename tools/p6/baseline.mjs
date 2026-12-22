@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  cpSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -11,6 +10,7 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { copyFixture } from '../../apps/desktop/scripts/recording/runtime/workspace.mjs';
 
 const { values } = parseArgs({
   options: { baseline: { type: 'boolean' }, samples: { type: 'boolean' } },
@@ -79,10 +79,8 @@ const cli = resolve(process.env.P6_INSTALLED_CLI ?? 'apps/cli/dist/cli.js');
 manifest.cli = hash(readFileSync(cli));
 const runCli = (cwd, ...args) => run([cli, ...args], cwd);
 try {
-  const fixture = resolve('examples/commodity-rfp');
-  const project = join(out, 'procurement');
-  for (const file of ['.evidence', '.github', 'AGENTS.md'])
-    cpSync(join(fixture, file), join(project, file), { recursive: true });
+  const project = await copyFixture(out, 'procurement');
+  runCli(project, 'export');
   manifest.source = tree(project);
   const commands = [
     'init',
@@ -116,7 +114,8 @@ try {
     ).passed,
     false,
   );
-  JSON.parse(runCli(project, 'story', '--format', 'json').stdout);
+  const story = JSON.parse(runCli(project, 'story', '--format', 'json').stdout);
+  assert(story.some(({ flowId }) => flowId === 'payment'));
   runCli(project, 'export', '--verify', '--strict');
   assert.deepEqual(tree(project), manifest.source);
   const contract = join(project, '.evidence/delivery/release/openapi.json');

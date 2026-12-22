@@ -8,7 +8,7 @@ import { fileDigest, treeDigest } from './runtime/workspace.mjs';
 import { overview } from './overview.mjs';
 import draft from './live/draft-film.mjs';
 import { cues } from './live/channel-film-cues.mjs';
-import { checkSnapshot } from './runtime/snapshots.mjs';
+import { verifySnapshot } from './runtime/snapshots.mjs';
 import { scenes } from './scenes/subscription.mjs';
 import http from './scenes/http-acceptance.mjs';
 import freight from './scenes/freight.mjs';
@@ -48,7 +48,7 @@ export function subtitles(shots, language) {
           stamp(elapsed + (ms * (i + 1)) / items.length) +
           ([
             'stub',
-            'sign',
+            'confirm',
             'reject-total',
             'pending-choice',
             'confirm-choice',
@@ -131,7 +131,10 @@ async function review(run, command) {
       const original = parent.shots.find((p) => p.id === s.id);
       assert.equal(original?.video.sha256, s.video.sha256);
     }
-  } else checkSnapshot(scene, m);
+  } else {
+    assert.equal(m.input, scene.fixture ?? scene.demo);
+    verifySnapshot(m, m.afterSnapshot);
+  }
   const base = scene.id;
   const dest = path.join(dir, 'publish');
   const opts = { cwd: dest, timeout: 120000 };

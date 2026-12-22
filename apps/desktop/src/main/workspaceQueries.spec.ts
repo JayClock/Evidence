@@ -1,5 +1,5 @@
 import { createEmptyDomainModel } from '@evidence/schema';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -7,6 +7,7 @@ import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { parseRequest, type Method } from '@evidence/protocol';
 import { createRuntimeHost } from '@evidence/runtime';
+import { copyPaymentWorkspace } from '../../tests/fixtures/paymentWorkspace';
 import { agentClient } from '../preload/agent';
 import { workspaceQueries } from '../preload/queries';
 import { workspaceBridge } from '../workspaceBridge';
@@ -28,14 +29,7 @@ it('projects the saved workspace, runs steps in a window-owned chain, and reject
     '../../../../dist/cli-host',
   );
   const root = mkdtempSync(path.join(tmpdir(), 'query cli '));
-  cpSync(
-    path.resolve(
-      import.meta.dirname,
-      '../../../../libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence',
-    ),
-    path.join(root, '.evidence'),
-    { recursive: true },
-  );
+  copyPaymentWorkspace(root);
   const host = createCliSupervisor({
     directory,
     executable: process.execPath,
@@ -145,14 +139,7 @@ it('projects the saved workspace, runs steps in a window-owned chain, and reject
 
 it('carries prerequisite write protection from Desktop through the Runtime protocol', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'query chain '));
-  cpSync(
-    path.resolve(
-      import.meta.dirname,
-      '../../../../examples/commodity-rfp/.evidence/model',
-    ),
-    path.join(root, '.evidence/model'),
-    { recursive: true },
-  );
+  copyPaymentWorkspace(root);
   const events = new Set<(event: unknown) => void>();
   const host = createRuntimeHost(({ params }) => {
     for (const listener of events) listener(params);
@@ -183,11 +170,11 @@ it('carries prerequisite write protection from Desktop through the Runtime proto
     agent.bind(root, handle, 0);
     const { chainDebug } = workspaceQueries(agent, bridge);
     const id = crypto.randomUUID();
-    const stepRef = 'direct-order#sign';
+    const stepRef = 'payment#signed';
     await chainDebug.startSession({
       id,
       rootPath: root,
-      flowId: 'direct-order',
+      flowId: 'payment',
       revision: 0,
       target: { mode: 'stub' },
     });
@@ -220,21 +207,7 @@ it('cancels a dispatched chain write through the CLI without erasing its K3 reco
     process.env.P6_TEST_CLI_DIR ??
     path.resolve(import.meta.dirname, '../../../../dist/cli-host');
   const root = mkdtempSync(path.join(tmpdir(), 'query cancel '));
-  cpSync(
-    path.resolve(
-      import.meta.dirname,
-      '../../../../examples/commodity-rfp/.evidence/model',
-    ),
-    path.join(root, '.evidence/model'),
-    { recursive: true },
-  );
-  cpSync(
-    path.resolve(
-      import.meta.dirname,
-      '../../../../examples/commodity-rfp/.evidence/config.json',
-    ),
-    path.join(root, '.evidence/config.json'),
-  );
+  copyPaymentWorkspace(root, true);
   const disconnected = vi.fn();
   let origin: string;
   const writes: string[] = [];
@@ -269,20 +242,18 @@ it('cancels a dispatched chain write through the CLI without erasing its K3 reco
     const target = {
       chainId,
       revision: 0,
-      flowId: 'direct-order',
+      flowId: 'payment',
       target: { mode: 'backend', baseUrl: origin },
     };
     await host.invoke(1, handle, 'debug.start', target);
     const step = {
       chainId,
       revision: 0,
-      stepRef: 'direct-order#sign',
+      stepRef: 'payment#signed',
       prerequisite: true,
     };
     await host.invoke(1, handle, 'debug.invoke', { ...step, taskId: 'first' });
-    await vi.waitFor(() =>
-      expect(writes).toEqual([expect.stringMatching(/^POST /)]),
-    );
+    await vi.waitFor(() => expect(writes).toEqual(['POST /agreements']));
     await expect(
       host.invoke(1, handle, 'task.cancel', { taskId: 'first' }),
     ).resolves.toMatchObject({ accepted: true });
@@ -300,7 +271,7 @@ it('cancels a dispatched chain write through the CLI without erasing its K3 reco
         expect.objectContaining({ taskId: 'second', type: 'failed' }),
       ),
     );
-    expect(writes).toEqual([expect.stringMatching(/^POST /)]);
+    expect(writes).toEqual(['POST /agreements']);
     await expect(host.invoke(1, handle, 'debug.start', target)).rejects.toThrow(
       'CHAIN_LIMIT',
     );

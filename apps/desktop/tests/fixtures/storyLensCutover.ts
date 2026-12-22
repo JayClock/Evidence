@@ -7,9 +7,9 @@ import type {
   DomainModelDocument,
 } from '@evidence/schema';
 
-export const commodityRfpRoot = path.resolve(
+export const procurementReviewRoot = path.resolve(
   import.meta.dirname,
-  '../../../../examples/commodity-rfp',
+  '../../../../libs/evidence-model-core/tests/fixtures/regression/commodity-rfp',
 );
 
 export const directOrderId = 'direct-order';
@@ -32,7 +32,7 @@ export function directOrderStep(document: DomainModelDocument, stepId: string) {
     .find(({ id }) => id === directOrderId)
     ?.steps.find(({ id }) => id === stepId);
   if (!step)
-    throw new Error(`Missing commodity-rfp step ${directOrderId}#${stepId}`);
+    throw new Error(`Missing review fixture step ${directOrderId}#${stepId}`);
   return step;
 }
 
@@ -108,10 +108,10 @@ const dispute: DisputePlayback = {
   status: 'pending_review',
 };
 
-/** Each call reads fresh model data. The example workspace supplies read-only inputs. */
+/** Each call reads fresh data from the model-only review fixture. */
 export async function loadStoryLensScenario(scenario: StoryLensScenario) {
   const { document: baseDocument, issues } = await readModelDirectory(
-    path.join(commodityRfpRoot, '.evidence/model'),
+    path.join(procurementReviewRoot, '.evidence/model'),
   );
   if (issues.length) throw new Error(JSON.stringify(issues));
 

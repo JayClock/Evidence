@@ -21,11 +21,11 @@ async function deliveredQuantity(d) {
 
 export default {
   id: 'purchase-probe',
-  example: 'commodity-rfp',
+  fixture: 'commodity-rfp',
   async run(d) {
     d.manifest.source = {
       task: 'R0/R1',
-      snapshot: 'A1',
+      fixture: 'commodity-rfp',
       story: 'direct-order',
       step: 'ship',
       target: ['本地推演'],

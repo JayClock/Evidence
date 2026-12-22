@@ -272,9 +272,10 @@ it('allows step navigation but never picks among duplicate or outdated field val
 
 it('preserves the real procurement examples and the source of every amount', () => {
   const source = import.meta.glob<string>(
-    '../../../../../examples/commodity-rfp/.evidence/model/**/*.json',
+    '../../../../evidence-model-core/tests/fixtures/regression/commodity-rfp/.evidence/model/**/*.json',
     { eager: true, query: '?raw', import: 'default' },
   );
+  expect(Object.keys(source).length).toBeGreaterThan(0);
   const { document, issues } = parseModelSourceFiles(
     Object.entries(source).map(([path, content]) => ({
       path: path.split('/.evidence/model/')[1]!,

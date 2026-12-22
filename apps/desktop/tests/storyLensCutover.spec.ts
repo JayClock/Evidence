@@ -15,7 +15,7 @@ import {
 } from '@evidence/runtime';
 import type { DomainModelDocument } from '@evidence/schema';
 import {
-  commodityRfpRoot,
+  procurementReviewRoot,
   deliveryDecisionId,
   directOrderId,
   directOrderStep,
@@ -35,13 +35,13 @@ const strictDelivery = (document: DomainModelDocument) =>
     openapi: true,
     tests: true,
     effectiveConfig: resolveWorkspaceConfig(
-      readWorkspaceConfig(commodityRfpRoot),
+      readWorkspaceConfig(procurementReviewRoot),
     ),
   });
 
 const loadStory = (document: DomainModelDocument) =>
   loadStorySnapshot({
-    rootPath: commodityRfpRoot,
+    rootPath: procurementReviewRoot,
     document,
     preferredFlowId: directOrderId,
   });
@@ -68,7 +68,7 @@ it.each(storyLensScenarios)(
     const badTotal = scenario === 'rule';
     const expectedPrefix = missing ? 6 : badTotal ? 0 : 7;
     const preview = await previewDelivery({
-      rootPath: commodityRfpRoot,
+      rootPath: procurementReviewRoot,
       document: draft,
       baseDocument,
       revision: 1,
@@ -172,7 +172,7 @@ it.each(storyLensScenarios)(
         startChainDebug(
           {
             id: scenario,
-            rootPath: commodityRfpRoot,
+            rootPath: procurementReviewRoot,
             flowId: directOrderId,
             document: draft,
             target: { mode: 'stub' },
@@ -247,7 +247,7 @@ it('D01 keeps all seven examples when the asserted price conflicts with the rule
   const sign = directOrderStep(document, 'sign');
   sign.expect = { ...sign.expect, '$["total_amount_minor"]': 4400 };
   const preview = await previewDelivery({
-    rootPath: commodityRfpRoot,
+    rootPath: procurementReviewRoot,
     document,
     baseDocument,
     revision: 1,
@@ -283,7 +283,7 @@ it('keeps review targets independent, requires human confirmation, and preserves
   const session = createModelSession({ document });
   const current = () => session.getDocument();
   const live = await previewDelivery({
-    rootPath: commodityRfpRoot,
+    rootPath: procurementReviewRoot,
     document: storyLensPreviewDraft(scenario, current()),
     baseDocument,
     revision: 1,
@@ -348,7 +348,7 @@ it('keeps review targets independent, requires human confirmation, and preserves
   expect(current().stories).toEqual(baseDocument.stories);
   expect(current().rules).toEqual(baseDocument.rules);
   const rechecked = await previewDelivery({
-    rootPath: commodityRfpRoot,
+    rootPath: procurementReviewRoot,
     document: storyLensPreviewDraft(scenario, current()),
     baseDocument,
     revision: 2,

@@ -10,14 +10,17 @@ import { director } from '../runtime/director.mjs';
 import { createRun, summary } from '../runtime/manifest.mjs';
 import { checkEncoder } from '../runtime/media.mjs';
 import { snapshotDigests } from '../runtime/snapshots.mjs';
-import { treeDigest, fileDigest, root } from '../runtime/workspace.mjs';
+import {
+  demoWorkspace,
+  treeDigest,
+  fileDigest,
+} from '../runtime/workspace.mjs';
 import { normalizedFacts } from './boundary.mjs';
 import { facts } from './review.mjs';
 import { button } from './settings.mjs';
 import { cues, opening } from './channel-film-cues.mjs';
 
 export { cues };
-const example = path.join(root, 'examples/column-subscription');
 const model = (workspace) => path.join(workspace, '.evidence/model');
 const read = async (file) => JSON.parse(await readFile(file, 'utf8'));
 const old = ['journey-subscribe-third-party', 'journey-subscribe-prepaid'];
@@ -294,6 +297,7 @@ async function importOpening({ manifest, runDir }, parent, source) {
 
 export async function runChannel(source, mode) {
   assert(['verify', 'record'].includes(mode));
+  const input = demoWorkspace();
   const parent = await read(path.join(source, 'manifest.json'));
   assert.equal(parent.scene, 'E12');
   assert.equal(parent.runId, path.basename(source));
@@ -315,8 +319,12 @@ export async function runChannel(source, mode) {
       async ({ dashboard, temp, appDigest, appVersion }) => {
         const workspace = path.join(temp, 'subscription');
         await cp(project, workspace, { recursive: true });
-        for (const file of ['AGENTS.md', '.github', '.evidence/INDEX.md'])
-          await cp(path.join(example, file), path.join(workspace, file), {
+        for (const file of [
+          'AGENTS.md',
+          '.github/workflows',
+          '.evidence/INDEX.md',
+        ])
+          await cp(path.join(input, file), path.join(workspace, file), {
             recursive: true,
           });
         const page = await openEditor(dashboard, workspace).catch(
@@ -338,10 +346,10 @@ export async function runChannel(source, mode) {
         const d = director({ manifest, runDir, page, temp, workspace, signal });
         await delivery(page);
         const plan = channel(
-          await facts(model(example)),
+          await facts(model(input)),
           await facts(model(workspace)),
         );
-        assert.equal(parent.before, await treeDigest(model(example)));
+        assert.equal(parent.before, await treeDigest(model(input)));
         Object.assign(manifest, {
           appDigest,
           appVersion,

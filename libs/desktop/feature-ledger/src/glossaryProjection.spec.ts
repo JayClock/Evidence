@@ -30,7 +30,7 @@ import {
 import { searchGlossary } from './glossaryProjection';
 
 const files = import.meta.glob<string>(
-  '../../../../examples/commodity-rfp/.evidence/model/{model.json,**/*.json}',
+  '../../../evidence-model-core/tests/fixtures/regression/commodity-rfp/.evidence/model/**/*.json',
   { eager: true, query: '?raw', import: 'default' },
 );
 
@@ -38,6 +38,7 @@ let graph: DomainGraph;
 let glossary: GlossaryProjection;
 
 beforeAll(() => {
+  expect(Object.keys(files).length).toBeGreaterThan(0);
   const parsed = parseModelSourceFiles(
     Object.entries(files).map(([path, content]) => ({
       path: path.split('/.evidence/model/')[1]!,

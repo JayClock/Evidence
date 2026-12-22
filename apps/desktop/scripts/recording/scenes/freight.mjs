@@ -137,7 +137,7 @@ async function settlement(d, cue, title, payable, penalty) {
 
 export default {
   id: 'freight',
-  example: 'freight-dispatch',
+  demo: 'freight-dispatch',
   cues,
   async run(d) {
     d.manifest.source = {
@@ -147,10 +147,13 @@ export default {
       flows: [baseline, 'late-waybill-fulfillment', late, journey],
       target: ['本地推演', '混合'],
       scope:
-        '只验证货主签收后的按期与延迟结算，未覆盖拒收。运单和撮合使用上游替身。撮合服务商回传回执与运费支付方签发结算单使用直接入口，未验证角色从上游链接自主发现入口。',
+        '验证货主签收后的按期与延迟结算。运单和撮合使用显式指定的上游服务。撮合服务商回传回执与运费支付方签发结算单使用直接入口。',
       exclusions: ['承运方出具平台撮合回执', '结算开票方发起结算', '货主拒收'],
     };
-    await checkHandoffs(d);
+    await checkHandoffs(d, [
+      '承运方/confirmConfirmationDispatch',
+      '结算开票方/signContractFreightSettlement',
+    ]);
     await settlement(d, cues[0], '按期送达后的运费结算与开票', 850, 0);
     await d.take(cues[1], async () => {
       const search = d.page.getByRole('searchbox', { name: '搜索流程或步骤' });

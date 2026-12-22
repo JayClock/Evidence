@@ -340,6 +340,7 @@
     "Scaffolds workspaces and synchronizes release and acceptance artifacts": "初始化工作区并同步发布与验收产物",
     "Runs ACP sessions and model-focused turns": "运行 ACP 会话与聚焦模型的对话轮次",
     "Builds FM documents with the current schema": "按当前 Schema 构造 FM 文档",
+    "Rehearses HTTP acceptance with the payment server": "使用付款服务预演 HTTP 验收",
     "Tests artifact generation": "测试产物生成",
     "Sets up workspace fixtures on disk": "在磁盘上准备工作区夹具",
     "Exercises sensors in main-process and integration tests": "在主进程与集成测试中运行传感器",

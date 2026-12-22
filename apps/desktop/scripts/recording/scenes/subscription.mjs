@@ -726,7 +726,7 @@ const discontinuedRefund = [
 function scene(id, evidence, journeys, shots) {
   return {
     id,
-    example: 'column-subscription',
+    demo: 'column-subscription',
     cues: shots.map(({ cue }) => cue),
     async run(d) {
       d.manifest.source = {

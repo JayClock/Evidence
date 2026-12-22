@@ -8,8 +8,18 @@ import { checkBuild, openEditor, withDesktop } from './runtime/desktop.mjs';
 import { director } from './runtime/director.mjs';
 import { createRun, output, summary } from './runtime/manifest.mjs';
 import { checkEncoder } from './runtime/media.mjs';
-import { checkSnapshot, snapshotDigests } from './runtime/snapshots.mjs';
-import { copyExample, root, treeDigest } from './runtime/workspace.mjs';
+import {
+  exportFixture,
+  freightEndpoints,
+  verifyExport,
+} from './runtime/acceptance.mjs';
+import { snapshotDigests, verifySnapshot } from './runtime/snapshots.mjs';
+import {
+  copyDemoWorkspace,
+  copyFixture,
+  demoWorkspace,
+  root,
+} from './runtime/workspace.mjs';
 import purchaseProbe from './scenes/purchase-probe.mjs';
 import { scenes as subscription } from './scenes/subscription.mjs';
 import httpAcceptance from './scenes/http-acceptance.mjs';
@@ -46,7 +56,8 @@ export function options([command, ...args]) {
     selected,
     'Provide --scene ' +
       scenes.map((s) => s.id).join('|') +
-      '. Full production requires approved footage.',
+      '. Subscription and freight require EVIDENCE_DEMO_WORKSPACE. ' +
+      'Freight also requires EVIDENCE_DEMO_UPSTREAM_URL and EVIDENCE_DEMO_SETTLEMENT_URL.',
   );
   return { mode: preview ? 'preview' : command, scene: selected };
 }
@@ -69,19 +80,15 @@ async function doctor(signal) {
     report.freeMiB = Math.floor((fs.bavail * fs.bsize) / 1048576);
     await access(path.join(root, 'apps/cli/dist/cli.js'));
     report.cli = true;
-    Object.assign(
-      report,
-      await snapshotDigests(path.join(root, 'examples', purchaseProbe.example)),
-    );
-    checkSnapshot(purchaseProbe, report);
     await withDesktop(
       signal,
       async ({ dashboard, temp, appDigest, appVersion }) => {
         Object.assign(report, { appDigest, appVersion });
-        const page = await openEditor(
-          dashboard,
-          await copyExample(temp, purchaseProbe.example),
-        );
+        const workspace = await copyFixture(temp, purchaseProbe.fixture);
+        await exportFixture({ workspace, signal });
+        const before = await snapshotDigests(workspace);
+        Object.assign(report, before);
+        const page = await openEditor(dashboard, workspace);
         report.ui = await page.evaluate(() => ({
           font: getComputedStyle(document.body).fontFamily,
           fontsLoaded: document.fonts.status === 'loaded',
@@ -100,6 +107,7 @@ async function doctor(signal) {
             ),
           signal,
         );
+        verifySnapshot(before, await snapshotDigests(workspace));
         report.frames = result.frames;
         report.record =
           !!report.tools && report.verify && report.freeMiB >= 512;
@@ -118,19 +126,27 @@ async function execute({ mode, scene }, signal) {
   console.log(path.relative(root, runDir));
   let exitCode = 2;
   try {
+    if (scene.demo) manifest.status = 'not-run';
+    const input = scene.demo ? demoWorkspace() : undefined;
+    if (scene.id === 'freight') freightEndpoints();
     await access(checkBuild);
     if (mode === 'record') manifest.tools = await checkEncoder(signal);
     await withDesktop(
       signal,
       async ({ dashboard, temp, appDigest, appVersion }) => {
-        const workspace = await copyExample(temp, scene.example);
-        const model = path.join(workspace, '.evidence/model');
+        const workspace = scene.fixture
+          ? await copyFixture(temp, scene.fixture)
+          : await copyDemoWorkspace(temp, input);
+        await scene.configure?.(workspace);
+        if (scene.fixture) await exportFixture({ workspace, signal });
+        else await verifyExport({ workspace, signal });
+        manifest.status = 'running';
         Object.assign(manifest, {
           appVersion,
           appDigest,
+          input: scene.fixture ?? scene.demo,
           ...(await snapshotDigests(workspace)),
         });
-        checkSnapshot(scene, manifest);
         const page = await openEditor(dashboard, workspace);
         manifest.reducedMotion = await page.evaluate(
           () => matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -139,13 +155,13 @@ async function execute({ mode, scene }, signal) {
         exitCode = 1;
         try {
           await scene.run(d);
-          await d.check('源模型摘要未变化', async () => {
-            const actual = await treeDigest(model);
-            assert.equal(actual, manifest.modelDigest);
-            return actual;
+          await d.check('源模型与验收摘要未变化', async () => {
+            manifest.afterSnapshot = await snapshotDigests(workspace);
+            verifySnapshot(manifest, manifest.afterSnapshot);
+            return manifest.afterSnapshot;
           });
         } catch (error) {
-          // Only the public example's story region. Never capture the desktop or configuration.
+          // Capture only the story region, keeping system and configuration details private.
           if (!signal.aborted)
             await d.story
               .screenshot({
@@ -163,7 +179,8 @@ async function execute({ mode, scene }, signal) {
     console.log(scene.id, mode, manifest.status);
     return 0;
   } catch (error) {
-    manifest.status = signal.aborted ? 'interrupted' : 'failed';
+    if (signal.aborted) manifest.status = 'interrupted';
+    else if (manifest.status !== 'not-run') manifest.status = 'failed';
     manifest.failure = {
       shot: manifest.shots.find((s) => s.status === 'failed')?.id,
       assertion: manifest.assertions.find((a) => a.status === 'failed')?.label,

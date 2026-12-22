@@ -357,11 +357,11 @@
   "project": "evidence",
   "likec4Version": "1.61.1",
   "sourceDigests": {
-    "i18n.zh-CN.json": "fd6731fd7e60a6cb207132192b2cef05a29722e950f6d5948dffd82fb10abf77",
+    "i18n.zh-CN.json": "b46ceb9a619667e25d8bdf608804dda1c767704f91610785d9fcca30d2769f00",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "4c453905324725310db7e17f0560a1663a3b591ae49bf037b369621000afae32",
     "model-core-libs.c4": "dfcddd7e7814231a18fca7d86bf5f5fb295ca37f0ce98be048a27c88b2010b4b",
-    "model-desktop-libs.c4": "9cea05505a848bfd9acef1e8263bef0a99793ae6bd945aa961bff41df21d65a3",
+    "model-desktop-libs.c4": "3f99dc8f366f90d2734f76291119d5cdf731bc6bf18d9c99c3e2284bc319c6ec",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "8f8c9a2bc49fef49e9419ebf42e07b9940c328dfca2f072be7d51e3bb79a3ffe",
     "tools/architecture/build-architecture.mjs": "b86746d4fa4ee9abb6a9f93783abb8d912d01e52f275b227875e48bbc7e5cd25",
@@ -505,6 +505,7 @@
     "Reads/writes .evidence/model/, config.json, and workflows",
     "Recomputes route bindings when an entity key changes",
     "Reconciles read stories on edit",
+    "Rehearses HTTP acceptance with the payment server",
     "Rehearses domain writes, CEL guards and rejected requests",
     "Rehearses fulfillment scenarios and candidate negative flows",
     "Renderer integration test harness",
@@ -1339,6 +1340,12 @@
       "target": "evidence.libs.desktop-testing",
       "kind": "testdep",
       "title": "Main-process test fixtures"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.evidence-acceptance",
+      "kind": "testdep",
+      "title": "Rehearses HTTP acceptance with the payment server"
     },
     {
       "source": "evidence.desktop-host",

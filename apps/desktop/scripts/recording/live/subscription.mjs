@@ -4,13 +4,22 @@ import {
   checkDeadlineExport,
   selectJourney,
 } from '../actions/subscription.mjs';
+import { verifyExport } from '../runtime/acceptance.mjs';
 import { openEditor } from '../runtime/desktop.mjs';
-import { copyExample, treeDigest } from '../runtime/workspace.mjs';
+import { copyDemoWorkspace, treeDigest } from '../runtime/workspace.mjs';
 import { button } from './settings.mjs';
 import path from 'node:path';
 
-export async function subscription({ dashboard, temp, manifest, evidence }) {
-  const workspace = await copyExample(temp, 'column-subscription');
+export async function subscription({
+  dashboard,
+  temp,
+  manifest,
+  evidence,
+  input,
+  signal,
+}) {
+  const workspace = await copyDemoWorkspace(temp, input);
+  await verifyExport({ workspace, signal });
   manifest.before = await treeDigest(path.join(workspace, '.evidence/model'));
   const page = await openEditor(dashboard, workspace);
   return focusSubscription({

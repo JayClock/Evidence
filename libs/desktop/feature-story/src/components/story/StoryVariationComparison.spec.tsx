@@ -116,9 +116,10 @@ const region = () =>
 
 it('shows the eight real procurement rows and compares the two payment values in one field row', async () => {
   const source = import.meta.glob<string>(
-    '../../../../../../examples/commodity-rfp/.evidence/model/**/*.json',
+    '../../../../../evidence-model-core/tests/fixtures/regression/commodity-rfp/.evidence/model/**/*.json',
     { eager: true, query: '?raw', import: 'default' },
   );
+  expect(Object.keys(source).length).toBeGreaterThan(0);
   const { document, issues } = parseModelSourceFiles(
     Object.entries(source).map(([path, content]) => ({
       path: path.replace(/^.*\/\.evidence\/model\//, ''),

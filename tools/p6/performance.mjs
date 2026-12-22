@@ -21,8 +21,11 @@ import { openRenameForm } from './rename.mjs';
 import {
   withDesktop,
   openEditor,
+  checkBuild,
+  isolatedEnvironment,
 } from '../../apps/desktop/scripts/recording/runtime/desktop.mjs';
-import { copyExample } from '../../apps/desktop/scripts/recording/runtime/workspace.mjs';
+import pkg from '../../apps/desktop/package.json' with { type: 'json' };
+import { copyFixture } from '../../apps/desktop/scripts/recording/runtime/workspace.mjs';
 import {
   selectStory,
   focusStep,
@@ -68,12 +71,31 @@ try {
       const pid = (
         await cdp.send('SystemInfo.getProcessInfo')
       ).processInfo.find((item) => item.type === 'browser').id;
-      const fixture = await copyExample(temp, 'commodity-rfp');
+      const fixture = await copyFixture(temp, 'procurement');
+      const resources =
+        process.platform === 'darwin'
+          ? resolve(
+              checkBuild,
+              pkg.productName + '.app',
+              'Contents',
+              'Resources',
+            )
+          : resolve(checkBuild, 'resources');
+      execFileSync(
+        process.execPath,
+        [join(resources, 'cli-host/dist/cli.js'), 'export'],
+        {
+          cwd: fixture,
+          env: isolatedEnvironment(temp),
+          encoding: 'utf8',
+          timeout: 90000,
+        },
+      );
       let root = fixture;
       const file = () =>
         join(
           root,
-          '.evidence/model/entities/evidence-contract--commodity-order.json',
+          '.evidence/model/entities/evidence-contract--agreement.json',
         );
       const read = () => JSON.parse(readFileSync(file(), 'utf8'));
       const id = read().id;
@@ -94,7 +116,7 @@ try {
       const dirs =
         mode === 'same' ? 1 : mode === 'alternate' ? 2 : count + warmup;
       const roots = Array.from({ length: dirs }, (_, i) =>
-        join(temp, '采购项目 ' + i),
+        join(temp, '付款工作区 ' + i),
       );
       if (mode !== 'fresh')
         for (const dir of roots) cpSync(fixture, dir, { recursive: true });
@@ -114,22 +136,24 @@ try {
         try {
           const story = page.getByRole('region', { name: '业务故事' });
           const d = { page, story, click: (button) => button.click() };
-          await page.getByRole('treeitem', { name: '直接签约' }).waitFor();
+          await page
+            .getByRole('treeitem', { name: /主线 · payment/ })
+            .waitFor();
           const opened = performance.now();
-          await selectStory(d, 'direct-order', '直接签约');
-          await focusStep(d, '供货方出具《商品交付回执》');
+          await selectStory(d, 'payment', 'payment');
+          await focusStep(d, '买方出具《货款支付确认》');
           await story
             .getByRole('heading', {
-              name: '《商品交付回执》 · direct-order-deliver',
+              name: '《货款支付确认》 · confirmation-001',
             })
             .waitFor();
           const shown = performance.now();
           // The graph shows only the current step. Reused workspaces may already
           // have a renamed contract, so locate the signing step by its action.
-          await focusStep(d, /^采购方签署《.+》$/);
+          await focusStep(d, /^买方签署《.+》$/);
           const node = page.locator('[data-node-id="' + id + '"]');
           const form = await openRenameForm(page, node);
-          const label = '采购订单' + i;
+          const label = '付款协议' + i;
           await form.getByRole('textbox', { name: '对象名称' }).fill(label);
           if (mode === 'delivered')
             await page.evaluate(() => {

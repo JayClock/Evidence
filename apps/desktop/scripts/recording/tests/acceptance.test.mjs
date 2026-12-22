@@ -1,91 +1,111 @@
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
 import { test } from 'node:test';
+import { withPaymentServer } from '../../../../../libs/evidence-acceptance/tests/support/paymentServer.mjs';
 import {
-  desktopOrder,
+  freightEndpoints,
   negativeFlow,
-  purchaseResult,
-  signedFreight,
-  withService,
+  observedConfirmation,
+  paymentResult,
 } from '../runtime/acceptance.mjs';
 
 const target = 'http://127.0.0.1:8080';
+const procurement = 'http://127.0.0.1:8081';
+const sourcing = 'http://127.0.0.1:8082';
 
-test('settlement must follow the matching upstream signoff', () => {
-  const receipt = {
-    url: target + '/waybills/w1/cargo-signoff/confirmation',
-    method: 'POST',
-    status: 201,
-    assertions: [{ path: 'jsonpath.$["id"]', expected: 's1', actual: 's1' }],
-  };
-  const settlement = {
-    method: 'POST',
-    url: 'http://127.0.0.1:8081/freight-settlements',
-    assertions: [
-      { path: 'jsonpath.$["signoff_id"]', expected: 's1', actual: 's1' },
+function payment({ split = false } = {}) {
+  const agreement = '/agreements/created-agreement';
+  const request = '/payment-requests/created-request';
+  const tier = split ? 'happy' : 'smoke';
+  const agreementOrigin = split ? procurement : target;
+  const sequence = [
+    ...(split
+      ? [
+          ['negotiation#opened', 'POST', sourcing + '/inquiries'],
+          [
+            'negotiation#offered',
+            'POST',
+            sourcing + '/inquiries/created-inquiry/quotations',
+          ],
+        ]
+      : []),
+    [
+      'payment#signed',
+      'POST',
+      (split ? sourcing + '/quotations/created-quote' : target) + '/agreements',
     ],
-  };
-  const check = (...steps) => signedFreight(steps, target, settlement);
-  assert.equal(check(receipt, settlement), 's1');
-  assert.throws(() => check(settlement), /one upstream signoff/);
-  assert.throws(() => check(settlement, receipt), /precedes/);
-  assert.throws(
-    () => check(receipt, receipt, settlement),
-    /one upstream signoff/,
-  );
-  settlement.assertions[0].expected = settlement.assertions[0].actual = 's2';
-  assert.throws(() => check(receipt, settlement), assert.AssertionError);
-});
-
-function signing() {
-  const step = {
-    flow: 'direct-order',
-    name: 'direct-order#sign',
-    tier: 'smoke',
-    method: 'POST',
-    url: target + '/commodity-orders',
-    status: 201,
-    expectedStatus: 201,
+    ['payment#requested#discover', 'GET', agreementOrigin + agreement],
+    ['payment#requested', 'POST', agreementOrigin + agreement + '/payments'],
+    ['payment#confirmed#discover', 'GET', agreementOrigin + request],
+    ['payment#confirmed', 'POST', agreementOrigin + request + '/confirmation'],
+  ];
+  const steps = sequence.map(([name, method, url]) => {
+    const status = method === 'POST' ? 201 : 200;
+    return {
+      name,
+      method,
+      url,
+      status,
+      expectedStatus: status,
+      flow: 'payment',
+      tier,
+      passed: true,
+      skipped: false,
+      errored: false,
+      assertions: [],
+    };
+  });
+  const confirm = steps.at(-1);
+  confirm.assertions.push({
+    path: 'jsonpath.$["total_amount"]',
+    expected: 500,
+    actual: 500,
     passed: true,
-    skipped: false,
-    errored: false,
-    assertions: [
-      {
-        path: 'jsonpath.$["total_amount_minor"]',
-        expected: 4500,
-        actual: 4500,
-        passed: true,
-      },
-    ],
-  };
+  });
+  const calls = steps.map(({ method, url }) => ({
+    method,
+    path: new URL(url).pathname,
+  }));
   const suite = {
     targetUrl: target,
     selectedFlowCount: 1,
     passed: true,
-    steps: [step],
+    steps,
   };
+  const report = { passed: true, targetUrl: target, suites: [suite] };
   return {
-    report: { passed: true, targetUrl: target, suites: [suite] },
+    calls,
+    report,
     suite,
-    step,
+    confirm,
+    steps,
+    check: () =>
+      paymentResult(
+        report,
+        target,
+        'payment',
+        tier,
+        calls,
+        split ? { sourcing, procurement } : undefined,
+      ),
   };
 }
-const parse = (report) =>
-  purchaseResult(report, target, 'direct-order', 'smoke');
 
 test('require a unique case with the correct source, step, rule and field', () => {
   const flow = {
     id: 'renamed',
     tier: 'derived_negative',
     derivation: {
-      sourceFlowId: 'direct-order',
-      sourceStepRef: 'direct-order#sign',
+      sourceFlowId: 'payment',
+      sourceStepRef: 'payment#confirmed',
       rule: 'input.forbidden_field',
-      distinguishingKey: 'total_amount_minor',
+      distinguishingKey: 'total_amount',
     },
   };
   assert.equal(negativeFlow([flow]), flow.id);
-  assert.throws(() => negativeFlow([flow, flow]));
+  assert.throws(
+    () => negativeFlow([flow, flow]),
+    /one forbidden payment total/,
+  );
   for (const key of Object.keys(flow.derivation))
     assert.throws(() =>
       negativeFlow([
@@ -94,45 +114,98 @@ test('require a unique case with the correct source, step, rule and field', () =
     );
 });
 
-test('reject pending, empty, duplicated, skipped, failed and misattributed CLI evidence', () => {
-  assert.equal(parse(signing().report).total, 4500);
+test('reject pending, empty, skipped, drifted and misattributed CLI evidence', () => {
+  assert.equal(payment().check().total, 500);
   for (const mutate of [
     ({ report }) => (report.pending = true),
     ({ report }) => (report.passed = false),
-    ({ suite }) => (suite.selectedFlowCount = 0),
     ({ suite }) => (suite.selectedFlowCount = 2),
     ({ suite }) => (suite.steps = []),
-    ({ suite, step }) => suite.steps.push(step),
-    ({ step }) => (step.skipped = true),
-    ({ step }) => (step.errored = true),
-    ({ step }) => (step.passed = false),
-    ({ step }) => (step.flow = 'other'),
-    ({ step }) => (step.url = 'http://stub.evidence.invalid/commodity-orders'),
-    ({ step }) => (step.driftIssues = ['drift']),
-    ({ step }) => (step.assertions[0].expected = 3),
-    ({ step }) => (step.assertions[0].actual = 3),
+    ({ steps, confirm }) => steps.push(confirm),
+    ({ confirm }) => (confirm.skipped = true),
+    ({ confirm }) => (confirm.errored = true),
+    ({ confirm }) => (confirm.passed = false),
+    ({ confirm }) => (confirm.flow = 'other'),
+    ({ confirm }) =>
+      (confirm.url =
+        'http://stub.evidence.invalid/payment-requests/r/confirmation'),
+    ({ confirm }) => (confirm.driftIssues = ['drift']),
+    ({ confirm }) => (confirm.assertions[0].expected = 3),
+    ({ confirm }) => (confirm.assertions[0].actual = 3),
+    ({ calls }) => calls.splice(0),
   ]) {
-    const sample = signing();
-    mutate(sample);
-    assert.throws(() => parse(sample.report), String(mutate));
+    const fixture = payment();
+    mutate(fixture);
+    assert.throws(fixture.check, String(mutate));
   }
 });
 
-test('close the dedicated loopback service on failure', async () => {
-  const server = createServer();
-  await assert.rejects(
-    withService(server, async (target) => {
-      assert.equal(new URL(target).hostname, '127.0.0.1');
-      throw new Error('abort case');
-    }),
-    /abort case/,
-  );
-  assert.equal(server.listening, false);
+test('split payment must follow the request from the other service and preserve its ID', () => {
+  const fixture = payment({ split: true });
+  assert.equal(fixture.check().steps, 7);
+  fixture.calls.reverse();
+  assert.throws(fixture.check, /match the loopback requests/);
+  fixture.calls.reverse();
+  fixture.steps.at(-2).url = procurement + '/payment-requests/unrelated';
+  fixture.calls.at(-2).path = '/payment-requests/unrelated';
+  assert.throws(fixture.check, /created-request/);
+  fixture.steps.at(-2).url = procurement + '/payment-requests/created-request';
+  fixture.calls.at(-2).path = '/payment-requests/created-request';
+  fixture.steps.find(({ name }) => name === 'payment#signed').url =
+    procurement + '/quotations/created-quote/agreements';
+  assert.throws(fixture.check, /8082/);
 });
 
-test('a displayed result without an actual request cannot prove a desktop backend run', async () => {
+test('record only observed confirmation responses and close the service after failure', async () => {
+  let endpoint;
+  const responses = [];
+  const path = '/payment-requests/missing/confirmation';
   await assert.rejects(
-    desktopOrder(201, async () => ({ status: 201, total: 4500 })),
-    /Unexpected order requests/,
+    withPaymentServer(
+      'none',
+      async (target) => {
+        endpoint = target;
+        assert.throws(
+          () => observedConfirmation(responses, 201),
+          /Unexpected confirmation requests/,
+        );
+        await fetch(target + path, { method: 'POST', body: '{}' });
+        observedConfirmation(responses, 404);
+        assert.throws(
+          () => observedConfirmation(responses, 201),
+          /Unexpected confirmation requests/,
+        );
+        throw new Error('abort case');
+      },
+      {
+        change(call, status) {
+          responses.push({ ...call, status });
+        },
+      },
+    ),
+    /abort case/,
   );
+  await assert.rejects(fetch(endpoint + path));
+});
+
+test('freight endpoints require two explicit loopback origins', () => {
+  const env = {
+    EVIDENCE_DEMO_UPSTREAM_URL: sourcing,
+    EVIDENCE_DEMO_SETTLEMENT_URL: procurement,
+  };
+  assert.deepEqual(freightEndpoints(env), {
+    upstream: sourcing,
+    target: procurement,
+  });
+  for (const value of [
+    undefined,
+    procurement,
+    'https://example.org',
+    sourcing + '/path',
+    'file:///tmp/workspace',
+  ]) {
+    assert.throws(() =>
+      freightEndpoints({ ...env, EVIDENCE_DEMO_UPSTREAM_URL: value }),
+    );
+  }
 });

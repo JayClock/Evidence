@@ -153,8 +153,8 @@
       "cache": false,
       "inputs": [
         "{projectRoot}/scripts/recording/**/*",
-        "{workspaceRoot}/tools/examples/**/*",
-        "{workspaceRoot}/examples.lock.json"
+        "{workspaceRoot}/libs/evidence-model-core/tests/fixtures/**/*",
+        "{workspaceRoot}/libs/evidence-acceptance/tests/support/paymentServer.*"
       ],
       "options": {
         "command": "node --test scripts/recording/tests/*.test.mjs scripts/recording/live/*.test.mjs",

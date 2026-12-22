@@ -68,17 +68,17 @@ const scenes = [
   ],
   [
     'http-acceptance',
-    '商品订单的 HTTP 验收',
-    'HTTP checks for purchase orders',
-    '内置 Stub 与本地采购参考服务分开验证。真实 HTTP 仅覆盖签约与拒收只读总价，CLI 独立复核。',
-    'The stub and the local reference service ran separately. HTTP covers signing and rejection of a read-only total. The CLI checked both independently.',
+    '付款确认的 HTTP 验收',
+    'HTTP checks for payment confirmation',
+    '通过本地 HTTP 服务签约、发起付款并确认总额 500。提交只读总额时，服务返回 422。CLI 独立复核。',
+    'The local HTTP service signs the agreement, accepts the payment request and confirms a total of 500. A request that sets the read-only total receives 422. The CLI checks both outcomes independently.',
   ],
   [
     'freight',
     '晚到 26 小时的运费结算',
     'Freight delivered 26 hours late',
-    '本地推演 · CLI 验证结算服务，运单与撮合使用替身。只覆盖签收后结算，未验证拒收。',
-    'Local replay. The CLI tested settlement with waybill and matching stubs. Only signed deliveries are covered. Refusal was not tested.',
+    '本地推演 · CLI 连接指定的结算与上游服务，验证签收后的结算。',
+    'Local replay. The CLI uses the supplied settlement and upstream services to verify settlement after signoff.',
   ],
 ];
 

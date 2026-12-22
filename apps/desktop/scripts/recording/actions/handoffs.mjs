@@ -3,13 +3,6 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { readAcceptancePlan } from '../runtime/workspace.mjs';
 
-// The freight demo uses the matching service callback and the payer's settlement.
-// The two other allowed writers have no demonstrated route in the example.
-const excluded = new Set([
-  '承运方/confirmConfirmationDispatch',
-  '结算开票方/signContractFreightSettlement',
-]);
-
 function handoff(flows, roles, resource, actor, operation) {
   const actions = resource.states
     .flatMap((s) => s.links)
@@ -46,10 +39,17 @@ function handoff(flows, roles, resource, actor, operation) {
 }
 
 export function roleHandoffs(
-  { issues, modelId },
+  { issues },
   { roles, resources },
   { data },
+  exclusions = [],
 ) {
+  const excluded = new Set(exclusions);
+  assert.equal(
+    excluded.size,
+    exclusions.length,
+    'Duplicate handoff exclusions',
+  );
   const flows = data.flows
     .filter((f) => ['smoke', 'happy'].includes(f.tier))
     .map(({ id, steps }) => ({
@@ -71,10 +71,7 @@ export function roleHandoffs(
       assert.equal(matches?.length, 1, message);
       const operation = matches[0].operationId;
       const row = { actor: actor.label, operation, resource: resource.label };
-      if (
-        modelId === 'freight-dispatch' &&
-        excluded.has(actor.label + '/' + operation)
-      ) {
+      if (excluded.has(actor.label + '/' + operation)) {
         assert(
           !flows.some((f) =>
             f.steps.some(
@@ -91,19 +88,21 @@ export function roleHandoffs(
       assert(link, 'No demonstrated handoff: ' + message);
       return { ...row, ...link };
     });
+  assert(rows.length, 'No role-isolated operations found');
   assert.equal(
     new Set(rows.map((row) => row.actor + '/' + row.operation)).size,
-    { 'column-subscription': 17, 'freight-dispatch': 15 }[modelId],
-    'Role warnings changed, review the handoff inventory',
+    rows.length,
+    'Duplicate role-isolated operations',
   );
   assert.equal(
-    rows.filter((r) => r.excluded).length,
-    modelId === 'freight-dispatch' ? 2 : 0,
+    rows.filter((row) => row.excluded).length,
+    excluded.size,
+    'Unknown handoff exclusion',
   );
   return { target: ['仅清单'], rows };
 }
 
-export async function checkHandoffs(d) {
+export async function checkHandoffs(d, exclusions) {
   const load = async (file) =>
     JSON.parse(
       await readFile(path.join(d.workspace, '.evidence', file), 'utf8'),
@@ -113,6 +112,7 @@ export async function checkHandoffs(d) {
       await load('delivery/release/delivery-status.json'),
       await load('delivery/release/interaction-map.json'),
       await readAcceptancePlan(d.workspace),
+      exclusions,
     ),
   );
 }

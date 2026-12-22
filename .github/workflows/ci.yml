@@ -40,8 +40,6 @@ jobs:
         uses: nrwl/nx-set-shas@v5
         with:
           workflow-id: ci.yml
-      - &examples
-        run: pnpm examples:fetch
       - name: Verify module boundaries
         # The drill creates temporary writer violations in the checkout.
         run: pnpm boundaries:drill
@@ -71,10 +69,10 @@ jobs:
       - *node
       - *install
       - *shas
-      - *examples
-      - name: Check affected recording scripts and example snapshots
+      - name: Test explicit downloads and isolated verification against local fixtures
+        run: node --test tools/examples/fetch.test.mjs tools/examples/verify.test.mjs
+      - name: Check affected recording scripts
         run: pnpm exec nx affected -t recording-check
-      # Some suites read shared examples or templates outside the project graph.
       - name: Run affected workspace tests
         env:
           # Acceptance tests also start Playwright API workers in child processes.

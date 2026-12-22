@@ -23,6 +23,7 @@ import { liveDeliveryPreview } from '@evidence/desktop-testing/liveDelivery';
 import { readModelDirectory } from '@evidence/model-io';
 import type { DomainModelDocument } from '@evidence/schema';
 
+import { procurementReviewRoot } from '../../../tests/fixtures/storyLensCutover';
 import { EditorScreen } from './EditorScreen';
 import {
   editorClientForTest,
@@ -157,13 +158,10 @@ describe('EditorScreen with product-procurement', () => {
   });
 });
 
-describe('DeliverySheet with commodity-rfp', () => {
+describe('DeliverySheet with the procurement review fixture', () => {
   async function procurementHub() {
     const { index, diagnostics } = await loadModel(
-      path.resolve(
-        import.meta.dirname,
-        '../../../../../examples/commodity-rfp/.evidence/model',
-      ),
+      path.join(procurementReviewRoot, '.evidence/model'),
     );
     assert(index, JSON.stringify(diagnostics));
     const { projection } = buildProjection({ index });

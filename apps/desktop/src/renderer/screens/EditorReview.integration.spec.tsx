@@ -29,7 +29,7 @@ import { pendingAssumptionsOf } from '@evidence/model-core';
 import type { DomainModelDocument } from '@evidence/schema';
 import { loadStorySnapshot, previewDelivery } from '@evidence/runtime';
 import {
-  commodityRfpRoot,
+  procurementReviewRoot,
   directOrderId,
   directOrderStep,
   deliveryDecisionId,
@@ -140,7 +140,7 @@ async function setup(
     await options.waitForStory;
     return {
       ...(await loadStorySnapshot({
-        rootPath: commodityRfpRoot,
+        rootPath: procurementReviewRoot,
         document: api.agentMock.liveModel()!.document,
         preferredFlowId: preferredFlowId ?? directOrderId,
       })),
@@ -153,7 +153,7 @@ async function setup(
       analysis: await previewDelivery({
         ...api.agentMock.liveModel()!,
         ...input,
-        rootPath: commodityRfpRoot,
+        rootPath: procurementReviewRoot,
         document: storyLensPreviewDraft(
           scenario.scenario,
           api.agentMock.liveModel()!.document,

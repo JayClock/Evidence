@@ -1,75 +1,62 @@
+import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 import { useDeliveryChain } from '@evidence/desktop-feature-delivery';
 import { parseRequest } from '@evidence/protocol';
 import { createRuntimeHost, type EditorState } from '@evidence/runtime';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { once } from 'node:events';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { StrictMode } from 'react';
 import { expect, it, onTestFinished, vi } from 'vitest';
+import { copyPaymentWorkspace } from '../../tests/fixtures/paymentWorkspace';
 import { agentClient } from '../preload/agent';
 import { workspaceQueries } from '../preload/queries';
 import { workspaceBridge } from '../workspaceBridge';
 import type { RuntimeEvent } from './cliHost';
 
-const flowId = 'direct-order';
-const sign = `${flowId}#sign`;
-const bill = `${flowId}#bill`;
-const orders = '/commodity-orders';
+const flowId = 'payment';
+const sign = `${flowId}#signed`;
+const requestPayment = `${flowId}#requested`;
+const agreements = '/agreements';
 
 type TraceEntry =
   | ['start' | 'stop' | 'stopped' | 'POST', string]
   | ['invoke', string, string];
 
-function purchaseResponse(
+function agreementResponse(
   response: ServerResponse,
   id: string,
   status: 200 | 201,
 ) {
-  const location = `${orders}/${id}`;
+  const location = `${agreements}/${id}`;
   response.writeHead(status, {
-    'Content-Type': 'application/hal+json',
+    'Content-Type': HAL_MEDIA_TYPE,
     ...(status === 201 && { Location: location }),
   });
   response.end(
     JSON.stringify({
       id,
-      signed_at: '2026-07-05T12:00:00Z',
-      sku: 'cotton-01',
-      quantity: 3,
-      unit_price_minor: 1500,
-      total_amount_minor: 4500,
+      signed_at: '2026-03-31T10:00:00Z',
       _links: {
         self: { href: location },
-        collection: { href: orders },
-        curies: [
-          {
-            href: 'https://evidence.local/rels/{rel}',
-            name: 'ev',
-            templated: true,
-          },
-        ],
-        ...(status === 200
-          ? { 'ev:request-payment': { href: `${location}/payment` } }
-          : {
-              'ev:request-delivery': { href: `${location}/delivery` },
-              'ev:request-invoice': { href: `${location}/invoice` },
-            }),
+        start: { href: '/' },
+        collection: { href: agreements },
+        curies: [EVIDENCE_CURIE],
+        'ev:child-payments': { href: `${location}/payments` },
+        ...(status === 200 && {
+          'ev:request-payment': { href: `${location}/payments` },
+        }),
       },
     }),
   );
 }
 
 it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
-  'isolates procurement writes and receipts across %s and reopen',
+  'isolates payment writes and receipts across %s and reopen',
   async (interruption) => {
     const rootPath = mkdtempSync(path.join(tmpdir(), 'chain session '));
-    const fixture = path.resolve(
-      import.meta.dirname,
-      '../../../../examples/commodity-rfp/.evidence',
-    );
     const timeline: TraceEntry[] = [];
     const responses: ServerResponse[] = [];
     const server = createServer((request, response) => {
@@ -77,17 +64,17 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
       const pathname = request.url ?? '';
       if (request.method === 'POST') {
         timeline.push(['POST', pathname]);
-        if (pathname === orders) {
+        if (pathname === agreements) {
           responses.push(response);
           return;
         }
       }
       if (
         request.method === 'GET' &&
-        (pathname === `${orders}/old-order` ||
-          pathname === `${orders}/new-order`)
+        (pathname === `${agreements}/old-agreement` ||
+          pathname === `${agreements}/new-agreement`)
       ) {
-        purchaseResponse(response, pathname.slice(orders.length + 1), 200);
+        agreementResponse(response, pathname.slice(agreements.length + 1), 200);
         return;
       }
       response.writeHead(404).end();
@@ -144,17 +131,7 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
         }
       }
     });
-    cpSync(
-      path.join(fixture, 'model'),
-      path.join(rootPath, '.evidence/model'),
-      {
-        recursive: true,
-      },
-    );
-    cpSync(
-      path.join(fixture, 'config.json'),
-      path.join(rootPath, '.evidence/config.json'),
-    );
+    copyPaymentWorkspace(rootPath, true);
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const address = server.address();
@@ -208,8 +185,10 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
       preview(input),
     ]);
     const selected = savedStory.selected?.flow;
-    const billStep = selected?.steps.find(({ ref }) => ref === bill);
-    if (!selected || !billStep) throw Error('Missing procurement story');
+    const requestStep = selected?.steps.find(
+      ({ ref }) => ref === requestPayment,
+    );
+    if (!selected || !requestStep) throw Error('Missing payment story');
     if (!delivery.success) throw Error(delivery.error);
     const focusEntity = vi.fn();
     const hook = renderHook(
@@ -224,7 +203,7 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
           stale: false,
           story: selected,
           flows: savedStory.flows,
-          sequence: billStep.sequence,
+          sequence: requestStep.sequence,
           focusEntity,
         }),
       { initialProps: { open: false }, wrapper: StrictMode },
@@ -241,8 +220,8 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
     const firstId = timeline[0]![1];
 
     act(() => {
-      result.current.chain.runTo(bill);
-      result.current.chain.runTo(bill);
+      result.current.chain.runTo(requestPayment);
+      result.current.chain.runTo(requestPayment);
     });
     if (interruption === 'missing profile') {
       await waitFor(() => expect(result.current.chain.busy).toBe(false));
@@ -263,7 +242,7 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
     const firstRun: TraceEntry[] = [
       ['start', firstId],
       ['invoke', firstId, sign],
-      ['POST', orders],
+      ['POST', agreements],
     ];
     await waitFor(() => expect(timeline).toEqual(firstRun));
     expect(result.current.chain.busy).toBe(true);
@@ -283,11 +262,11 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
       expect(result.current.chain.snapshot).toBeUndefined();
       hook.rerender({ open: true });
     } else {
-      purchaseResponse(oldResponse, 'old-order', 201);
+      agreementResponse(oldResponse, 'old-agreement', 201);
       await waitFor(() =>
         expect(oldEvent).toMatchObject({
           type: 'completed',
-          data: { receipt: { body: { id: 'old-order' }, passed: true } },
+          data: { receipt: { body: { id: 'old-agreement' }, passed: true } },
         }),
       );
       expect(result.current.chain.busy).toBe(true);
@@ -330,7 +309,7 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
       ...firstStopped,
       ['start', secondId],
       ['invoke', secondId, sign],
-      ['POST', orders],
+      ['POST', agreements],
     ];
     await waitFor(() => expect(timeline).toEqual(secondRun));
     const delayed = await waitFor(() => {
@@ -351,7 +330,7 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
     expect(focusEntity).not.toHaveBeenCalled();
     expect(timeline).toEqual(secondRun);
 
-    purchaseResponse(responses[1]!, 'new-order', 201);
+    agreementResponse(responses[1]!, 'new-agreement', 201);
     await waitFor(() => {
       expect(result.current.chain.busy).toBe(false);
       expect(receipts()).toEqual([
@@ -359,7 +338,7 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
           name: sign,
           status: 201,
           passed: true,
-          body: expect.objectContaining({ id: 'new-order' }),
+          body: expect.objectContaining({ id: 'new-agreement' }),
         }),
       ]);
     });

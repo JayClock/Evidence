@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import path from 'node:path';
 import { createRun, output, summary } from './runtime/manifest.mjs';
 import { fileDigest, treeDigest } from './runtime/workspace.mjs';
-import { checkSnapshot } from './runtime/snapshots.mjs';
+import { verifySnapshot } from './runtime/snapshots.mjs';
 import { checkEncoder } from './runtime/media.mjs';
 const exec = promisify(execFile);
 const bill = 'subscription-proof',
@@ -159,9 +159,12 @@ export function validateSources(inputs, preview) {
       'Invalid run',
     );
     assert(preview || m.review === 'approved', 'Unapproved source');
-    if (id === bill || id === late)
-      checkSnapshot({ example: 'column-subscription', id }, m);
+    if (id === bill || id === late) {
+      assert.equal(m.input, 'column-subscription');
+      verifySnapshot(m, m.afterSnapshot);
+    }
   }
+  verifySnapshot(byId.get(bill), byId.get(late));
   const live = byId.get('E12'),
     s1 = byId.get(channel);
   assert(

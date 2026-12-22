@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { cp, readdir, readFile, readlink } from 'node:fs/promises';
+import { cp, readdir, readFile, readlink, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -54,10 +54,51 @@ export async function treeDigest(directory) {
   return hash.digest('hex');
 }
 
-export async function copyExample(temp, example) {
-  assert.match(example, /^[a-z0-9-]+$/);
-  const source = path.join(root, 'examples', example);
-  const workspace = path.join(temp, example);
+const fixtures = {
+  'commodity-rfp': { directory: 'regression', config: true },
+  'column-subscription': { directory: 'regression', config: true },
+  procurement: { directory: 'acceptance' },
+  'home-renovation': { directory: 'acceptance', config: true },
+  'multi-context-procurement': { directory: 'models', config: true },
+  'shared-evidence-performance': { directory: 'models', bare: true },
+  'valid-traceable-subscription': { directory: 'models', bare: true },
+};
+
+export async function copyFixture(temp, name) {
+  assert(Object.hasOwn(fixtures, name), 'Unknown recording fixture: ' + name);
+  const { directory, bare, config } = fixtures[name];
+  const source = path.join(
+    root,
+    'libs/evidence-model-core/tests/fixtures',
+    directory,
+    name,
+  );
+  const workspace = path.join(temp, name);
+  const model = bare ? source : path.join(source, '.evidence/model');
+  const manifest = path.join(model, 'model.json');
+  assert((await stat(manifest)).isFile(), 'Missing model file: ' + manifest);
+  await cp(model, path.join(workspace, '.evidence/model'), {
+    recursive: true,
+    filter: (file) => path.basename(file) !== '.DS_Store',
+  });
+  if (config)
+    await cp(
+      path.join(source, '.evidence/config.json'),
+      path.join(workspace, '.evidence/config.json'),
+    );
+  return workspace;
+}
+
+export function demoWorkspace(env = process.env) {
+  assert(
+    env.EVIDENCE_DEMO_WORKSPACE?.trim(),
+    'Demo not run. Set EVIDENCE_DEMO_WORKSPACE to a workspace with verified delivery files.',
+  );
+  return path.resolve(env.EVIDENCE_DEMO_WORKSPACE);
+}
+
+export async function copyDemoWorkspace(temp, source = demoWorkspace()) {
+  const workspace = path.join(temp, 'demo-workspace');
   for (const name of [
     'AGENTS.md',
     '.github/workflows',

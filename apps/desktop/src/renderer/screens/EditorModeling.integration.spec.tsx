@@ -48,7 +48,7 @@ import type {
   ReviewProposal,
 } from '@evidence/desktop-contracts/agentIpc';
 import {
-  commodityRfpRoot,
+  procurementReviewRoot,
   deliveryDecisionId,
   directOrderId,
   loadStoryLensScenario,
@@ -89,13 +89,13 @@ it.each([
   { id: paymentDecisionId, title: '付款申请多久有效？', step: 2 },
   { id: deliveryDecisionId, title: '交付申请多久有效？', step: 4 },
 ])(
-  'routes commodity-rfp decision $id to discussion and confirms it independently',
+  'routes review decision $id to discussion and confirms it independently',
   async ({ id, title, step }) => {
     const { document } = await loadStoryLensScenario('decisions');
     const api = readyProject(document);
     api.story.load = async ({ preferredFlowId }) => ({
       ...(await loadStorySnapshot({
-        rootPath: commodityRfpRoot,
+        rootPath: procurementReviewRoot,
         document: api.agentMock.liveModel()!.document,
         preferredFlowId: preferredFlowId ?? directOrderId,
       })),
@@ -158,7 +158,7 @@ it('traces a derived receipt amount through the contract and leaves it out of th
   const api = readyProject(document);
   api.story.load = async ({ preferredFlowId }) => ({
     ...(await loadStorySnapshot({
-      rootPath: commodityRfpRoot,
+      rootPath: procurementReviewRoot,
       document: api.agentMock.liveModel()!.document,
       preferredFlowId: preferredFlowId ?? directOrderId,
     })),

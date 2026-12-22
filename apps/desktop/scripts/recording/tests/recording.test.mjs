@@ -7,7 +7,11 @@ import { options } from '../cli.mjs';
 import { timeline } from '../runtime/capture.mjs';
 import { isolatedEnvironment } from '../runtime/desktop.mjs';
 import { summary } from '../runtime/manifest.mjs';
-import { copyExample, treeDigest } from '../runtime/workspace.mjs';
+import {
+  copyFixture,
+  demoWorkspace,
+  treeDigest,
+} from '../runtime/workspace.mjs';
 
 test('retain first frame, interaction time and final hold', () => {
   assert.equal(
@@ -53,7 +57,11 @@ test('pass only the isolated profile and required environment to the check build
 test('reject escaped workspaces and detect source edits or renames', async (t) => {
   const temp = await mkdtemp(path.join(tmpdir(), 'recording-test-'));
   t.after(() => rm(temp, { recursive: true, force: true }));
-  await assert.rejects(copyExample(temp, '../other'));
+  await assert.rejects(
+    copyFixture(temp, '../other'),
+    /Unknown recording fixture/,
+  );
+  assert.throws(() => demoWorkspace({}), /Demo not run/);
   const file = path.join(temp, 'story.json');
   await writeFile(file, 'a');
   const before = await treeDigest(temp);
