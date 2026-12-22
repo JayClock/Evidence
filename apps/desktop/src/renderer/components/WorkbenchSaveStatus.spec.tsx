@@ -32,6 +32,41 @@ describe('WorkbenchSaveStatus', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
+  it('names out-of-scope changes alongside the structural counts before discard', async () => {
+    const actions = callbacks();
+    const disk = createDesktopFixture();
+    disk.manifest.name = '磁盘版本';
+    disk.readme = '外部说明';
+    const entity = disk.entities.at(0);
+    if (!entity) throw Error('Missing entity');
+    entity.label = '磁盘名称';
+    installDesktopApi({
+      openResult: {
+        success: true,
+        document: disk,
+        project: projectSummary(),
+        issues: [],
+      },
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <WorkbenchSaveStatus
+          {...actions}
+          runtimeConnected
+          persistence={{ kind: 'conflict', error: 'SOURCE_CHANGED' }}
+          reloadError={null}
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
+    expect(
+      await screen.findByText(
+        /对象、关系、规则和故事.*修改 1 项。模型资料、模型说明有差异/,
+      ),
+    ).toBeVisible();
+    expect(actions.onReload).not.toHaveBeenCalled();
+  });
+
   it('keeps the draft when inspection fails and confirms only the inspected version', async () => {
     const actions = callbacks();
     const api = installDesktopApi({

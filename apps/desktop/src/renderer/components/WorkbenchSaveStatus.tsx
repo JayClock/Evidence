@@ -61,12 +61,21 @@ function DiskComparison({
         saved,
         document,
       ).summary;
+      const other = [
+        !equalJsonData(saved.manifest, document.manifest) && '模型资料',
+        !equalJsonData(saved.assumptions, document.assumptions) && '业务口径',
+        !equalJsonData(saved.disputes, document.disputes) && '争议回放',
+        saved.readme !== document.readme && '模型说明',
+      ].filter(Boolean);
+      const summary =
+        addedCount + removedCount + modifiedCount
+          ? `与磁盘相比，画布中的对象、关系、规则和故事新增 ${addedCount} 项，移除 ${removedCount} 项，修改 ${modifiedCount} 项。`
+          : '';
+      const extra = other.length ? `${other.join('、')}有差异。` : '';
       return {
         sourceDigest,
         detail:
-          addedCount + removedCount + modifiedCount
-            ? `与磁盘相比，画布新增 ${addedCount} 项，移除 ${removedCount} 项，修改 ${modifiedCount} 项。`
-            : '画布与磁盘内容不同。请先复制草稿，核对模型配置和其他差异。',
+          summary + extra || '画布与磁盘内容不同。请先复制草稿，核对其他差异。',
       };
     },
   });
