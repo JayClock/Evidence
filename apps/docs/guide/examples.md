@@ -67,6 +67,117 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 - [分服务验收](https://github.com/evidence-modeling/example-freight-dispatch)：用 `pnpm example:freight-dispatch:accept-scoped` 把托运依赖映射到 HTTP 测试替身，只验收结算。
 - [跨语言验收](https://github.com/evidence-modeling/example-commodity-rfp)：用 `pnpm example:commodity-rfp:accept-python` 对 Python 标准库后端运行同一套验收。
 
+## 采购签约与场景回放
+
+锁定版本的 `commodity-rfp` 已在 `.evidence/config.json` 中启用以下三个目标。其余案例默认关闭。自己的项目可按需合并这些[可选配置](../reference/workspace-layout#共享设置)，保留原有字段。仅用 HTTP 时只需 `"development": {"mock": ["http"]}`。以下命令从 Evidence 根目录运行。
+
+```json
+{
+  "delivery": {
+    "development": {
+      "types": ["typescript"],
+      "mock": ["http", "msw"]
+    }
+  }
+}
+```
+
+```sh
+pnpm evidence export --workspace examples/commodity-rfp
+pnpm evidence export --workspace examples/commodity-rfp --verify
+```
+
+### 读取 TypeScript 类型
+
+下游示例文件与 `.evidence/` 同级。类型由 OpenAPI 3.1 决定，成功响应使用 HAL，错误响应使用 Problem Details。
+
+```ts
+import type { operations } from './.evidence/delivery/development/types/api';
+
+type Sign = operations['signContractCommodityOrder'];
+type Input = Sign['requestBody']['content']['application/json'];
+type Order = Sign['responses'][201]['content']['application/hal+json'];
+type Problem = Sign['responses'][422]['content']['application/problem+json'];
+
+const input: Input = { sku: 'cotton-01', quantity: 3, unit_price_minor: 1500 };
+const receipt = (order: Order) => [order.id, order.signed_at, order.total_amount_minor];
+const field = (problem: Problem) => problem.errors?.[0]?.pointer;
+```
+
+把 `id`、`signed_at` 或 `total_amount_minor` 加入 `input` 对象字面量，类型检查应失败。服务仍要在运行时拒绝禁填字段。只想使用自己的生成器时，可直接读取 `.evidence/delivery/release/openapi.json`。
+
+### 只用 HTTP 回放
+
+```sh
+pnpm evidence mock --workspace examples/commodity-rfp --flow direct-order --port 4010
+```
+
+在另一个 Bash 终端用 `jq` 取出 `direct-order#sign` 的角色与请求体。请求购买 `cotton-01` 3 件，单价 1,500 分。
+
+```sh
+scenarios=examples/commodity-rfp/.evidence/delivery/development/mock/scenarios.json
+base=http://127.0.0.1:4010
+flow=direct-order
+sign=$(jq -ce --arg id "$flow" '.data.flows[] | select(.flowId == $id) | .steps[0]' "$scenarios")
+curl -i "$base/commodity-orders" \
+  -H 'X-Evidence-Session: demo' \
+  -H "X-Evidence-Role: $(jq -r '.roleRef' <<< "$sign")" \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: order-1' \
+  --data "$(jq -c '.request.body' <<< "$sign")"
+```
+
+应收到 `201`、`X-Evidence-Mock: 1` 和总价 `4500`。核对 `Location` 与 `_links.self.href` 指向同一订单。下一步 `direct-order#bill#discover` 由请款方读取该订单，使用同一会话和下一步的角色。读取后重置会话。
+
+```sh
+next=$(jq -ce '.data.flows[] | select(.flowId == "direct-order") | .steps[1]' "$scenarios")
+curl -i "$base$(jq -r '.request.path' <<< "$next")" \
+  -H 'X-Evidence-Session: demo' -H "X-Evidence-Role: $(jq -r '.roleRef' <<< "$next")"
+curl -i -X POST -H 'X-Evidence-Session: demo' "$base/__evidence/reset"
+```
+
+### 在下游项目接入 MSW
+
+在下游项目安装 `msw@2` 开发依赖。以下 Node 示例使用支持 JSON 导入的 TypeScript ESM 环境，启用 `resolveJsonModule`。无需启动 HTTP Mock。
+
+```ts
+import { setupServer } from 'msw/node';
+import { handlersFor, reset } from './.evidence/delivery/development/mock/msw/handlers';
+import scenarios from './.evidence/delivery/development/mock/scenarios.json' with { type: 'json' };
+
+const baseUrl = 'http://127.0.0.1:4010';
+const flowId = 'direct-order';
+const handlers = handlersFor({ scenarios, baseUrl, flowId, session: 'demo' });
+const server = setupServer(...handlers);
+server.listen({ onUnhandledRequest: 'error' });
+try {
+  const step = scenarios.data.flows.find((f) => f.flowId === flowId)!.steps[0]!;
+  const res = await fetch(`${baseUrl}/commodity-orders`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': 'order-1',
+      'X-Evidence-Role': step.roleRef!,
+    },
+    body: JSON.stringify(step.request.body),
+  });
+  console.log(res.status, res.headers.get('X-Evidence-Mock'), await res.json());
+  reset(handlers);
+} finally {
+  server.close();
+}
+```
+
+浏览器项目自行运行 `pnpm exec msw init public --save`（按项目调整静态目录），从 `msw/browser` 导入 `setupWorker`。用同一组处理器创建 `const worker = setupWorker(...handlers)`，在首次请求前 `await worker.start()`，结束时 `worker.stop()`。仅在开发环境注册。工厂只处理指定 API 地址范围内的请求。`reset(handlers, 'demo')` 可重置指定会话。
+
+### 比较两种回放结果
+
+先在 `mock/scenarios.json` 的 `data.flows` 中确认流程，查看 `data.unsupported` 列出的原因和步骤来源。HTTP 切换流程时，按 `Ctrl+C` 停止服务，替换 `--flow` 后重新启动，同时替换 Bash 中的 `flow`，重新执行签约请求。MSW 修改 `flowId` 后重新创建处理器。
+
+- 在 `direct-order__neg__sign__input-forbidden-field-total_amount_minor` 中，第一步请求包含禁填的总价。两种入口均应返回 `422`、`input.forbiddenField` 和 `errors[0].pointer` 值 `/total_amount_minor`。换回 `direct-order` 后任意改数量或跳步只会得到开发诊断，会话不会前进。
+- 其他流程须按前置顺序发送各步请求。`order-from-quotation` 先询价、报价，再沿签约链接提交 12 件 × 1,250 分，总价为 15,000 分。`direct-order__neg__bill__state-duplicate-singleton` 完成首次请款后再次请款，返回 `409` 和 `state.conflict`。
+
+切换到真实服务时，停止 Mock 或关闭拦截，移除开发请求头，使用测试部署的地址和授权方式。用 Bruno 和 [Evidence HTTP 验收](../how-to/ci-gates) 核对服务，页面测试留在产品仓库。
+
 ## 快速验证全部案例
 
 在仓库根目录执行：

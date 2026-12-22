@@ -95,6 +95,8 @@ evidence verify acceptance --workspace "$MODEL_DIR" --gate dod --baseline-worksp
 
 ### 隔离测试环境
 
+即使限定了验收范围或选中了零条流程，也要允许对目标地址发出不带凭据的 `HEAD` 请求。该探测不计入已执行业务步骤。`test`、`verify acceptance` 或 `verify contract-fuzz` 检出 `X-Evidence-Mock: 1` 时，命令报错退出，保留已有报告。CI 收集报告前先检查退出状态，避免误用上次运行的报告。
+
 只向已授权的测试服务发送请求。使用可重置的独立账本，按角色和主体隔离测试凭据。服务门禁只需要服务目标及适用的业务前置，无需页面部署、浏览器或前端报告。升级时同步更新复用工作流的调用方，移除旧的页面参数和密钥传递。产品团队在自己的流水线运行[前端测试](./ai-coding-workflow)。
 
 ## 第三步：分服务验收、Stub 映射与 CI 报告
@@ -130,12 +132,11 @@ evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL" --mo
 
 执行器返回有效报告时，`.evidence/reports/schemathesis.json` 保留原生摘要，`schemathesis.xml` 保留逐操作的 JUnit 结果。两份报告经脱敏后随工作流上传。
 
-## 衔接前后端编码：从 OpenAPI 3.1 到端到端验证闭环
+## 分开运行 Mock 测试与服务验收
 
-Evidence 本身不代写前后端业务代码，而是通过导出的标准契约与验收套件把「前后端并行联调」和「后端实现校准」串成自动化流水线：
-
-1. **前端与后端共享类型与 Mock 起点**：`.evidence/delivery/release/openapi.json` 是**零私有扩展（不含 `x-evidence-*`）的标准 OpenAPI 3.1 文档**，并内嵌了基于领域故事生成的请求与只读响应样例。在路线图中的内建生成器落地前（见 [Roadmap](https://github.com/evidence-modeling/Evidence/blob/main/ROADMAP.md)），前后端团队可直接用 `openapi-typescript`、`orval`、Prism 或 MSW 等 OpenAPI 生态工具生成类型定义（DTO / Client Types）与本地 Mock 服务，让前端开发不阻塞于后端实现。
-2. **类 Hurl 思路的黑盒端到端验证流水线**：`.evidence/acceptance/evidence-acceptance.json`（内含 AcceptancePlan，另附生成的 Bruno `.bru` 集合）把领域故事编译成可重复执行的 HTTP 验证流水线——与 Hurl 等声明式 HTTP 测试工具同源，但内置了对 `Location` 与 HAL 超媒体链路的动态追踪、异步 `ev:result` 轮询、`readOnly` 派生字段覆盖拒收（HTTP `422` / `409`）与响应 Schema 漂移检查。本地切片式迭代开发可参阅 [用 Evidence 驱动 AI Coding](./ai-coding-workflow)。
+1. **离线核验发布。** 将[选中的开发产物](../reference/workspace-layout#可选开发产物)随契约和计划一并提交。使用前运行 `evidence export --verify`。核验会离线重算，不写文件、不启动服务、不访问外部注册表。发现受管文件缺失、被修改、已过期、应退役或生成选项变化时，先审阅，再完整导出。
+2. **单独运行客户端测试。** 对照 `types/api.d.ts` 做类型检查，用 [HTTP 或 MSW](../guide/examples#采购签约与场景回放) 回放已声明场景。客户端结果和场景覆盖都不写入 `.evidence/reports/acceptance.json`。OpenAPI 样例说明报文形状。有序回放所需的前置和拒绝用例由场景包提供。
+3. **验收授权部署。** 停止拦截，将 `--target` 指向受控测试部署，保留 Prism 响应检查。用隔离数据分别运行 Bruno 和 `evidence test` 或 `evidence verify acceptance`。发现 `X-Evidence-Mock: 1` 时目标无效，即使传入 `--allow-drift` 或策略允许零执行，CLI 仍以非零状态退出。生成的 Bruno 检查也拒绝带标记的响应。标记只能防误用，CI 仍要独立限定目标地址。
 
 <span id="演示-·-核对产物并验收逾期付款"></span>
 

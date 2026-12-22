@@ -45,7 +45,7 @@ Frontend design-to-code tools such as **Pencil** bridge visual design and pixel-
 | --------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **1. Underlying Core Protocol**         | `.pen` UI DSL contract specification                            | **Core Schema protocol**: formally defines core evidence records, cross-record references, and CEL rules                                                                                            |
 | **2. Visual Overview & AI Co-Creation** | Canvas renders the DSL; AI edits the DSL indirectly             | **React Flow** renders a deterministic business map for fast human review; AI models and answers questions via conversation                                                                         |
-| **3. Downstream Engineering Contract**  | Generates frontend UI code from the DSL                         | Projects standard extension-free **OpenAPI 3.1** (ready for frontend/backend typegen & mocks; native support on the [Roadmap](ROADMAP.md))                                                          |
+| **3. Downstream Engineering Contract**  | Generates frontend UI code from the DSL                         | Standard **OpenAPI 3.1** with optional TypeScript types and story replay over HTTP or MSW                                                                                                           |
 | **4. Automated Verification Loop**      | Vision model compares screenshots against the design to iterate | Compiles a **black-box HTTP E2E verification pipeline** (`evidence test`, inspired by declarative HTTP pipelines like Hurl, plus generated Bruno collections) to iteratively verify implementations |
 
 ## Why Evidence?
@@ -140,6 +140,18 @@ Deliverables synchronized (exact byte comparison; no files written).
 After editing a model, run `pnpm evidence export --workspace examples/commodity-rfp` to regenerate deliverables and review changes with `git -C examples/commodity-rfp diff`. A full export publishes stories and journeys in `.evidence/stories/stories.json`. `.evidence/markdown.json` records the scope and input digests. Keep the JSON from one publication at its original relative paths and run `evidence render --workspace <dir>` to rebuild Markdown offline for that scope. Use `evidence render --workspace <dir> --report <stage>` to rebuild one report from its redacted JSON without accessing the model or service. [Migration and rollback](https://evidence-modeling.github.io/Evidence/en/reference/workspace-layout#migrate-an-existing-workspace)
 
 A full export generates three managed GitHub Actions workflows by default. Use `evidence export --github-only` to refresh them alone. CI runs HTTP acceptance against an authorized test service and writes reports under `.evidence/reports/`. [CI gates and authorization inputs](https://evidence-modeling.github.io/Evidence/en/how-to/ci-gates)
+
+### Try signing before backend deployment
+
+Development outputs default to off. The commodity example enables all three targets under `delivery.development` in `.evidence/config.json`. In your own workspace, [choose types, HTTP or MSW](apps/docs/en/reference/workspace-layout.md#optional-development-outputs) independently.
+
+```sh
+pnpm evidence export --workspace examples/commodity-rfp
+pnpm evidence export --workspace examples/commodity-rfp --verify
+pnpm evidence mock --workspace examples/commodity-rfp --flow direct-order --port 4010
+```
+
+Follow the [procurement walkthrough](apps/docs/en/guide/examples.md#procurement-with-typescript-http-and-msw) to use `delivery/development/types/api.d.ts` and replay the 4,500 order and the `422` rejection for a supplied total over HTTP or MSW. OpenAPI defines the types. The matching acceptance plan supplies the sequence and example facts. Stop replay and switch to the test service’s address and credentials for acceptance. Responses marked `X-Evidence-Mock: 1` fail service verification. [Re-export older plans](apps/docs/en/reference/workspace-layout.md#migrate-an-existing-workspace) even with generation disabled.
 
 ### Run Black-Box HTTP Acceptance
 

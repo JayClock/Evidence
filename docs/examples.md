@@ -22,6 +22,8 @@ pnpm nx build cli
 
 ## 前端接入
 
+后端部署前，按[采购签约与场景回放](../apps/docs/guide/examples.md#采购签约与场景回放)选择 TypeScript 类型、本地 HTTP 服务或 MSW。在独立会话中分别回放签约和禁填字段拒绝，验收时切回真实测试服务。
+
 从每个案例的 `.evidence/INDEX.md` 找到自包含 OpenAPI，生成请求和响应类型。服务启动后访问 `GET /`，按当前角色返回的 `_links` 判断可执行的操作，`title` 可供界面文案参考。集合页从 `_embedded` 取数据，沿 `next` 翻页。遇到 `application/problem+json` 时，有 `errors[].pointer` 就定位到表单字段，否则在操作级显示问题。按故事和 `interactions.md` 中的字段责任编写产品测试，由前端团队决定哪些可读字段需要显示。
 
 工作区默认使用 Bearer 认证和偏移分页。商品询价、多渠道零售、货运和订单演进的本地参考服务在配置中显式启用了角色与主体请求头。商品询价和专栏订阅演示游标分页。详见[客户端迁移说明](../apps/docs/architecture/api-projection.md)。

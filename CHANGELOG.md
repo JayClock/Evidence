@@ -9,6 +9,8 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 
 ### Breaking changes
 
+- Published HTTP plans replace `data.exampleValues` with `data.examples` and explicit step references. [Update readers](apps/docs/en/libraries/evidence-acceptance.md) to locate each call by flow and occurrence. Run a full `evidence export` and `evidence export --verify` even if development outputs are disabled.
+
 - Evidence now verifies service behavior over HTTP. Built-in UI acceptance, its binding templates, browser runner, CI jobs and reports have been removed. Story steps reject `observations`. Hand these requirements to the product team by story and step, then obtain approval before changing model sources. Keep read permissions and expected results in the model. Upgrade CLI, desktop and CI together and follow the [workspace migration and rollback guide](apps/docs/en/reference/workspace-layout.md#migrate-an-existing-workspace).
 - `client` remains a frontend integration responsibility. Only service and verification tasks reference HTTP obligations. Update readers of implementation plans, manifests and impact reports, then regenerate and verify the full publication.
 
@@ -23,6 +25,8 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 - HTTP errors now use RFC 9457 `application/problem+json`. Replace `ErrorResponse` with `ProblemDetails`, display `detail` and map `errors[].pointer` to form fields. Unsupported methods on known resources return 405 with `Allow`. See the [migration guide](docs/api-projection.md#client-migration).
 
 ### Added
+
+- Choose [TypeScript declarations, local HTTP replay or MSW handlers](apps/docs/en/guide/examples.md#procurement-with-typescript-http-and-msw) under `delivery.development`. Start a published flow with `evidence mock --flow <id>`. Service acceptance rejects responses marked `X-Evidence-Mock: 1`.
 
 - Rebuild delivery Markdown offline from published JSON using `evidence render --workspace <dir>`. `.evidence/markdown.json` records scope and input digests, and `.evidence/stories/stories.json` carries story and journey results. Add `--report <stage>` to render a saved, redacted report without rerunning verification.
 

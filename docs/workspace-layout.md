@@ -55,6 +55,11 @@ cards and `plan.json` describe service, frontend integration and verification
 work. `.evidence/acceptance/` holds the HTTP plan, Bruno collection, mapping,
 contract index and output digests.
 
+[Optional development targets](../apps/docs/en/reference/workspace-layout.md#optional-development-outputs)
+publish `.evidence/delivery/development/manifest.json`, `types/api.d.ts` for
+TypeScript, `mock/scenarios.json` for either replay target and
+`mock/msw/handlers.ts` for MSW. Keep them with the matching contract and plan.
+
 `.evidence/markdown.json` records the scope and input digests of a full,
 `--openapi` or `--tests` export. Keep it and its JSON inputs at their published
 paths. `evidence render --workspace <dir>` rebuilds managed Markdown offline,

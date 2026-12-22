@@ -76,6 +76,37 @@ for (const flow of plan.data.flows) {
 
 Readers in other languages can use the [AcceptancePlan JSON Schema](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-acceptance-compiler/schemas/acceptance-plan.schema.json) and follow the same fields. Regenerate older derived files from the saved model. See the [Bruno handoff](../how-to/ai-coding-workflow) for the occurrence-to-request mapping.
 
+After schema validation, a Python reader can resolve example facts as follows. Use a JSON decoder that rejects duplicate keys at the validation boundary. Plans with the retired `data.exampleValues` require a [full re-export](../reference/workspace-layout#migrate-an-existing-workspace).
+
+```py
+import json
+from pathlib import Path
+
+plan = json.loads(Path('.evidence/acceptance/evidence-acceptance.json').read_text(encoding='utf-8'))
+data = plan['data']
+examples = data['examples']
+seen = set()
+for flow in data['flows']:
+    for step in flow['steps']:
+        key = (flow['id'], step['occurrenceId'])
+        if key in seen:
+            raise ValueError(key)
+        seen.add(key)
+        if 'exampleRef' in step:
+            fact = examples[step['exampleRef']]
+            if fact['origin'] != step['provenance']:
+                raise ValueError(key)
+            print(key, fact['value'])
+```
+
+The same `occurrenceId` can appear in several flows. Keep each call’s dependencies in order even when two calls share a fact. An absent `exampleRef` means there is no fact. A dangling reference or a difference in provenance, including a delegated `callStack`, invalidates the plan. Read seed references, values and captures separately in `flow.domainSeeds`.
+
+For offline replay, open `.evidence/delivery/development/mock/scenarios.json` from the same export. Check `kind` is `DevelopmentScenarios` and `source` matches the plan. Join `data.flows[].flowId` and each step’s `occurrenceId` to the pair above. Follow `dependsOnFlows` and ordered steps. Use `operationId` to find the schema, `origin` and `obligationRefs` to trace expectations, and `captures` for subsequent requests. Each `request.path` includes the query when present. Read the complete `response` instead of inferring a body from an assertion. Check `data.unsupported` for missing coverage. Any HTTP client can [replay the publication](../guide/examples#procurement-with-typescript-http-and-msw) without MSW.
+
+For a conditional `GET` or a repeated idempotency key, check for `step.initial`. When present, send `step.initial.request` first and read `step.initial.response` for the expected initial result. Then send `step.request` in the same session. Both exchanges belong to one occurrence.
+
+Treat `exampleRef` as an opaque lookup key. It identifies the digest of the complete `{origin, value}` pair, so two facts with equal values and different origins remain distinct. `acceptancePlanDigest` in manifests and reports covers the entire published plan. The execution revision excludes `data.examples` and step `exampleRef` fields. A change confined to those fields can change the publication digest while leaving the acceptance criteria unchanged.
+
 ### 3.2 HTTP Runner & Drift Detection (`@evidence/acceptance/runner` & `.`)
 
 - **`runAcceptanceSuite(options)`**: Tier-ordered concurrent runner (default concurrency `4`, `--bail` ancestor/stage pruning), supporting `gate: 'regression' | 'dod'`, `scope` + `stubMap` contract stubs, `asyncPoll` polling, and HAL navigation.

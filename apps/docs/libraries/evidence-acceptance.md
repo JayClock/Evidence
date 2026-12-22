@@ -76,6 +76,37 @@ for (const flow of plan.data.flows) {
 
 其他语言可使用 [AcceptancePlan JSON Schema](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-acceptance-compiler/schemas/acceptance-plan.schema.json) 并读取相同字段。应从已保存的模型重新生成旧派生产物。调用到请求的映射另见 [Bruno 交接](../how-to/ai-coding-workflow)。
 
+校验时使用能拒绝重复键的 JSON 解析器。含旧字段 `data.exampleValues` 的计划须[完整重导出](../reference/workspace-layout#迁移已有工作区)。通过 Schema 校验后，Python 可以这样读取样例事实。
+
+```py
+import json
+from pathlib import Path
+
+plan = json.loads(Path('.evidence/acceptance/evidence-acceptance.json').read_text(encoding='utf-8'))
+data = plan['data']
+examples = data['examples']
+seen = set()
+for flow in data['flows']:
+    for step in flow['steps']:
+        key = (flow['id'], step['occurrenceId'])
+        if key in seen:
+            raise ValueError(key)
+        seen.add(key)
+        if 'exampleRef' in step:
+            fact = examples[step['exampleRef']]
+            if fact['origin'] != step['provenance']:
+                raise ValueError(key)
+            print(key, fact['value'])
+```
+
+不同流程可以出现相同的 `occurrenceId`。即使两个调用复用同一事实，也要分别保留各自的前置顺序。缺少 `exampleRef` 表示该步骤没有样例事实。引用悬空或来源不一致（包括委托调用的 `callStack`）时，拒绝计划。种子的引用、值和捕获结果单独从 `flow.domainSeeds` 读取。
+
+离线读取同次发布的 `.evidence/delivery/development/mock/scenarios.json` 时，确认 `kind` 为 `DevelopmentScenarios` 且 `source` 与计划一致。用 `data.flows[].flowId` 和步骤的 `occurrenceId` 对应上面的组合键。按 `dependsOnFlows` 和步骤顺序执行。用 `operationId` 查契约，用 `origin` 和 `obligationRefs` 追溯预期，用 `captures` 关联后续请求。`request.path` 包含已有查询串，完整响应见 `response`，不能从单条断言推断响应体。查看 `data.unsupported` 了解缺口。任何语言都可以直接[通过 HTTP 回放](../guide/examples#采购签约与场景回放)，无需安装 MSW。
+
+遇到条件 `GET` 或重复幂等键时，先检查 `step.initial`。若存在，先发送 `step.initial.request`，按 `step.initial.response` 核对初次响应，再在同一会话发送 `step.request`。这两次请求属于同一个调用实例。
+
+直接用 `exampleRef` 查表。它是 `{origin, value}` 整体的摘要，取值相同但来源不同的事实仍有不同的键。清单和报告中的 `acceptancePlanDigest` 覆盖完整发布计划。执行修订的计算排除 `data.examples` 和步骤的 `exampleRef`，因此只修改这两项时，发布摘要可能改变，验收判据仍保持不变。
+
 ### 3.2 HTTP 执行器与漂移检测（`@evidence/acceptance/runner` & `.`）
 
 - **`runAcceptanceSuite(options)`**：按 Tier 顺序并发执行（默认并发 `4`、`--bail` 失败剪枝祖先/后续阶段），支持 `gate: 'regression' | 'dod'`、`scope` + `stubMap` 外部契约 Stub 路由、`asyncPoll` 异步结果轮询与超媒体跟踪。

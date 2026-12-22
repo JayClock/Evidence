@@ -76,6 +76,20 @@ next actions. Check the current HAL links before offering an action. Keep UI
 tests for each story in your product repository. Service verification depends
 on the service task and business prerequisites, independently of frontend work.
 
+## Replay a published scenario
+
+The procurement example enables HTTP replay, MSW and TypeScript. Development targets default to off in new projects. For HTTP alone, set `delivery.development` to `{"mock": ["http"]}` in `.evidence/config.json`.
+
+```sh
+evidence export --workspace ./example-commodity-rfp
+evidence export --workspace ./example-commodity-rfp --verify
+evidence mock --workspace ./example-commodity-rfp --flow direct-order --port 4010
+```
+
+Use `http://127.0.0.1:4010` with `X-Evidence-Session: demo` and the step’s `roleRef` as `X-Evidence-Role`. Send `POST /__evidence/reset` with the session header to reset. Keep credentials out of replay. Stop with `Ctrl+C` and point acceptance at an authorized test deployment. Responses marked `X-Evidence-Mock: 1` fail verification.
+
+For the request body, TypeScript and MSW examples, see the [procurement walkthrough](https://evidence-modeling.github.io/Evidence/en/guide/examples#procurement-with-typescript-http-and-msw). Readers of older plans must switch to `data.examples[step.exampleRef]` for steps with a reference and run a full export, even when replay is disabled.
+
 ## Rebuild Markdown offline
 
 ```sh
@@ -105,6 +119,11 @@ only affects the service response. Inspect `input.executedSide` and
 side effects before retrying an interrupted request.
 
 ## Run verification gates
+
+A scoped run or a selection with zero flows can still send an unauthenticated
+`HEAD` probe. If `test`, `verify acceptance` or `verify contract-fuzz` detects
+`X-Evidence-Mock: 1`, the CLI reports an invalid target and exits nonzero.
+Saved reports remain unchanged and belong to previous runs.
 
 ```sh
 evidence verify contract --baseline-workspace "$BASE_DIR" --require-baseline

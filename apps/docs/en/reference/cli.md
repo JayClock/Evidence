@@ -37,6 +37,7 @@ For commands that use `examples/`, run `pnpm examples:fetch` from the Evidence r
 | `test`                 | See [`test`](#test)                                                     | Execute the published acceptance plan against `--target`.                                       |
 | `verify <stage>`       | See [`verify`](#verify)                                                 | Run formal verification and write applicable reports.                                           |
 | `export`               | See [`export`](#export)                                                 | Generate or byte-verify the published contract, offline reference, cards and acceptance assets. |
+| `mock`                 | `--flow <id>`, `--port <number>`                                        | [Replay one published flow](#mock) on the loopback interface.                                   |
 | `render`               | See [`render`](#render)                                                 | Rebuild Markdown offline from publication JSON or a single report JSON file.                    |
 | `context <capability>` | See [`context`](#context)                                               | Query one capability against the saved model.                                                   |
 | `impact`               | `--baseline-workspace <dir>`                                            | Compare implementation and regression scope across saved models.                                |
@@ -153,6 +154,22 @@ The export creates `AGENTS.md` if needed and syncs `CLAUDE.md` only when it alre
 
 ---
 
+A full export also updates [selected development outputs](./workspace-layout#optional-development-outputs). `--openapi` updates selected types with the contract. `--tests` leaves types alone. Neither partial scope rebuilds mock scenarios. A change to their inputs invalidates the old scenarios until a full export. `--github-only` leaves development files untouched.
+
+## `mock`
+
+```sh
+pnpm evidence mock --workspace examples/commodity-rfp --flow direct-order --port 4010
+```
+
+Select `http` in `delivery.development.mock` and run a full export first. `--flow` is required. The service binds to `127.0.0.1` on port `4010` by default. Choose `--port 0` for a free port. Stop with `Ctrl+C`. Startup checks the manifest and the published contract, plan and scenarios. For missing or stale files, run `evidence export` again. If the flow is unsupported, inspect `data.unsupported` in `mock/scenarios.json` for the step and reason.
+
+Use synthetic data only. Omit credentials, tokens and cookies. HTTP requires `X-Evidence-Session` (1–128 ASCII letters, digits, `.`, `_` or `-`). MSW defaults to the factory session. Send `X-Evidence-Role` for the step’s `roleRef`, omitting it on anonymous steps. `X-Evidence-Actor` selects an actor slot and defaults to `primary`. Bind each scenario idempotency key to a distinct nonempty key within the session and reuse it where the scenario repeats it. To start over, send `POST /__evidence/reset` with the session header.
+
+If a step includes `initial`, replay `initial.request` immediately before `request` in the same session. This supplies the first exchange for a conditional read or an idempotent retry.
+
+Replay matches the current step’s method, path, query, required headers and structured body with its recorded identity and clock. Unmatched requests to the mock API fail locally without advancing state or contacting a backend. Only declared rejections return modeled business errors. See the [HTTP and MSW walkthrough](../guide/examples#procurement-with-typescript-http-and-msw).
+
 ## `render`
 
 ```sh
@@ -171,6 +188,8 @@ Neither mode reads or edits the source model or runs CEL. Use `export` to publis
 ---
 
 ## `test`
+
+A scoped or empty selection can still send an unauthenticated `HEAD` probe. When `test`, `verify acceptance` or `verify contract-fuzz` detects a response marked `X-Evidence-Mock: 1`, it reports an invalid target and exits nonzero without replacing saved reports.
 
 Acceptance uses HTTP requests only and does not require Playwright browsers.
 
