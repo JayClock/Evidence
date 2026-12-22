@@ -2,11 +2,54 @@
 
 [中文](#当前能力与后续方向) · [English](#current-capabilities--upcoming-directions)
 
+## 实施顺序 Execution plan
+
+**[现在可以开始 / Ready](https://github.com/users/JayClock/projects/2/views/5)** · [全部批次 / All phases](https://github.com/users/JayClock/projects/2/views/4) · [查看前置 / Blockers](https://github.com/users/JayClock/projects/2/views/6)
+
+领任务时先看「可以开始」，优先选 `Sequence` 最小的一项。首批可以并行盘点外部依赖和梳理业务范式。每列对应一个父项，点击编号可查看实施方案和验收标准。表格记录建议批次，进度以看板为准。
+
+Start with the lowest `Sequence` in Ready. The two first-phase tasks can run in parallel. Columns link to the three tracking issues. The table shows the planned order. Check the live views for current progress and blockers.
+
+| 批次 / Phase | [核心解耦 / Core #54](https://github.com/evidence-modeling/Evidence/issues/54)                                                                                                                                                                  | [模式库 / Patterns #63](https://github.com/evidence-modeling/Evidence/issues/63)                                                                                  | [采购协同 / Procurement #45](https://github.com/evidence-modeling/Evidence/issues/45)                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01           | [#55 依赖盘点 / Dependencies](https://github.com/evidence-modeling/Evidence/issues/55)                                                                                                                                                          | [#64 稳定标识 / Stable IDs](https://github.com/evidence-modeling/Evidence/issues/64)                                                                              | —                                                                                                                                                                                  |
+| 02           | [#56 发布冒烟 / CLI smoke tests](https://github.com/evidence-modeling/Evidence/issues/56)                                                                                                                                                       | [#65 模式定义 / Schema](https://github.com/evidence-modeling/Evidence/issues/65)                                                                                  | —                                                                                                                                                                                  |
+| 03           | [#57 命令 / Commands](https://github.com/evidence-modeling/Evidence/issues/57) · [#58 兼容性 / CI](https://github.com/evidence-modeling/Evidence/issues/58) · [#59 独立安装 / CLI pin](https://github.com/evidence-modeling/Evidence/issues/59) | [#66 提炼 / Curation](https://github.com/evidence-modeling/Evidence/issues/66) · [#69 回归 / Regression](https://github.com/evidence-modeling/Evidence/issues/69) | —                                                                                                                                                                                  |
+| 04           | [#60 发布 / Releases](https://github.com/evidence-modeling/Evidence/issues/60) · [#61 版本 / Versioning](https://github.com/evidence-modeling/Evidence/issues/61)                                                                               | [#67 组合匹配 / Matching](https://github.com/evidence-modeling/Evidence/issues/67)                                                                                | —                                                                                                                                                                                  |
+| 05           | [#62 案例导航 / Examples](https://github.com/evidence-modeling/Evidence/issues/62)                                                                                                                                                              | [#68 MCP](https://github.com/evidence-modeling/Evidence/issues/68) · [#70 索引 / Index](https://github.com/evidence-modeling/Evidence/issues/70)                  | [#46 案例迁移 / Cutover](https://github.com/evidence-modeling/Evidence/issues/46) · [#47 指南 / Guides](https://github.com/evidence-modeling/Evidence/issues/47)                   |
+| 06           | —                                                                                                                                                                                                                                               | —                                                                                                                                                                 | [#48 原型 / Prototypes](https://github.com/evidence-modeling/Evidence/issues/48) · [#50 Harness](https://github.com/evidence-modeling/Evidence/issues/50)                          |
+| 07           | —                                                                                                                                                                                                                                               | —                                                                                                                                                                 | [#49 查询 / Read models](https://github.com/evidence-modeling/Evidence/issues/49) · [#51 验收 / Gates](https://github.com/evidence-modeling/Evidence/issues/51)                    |
+| 08           | —                                                                                                                                                                                                                                               | [#71 私有模式 / Private catalogs](https://github.com/evidence-modeling/Evidence/issues/71)                                                                        | [#52 对照实验 / Experiment](https://github.com/evidence-modeling/Evidence/issues/52) · [#53 产品上下文 / Product context](https://github.com/evidence-modeling/Evidence/issues/53) |
+
+### 如何维护顺序 / Scheduling
+
+- 新 Issue 由 GitHub Projects 自动收录。未排期的任务在[储备需求](https://github.com/users/JayClock/projects/2/views/7)。排期时选 `Workstream` 和 `Phase`，填写 `Sequence`（批次 × 100 + 批内顺序，例如 201），设置 `Planned`。用 `Ready` 可提前开放任务。优先级标签只代表重要性。
+- 在 Issue 的 `Blocked by` 维护真实前置。例如 #46 升级案例锁定版本前，先由 #56 迁走旧服务依赖。「阻塞关系」直接查询 GitHub 依赖。「可以开始」会排除仍被阻塞的任务，原先 `Blocked` 的任务在最后一个前置关闭后即可出现。`Prerequisites` 显示最近同步的编号。
+- 领取后设为 `In Progress`，暂缓用 `Paused`。关闭 Issue 记为 `Done`，正式发布后再标记 `Shipped`。同步只调整已排期任务的 `Planned`、`Blocked`、`Ready`，按最早可执行批次开放计划内任务，保留手工状态。
+
+GitHub adds new issues to the [backlog](https://github.com/users/JayClock/projects/2/views/7). Assign a workstream, phase and sequence (phase × 100 + position), then choose Planned or Ready. Set actual dependencies on the issue. Ready and Blockers query GitHub directly. The sync refreshes prerequisite numbers and advances the earliest eligible wave. It preserves manual states such as In Progress and Paused. Done means closed. Mark Shipped after release.
+
+<details>
+<summary>维护者同步说明 / Maintainer sync</summary>
+
+在仓库根目录用获授权的 GitHub CLI 预览，确认后应用。同步不会修改 Issue 的优先级、依赖或里程碑。
+
+```sh
+node tools/sync-roadmap.mjs
+node tools/sync-roadmap.mjs --apply
+```
+
+部署 `.github/workflows/roadmap.yml` 到默认分支后，配置 Actions 仓库密钥 `ROADMAP_PROJECT_TOKEN`，需要能读取公开 Issue 并写入 JayClock 的个人 Project 2。仓库默认的 `GITHUB_TOKEN` 没有该个人项目的写权限。工作流响应 Issue 开关等事件，每小时补查依赖变化，手动触发默认只预览。未配置时仅 GitHub 原生工作流和动态筛选生效。
+
+Preview locally with the first command and apply with the second. For event-driven and hourly reconciliation, deploy the workflow to the default branch and set the Actions secret `ROADMAP_PROJECT_TOKEN` with read access to public issues and write access to the user-owned project. Manual runs default to preview. Without it, native project workflows and live filters continue to work.
+
+</details>
+
 ## 当前能力与后续方向
 
 Evidence 已支持从业务原文起草模型、审阅假设和推演异常。团队可以从同一份模型导出 OpenAPI 3.1、实现任务和验收计划，用 `evidence impact` 分析变更影响，用 `evidence diff` 检查接口兼容性，再用 `evidence test` 验收 HTTP 服务。详见[用 Evidence 驱动 AI Coding](apps/docs/how-to/ai-coding-workflow.md)。
 
-下一阶段优先让团队能按业务能力接手验收规格。开发者和外部编码助手从一张能力卡就能查到 HTTP 服务的验收条件、预期结果及其对应的规则和故事步骤。前端团队根据角色权限、字段责任与 HAL 链接，在产品仓库编写和运行界面测试。
+当前先让核心构建和发布脱离外部案例，并为内置业务范式建立稳定标识。随后用采购案例验证产品设计、工程实现与独立验收如何并行。下方按产品目标列出长期方向，[实施顺序](#实施顺序-execution-plan)单独安排开发批次。
 
 **交接成功的标准**是业务规则变更后，新会话仅凭变更前后的交付物就能找出受影响的场景和验收条件，并用团队选定的工具复测，无需原对话或历史运行报告。
 
@@ -20,7 +63,7 @@ Evidence 已支持从业务原文起草模型、审阅假设和推演异常。�
 
 P0 至 P2 表示优先级。跟踪 Issue 记录范围、决策和验收标准。探索中的方向仍在收集场景，已规划的方向已有明确范围。开发中、暂停和已发布分别表示正在实施、暂缓推进和已有可用版本。具体交付以[版本记录](CHANGELOG.md)和发布说明为准。
 
-[产品看板](https://github.com/users/JayClock/projects/2/views/1) · [开发任务](https://github.com/users/JayClock/projects/2/views/2) · [发布计划](https://github.com/users/JayClock/projects/2/views/3)
+[研发看板](https://github.com/users/JayClock/projects/2/views/2) · [产品路线](https://github.com/users/JayClock/projects/2/views/1) · [发布计划](https://github.com/users/JayClock/projects/2/views/3)
 
 在[跟踪 Issue](https://github.com/evidence-modeling/Evidence/issues?q=is%3Aissue+label%3Aroadmap)中补充使用场景，或按[贡献指南](CONTRIBUTING.md)认领子任务。尚未建立 Issue 的方向保留在本页。
 
@@ -55,7 +98,7 @@ P0 至 P2 表示优先级。跟踪 Issue 记录范围、决策和验收标准。
 
 Evidence supports drafting models from business text, reviewing assumptions and simulating exceptions. Teams can export OpenAPI 3.1, implementation tasks and acceptance plans from one model, assess changes with `evidence impact`, check API compatibility with `evidence diff` and verify the HTTP service with `evidence test`. See the [AI coding workflow](apps/docs/en/how-to/ai-coding-workflow.md).
 
-Our next priority is handing off acceptance criteria by business capability. A developer or coding agent should be able to open one capability card, identify HTTP service acceptance criteria and trace expected outcomes to the relevant rules and story steps. Frontend teams use role permissions, field ownership and HAL links to write and run UI tests in their product repository.
+The [execution plan](#实施顺序-execution-plan) starts with independent core builds and releases alongside stable business archetype IDs. The procurement example will then demonstrate parallel product design, engineering and independent acceptance. The sections below describe longer-term product priorities.
 
 **A successful handoff** lets a fresh session identify affected scenarios and criteria from the deliverables before and after a rule change, then rerun checks with the team's chosen tools. It requires no previous conversation or run history.
 
