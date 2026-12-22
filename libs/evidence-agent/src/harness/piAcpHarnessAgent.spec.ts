@@ -32,6 +32,7 @@ import {
   WHAT_IF_PROMPT,
 } from '../prompts/index.js';
 import { createPiAcpHarnessAgent } from './piAcpHarnessAgent.js';
+import { connectMcpTools, MCP_WRITE_APPROVAL_MS } from './mcpToPiTools.js';
 
 type ExportedSpan = {
   name: string;
@@ -412,6 +413,54 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
     await rm(directory, { recursive: true, force: true });
   }
 }, 15_000);
+
+it('keeps a write tool open throughout approval and cancels it if the bridge never replies', async () => {
+  const server = new Server(
+    { name: 'approval-test', version: '1' },
+    { capabilities: { tools: {} } },
+  );
+  const [remote, local] = InMemoryTransport.createLinkedPair();
+  server.setRequestHandler(ListToolsRequestSchema, () => ({
+    tools: [{ name: 'write', inputSchema: { type: 'object' as const } }],
+  }));
+  const started = Promise.withResolvers<AbortSignal>();
+  const finish = Promise.withResolvers<void>();
+  server.setRequestHandler(CallToolRequestSchema, async (_, { signal }) => {
+    started.resolve(signal);
+    await finish.promise;
+    return { content: [] };
+  });
+  await server.connect(remote);
+  const connection = await connectMcpTools({
+    servers: [],
+    localMcp: async () => local,
+    cwd: process.cwd(),
+    signal: new AbortController().signal,
+  });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const tool = connection.tools[0]!;
+    const call = tool.execute(
+      'test',
+      {},
+      undefined,
+      undefined,
+      {} as Parameters<typeof tool.execute>[4],
+    );
+    const timedOut = expect(call).rejects.toThrow(/timed out/i);
+    const signal = await started.promise;
+    await vi.advanceTimersByTimeAsync(MCP_WRITE_APPROVAL_MS);
+    expect(signal.aborted).toBe(false);
+    await vi.runAllTimersAsync();
+    await timedOut;
+    expect(signal.aborted).toBe(true);
+  } finally {
+    finish.resolve();
+    vi.useRealTimers();
+    await connection.close();
+    await server.close();
+  }
+});
 
 it('stops repeated MCP validation errors on the third attempt and resets the guard next turn', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'evidence-acp-guard-'));

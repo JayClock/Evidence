@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { MCP_WRITE_APPROVAL_MS } from '@evidence/agent';
 import { compactCanonicalJson, digestBytes } from '@evidence/schema';
 import type { McpPatchInput } from '@evidence/mcp';
 export interface Approval {
@@ -11,7 +12,7 @@ export interface Approval {
 // Each instance belongs to one workspace session. Only the continuation retains the patch.
 export function createApprovals(
   publish: (approval: Approval) => void,
-  timeout = 120000,
+  timeout = MCP_WRITE_APPROVAL_MS,
 ) {
   const pending = new Map<
     string,

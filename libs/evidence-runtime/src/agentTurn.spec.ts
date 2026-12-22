@@ -168,6 +168,74 @@ it.each(['cancelled', 'completed'])(
   },
 );
 
+it('expires a tool approval when its cancellation arrives on a separate MCP connection', async () => {
+  const t = await setup(true);
+  const taskId = randomUUID();
+  const started = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  t.prompt.mockImplementationOnce(() => {
+    started.resolve();
+    return finish.promise;
+  });
+  await t.start(taskId);
+  await started.promise;
+  const post = (message: object) =>
+    fetch(t.environment[MCP_HTTP_URL_ENV], {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${t.environment[MCP_BEARER_TOKEN_ENV]}`,
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', ...message }),
+    });
+  try {
+    const response = post({
+      id: 0,
+      method: 'tools/call',
+      params: {
+        name: 'update_model_manifest',
+        arguments: { name: 'cancelled change' },
+      },
+    });
+    const ticket = await vi.waitFor(() => {
+      const approval = t.notify.mock.calls.find(
+        ([{ params }]) =>
+          params.type === 'approval' && params.taskId === taskId,
+      );
+      if (!approval) throw Error('Waiting for approval');
+      return approval[0].params.data;
+    });
+    const cancel = (requestId: number | string) =>
+      post({ method: 'notifications/cancelled', params: { requestId } });
+    expect((await cancel('0')).status).toBe(202);
+    expect((await cancel(0)).status).toBe(202);
+    await expect(
+      t.call('approval.resolve', {
+        sessionId: t.sessionId,
+        taskId,
+        approvalId: ticket.approvalId,
+        expectedRevision: 0,
+        operationId: randomUUID(),
+        allow: true,
+      }),
+    ).rejects.toThrow('APPROVAL_EXPIRED');
+    expect(await (await response).text()).toContain('写入未获授权');
+    finish.resolve();
+    await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+    await expect(
+      t.call('workspace.snapshot', { sessionId: t.sessionId }),
+    ).resolves.toMatchObject({
+      revision: 0,
+      data: { document: { manifest: { name: 'orders' } } },
+    });
+    expect(
+      t.notify.mock.calls.some(([{ params }]) => params.type === 'applied'),
+    ).toBe(false);
+  } finally {
+    finish.resolve();
+  }
+});
 it('replays an approval receipt without authorizing another write', async () => {
   const t = await setup(true);
   const { sessionId } = t;

@@ -70,7 +70,7 @@ export function createWorkspaceAgent(
   async function connect() {
     bridge ??= await startEvidenceMcpHttp({
       ownsSessionToken: runtime.ownsToken,
-      async handleRequest(request, context) {
+      async handleRequest(request, context, signal) {
         if (
           !context.sessionToken ||
           !runtime.ownsToken(context.sessionToken) ||
@@ -83,6 +83,7 @@ export function createWorkspaceAgent(
           const result = await runtime.requestSessionPatch(
             request.request,
             context.sessionToken,
+            signal,
           );
           if (turn.writeError) throw turn.writeError;
           if (!turn.review && result.success && result.undoable)

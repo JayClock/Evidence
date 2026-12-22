@@ -680,6 +680,7 @@ export function createRuntimeMcpSession({
     async requestSessionPatch(
       patch: McpPatchInput,
       sessionToken: string,
+      requestSignal?: AbortSignal,
     ): Promise<McpPatchResult> {
       const turn = getTurn();
       const revision = session.snapshot()?.revision ?? 0;
@@ -690,6 +691,10 @@ export function createRuntimeMcpSession({
         turn.controller.signal.aborted
       )
         return commit(patch, revision, { sessionToken }).result;
+      if (requestSignal?.aborted) {
+        if (turn.review) turn.review.rejected = true;
+        return session.rejected('写入请求已取消。').result;
+      }
       if (turn.review?.rejected)
         return session.rejected('本轮审阅已失效，请重新核对。').result;
       if (!approve) {
@@ -699,7 +704,9 @@ export function createRuntimeMcpSession({
         return session.rejected('写入未获授权。').result;
       }
       const action = structuredClone(patch);
-      const signal = turn.controller.signal;
+      const signal = requestSignal
+        ? AbortSignal.any([turn.controller.signal, requestSignal])
+        : turn.controller.signal;
       const decision = Promise.withResolvers<boolean>();
       const expire = () => {
         if (turn.review) turn.review.rejected = true;
@@ -720,7 +727,7 @@ export function createRuntimeMcpSession({
       } finally {
         signal.removeEventListener('abort', expire);
       }
-      if (!allow) {
+      if (!allow || signal.aborted) {
         if (turn.review) turn.review.rejected = true;
         return session.rejected('写入未获授权。').result;
       }
