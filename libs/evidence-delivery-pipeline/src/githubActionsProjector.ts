@@ -17,10 +17,39 @@ type WorkflowName =
   | typeof acceptance
   | typeof contractFuzz;
 
+const installCli = String.raw`prefix="$RUNNER_TEMP/evidence-cli"
+unset EVIDENCE_OASDIFF_BIN NODE_PATH
+CLI_VERSION=$(node -e '
+  const value = require("node:fs").readFileSync(".evidence-cli-version", "utf8").replace(/\r?\n$/, "");
+  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(value);
+  if (!match || match[4]?.split(".").some(part => /^0\d+$/.test(part)))
+    throw Error("Expected an exact CLI SemVer in .evidence-cli-version");
+  process.stdout.write(value);
+')
+npm install --global --prefix "$prefix" --registry https://registry.npmjs.org --include=optional "@jayclock/evidence-cli@$CLI_VERSION"
+actual=$("$prefix/bin/evidence" --version)
+echo "$actual"
+test "$actual" = "evidence/$CLI_VERSION" || { echo "Expected evidence/$CLI_VERSION" >&2; exit 1; }
+node - "$prefix/bin/evidence" "$CLI_VERSION" <<'NODE'
+const fs = require('node:fs');
+const path = require('node:path');
+const cli = fs.realpathSync(process.argv[2]);
+const platform = '@jayclock/evidence-cli-oasdiff-' + process.platform + '-' + process.arch;
+const file = require('node:module').createRequire(cli).resolve(platform + '/package.json');
+if (!file.startsWith(fs.realpathSync(path.resolve(path.dirname(process.argv[2]), '..')) + path.sep) || require(file).version !== process.argv[3])
+  throw Error('Expected local ' + platform + '@' + process.argv[3]);
+require('node:child_process').execFileSync(path.join(path.dirname(file), 'bin', 'oasdiff'), ['--version']);
+NODE
+echo "$prefix/bin" >> "$GITHUB_PATH"`.replaceAll('\n', '\n          ');
+
 function renderTemplate(
   name: WorkflowName,
-  parameters: Readonly<Record<string, string>> = {},
+  options: Readonly<Record<string, string>> = {},
 ): string {
+  const parameters: Record<string, string> = {
+    INSTALL_CLI: installCli,
+    ...options,
+  };
   const template = readRegularFile(
     fileURLToPath(new NodeURL(`../github-actions/${name}`, import.meta.url)),
   )?.toString('utf8');

@@ -1,17 +1,38 @@
-# Set WORKSPACE to the project directory containing .evidence/.
+# Commit .evidence-cli-version at the repository root.
 stages: [contract]
 
 variables:
   WORKSPACE: '.'
-  NX_DAEMON: 'false'
 
 verify-contract:
   stage: contract
-  image: node:22-bookworm
+  image: node:22.22.2-bookworm
   before_script:
-    - npm install --global pnpm@12.16.1
-    - pnpm install --frozen-lockfile
-    - pnpm nx build cli
+    - |
+      prefix=$(mktemp -d)
+      unset EVIDENCE_OASDIFF_BIN NODE_PATH
+      CLI_VERSION=$(node -e '
+        const value = require("node:fs").readFileSync(".evidence-cli-version", "utf8").replace(/\r?\n$/, "");
+        const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(value);
+        if (!match || match[4]?.split(".").some(part => /^0\d+$/.test(part)))
+          throw Error("Expected an exact CLI SemVer in .evidence-cli-version");
+        process.stdout.write(value);
+      ')
+      npm install --global --prefix "$prefix" --registry https://registry.npmjs.org --include=optional "@jayclock/evidence-cli@$CLI_VERSION"
+      actual=$("$prefix/bin/evidence" --version)
+      echo "$actual"
+      test "$actual" = "evidence/$CLI_VERSION" || { echo "Expected evidence/$CLI_VERSION" >&2; exit 1; }
+      node - "$prefix/bin/evidence" "$CLI_VERSION" <<'NODE'
+      const fs = require('node:fs');
+      const path = require('node:path');
+      const cli = fs.realpathSync(process.argv[2]);
+      const platform = '@jayclock/evidence-cli-oasdiff-' + process.platform + '-' + process.arch;
+      const file = require('node:module').createRequire(cli).resolve(platform + '/package.json');
+      if (!file.startsWith(fs.realpathSync(path.resolve(path.dirname(process.argv[2]), '..')) + path.sep) || require(file).version !== process.argv[3])
+        throw Error('Expected local ' + platform + '@' + process.argv[3]);
+      require('node:child_process').execFileSync(path.join(path.dirname(file), 'bin', 'oasdiff'), ['--version']);
+      NODE
+      export PATH="$prefix/bin:$PATH"
   script:
-    - pnpm evidence check --workspace "$WORKSPACE"
-    - pnpm evidence export --workspace "$WORKSPACE" --verify
+    - evidence check --workspace "$WORKSPACE"
+    - evidence export --workspace "$WORKSPACE" --verify

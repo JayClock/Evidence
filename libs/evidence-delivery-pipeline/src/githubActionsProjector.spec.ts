@@ -82,64 +82,94 @@ describe('native GitHub workflows', () => {
     [contractFile, contractSteps],
     [acceptanceFile, acceptanceSteps],
     [fuzzFile, fuzzSteps],
-  ])('pins the npm CLI and honors an explicit source ref in %s', (_, steps) => {
-    const source =
-      "vars.EVIDENCE_CLI_VERSION == '' || vars.EVIDENCE_FRAMEWORK_REF != ''";
-    const published =
-      "vars.EVIDENCE_CLI_VERSION != '' && vars.EVIDENCE_FRAMEWORK_REF == ''";
-    expect(
-      steps.filter(
-        (step: { uses?: string }) => step.uses === 'actions/checkout@v4',
-      ),
-    ).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          name: 'Check out Evidence',
-          if: source,
-          with: {
-            repository:
-              "${{ vars.EVIDENCE_FRAMEWORK_REPOSITORY || 'evidence-modeling/Evidence' }}",
-            ref: "${{ vars.EVIDENCE_FRAMEWORK_REF || 'main' }}",
-            path: '.evidence-toolchain',
-            'persist-credentials': false,
-          },
-        }),
-      ]),
-    );
+  ])('uses only the pinned npm installation in %s', (_, steps) => {
     for (const step of steps) {
-      if (step.uses === 'actions/checkout@v4')
+      if (step.uses === 'actions/checkout@v4') {
         expect(step.with['persist-credentials']).toBe(false);
+        expect(step.with.repository).toBeUndefined();
+      }
       if (step.run) expect(step.run).not.toContain('${{');
     }
-    expect(steps).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          name: 'Build Evidence CLI',
-          if: source,
-          run: expect.stringContaining('pnpm nx build cli'),
-        }),
-        expect.objectContaining({
-          uses: 'actions/setup-node@v4',
-          if: source,
-          with: expect.objectContaining({ cache: 'pnpm' }),
-        }),
-        expect.objectContaining({
-          uses: 'actions/cache@v4',
-          if: published,
-          with: {
-            path: '~/.npm',
-            key: 'evidence-cli-${{ runner.os }}-${{ runner.arch }}-${{ vars.EVIDENCE_CLI_VERSION }}',
-          },
-        }),
-        expect.objectContaining({
-          name: 'Install the pinned Evidence CLI',
-          if: published,
-          env: { CLI_VERSION: '${{ vars.EVIDENCE_CLI_VERSION }}' },
-          run: expect.stringContaining('"@jayclock/evidence-cli@$CLI_VERSION"'),
-        }),
-      ]),
+    expect(
+      steps.find((step: RunStep) => step.run?.includes('npm install')).run,
+    ).toBe(
+      contractSteps.find((step: RunStep) => step.run?.includes('npm install'))
+        .run,
     );
   });
+
+  it.skipIf(process.platform === 'win32')(
+    'rejects invalid pins, mismatched CLIs and missing platform packages before verification',
+    () => {
+      withStepDirectory((root) => {
+        const install = contractSteps.find((step: RunStep) =>
+          step.run?.includes('npm install'),
+        );
+        const pathFile = path.join(root, 'path');
+        const run = (pin: string, version = '1.2.3') => {
+          writeFileSync(path.join(root, '.evidence-cli-version'), pin);
+          return runStep(
+            { run: 'npm() { echo "$@"; }\n' + install.run },
+            root,
+            {
+              RUNNER_TEMP: root,
+              GITHUB_PATH: pathFile,
+              VERSION: version,
+            },
+          );
+        };
+        for (const bad of [
+          '',
+          'latest',
+          '1.2',
+          '^1.2.3',
+          '1.2.3-01',
+          '1.2.3+build',
+          '1.2.3\n2.0.0',
+        ]) {
+          const result = run(bad);
+          expect(result.status).toBe(1);
+          expect(result.stderr).toContain('Expected an exact CLI SemVer');
+          expect(result.stdout).toBe('');
+        }
+        const bin = path.join(root, 'evidence-cli/bin');
+        mkdirSync(bin, { recursive: true });
+        writeFileSync(
+          path.join(bin, 'evidence'),
+          '#!/bin/sh\necho "evidence/$VERSION"\n',
+          { mode: 0o755 },
+        );
+        expect(run('1.2.3', '1.2.2').stderr).toContain(
+          'Expected evidence/1.2.3',
+        );
+        const missing = run('1.2.3\n');
+        expect(missing.status).toBe(1);
+        expect(missing.stderr).toContain('@jayclock/evidence-cli-oasdiff-');
+        expect(existsSync(pathFile)).toBe(false);
+        const pack = path.join(
+          bin,
+          'node_modules/@jayclock/evidence-cli-oasdiff-' +
+            process.platform +
+            '-' +
+            process.arch,
+        );
+        mkdirSync(path.join(pack, 'bin'), { recursive: true });
+        writeFileSync(
+          path.join(pack, 'package.json'),
+          JSON.stringify({ version: '1.2.3' }),
+        );
+        writeFileSync(
+          path.join(pack, 'bin/oasdiff'),
+          '#!/bin/sh\ntest "$1" = --version\n',
+          { mode: 0o755 },
+        );
+        const ok = run('1.2.3\n');
+        expect(ok.status, ok.stderr).toBe(0);
+        expect(ok.stdout).toContain('@jayclock/evidence-cli@1.2.3');
+        expect(readFileSync(pathFile, 'utf8').trim()).toBe(bin);
+      });
+    },
+  );
 
   it('checks the PR candidate against a separate checkout of its base SHA', () => {
     expect(contract.on).toEqual(['pull_request', 'push']);
@@ -154,11 +184,6 @@ describe('native GitHub workflows', () => {
         },
       }),
     );
-    const build = contractSteps.find(
-      (step: { name?: string }) => step.name === 'Build Evidence CLI',
-    );
-    expect(build.run).toContain('pnpm api:setup');
-    expect(build.run).toContain('EVIDENCE_OASDIFF_BIN=');
     expect(contractSteps.at(-2).env.BASELINE_WORKSPACE).toBe(
       "${{ github.event_name == 'pull_request' && '.evidence-baseline' || '' }}",
     );
