@@ -506,15 +506,26 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.prompt[1].turnId).not.toBe(first.turnId);
     // The original reply already matches while the regenerated turn is pending.
     await waitFor(() => expect(screen.getAllByText('已核对')).toHaveLength(2));
+    expect(input).toHaveValue('');
+    fireEvent.change(input, { target: { value: '交付确认的草稿' } });
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
+    expect(input).toHaveValue('留待下轮的问题');
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付确认（履约确认）' }),
+    );
+    expect(input).toHaveValue('交付确认的草稿');
     fireEvent.click(screen.getByRole('button', { name: '移除对话对象' }));
     expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue(
       '全局问题',
     );
   });
 
-  it('restores separate drafts and sends a glossary question in a read-only entity turn', async () => {
+  it('isolates glossary drafts across terms and workspaces and sends only a read-only turn', async () => {
     const model = createDesktopFixture();
     const agreement = model.entities.find(({ label }) => label === '采购协议')!;
+    const delivery = model.entities.find(({ label }) => label === '交付请求')!;
     const api = readyProject(model);
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
     api.aiConfig.getStatus = async () =>
@@ -535,24 +546,24 @@ describe('Editor modeling and patch review', () => {
         },
       ],
     });
-    render(editorWithAi());
+    const view = render(editorWithAi());
     await readyCanvas();
     const original = '尚未发送的普通建模草稿';
     fireEvent.change(screen.getByRole('textbox', { name: '业务场景' }), {
       target: { value: original },
     });
 
-    const stageQuestion = async () => {
+    const stageQuestion = async (entityId: string) => {
       fireEvent.keyDown(window, { key: '1', metaKey: true });
       const glossary = within(await findGlossary());
       const search = glossary.getByRole('searchbox', { name: '搜索词典' });
-      fireEvent.change(search, { target: { value: agreement.id } });
+      fireEvent.change(search, { target: { value: entityId } });
       fireEvent.keyDown(search, { key: 'Enter' });
       fireEvent.click(glossary.getByRole('button', { name: '问 AI' }));
       return screen.findByRole('textbox', { name: '词典提问' });
     };
 
-    const question = await stageQuestion();
+    const question = await stageQuestion(agreement.id);
     expect((question as HTMLTextAreaElement).value).toContain('采购协议');
     fireEvent.change(question, { target: { value: '确认修改' } });
     expect(api.calls.prompt).toHaveLength(0);
@@ -560,7 +571,11 @@ describe('Editor modeling and patch review', () => {
     expect(
       await screen.findByRole('textbox', { name: '业务场景' }),
     ).toHaveValue(original);
-    const resumed = await stageQuestion();
+    const other = await stageQuestion(delivery.id);
+    expect((other as HTMLTextAreaElement).value).toContain('交付请求');
+    fireEvent.change(other, { target: { value: '交付请求的边界在哪里？' } });
+    fireEvent.click(screen.getByRole('button', { name: '取消词典提问' }));
+    const resumed = await stageQuestion(agreement.id);
     expect(resumed).toHaveValue('确认修改');
     fireEvent.keyDown(resumed, { key: 'Enter' });
     await waitFor(() =>
@@ -571,6 +586,17 @@ describe('Editor modeling and patch review', () => {
         }),
       ]),
     );
+    await screen.findByText('请在字段审阅中重新核实修改目标。〔1〕〔999〕');
+    fireEvent.click(screen.getByRole('button', { name: '取消词典提问' }));
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue(
+      original,
+    );
+    expect(screen.queryByRole('button', { name: '重新生成' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '编辑问题' })).toBeNull();
+    expect(await stageQuestion(delivery.id)).toHaveValue(
+      '交付请求的边界在哪里？',
+    );
+    expect(screen.queryByRole('button', { name: '编辑问题' })).toBeNull();
     fireEvent.click(
       await screen.findByRole('button', { name: '核实依据（1）' }),
     );
@@ -584,6 +610,56 @@ describe('Editor modeling and patch review', () => {
     ).toBeVisible();
     expect(invoke).not.toHaveBeenCalled();
     expect(api.calls.persistence).toHaveLength(0);
+
+    await closeWorkbenchDialog('业务概念词典');
+    api.setReloadResult({
+      success: true,
+      project: projectSummary(),
+      document: model,
+      persistenceId: 'reopened-editor',
+      issues: [],
+    });
+    act(() => {
+      api.emitPersistenceStatus({
+        persistenceId: 'editor',
+        revision: 0,
+        kind: 'conflict',
+        error: '外部源文件已更新',
+      });
+    });
+    fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
+    fireEvent.click(screen.getByRole('button', { name: '放弃修改并重新加载' }));
+    expect(
+      await screen.findByRole('textbox', { name: '业务场景' }),
+    ).toHaveValue(original);
+    expect(
+      screen.queryByText('请在字段审阅中重新核实修改目标。〔1〕〔999〕'),
+    ).not.toBeInTheDocument();
+    expect(await stageQuestion(delivery.id)).toHaveValue(
+      '交付请求的边界在哪里？',
+    );
+
+    const otherApi = installDesktopApi({
+      openResult: {
+        success: true,
+        project: projectSummary({ rootPath: '/models/other' }),
+        document: model,
+        persistenceId: 'other-editor',
+        issues: [],
+      },
+    });
+    view.rerender(
+      <AiConfigurationProvider>
+        <EditorScreen rootPath="/models/other" />
+      </AiConfigurationProvider>,
+    );
+    await readyCanvas();
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue('');
+    const nextWorkspace = await stageQuestion(delivery.id);
+    expect((nextWorkspace as HTMLTextAreaElement).value).toContain('交付请求');
+    expect(nextWorkspace).not.toHaveValue('交付请求的边界在哪里？');
+    expect(api.calls.prompt).toHaveLength(1);
+    expect(otherApi.calls.prompt).toHaveLength(0);
   });
 
   it.each(['keep', 'revert'] as const)(
@@ -627,11 +703,14 @@ describe('Editor modeling and patch review', () => {
       api.agent.prompt = async (input) => {
         const response = await submit(input);
         api.agentMock.commitPatch(patch);
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          parts: [{ type: 'text', text: draft }],
-          done: true,
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text: draft }],
+            done: true,
+          },
+          input,
+        );
         return response;
       };
       render(
@@ -1269,16 +1348,19 @@ describe('Editor modeling and patch review', () => {
         }
       } else if (api.calls.prompt.length === 1) {
         api.agentMock.commitPatch(patch, undefined, input.turnId);
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          done: true,
-          parts: [
-            {
-              type: 'text',
-              text: '付款故事已起草。',
-            },
-          ],
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            done: true,
+            parts: [
+              {
+                type: 'text',
+                text: '付款故事已起草。',
+              },
+            ],
+          },
+          input,
+        );
       }
       return response;
     };
@@ -1408,14 +1490,18 @@ describe('Editor modeling and patch review', () => {
       snapshotId: crypto.randomUUID(),
     });
     const prompt = api.agent.prompt;
-    let finish: ((success: boolean) => void) | undefined;
+    type Outcome = 'completed' | 'cancelled' | 'failed';
+    let finish: ((outcome: Outcome) => void) | undefined;
     api.agent.prompt = async (input) => {
       const result = await prompt(input);
       if (input.focus?.kind !== 'canvas' || !input.focus.storyReviewFocus)
         return result;
-      return (await new Promise<boolean>((resolve) => {
+      const outcome = await new Promise<Outcome>((resolve) => {
         finish = resolve;
-      }))
+      });
+      if (outcome === 'cancelled')
+        return { success: false, cancelled: true, error: '访谈已取消。' };
+      return outcome === 'completed'
         ? result
         : { success: false, error: '修订连接中断' };
     };
@@ -1500,7 +1586,7 @@ describe('Editor modeling and patch review', () => {
       text: expect.stringContaining('第二条流程新意见'),
       focus: { kind: 'canvas', storyReviewFocus: { flowId: alternate.id } },
     });
-    await act(async () => finish?.(false));
+    await act(async () => finish?.('failed'));
     expect(composer.value).toContain('第二条流程新意见');
     list = await openList();
     expect(list.getByText('第二条流程新意见')).toBeVisible();
@@ -1515,7 +1601,7 @@ describe('Editor modeling and patch review', () => {
         { name: '停止' },
       ),
     );
-    await act(async () => finish?.(true));
+    await act(async () => finish?.('cancelled'));
     expect(api.calls.abort).toHaveLength(1);
     expect(composer.value).toContain('第二条流程新意见');
 
@@ -1529,7 +1615,7 @@ describe('Editor modeling and patch review', () => {
     await selectCanvasFlow(/采购履约流/);
     list = await openList();
     expect(list.getByText('第一条流程修改意见')).toBeVisible();
-    await act(async () => finish?.(true));
+    await act(async () => finish?.('completed'));
     expect(list.getByText('第一条流程修改意见')).toBeVisible();
     closeList();
     await selectCanvasFlow(/第二条履约流/);
@@ -1670,11 +1756,14 @@ describe('Editor modeling and patch review', () => {
     let finish!: () => void;
     api.agent.prompt = async (input) => {
       api.calls.prompt.push(input);
-      api.agentMock.emitEvent({
-        type: 'assistant-message',
-        parts: [{ type: 'text', text: '正在核对付款期限' }],
-        done: false,
-      });
+      api.agentMock.emitEvent(
+        {
+          type: 'assistant-message',
+          parts: [{ type: 'text', text: '正在核对付款期限' }],
+          done: false,
+        },
+        input,
+      );
       await new Promise<void>((resolve) => {
         finish = resolve;
       });
@@ -2005,7 +2094,7 @@ describe('Editor modeling and patch review', () => {
       await new Promise<void>((resolve) => {
         finish = resolve;
       });
-      return { success: true };
+      return { success: false, cancelled: true, error: '访谈已取消。' };
     };
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -2109,20 +2198,24 @@ describe('Editor modeling and patch review', () => {
     const api = readyProject();
     const prompt = api.agent.prompt;
     api.agent.prompt = (input) => {
-      api.agentMock.emitEvent({
-        type: 'assistant-message',
-        parts: [
-          {
-            type: 'text',
-            text:
-              input.focus?.kind === 'canvas'
-                ? '已核对业务全景'
-                : '供货方负责交付',
-          },
-        ],
-        done: true,
-      });
-      return prompt(input);
+      const result = prompt(input);
+      api.agentMock.emitEvent(
+        {
+          type: 'assistant-message',
+          parts: [
+            {
+              type: 'text',
+              text:
+                input.focus?.kind === 'canvas'
+                  ? '已核对业务全景'
+                  : '供货方负责交付',
+            },
+          ],
+          done: true,
+        },
+        input,
+      );
+      return result;
     };
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -2572,13 +2665,16 @@ describe('Editor modeling and patch review', () => {
         );
       } else if (input.focus?.kind === 'canvas') {
         if (input.text === example) {
-          api.agentMock.emitEvent({
-            type: 'assistant-message',
-            parts: [
-              { type: 'text', text: '请复核询价、报价、签约、付款四步。' },
-            ],
-            done: true,
-          });
+          api.agentMock.emitEvent(
+            {
+              type: 'assistant-message',
+              parts: [
+                { type: 'text', text: '请复核询价、报价、签约、付款四步。' },
+              ],
+              done: true,
+            },
+            input,
+          );
           return result;
         }
         expect(input.text).toBe(confirmation);
@@ -2748,11 +2844,14 @@ describe('Editor modeling and patch review', () => {
         input.text !== confirmedPayment
       ) {
         expect(input.text).toContain('split_to_pair');
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          parts: [{ type: 'text', text: '**谁向谁主张付款**？' }],
-          done: true,
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text: '**谁向谁主张付款**？' }],
+            done: true,
+          },
+          input,
+        );
       } else if (input.text === confirmedPayment) {
         apply(
           '已确认业务事实',

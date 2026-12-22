@@ -23,7 +23,7 @@ type QuestionFocus = {
 interface QuestionContext {
   id: string;
   session: QuestionState['session'];
-  persistenceId: string | undefined;
+  persistenceId: string;
   revision: number;
   scope: string;
   focus: QuestionFocus;
@@ -93,13 +93,13 @@ export function useGlossaryQuestion({
   openConversation: () => void;
   openTerm: (term: TermRef, contextId: string) => void;
 }): GlossaryQuestions {
-  const [workspace, setWorkspace] = useState(state.session);
+  const [workspace, setWorkspace] = useState(state.persistenceId);
   const [active, setActive] = useState<QuestionContext>();
   const [contexts, setContexts] = useState<
     ReadonlyMap<string, QuestionContext>
   >(() => new Map());
-  if (workspace !== state.session) {
-    setWorkspace(state.session);
+  if (workspace !== state.persistenceId) {
+    setWorkspace(state.persistenceId);
     setActive(undefined);
     setContexts(new Map());
   }
@@ -208,7 +208,12 @@ export function useGlossaryQuestion({
     },
     answer(id: unknown, text: string) {
       const context = typeof id === 'string' ? contexts.get(id) : undefined;
-      if (!context || context.session !== state.session) return;
+      if (
+        !context ||
+        context.session !== state.session ||
+        context.persistenceId !== state.persistenceId
+      )
+        return;
       const stale = !isCurrent(context, state);
       const references = new Set(
         Array.from(text.matchAll(/〔([1-9]\d*)〕/gu), (match) =>

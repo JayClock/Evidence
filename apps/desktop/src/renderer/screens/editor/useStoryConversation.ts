@@ -29,6 +29,9 @@ type StoryConversationTarget = {
 const scopeOf = ({ flowId, stepKey, subject }: StoryConversationTarget) =>
   subject ? reviewScopeOf(subject) : JSON.stringify(['story', flowId, stepKey]);
 
+export const storyQuestionDraftScope = (scope: string) =>
+  JSON.stringify(['story-question', scope]);
+
 export function useStoryConversation({
   state,
   surfaces,
@@ -38,6 +41,7 @@ export function useStoryConversation({
   triage,
   otherLabel,
   ordinary,
+  readOnlyScopes,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
@@ -47,6 +51,7 @@ export function useStoryConversation({
   triage?: readonly TriageItem[];
   otherLabel: string;
   ordinary: boolean;
+  readOnlyScopes: ReadonlySet<string>;
 }) {
   const { selectedFlowId, activeFlowStep } = surfaces;
   const flow = playback.localFlows.find(
@@ -292,7 +297,9 @@ export function useStoryConversation({
     }
     const rows = [];
     for (const [scope, target] of targets.current) {
-      const draft = drafts.get(scope);
+      const draft = drafts.get(
+        readOnlyScopes.has(scope) ? storyQuestionDraftScope(scope) : scope,
+      );
       const last = sent.get(scope);
       const label = titleOf(target);
       if (!label || (!draft?.text.trim() && !last)) continue;

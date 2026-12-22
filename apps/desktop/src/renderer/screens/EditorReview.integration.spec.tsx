@@ -19,6 +19,7 @@ import {
   healthyReport,
 } from '@evidence/desktop-testing/desktopApi';
 import {
+  deferred,
   readyProject,
   selectStoryTool,
 } from '../../../tests/editorScreenFixture';
@@ -245,6 +246,26 @@ it('I1 W3 previews the verified 48-hour change, then invalidates on edit or reje
   expect(api.calls.persistence).toHaveLength(0);
 });
 
+it('keeps a valid review proposal when the runtime completes before stop', async () => {
+  const { api } = await setup();
+  const prompt = api.agent.prompt;
+  const abort = vi.spyOn(api.agent, 'abort');
+  const { promise: pending, resolve: finish } = deferred<void>();
+  api.agent.prompt = async (input) => {
+    const result = await prompt(input);
+    await pending;
+    return { ...result, reviewProposal: paymentProposal(input) };
+  };
+  send(await discuss(), twoDays);
+  const dock = within(screen.getByRole('region', { name: '画布 AI 对话' }));
+  fireEvent.click(await dock.findByRole('button', { name: '停止' }));
+  await waitFor(() => expect(abort).toHaveBeenCalledOnce());
+  await act(async () => finish());
+  expect(
+    await screen.findByRole('button', { name: '确认这项修订' }),
+  ).toBeEnabled();
+});
+
 it('I2–I4 retains complex conditions and a separate-step question in read-only context', async () => {
   const { api } = await setup();
   const prompt = api.agent.prompt;
@@ -358,15 +379,18 @@ it.each(['rejected', 'stopped', 'mismatched'] as const)(
   'I5 W4 keeps authorization consumed or unavailable when %s',
   async (outcome) => {
     const { api, document } = await setup();
+    const abort = vi.spyOn(api.agent, 'abort');
     let finish!: () => void;
     const prompt = api.agent.prompt;
     api.agent.prompt = async (input) => {
       await prompt(input);
       if (input.focus?.kind === 'canvas' && input.focus.reviewExecution) {
-        if (outcome === 'stopped')
+        if (outcome === 'stopped') {
           await new Promise<void>((resolve) => {
             finish = resolve;
           });
+          return { success: false, cancelled: true, error: '访谈已取消。' };
+        }
         return { success: false, error: '未读到已完成的修订' };
       }
       const value = paymentProposal(input);
@@ -395,7 +419,13 @@ it.each(['rejected', 'stopped', 'mismatched'] as const)(
             screen.getByRole('region', { name: '画布 AI 对话' }),
           ).getByRole('button', { name: '停止' }),
         );
-        await waitFor(() => expect(api.calls.abort).toEqual([rootPath]));
+        await waitFor(() =>
+          expect(abort).toHaveBeenCalledExactlyOnceWith({
+            rootPath,
+            persistenceId: 'editor',
+            turnId: api.calls.prompt[1]?.turnId,
+          }),
+        );
         await act(async () => finish());
       }
       const approval = screen.getByRole('region', { name: '核对修订建议' });
@@ -1290,6 +1320,12 @@ it('Q02 Q03 Q05 Q07 replaces questions once, scopes read-only mode and never fal
   expect(within(group()!).getAllByRole('button')).toHaveLength(1);
   fireEvent.change(input, { target: { value: '保留这句话' } });
   expect(group()).toBeNull();
+  fireEvent.click(mode());
+  expect(input).toHaveValue('');
+  expect(screen.queryByRole('button', { name: '编辑问题' })).toBeNull();
+  fireEvent.change(input, { target: { value: '独立的建模草稿' } });
+  fireEvent.click(mode());
+  expect(input).toHaveValue('保留这句话');
   await card(delivery);
   expect(mode()).toHaveAttribute('aria-pressed', 'false');
   fireEvent.click(follow);

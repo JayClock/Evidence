@@ -19,6 +19,7 @@ import {
   ThreadFollowupSuggestions,
   useAui,
 } from '@evidence/desktop-ui-chat';
+import { agentReplayBlock } from '../../state/agentReplay';
 import {
   useAgentThreadAdapter,
   type AgentThreadOptions,
@@ -123,7 +124,7 @@ interface AgentComposerProps
     },
   ) => ReactNode;
   settings?: ReactNode;
-  readOnlyStory?: boolean;
+  readOnlyStoryScope?: string;
   onQuestion?: (id: string) => Promise<void>;
   renderModeling?: (hasDraft: boolean) => ReactNode;
   label: string;
@@ -261,7 +262,7 @@ function ScopedAgentComposer(
     agent,
     threadOpen,
     modelActionsBlocked,
-    readOnlyStory,
+    readOnlyStoryScope,
     activeFocus,
     label,
     emptyModel,
@@ -301,8 +302,17 @@ function ScopedAgentComposer(
       }),
     [aui, currentScope, updateDraft],
   );
-  // Restore the destination scope before appending an incoming tool draft.
-  useComposerDraft(props.composerDraft, !!props.readOnlyQuestion);
+  // Restore the destination scope before applying a prefill.
+  const { composerDraft, readOnlyQuestion } = props;
+  const clearedGlossaryDrafts = useRef(new Set<string>());
+  const clearedGlossaryDraft =
+    !!readOnlyQuestion &&
+    scope !== undefined &&
+    clearedGlossaryDrafts.current.has(scope);
+  useComposerDraft(
+    clearedGlossaryDraft ? undefined : composerDraft,
+    !!readOnlyQuestion,
+  );
   useComposerDraft(props.reviewDraft);
   const [composing, setComposing] = useState(false);
   const choosing = useRef(false);
@@ -322,29 +332,46 @@ function ScopedAgentComposer(
     aui.composer().setText(value);
     focusComposer();
   };
+  const glossaryMode = !!readOnlyQuestion;
   const questions = useMemo(() => {
     const result = new Map<string, string>();
-    for (const { role, id, content, metadata } of agent.messages) {
+    for (const message of agent.messages) {
+      const { role, id, content, metadata } = message;
+      const custom = metadata?.custom;
       if (
         role !== 'user' ||
         !id ||
         typeof content !== 'string' ||
-        metadata?.custom?.composerScope !== scope
+        message.attachments?.length ||
+        custom?.composerScope !== (readOnlyStoryScope ?? scope)
       )
         continue;
       const focus = agent.focusByMessageId.get(id);
+      const glossary = custom?.readOnlyContextId !== undefined;
+      const storyQuestion = focus?.kind === 'canvas' && !!focus.storyQuestion;
+      const reviewDiscussion =
+        focus?.kind === 'canvas' && !!focus.reviewDiscussion;
+      if (glossaryMode ? !glossary : glossary) continue;
+      if (readOnlyStoryScope ? !storyQuestion : storyQuestion) continue;
+      if (reviewDiscussion && !reviewScope) continue;
       if (
-        focus?.kind === 'canvas' &&
-        (focus.reviewExecution ||
-          focus.reviewRequest ||
-          focus.storyReviewFocus ||
-          (focus.storyQuestion && !readOnlyStory))
+        !glossary &&
+        !storyQuestion &&
+        !reviewDiscussion &&
+        agentReplayBlock(message, focus)
       )
         continue;
       result.set(id, content);
     }
     return result;
-  }, [agent.messages, agent.focusByMessageId, readOnlyStory, scope]);
+  }, [
+    agent.messages,
+    agent.focusByMessageId,
+    glossaryMode,
+    readOnlyStoryScope,
+    reviewScope,
+    scope,
+  ]);
   const characterLimit = reviewScope ? props.reviewCharacterLimit : undefined;
   const characterCount =
     characterLimit === undefined ? text.length : text.trim().length;
@@ -391,7 +418,7 @@ function ScopedAgentComposer(
     ? '补充业务条件或询问依据…'
     : props.readOnlyQuestion
       ? '询问词条定义、边界或依据…'
-      : readOnlyStory
+      : readOnlyStoryScope
         ? '继续追问这张凭证…'
         : empty
           ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
@@ -493,6 +520,7 @@ function ScopedAgentComposer(
                     props.renderModeling?.(!!text || !!savedDraft),
                   clearDrafts: () => {
                     offsets.current.clear();
+                    clearedGlossaryDrafts.current.clear();
                     setSaved(new Map());
                     aui.composer().setText('');
                     props.clearDrafts();
@@ -658,7 +686,14 @@ function ScopedAgentComposer(
             onCompositionStart={() => setComposing(true)}
             onCompositionEnd={() => setComposing(false)}
             onFocus={openCanvasAi}
-            onChange={(event) => onReviewDraftEdit?.(event.currentTarget.value)}
+            onChange={(event) => {
+              const { value } = event.currentTarget;
+              if (readOnlyQuestion && scope !== undefined) {
+                if (value) clearedGlossaryDrafts.current.delete(scope);
+                else clearedGlossaryDrafts.current.add(scope);
+              }
+              onReviewDraftEdit?.(value);
+            }}
             beforeSend={
               <Button
                 type="button"

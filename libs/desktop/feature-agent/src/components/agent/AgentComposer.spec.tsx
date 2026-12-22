@@ -230,6 +230,95 @@ it('A01 restores each glossary draft after cancelling and returns to the previou
   expect(start).not.toHaveBeenCalled();
 });
 
+it('preserves a deliberately emptied glossary draft when revisiting the term', () => {
+  const focus = {
+    kind: 'entities',
+    nodeIds: ['order'],
+    readOnly: true,
+  } as const;
+  const view = (draftScope?: string) =>
+    sketch(false, vi.fn(), {
+      initialPrompt: undefined,
+      draftScope,
+      ...(draftScope && {
+        activeFocus: focus,
+        composerDraft: { text: '请解释订单' },
+        readOnlyQuestion: { focus, enabled: true, send: vi.fn() },
+      }),
+    });
+  const { rerender } = render(view('order'));
+  fireEvent.change(screen.getByRole('textbox', { name: '词典提问' }), {
+    target: { value: '' },
+  });
+  rerender(view());
+  rerender(view('order'));
+  expect(screen.getByRole('textbox', { name: '词典提问' })).toHaveValue('');
+  expect(screen.getByRole('button', { name: '发送' })).toBeDisabled();
+});
+
+it('keeps edited read-only history out of the modeling composer', () => {
+  const dispatchIntent = vi.fn(async () => true);
+  const retryLastTurn = vi.fn();
+  const agent = {
+    running: false,
+    stop: vi.fn(),
+    stopError: null,
+    focusByMessageId: new Map([
+      [
+        'reply:user',
+        {
+          kind: 'canvas',
+          readOnly: true,
+          storyQuestion: {
+            origin: { sequence: 2, storyId: 'order', stepId: 'bill' },
+            flowId: 'journey',
+            revision: 4,
+          },
+        } as const,
+      ],
+    ]),
+    messages: [
+      {
+        id: 'reply:user',
+        role: 'user' as const,
+        content: '查一下付款依据',
+        metadata: { custom: { composerScope: 'payment' } },
+      },
+      { id: 'reply', role: 'assistant' as const, content: '付款依据已找到' },
+    ],
+  };
+  const view = (draftScope: string, readOnlyStoryScope?: string) =>
+    sketch(false, vi.fn(), {
+      initialPrompt: undefined,
+      threadOpen: true,
+      agent,
+      dispatchIntent,
+      retryLastTurn,
+      draftScope,
+      readOnlyStoryScope,
+    });
+  const { rerender } = render(view('payment'));
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  fireEvent.change(input, { target: { value: '修改付款方式的建模草稿' } });
+  expect(screen.queryByRole('button', { name: '编辑问题' })).toBeNull();
+  rerender(view('payment-read-only', 'payment'));
+  expect(input).toHaveValue('');
+  fireEvent.click(screen.getByRole('button', { name: '编辑问题' }));
+  expect(input).toHaveValue('查一下付款依据');
+  fireEvent.change(input, { target: { value: '补充付款核对问题' } });
+  rerender(view('delivery'));
+  expect(input).toHaveValue('');
+  rerender(view('payment'));
+  expect(input).toHaveValue('修改付款方式的建模草稿');
+  expect(screen.getByText('付款依据已找到')).toBeVisible();
+  expect(screen.queryByRole('button', { name: '编辑问题' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '重新生成' })).toBeNull();
+  expect(dispatchIntent).not.toHaveBeenCalled();
+  expect(retryLastTurn).not.toHaveBeenCalled();
+  rerender(view('payment-read-only', 'payment'));
+  expect(input).toHaveValue('补充付款核对问题');
+});
+
 it('A01 preserves a review draft while the glossary owns the composer', () => {
   const sendReview = vi.fn();
   const focus = {

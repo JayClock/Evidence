@@ -86,7 +86,7 @@ export function useEditorReview(
   const mounted = useRef(false);
   const origin = useRef<HTMLElement | null>(null);
   const generation = useRef(0);
-  const sending = useRef(false);
+  const sending = useRef<string>(undefined);
   const discard = useCallback(
     (previewId?: string) => {
       if (previewId)
@@ -158,6 +158,14 @@ export function useEditorReview(
     },
     [invalidate, focusComposer],
   );
+
+  const reviewPersistenceId = useRef(persistenceId);
+  useLayoutEffect(() => {
+    if (reviewPersistenceId.current === persistenceId) return;
+    reviewPersistenceId.current = persistenceId;
+    setInputs(new Map());
+    setReceipts(new Map());
+  }, [persistenceId]);
 
   // Navigation clears the active scope while the composer retains drafts by target.
   const { selectedFlowId, activeFlowStep, stepFocusVersion } = surfaces;
@@ -295,7 +303,7 @@ export function useEditorReview(
     if (
       !item ||
       item !== subject ||
-      sending.current ||
+      sending.current === persistenceId ||
       !allowed() ||
       !aiAvailable
     )
@@ -327,7 +335,7 @@ export function useEditorReview(
     setInputs((current) =>
       new Map(current).set(key, [...previous, original].slice(-8)),
     );
-    sending.current = true;
+    sending.current = persistenceId;
     try {
       const result = await agent.submit(
         original,
@@ -342,6 +350,7 @@ export function useEditorReview(
         '',
         { composerScope: key },
       );
+      if (reviewPersistenceId.current !== persistenceId) return false;
       const parsed = ReviewProposalSchema.safeParse(result.reviewProposal);
       const proposal = parsed.success ? parsed.data : undefined;
       const stillCurrent =
@@ -368,7 +377,7 @@ export function useEditorReview(
         }
       } else {
         discard(proposal?.preview?.id);
-        if (stillCurrent)
+        if (stillCurrent && !result.cancelled)
           setNotice(
             result.success
               ? '本轮没有可核对的结构化建议。原话已保留。'
@@ -377,7 +386,7 @@ export function useEditorReview(
       }
       return true;
     } finally {
-      sending.current = false;
+      if (sending.current === persistenceId) sending.current = undefined;
     }
   };
 
@@ -458,11 +467,13 @@ export function useEditorReview(
           { expectedRevision: proposal.revision },
         );
       }
+      if (reviewPersistenceId.current !== persistenceId) return;
       const settled = { ...running, status: 'done' } as const;
       if (current.current === running) record(settled);
       else saveReceipt(settled);
     } catch (error) {
       discard(preview?.id);
+      if (reviewPersistenceId.current !== persistenceId) return;
       const settled = {
         ...running,
         status: 'failed',
@@ -484,11 +495,6 @@ export function useEditorReview(
     )
       invalidate();
   }, [lastAssistantId, invalidate]);
-
-  const stop = async () => {
-    invalidate();
-    await agent.stop();
-  };
 
   const recentInput = subject && inputs.get(reviewScopeOf(subject))?.at(-1);
 
@@ -557,7 +563,6 @@ export function useEditorReview(
       afterNavigation.current = next;
     },
     exit,
-    stop,
     send,
     approve,
     blockedAssumptions,
