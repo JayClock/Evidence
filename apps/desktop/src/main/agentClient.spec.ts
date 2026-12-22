@@ -201,13 +201,26 @@ it('returns a discussion result only with its completed task and matching worksp
   await expect(stale).resolves.toEqual({ success: true });
 
   const previewId = crypto.randomUUID();
-  await client.api.discardReviewPreview({ rootPath, previewId });
+  const discard = () =>
+    client.api.discardReviewPreview({
+      rootPath,
+      persistenceId: 'window',
+      previewId,
+    });
+  await discard();
   expect(request).toHaveBeenLastCalledWith(
     'workspace:invoke',
     'window',
     'agent.reviewDiscard',
     { previewId },
   );
+  client.bind(rootPath, 'reopened', 0);
+  await expect(discard()).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
+  expect(
+    request.mock.calls.filter(
+      ([, , method]) => method === 'agent.reviewDiscard',
+    ),
+  ).toHaveLength(1);
 });
 
 it('only forwards questions for the accepted story source and active request', async () => {

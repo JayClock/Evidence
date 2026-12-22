@@ -33,6 +33,7 @@ type Binding = {
   root: string;
   revision: number;
   closing?: Promise<boolean>;
+  turn?: { id: string; approvals: Set<string>; dialogs: AbortController };
 };
 const failure = (e: unknown) => ({
   success: false as const,
@@ -71,7 +72,11 @@ export function createWorkspaceWindows(
     { root: string; result: Promise<OpenProjectResult> }
   >();
   const observed = new WeakSet<WebContents>();
-  const approvals = new Set<string>();
+  function retireTurn(b: Binding) {
+    const turn = b.turn;
+    b.turn = undefined;
+    turn?.dialogs.abort();
+  }
   function owner(sender: WebContents, handle?: string) {
     const b = editors.get(sender);
     if (
@@ -105,30 +110,40 @@ export function createWorkspaceWindows(
   }
   async function ask(b: Binding, event: RuntimeEvent) {
     const { approvalId, operator, actionDigest } = event.data;
-    if (typeof approvalId !== 'string' || approvals.has(approvalId)) return;
+    const turn = b.turn;
+    // The host broadcasts each ticket to every window on the workspace.
+    if (
+      !turn ||
+      turn.id !== event.taskId ||
+      typeof approvalId !== 'string' ||
+      turn.approvals.has(approvalId) ||
+      b.closing
+    )
+      return;
+    turn.approvals.add(approvalId);
     const win = BrowserWindow.fromWebContents(b.sender);
-    if (!win) return;
-    approvals.add(approvalId);
-    try {
-      const { response } = await dialog.showMessageBox(win, {
-        type: 'question',
-        message: '允许助手修改工作区？',
-        detail: [b.root, operator, actionDigest].join('\n'),
-        buttons: ['拒绝', '仅允许本次'],
-        defaultId: 0,
-        cancelId: 0,
-      });
-      if (owner(b.sender) !== b) return;
-      await request(b, 'approval.resolve', {
-        approvalId,
-        taskId: event.taskId,
-        operationId: randomUUID(),
-        expectedRevision: event.revision,
-        allow: response === 1,
-      });
-    } finally {
-      approvals.delete(approvalId);
-    }
+    const answer =
+      win &&
+      (await dialog
+        .showMessageBox(win, {
+          type: 'question',
+          message: '允许助手修改工作区？',
+          detail: [b.root, operator, actionDigest].join('\n'),
+          buttons: ['拒绝', '仅允许本次'],
+          defaultId: 0,
+          cancelId: 0,
+          signal: turn.dialogs.signal,
+        })
+        .catch(() => null));
+    if (turn !== b.turn || owner(b.sender) !== b) return;
+    await request(b, 'approval.resolve', {
+      approvalId,
+      taskId: turn.id,
+      operationId: randomUUID(),
+      // Reviews can contain multiple staged writes with distinct revisions.
+      expectedRevision: event.revision,
+      allow: answer?.response === 1,
+    });
   }
   function notify(
     sender: WebContents,
@@ -136,9 +151,19 @@ export function createWorkspaceWindows(
   ) {
     const b = editors.get(sender);
     if (!b) return;
-    if (event.type === 'disconnected') editors.delete(sender);
-    else {
+    if (event.type === 'disconnected') {
+      retireTurn(b);
+      editors.delete(sender);
+    } else {
       if (b.handle !== event.sessionId) return;
+      if (
+        b.turn &&
+        b.turn.id === event.taskId &&
+        (event.type === 'completed' ||
+          event.type === 'cancelled' ||
+          event.type === 'failed')
+      )
+        retireTurn(b);
       if (event.type === 'applied')
         b.revision = Math.max(b.revision, event.revision);
       if (event.type === 'approval') void ask(b, event).catch(() => undefined);
@@ -160,6 +185,12 @@ export function createWorkspaceWindows(
     if (!sender.isDestroyed()) sender.send(runtimeChannels.event, event);
   }
   async function close(b: Binding, discard = false, windowLeaving = false) {
+    if (b.turn) {
+      const taskId = b.turn.id;
+      retireTurn(b);
+      // Another window may keep the Runtime session alive after this one leaves.
+      await request(b, 'agent.cancel', { taskId });
+    }
     await supervisor.close(
       b.id,
       b.handle,
@@ -316,14 +347,29 @@ export function createWorkspaceWindows(
   );
   ipcMain.handle(
     runtimeChannels.invoke,
-    (
+    async (
       { sender },
       handle: string,
       method: Method,
       params: Record<string, unknown>,
     ) => {
       const b = owner(sender, handle);
-      return supervisor.invoke(sender.id, b.handle, method, params);
+      if (method !== 'agent.start' && method !== 'agent.reply')
+        return supervisor.invoke(sender.id, b.handle, method, params);
+      if (b.turn) throw Error('TURN_BUSY');
+      if (typeof params.taskId !== 'string') throw Error('INVALID_PARAMS');
+      const turn = {
+        id: params.taskId,
+        approvals: new Set<string>(),
+        dialogs: new AbortController(),
+      };
+      b.turn = turn;
+      try {
+        return await supervisor.invoke(sender.id, b.handle, method, params);
+      } catch (error) {
+        if (b.turn === turn) retireTurn(b);
+        throw error;
+      }
     },
   );
   return {

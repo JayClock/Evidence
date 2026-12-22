@@ -1,6 +1,12 @@
 import { EventEmitter } from 'node:events';
 import { createWorkspaceWindows } from './workspaceWindows';
 import { createCliSupervisor } from './cliSupervisor';
+import { createWorkspace } from '@evidence/runtime';
+import { executeOperator } from '@evidence/model-session';
+import {
+  loadStoryLensScenario,
+  paymentDisputeId,
+} from '../../tests/fixtures/storyLensCutover';
 import { runtimeChannels } from '../workspaceBridge';
 import { writeModelDirectory } from '@evidence/model-io';
 import {
@@ -112,6 +118,171 @@ const editor = (id: number) =>
     isDestroyed: vi.fn(() => false),
   });
 
+it('routes a single-use review to its initiating window and ignores late approval after cancellation', async () => {
+  const root = await realpath(
+    await mkdtemp(path.join(tmpdir(), 'review-approval-')),
+  );
+  const { document } = await loadStoryLensScenario('dispute');
+  const draft = executeOperator(document, {
+    operator: 'review_dispute',
+    input: { id: paymentDisputeId, status: 'gap_reported' },
+  }).document;
+  const dispute = draft.disputes![0];
+  const proof = {
+    ...dispute,
+    evidenceChain: [
+      ...dispute.evidenceChain,
+      {
+        stepRef: dispute.fieldTarget!.targetStepRef,
+        proofField: 'paid_minor',
+        proofValue: 4500,
+        evidenceLabel: '支付回执',
+        explanation: '从现有回执重算。',
+      },
+    ],
+  };
+  const directory = path.resolve(
+    import.meta.dirname,
+    '../../../../dist/cli-host',
+  );
+  const supervisor = createCliSupervisor({
+    directory,
+    native: path.resolve(directory, '../oasdiff/oasdiff'),
+    drafts: root,
+    executable: process.execPath,
+    resolveLaunchSpec: async () => ({
+      agentId: 'external',
+      supportsMcpPassthrough: true,
+      launch: {
+        command: process.execPath,
+        args: [
+          path.resolve(
+            import.meta.dirname,
+            '../../tests/fixtures/review-agent.mjs',
+          ),
+          JSON.stringify(proof),
+        ],
+      },
+    }),
+  });
+  const request = vi.spyOn(supervisor, 'request');
+  const projectCatalog = createProjectCatalog({
+    starterModelsDirectory,
+    recentProjectsFile: path.join(root, 'recents.json'),
+  });
+  const projects = createWorkspaceWindows(
+    supervisor,
+    projectCatalog,
+    () => true,
+  );
+  const first = editor(1),
+    second = editor(2);
+  const popup = new EventEmitter();
+  const window = Object.assign(popup, { isDestroyed: () => false });
+  mocks.fromWebContents.mockReturnValue(window);
+  const late = Promise.withResolvers<{ response: number }>();
+  mocks.confirmClose
+    .mockReturnValueOnce(late.promise)
+    .mockResolvedValueOnce({ response: 1 });
+  try {
+    await createWorkspace(root, draft, { githubWorkflows: false });
+    registerProjectIpc({
+      projects,
+      projectCatalog,
+      preferences: createAppPreferences(root, root),
+      isDashboard: () => false,
+      ownsProject: () => true,
+      openEditorWindow: vi.fn(),
+    });
+    const open = async (sender: object) => {
+      const result = await invoke<OpenProjectResult>(
+        channels.open,
+        sender,
+        root,
+      );
+      if (!result.success) throw Error(result.error);
+      return result.persistenceId;
+    };
+    await open(first);
+    const handle = await open(second);
+    mocks.fromWebContents.mockClear();
+    const call = (method: string, params: object) =>
+      invoke(runtimeChannels.invoke, second, handle, method, params);
+    const start = (taskId: string) =>
+      call('agent.start', {
+        taskId,
+        operationId: taskId,
+        expectedRevision: 0,
+        prompt: '核对支付流水',
+        focus: {
+          kind: 'canvas',
+          reviewRequest: { kind: 'dispute', disputeId: paymentDisputeId },
+          reviewExecution: { kind: 'dispute', revision: 0 },
+        },
+      });
+    const resolutions = () =>
+      request.mock.calls.filter(
+        ([, , method]) => method === 'approval.resolve',
+      );
+    const terminal = (taskId: string, type: string) =>
+      vi.waitFor(
+        () =>
+          expect(second.send).toHaveBeenCalledWith(
+            runtimeChannels.event,
+            expect.objectContaining({ taskId, type }),
+          ),
+        { timeout: 5000 },
+      );
+    await start('cancel');
+    await vi.waitFor(() => expect(mocks.confirmClose).toHaveBeenCalledOnce(), {
+      timeout: 5000,
+    });
+    expect(mocks.fromWebContents).toHaveBeenCalledExactlyOnceWith(second);
+    const signal: AbortSignal = mocks.confirmClose.mock.calls[0][1].signal;
+    expect(signal.aborted).toBe(false);
+    await call('agent.cancel', { taskId: 'cancel' });
+    await terminal('cancel', 'cancelled');
+    expect(signal.aborted).toBe(true);
+    late.resolve({ response: 1 });
+    await expect(call('workspace.snapshot', {})).resolves.toMatchObject({
+      revision: 0,
+    });
+    expect(resolutions()).toHaveLength(0);
+    await start('approved');
+    await terminal('approved', 'completed');
+    expect(resolutions()).toEqual([
+      [
+        second.id,
+        handle,
+        'approval.resolve',
+        expect.objectContaining({
+          taskId: 'approved',
+          allow: true,
+          expectedRevision: 0,
+        }),
+      ],
+    ]);
+    await expect(call('workspace.snapshot', {})).resolves.toMatchObject({
+      revision: 1,
+      data: {
+        document: {
+          disputes: [
+            expect.objectContaining({
+              id: paymentDisputeId,
+              status: 'pending_review',
+            }),
+          ],
+        },
+      },
+    });
+  } finally {
+    late.resolve({ response: 0 });
+    mocks.confirmClose.mockReset();
+    mocks.fromWebContents.mockReset();
+    await supervisor.shutdown();
+    await rm(root, { recursive: true, force: true });
+  }
+}, 25000);
 it('suggests safe unused paths and only reveals known projects', async () => {
   const root = await realpath(
     await mkdtemp(path.join(tmpdir(), 'dashboard-ipc-')),
