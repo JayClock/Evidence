@@ -1,6 +1,7 @@
 export type { RemovalDecision } from '@evidence/api';
 export { scaffoldWorkspace } from './scaffoldWorkspace.js';
 export { rebuildMarkdown } from './publishedMarkdown.js';
+export { readDevelopmentSummary, startWorkspaceMock } from './development.js';
 export {
   createWorkspaceRevisionGuard,
   syncWorkspacePipeline,

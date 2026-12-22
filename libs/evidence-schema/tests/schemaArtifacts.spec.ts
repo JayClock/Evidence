@@ -48,6 +48,27 @@ describe('published FM JSON Schemas', () => {
     },
   );
 
+  it('limits development products to distinct targets in the workspace schema', () => {
+    const validate = validatorFor('workspace-config');
+    expect(validate({})).toBe(true);
+    expect(
+      validate({
+        delivery: {
+          development: { types: ['typescript'], mock: ['msw', 'http'] },
+        },
+      }),
+    ).toBe(true);
+    for (const development of [
+      { types: ['typescript', 'typescript'] },
+      { mock: ['http', 'http'] },
+      { mock: ['other'] },
+      { types: ['msw'] },
+      { service: true },
+    ]) {
+      expect(validate({ delivery: { development } })).toBe(false);
+    }
+  });
+
   it('validates a compiled snapshot using the released component schema IDs', () => {
     const validate = validatorFor('compiled-model');
     const { manifest: model, ...collections } = document;

@@ -182,6 +182,7 @@
         "ajv": "^8.20.0",
         "ajv-formats": "3.0.1",
         "hono": "4.13.23",
+        "jsonc-parser": "3.3.1",
         "ketting": "9.3.0",
         "openapi-backend": "5.26.1",
         "picomatch": "4.0.7",
@@ -250,9 +251,15 @@
     },
     "evidence-delivery-pipeline": {
       "dependencies": {
-        "tslib": "^2.3.0"
+        "ajv": "^8.20.0",
+        "ajv-formats": "3.0.1",
+        "openapi-typescript": "7.13.0",
+        "tslib": "^2.3.0",
+        "typescript": "6.0.3",
+        "zod": "4.6.7"
       },
       "devDependencies": {
+        "msw": "2.12.10",
         "yaml": "2.9.1"
       }
     },
@@ -350,10 +357,10 @@
   "project": "evidence",
   "likec4Version": "1.61.1",
   "sourceDigests": {
-    "i18n.zh-CN.json": "9b8930d880232d4219ad8bf6598c3a4d29d580cbcb82fd91ca667ba3857b5fe8",
+    "i18n.zh-CN.json": "fd6731fd7e60a6cb207132192b2cef05a29722e950f6d5948dffd82fb10abf77",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "4c453905324725310db7e17f0560a1663a3b591ae49bf037b369621000afae32",
-    "model-core-libs.c4": "6c704a78803f981e48304c8a9fc768f1e48ae6d90b3aad7800838c9a90a86822",
+    "model-core-libs.c4": "dfcddd7e7814231a18fca7d86bf5f5fb295ca37f0ce98be048a27c88b2010b4b",
     "model-desktop-libs.c4": "9cea05505a848bfd9acef1e8263bef0a99793ae6bd945aa961bff41df21d65a3",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "8f8c9a2bc49fef49e9419ebf42e07b9940c328dfca2f072be7d51e3bb79a3ffe",
@@ -516,6 +523,7 @@
     "Requests export or watches the workspace",
     "Requests workspace services, exports and watched delivery",
     "Resolves launch settings and tests agent connections",
+    "Resolves response assertions and captures for published scenarios",
     "Resolves story traces, fixtures, and assertions",
     "Resolves story traces, scene projections, and step previews",
     "Resolves workspace settings and atomically writes managed files",
@@ -2075,6 +2083,12 @@
       "target": "evidence.libs.evidence-cel",
       "kind": "testdep",
       "title": "Verifies example rule evaluation across delivery"
+    },
+    {
+      "source": "evidence.libs.evidence-delivery-pipeline",
+      "target": "evidence.libs.evidence-fulfillment",
+      "kind": "inproc",
+      "title": "Resolves response assertions and captures for published scenarios"
     },
     {
       "source": "evidence.libs.evidence-delivery-pipeline",

@@ -220,6 +220,7 @@ model {
       -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Compiles model stories into an acceptance projection'
       -[inproc]-> evidence.libs.evidence-acceptance 'Renders v16 suites and the Bruno contract index'
       -[inproc]-> evidence.libs.evidence-api 'Projects, validates, and prepares OpenAPI releases'
+      -[inproc]-> evidence.libs.evidence-fulfillment 'Resolves response assertions and captures for published scenarios'
       -[inproc]-> evidence.libs.evidence-model-io 'Resolves workspace settings and atomically writes managed files'
       -[inproc]-> evidence.libs.evidence-schema 'Reads model types and hashes revisions and artifacts'
       -[testdep]-> evidence.libs.evidence-canvas-interaction 'Verifies layout does not change release bytes'

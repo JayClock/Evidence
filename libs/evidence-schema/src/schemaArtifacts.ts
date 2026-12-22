@@ -76,6 +76,11 @@ const whenKind = (kind: string, then: Schema): Schema => ({
 const contractMetadata = () => {
   const metadata = z.registry<Schema>();
   metadata.add(JsonObjectSchema, { type: 'object' });
+  const development = workspaceConfigSchema.shape.delivery
+    .unwrap()
+    .shape.development.unwrap();
+  metadata.add(development.shape.types, { uniqueItems: true });
+  metadata.add(development.shape.mock, { uniqueItems: true });
   metadata.add(DomainModelManifestSchema.shape.entryContextRefs, {
     uniqueItems: true,
   });
