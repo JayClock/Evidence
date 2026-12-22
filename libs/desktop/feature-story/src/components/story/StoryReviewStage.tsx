@@ -429,6 +429,7 @@ export const StoryReviewStage = ({
         return (
           <StepEngineeringXRay
             scene={scene}
+            flowId={selectedFlowId}
             inLens
             {...navigation}
             binding={binding}

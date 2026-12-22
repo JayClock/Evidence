@@ -47,6 +47,7 @@ type StepRule = NonNullable<StoryScene['engineeringXRay']>['rules'][number];
 
 export function StepEngineeringXRay({
   scene,
+  flowId = scene.storyId,
   binding,
   graph,
   visible = true,
@@ -73,6 +74,7 @@ export function StepEngineeringXRay({
         fulfillment?: StoryScene['activity']['fulfillment'];
       };
     };
+  flowId?: string | null;
   binding?: StepRouteXRay;
   graph?: DomainGraph;
   visible?: boolean;
@@ -126,7 +128,8 @@ export function StepEngineeringXRay({
   }, [visible, activeTab, selectedField, trace, binding, graph]);
 
   const { entityId } = scene.activity.workObject;
-  const stepRef = scene.stepRef ?? `${scene.storyId}#${scene.stepId}`;
+  const stepRef =
+    scene.stepRef ?? canonicalStepRef(scene.storyId, scene.stepId);
   const route = binding?.route;
   const isRead = route?.method === 'GET';
   const hasBody = route ? !isRead && route.method !== 'DELETE' : undefined;
@@ -151,13 +154,7 @@ export function StepEngineeringXRay({
   const output = isRead
     ? (route.responseFields ?? route.outputFields)
     : undefined;
-  const example =
-    route &&
-    deliveryOccurrenceExample(
-      route,
-      stepRef,
-      scene.stepRef ? undefined : canonicalStepRef(scene.storyId, scene.stepId),
-    );
+  const example = route && deliveryOccurrenceExample(route, flowId, stepRef);
   const xray = scene.engineeringXRay;
   const stepEntity = graph?.getEntity(entityId);
   const request =

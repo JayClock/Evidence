@@ -1,4 +1,4 @@
-import { useFormState, useWatch } from 'react-hook-form';
+import { useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@evidence/desktop-ui-kit';
 import { equalJsonData } from '@evidence/schema';
@@ -13,6 +13,7 @@ import {
   SettingsFieldPair,
   SettingsGroup,
   SettingsSection,
+  SettingsToggle,
 } from './SettingsFields';
 
 type Delivery = WorkspaceSettingsConfig['delivery'];
@@ -30,10 +31,12 @@ export function DeliverySettings({ saved, ranges }: Props) {
   const value = useWatch<WorkspaceSettingsConfig, 'delivery'>({
     name: 'delivery',
   });
+  const { setValue } = useFormContext<WorkspaceSettingsConfig>();
   const { errors } = useFormState<WorkspaceSettingsConfig>();
   if (!value) return null;
 
   const deliveryErrors = errors.delivery;
+  const { types = [], mock = [] } = value.development ?? {};
   const { auth, cache, idempotency, pagination, hypermedia } = value;
   const breaking = !equalJsonData(
     [auth, cache, idempotency, pagination, hypermedia],
@@ -285,6 +288,43 @@ export function DeliverySettings({ saved, ranges }: Props) {
           label="停止服务时间"
           description="可选。服务将通过 Sunset 响应头告知客户端何时停止服务。"
         />
+      </SettingsGroup>
+      <SettingsGroup title="开发产物">
+        <SettingsToggle
+          name="delivery.development.types"
+          label="TypeScript 类型"
+          description="从 OpenAPI 生成请求、响应和错误类型，供前后端共用。"
+          checked={types.includes('typescript')}
+          onChange={(enabled) =>
+            setValue(
+              'delivery.development.types',
+              enabled ? ['typescript'] : [],
+              { shouldDirty: true },
+            )
+          }
+        />
+        {(['http', 'msw'] as const).map((target) => (
+          <SettingsToggle
+            key={target}
+            name={`delivery.development.mock.${target}`}
+            label={target === 'http' ? '本地 HTTP Mock' : 'MSW 处理器'}
+            description={
+              target === 'http'
+                ? '发布可回放的业务场景。保存后不会自动启动服务，请在交付中心查看启动命令。'
+                : '生成场景和处理器，在前端项目中安装并启动 MSW。回放结果不计入服务验收。'
+            }
+            checked={mock.includes(target)}
+            onChange={(enabled) =>
+              setValue(
+                'delivery.development.mock',
+                enabled
+                  ? [...mock, target]
+                  : mock.filter((item) => item !== target),
+                { shouldDirty: true },
+              )
+            }
+          />
+        ))}
       </SettingsGroup>
       <SettingsGroup title="交付辅助文件">
         <FormSettingsToggle

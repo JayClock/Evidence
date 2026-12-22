@@ -270,6 +270,114 @@ describe('DeliverySheet', () => {
     }
   });
 
+  it('distinguishes published development scenarios and gaps from service acceptance', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    show(controller(), false, false, {
+      kind: 'synced',
+      directory: 'release',
+      issues: [],
+      development: {
+        types: ['typescript'],
+        mock: ['http', 'msw'],
+        flows: ['direct-order', 'order-from-quotation'],
+        unsupported: [
+          {
+            flowId: 'external-payment',
+            occurrenceId: 'external-payment#callback',
+            reason: '缺少外部服务响应',
+          },
+        ],
+        stale: false,
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /开发产物/ }));
+    const products = within(screen.getByRole('dialog', { name: '开发产物' }));
+    expect(products.getByText('types/api.d.ts')).toBeVisible();
+    expect(products.getByText('mock/msw/handlers.ts')).toBeVisible();
+    expect(products.getByText('mock/scenarios.json')).toBeVisible();
+    expect(products.getByText(/可回放流程 · 2/)).toBeVisible();
+    expect(products.getByText(/无法回放的步骤 · 1/)).toBeVisible();
+    expect(products.getByText(/external-payment#callback/)).toBeVisible();
+    expect(products.getByText('缺少外部服务响应')).toBeVisible();
+    expect(products.getByText(/不计入服务验收/)).toBeVisible();
+    const selected = within(
+      products.getByRole('group', { name: 'order-from-quotation' }),
+    );
+    fireEvent.click(selected.getByRole('button', { name: '复制启动命令' }));
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(
+        'evidence mock --workspace . --flow order-from-quotation --port 4010',
+      ),
+    );
+    expect(products.queryByText(/--flow external-payment/)).toBeNull();
+  });
+
+  it.each([
+    { error: '清单无法读取' },
+    {
+      types: [],
+      mock: ['http'],
+      flows: ['direct-order'],
+      unsupported: [],
+      stale: true,
+    },
+  ])(
+    'withholds replay commands for unavailable publications %j',
+    (development) => {
+      show(controller(), false, false, {
+        kind: 'synced',
+        directory: 'release',
+        issues: [],
+        development,
+      });
+      fireEvent.click(screen.getByRole('button', { name: /开发产物/ }));
+      const products = within(screen.getByRole('dialog', { name: '开发产物' }));
+      expect(products.getByText('evidence export --workspace .')).toBeVisible();
+      expect(products.queryByText(/evidence mock/)).toBeNull();
+      expect(products.queryByRole('button', { name: /启动命令/ })).toBeNull();
+    },
+  );
+
+  it('lists MSW-only flows without advertising the HTTP service', () => {
+    show(controller(), false, false, {
+      kind: 'synced',
+      directory: 'release',
+      issues: [],
+      development: {
+        types: [],
+        mock: ['msw'],
+        flows: ['direct-order'],
+        unsupported: [],
+        stale: false,
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /开发产物/ }));
+    const products = within(screen.getByRole('dialog', { name: '开发产物' }));
+    expect(products.getByText('mock/msw/handlers.ts')).toBeVisible();
+    expect(products.getByText('direct-order')).toBeVisible();
+    expect(products.queryByText(/evidence mock|HTTP Mock|api.d.ts/)).toBeNull();
+  });
+
+  it('shows types without advertising unselected mock targets', () => {
+    show(controller(), false, false, {
+      kind: 'synced',
+      directory: 'release',
+      issues: [],
+      development: {
+        types: ['typescript'],
+        mock: [],
+        flows: [],
+        unsupported: [],
+        stale: false,
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /开发产物/ }));
+    const products = within(screen.getByRole('dialog', { name: '开发产物' }));
+    expect(products.getByText('types/api.d.ts')).toBeVisible();
+    expect(products.queryByText(/mock\/|可回放流程/)).toBeNull();
+  });
+
   it('jumps from a connectivity finding to the engineering canvas', () => {
     const network = reviewNetwork([sign, ship]);
     const { onFocusEntity } = show(

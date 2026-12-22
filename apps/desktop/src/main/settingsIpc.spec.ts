@@ -100,12 +100,17 @@ it('guards workspace reads and writes and regenerates artifacts after saving res
   expect(regenerate).toHaveBeenCalledExactlyOnceWith(owner, workspace.root);
 });
 
-it('preserves the CLI agent entry opt-out when saving desktop settings', async () => {
+it('preserves CLI opt-outs and development products when saving other desktop settings', async () => {
+  const development = {
+    types: ['typescript'],
+    mock: ['http', 'msw'],
+  } satisfies WorkspaceSettingsSnapshot['config']['delivery']['development'];
   await writeWorkspaceConfig(workspace.root, {
-    delivery: { agentsMd: false },
+    delivery: { agentsMd: false, development },
   });
   const previous = await snapshot();
   expect(previous.config.delivery.agentsMd).toBe(false);
+  expect(previous.config.delivery.development).toEqual(development);
   await expect(
     invoke(channels.workspaceSettingsUpdate, {
       rootPath: workspace.root,
@@ -119,6 +124,7 @@ it('preserves the CLI agent entry opt-out when saving desktop settings', async (
   expect(readWorkspaceConfig(workspace.root).delivery).toMatchObject({
     agentsMd: false,
     githubWorkflows: false,
+    development,
   });
 });
 

@@ -79,7 +79,23 @@ it('looks up the exact chain sample field without executing, and restores the or
 });
 
 it('previews another flow without making the existing backend session actionable', () => {
-  const analysis = flowReviewPreview();
+  const base = flowReviewPreview();
+  const analysis = {
+    ...base,
+    reviewRoutes: base.reviewRoutes.map((route) => {
+      if (route.id !== 'refund') return route;
+      const repeated = route.examples.find(
+        (item) => item.occurrenceId === 'late#3',
+      )!;
+      return {
+        ...route,
+        examples: [
+          { ...repeated, flowId: 'other', requestBody: { days: 9 } },
+          { ...repeated, label: 'late/late#3' },
+        ],
+      };
+    }),
+  };
   const onModeChange = vi.fn();
   const runTo = vi.fn();
   const reset = vi.fn();
