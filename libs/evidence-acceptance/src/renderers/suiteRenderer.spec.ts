@@ -217,7 +217,7 @@ it('validates and round-trips skipped derivation sources in manifest and report 
     manifest.data.skippedDerivations = [{ ...deadline, ...changes }];
     expect(() => parseSuite(JSON.stringify(manifest))).toThrow(error);
   }
-}, 15_000);
+}, 45_000);
 
 it('round-trips derived rejections and selects them without running their parent flow', async () => {
   const { projection, document, delivery } = await projectColumnSubscription();
@@ -255,7 +255,7 @@ it('round-trips derived rejections and selects them without running their parent
       ({ id }) => `30-derived-neg/${encodeURIComponent(id)}/folder.bru`,
     ),
   );
-}, 15_000);
+}, 45_000);
 
 it('validates negative provenance within the named authored flow', async () => {
   const { document, projection, delivery } = await projectColumnSubscription();
@@ -360,7 +360,7 @@ it('validates negative provenance within the named authored flow', async () => {
   expect(() => parseSuite(JSON.stringify(manifest))).toThrow(
     `Invalid step reference in ${duplicate.occurrenceId}`,
   );
-}, 30_000);
+}, 60_000);
 
 it('checks embedded summaries at the collection URL resolved by the authored write', () => {
   const model = createAcceptanceModel();

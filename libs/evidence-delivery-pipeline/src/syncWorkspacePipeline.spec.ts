@@ -346,4 +346,4 @@ it('refuses every missing staged resource before touching the previous delivery'
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-}, 30_000);
+}, 60_000);

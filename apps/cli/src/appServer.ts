@@ -44,7 +44,10 @@ export async function serve(
   let retained = 0;
   let calls = 0;
   const lifetime = new AbortController();
-  const writer = new BoundedWriter(output);
+  const automated = process.env.EVIDENCE_DESKTOP_HOST === '1' && !!process.send;
+  // Desktop publication can occupy the event loop while a large response is
+  // draining. Keep the shorter stalled-reader deadline for public stdio.
+  const writer = new BoundedWriter(output, automated ? 30_000 : undefined);
   const active = new Set<Promise<void>>();
   // Only admission checks use wire IDs. MessageConnection owns correlation.
   const ids = new Map<string, string | number>();
@@ -140,7 +143,6 @@ export async function serve(
   const disconnect = () => lost();
   // Electron uses a separate inherited IPC pipe for launch material. No launch
   // parameters or credentials are accepted by the public JSON-RPC transport.
-  const automated = process.env.EVIDENCE_DESKTOP_HOST === '1' && !!process.send;
   let supported = capabilities;
   const agent = agentPorts();
   function privateRequest<T>(fields: Record<string, unknown>, code: string) {

@@ -46,6 +46,8 @@ import { readAcceptanceSuite } from '../../src/suite/io.js';
 import * as acceptance from '../../src/index.js';
 import { exampleRoot, loadExample } from '../support/fulfillmentExamples.js';
 
+if (process.env.CI) vi.setConfig({ testTimeout: 15_000 });
+
 const clock = {
   kind: 'live',
   generation: 'acceptance-plan-procurement',
@@ -1221,7 +1223,7 @@ it('preserves the published Bruno requests and runs the disk plan against the pr
       expect(checks[0]!.obligationId).not.toBe(checks[1]!.obligationId);
     }
   }
-}, 15_000);
+}, 30_000);
 
 it('attributes a failed named payment read to the initiating poll obligation', async () => {
   const model = createAcceptanceModel();

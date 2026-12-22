@@ -132,6 +132,7 @@ export class BoundedWriter extends AbstractMessageWriter {
   readonly #stream: StreamMessageWriter;
   readonly #transferFrames = new WeakSet<object>();
   #encoded?: Buffer;
+  #timer?: NodeJS.Timeout;
   readonly #abort = new AbortController();
   #tail = Promise.resolve();
   #pending = 0;
@@ -146,7 +147,16 @@ export class BoundedWriter extends AbstractMessageWriter {
     this.#stream = new StreamMessageWriter(output, {
       contentTypeEncoder: {
         name: 'application/json',
-        encode: async () => this.#encoded!,
+        encode: async () => {
+          // vscode-jsonrpc schedules each write on setImmediate. Time the pipe
+          // only once that turn starts, after any synchronous projection work.
+          this.#abort.signal.throwIfAborted();
+          this.#timer = setTimeout(
+            () => this.abort(Error('OUTPUT_TIMEOUT')),
+            this.slowMs,
+          );
+          return this.#encoded!;
+        },
       },
     });
     output.on('error', this.#failed);
@@ -229,10 +239,6 @@ export class BoundedWriter extends AbstractMessageWriter {
         signal: cleanup.signal,
       });
     });
-    const timer = setTimeout(
-      () => this.abort(Error('OUTPUT_TIMEOUT')),
-      this.slowMs,
-    );
     try {
       await Promise.race([this.#stream.write(message), aborted]);
     } catch (error) {
@@ -240,7 +246,8 @@ export class BoundedWriter extends AbstractMessageWriter {
       throw error;
     } finally {
       this.#encoded = undefined;
-      clearTimeout(timer);
+      clearTimeout(this.#timer);
+      this.#timer = undefined;
       cleanup.abort();
     }
   }

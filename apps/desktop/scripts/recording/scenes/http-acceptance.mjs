@@ -89,7 +89,7 @@ async function runOrder(d, chain, target) {
   const panel = chain.getByRole('tabpanel', { name: '正向联调' });
   await panel.getByText('POST', { exact: true }).waitFor();
   await panel.getByText('/commodity-orders', { exact: true }).waitFor();
-  const body = panel.getByRole('tabpanel', { name: '请求体' });
+  const body = panel.getByLabel('请求体 JSON', { exact: true });
   assert.deepEqual(JSON.parse(await body.innerText()), {
     sku: 'cotton-01',
     quantity: 3,
@@ -104,7 +104,7 @@ async function runOrder(d, chain, target) {
     .innerText();
   assert.match(passed, /(?:^|\s)([1-9]\d*)\/\1$/);
   const response = JSON.parse(
-    await panel.getByRole('tabpanel', { name: '响应体' }).innerText(),
+    await panel.getByLabel('响应体 JSON', { exact: true }).innerText(),
   );
   assert.equal(response.total_amount_minor, 4500);
   await d.hold(4800);
@@ -155,7 +155,7 @@ export default {
     await focusStep(d, '采购方签署《商品订单合同》');
     await d.take(cues[0], async () => {
       await d.hold(3800);
-      await d.page.keyboard.press('Shift+D');
+      await d.click(d.page.getByRole('radio', { name: '工程视角' }));
       await d.page
         .getByRole('radio', { name: '工程视角', checked: true })
         .waitFor();
@@ -229,7 +229,7 @@ export default {
           await passed.waitFor({ timeout: 30000 });
           await d.click(passed);
           await row.getByText(/^422 · /).waitFor();
-          const body = row.getByRole('tabpanel', { name: '响应体' });
+          const body = row.getByLabel('响应体 JSON', { exact: true });
           await body.scrollIntoViewIfNeeded();
           const { code, errors, status } = JSON.parse(await body.innerText());
           const pointer = errors[0].pointer;
@@ -260,6 +260,7 @@ export default {
       });
       await d.click(sheet.getByRole('tab', { name: 'Bruno 黑盒验收' }));
       await d.hold(3800);
+      await d.click(sheet.getByText('流程与接口详情', { exact: true }));
       await d.click(sheet.getByRole('tab', { name: /^异常校验/ }));
       await sheet
         .getByRole('region', { name: '自动派生校验清单' })

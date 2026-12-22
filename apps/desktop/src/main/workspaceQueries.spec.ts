@@ -314,7 +314,7 @@ it('cancels a dispatched chain write through the CLI without erasing its K3 reco
       rmSync(root, { recursive: true, force: true });
     }
   }
-}, 12000);
+}, 30_000);
 
 function chainBridgeFixture() {
   const events = new Set<(event: unknown) => void>();

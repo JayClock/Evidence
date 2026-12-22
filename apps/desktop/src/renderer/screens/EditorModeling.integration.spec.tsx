@@ -1373,8 +1373,16 @@ describe('Editor modeling and patch review', () => {
       fireEvent.click(screen.getByRole('button', { name: /^交付(?:就绪|$)/ }));
     openDelivery();
     selectWorkbenchTab('Bruno 黑盒验收');
+    const bruno = within(
+      await screen.findByRole('tabpanel', { name: 'Bruno 黑盒验收' }),
+    );
+    // The action appears only after the live delivery preview is current.
     fireEvent.click(
-      await screen.findByRole('button', { name: 'AI 生成验收场景' }),
+      await bruno.findByRole(
+        'button',
+        { name: 'AI 生成验收场景' },
+        { timeout: 10_000 },
+      ),
     );
     expect(screen.queryByRole('dialog', { name: '交付中心' })).toBeNull();
     await screen.findByRole('region', { name: '本轮模型修改' });
@@ -3335,5 +3343,5 @@ describe('Editor modeling and patch review', () => {
       story.queryByRole('button', { name: '查看分支「退款请求」' }),
     ).toBeNull();
     expect(dock).toHaveTextContent(exceptionStory);
-  }, 15_000);
+  });
 });
