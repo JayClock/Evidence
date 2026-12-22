@@ -28,6 +28,7 @@ import {
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
   commandPatch,
+  deferred,
   readyCanvas,
   closeWorkbenchDialog,
   findGlossary,
@@ -2308,6 +2309,13 @@ describe('Editor modeling and patch review', () => {
     )!;
     if ('responsibleRoleRef' in request) delete request.responsibleRoleRef;
     const api = readyProject(document);
+    const { promise: pending, resolve: finish } = deferred<void>();
+    const sendPrompt = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const result = await sendPrompt(input);
+      await pending;
+      return result;
+    };
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
@@ -2390,6 +2398,19 @@ describe('Editor modeling and patch review', () => {
         ),
       }),
     );
+    const followUp = '还有哪些资料可以核实责任方？';
+    expect(draft).toHaveValue('');
+    fireEvent.change(draft, { target: { value: followUp } });
+    await act(async () => finish());
+    expect(draft).toHaveValue(followUp);
+    fireEvent.keyDown(draft, { key: 'Enter' });
+    await waitFor(() =>
+      expect(api.calls.prompt[1]).toMatchObject({
+        focus: { kind: 'entities', nodeIds: [request.id], readOnly: true },
+        text: followUp,
+      }),
+    );
+    await waitFor(() => expect(draft).toHaveValue(''));
     expect(api.calls.persistence).toHaveLength(0);
   });
 

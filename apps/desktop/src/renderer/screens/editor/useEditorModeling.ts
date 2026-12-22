@@ -39,6 +39,7 @@ interface ComposerDraft {
   workspace: string;
   scope?: string;
   text: string;
+  prefillSent?: true;
   focus: CanvasAiIntent['focus'];
   intent?: Pick<CanvasAiIntent, 'readOnly' | 'rehearsal' | 'sketch'>;
   revision?: number;
@@ -326,6 +327,15 @@ export const useEditorModeling = (
     );
   }, []);
 
+  const completeComposerDraft = useCallback((expected: ComposerDraft) => {
+    setComposerDraft((current) => {
+      if (current !== expected) return current;
+      if (!current.intent?.readOnly) return undefined;
+      // Keep this object's read-only scope for follow-ups after the prefill was sent.
+      return current.prefillSent ? current : { ...current, prefillSent: true };
+    });
+  }, []);
+
   const dispatchIntent = useCallback(
     async (
       {
@@ -515,6 +525,7 @@ export const useEditorModeling = (
     composerDraft,
     stageComposerDraft,
     stageStoryComments,
+    completeComposerDraft,
     dismissComposerDraft,
     openCanvasAi,
     expandConversation,

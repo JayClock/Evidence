@@ -1183,6 +1183,41 @@ it('switches story conversation targets and returns to the right receipt, field 
   expect(api.calls.persistence).toHaveLength(0);
 });
 
+it('opens the exact receipt draft from recents even when its other mode is empty', async () => {
+  const { api } = await setup();
+  await card(payment);
+  fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  const mode = () => screen.getByRole('button', { name: '只读提问' });
+  fireEvent.change(input, { target: { value: '付款建模草稿' } });
+  fireEvent.click(mode());
+  expect(input).toHaveValue('');
+  await card(delivery);
+  await selectConversation('最近对话', /付款建模草稿/);
+  expect(mode()).toHaveAttribute('aria-pressed', 'false');
+  expect(input).toHaveValue('付款建模草稿');
+
+  await card(delivery);
+  fireEvent.click(mode());
+  fireEvent.change(input, { target: { value: '交付只读草稿' } });
+  fireEvent.click(mode());
+  expect(input).toHaveValue('');
+  await card(payment);
+  await selectConversation('最近对话', /只读提问.*交付只读草稿/);
+  expect(mode()).toHaveAttribute('aria-pressed', 'true');
+  expect(input).toHaveValue('交付只读草稿');
+
+  fireEvent.click(mode());
+  fireEvent.change(input, { target: { value: '交付建模草稿' } });
+  await selectConversation('最近对话', /只读提问.*交付只读草稿/);
+  expect(mode()).toHaveAttribute('aria-pressed', 'true');
+  expect(input).toHaveValue('交付只读草稿');
+  await selectConversation('最近对话', /交付建模草稿/);
+  expect(mode()).toHaveAttribute('aria-pressed', 'false');
+  expect(input).toHaveValue('交付建模草稿');
+  expect(api.calls.prompt).toHaveLength(0);
+});
+
 it('clears draft-only recents and isolates workspaces with no configured model', async () => {
   const { api, document, view } = await setup({
     configured: false,

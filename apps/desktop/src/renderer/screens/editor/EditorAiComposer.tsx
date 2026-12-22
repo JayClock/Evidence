@@ -220,7 +220,7 @@ export const EditorAiComposer = ({
     review,
     triage,
     otherLabel: label,
-    readOnlyScopes,
+    setReadOnly,
     ordinary:
       !glossary &&
       (!explicitFocus ||
@@ -518,7 +518,7 @@ export const EditorAiComposer = ({
           revision: draft.revision,
           onCommitted: draft.storyComments?.settle,
         }).then((sent) => {
-          if (sent) modeling.dismissComposerDraft(draft);
+          if (sent) modeling.completeComposerDraft(draft);
           return sent;
         });
       }}
@@ -555,6 +555,7 @@ export const EditorAiComposer = ({
         glossary
           ? glossary.draft
           : review.subject ||
+              composerDraft?.prefillSent ||
               (whatIfDraft && !whatIfFocus) ||
               (variationDraft && activeFocus !== variationDraft)
             ? undefined
@@ -799,7 +800,11 @@ export const EditorAiComposer = ({
                   </Button>
                 }
                 rows={storyConversation.recent(drafts)}
-                currentScope={storyConversation.currentScope}
+                currentScope={
+                  readOnlyStory && scope
+                    ? storyQuestionDraftScope(scope)
+                    : storyConversation.currentScope
+                }
                 onSelect={storyConversation.selectRecent}
               />
             )

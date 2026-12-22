@@ -41,7 +41,7 @@ export function useStoryConversation({
   triage,
   otherLabel,
   ordinary,
-  readOnlyScopes,
+  setReadOnly,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
@@ -51,7 +51,7 @@ export function useStoryConversation({
   triage?: readonly TriageItem[];
   otherLabel: string;
   ordinary: boolean;
-  readOnlyScopes: ReadonlySet<string>;
+  setReadOnly: (scope: string, enabled: boolean) => void;
 }) {
   const { selectedFlowId, activeFlowStep } = surfaces;
   const flow = playback.localFlows.find(
@@ -246,13 +246,16 @@ export function useStoryConversation({
       .filter(Boolean)
       .join(' / ');
   };
-  const select = (target?: StoryConversationTarget) => {
+  const select = (target?: StoryConversationTarget, readOnly?: boolean) => {
     if (!target || !resolve(target)) {
       toast.info('原讨论对象已变化或已处理，请重新选择。');
       modeling.focusComposer();
       return;
     }
-    if (scopeOf(target) === currentScope) {
+    const scope = scopeOf(target);
+    if (scope === currentScope) {
+      if (readOnly !== undefined && !target.subject)
+        setReadOnly(scope, readOnly);
       modeling.focusComposer();
       return;
     }
@@ -273,12 +276,16 @@ export function useStoryConversation({
       return;
     if (target.subject) review.openAfterNavigation(target.subject);
     else {
+      if (readOnly !== undefined) setReadOnly(scope, readOnly);
       review.exit();
       modeling.focusComposer();
     }
   };
   const recent = (drafts: ScopedComposerDrafts): ConversationMenuRow[] => {
-    const sent = new Map<string, { text: string; updatedAt: number }>();
+    const sent = new Map<
+      string,
+      { text: string; updatedAt: number; readOnly: boolean }
+    >();
     const { messages, focusByMessageId } = modeling.agent;
     for (const message of messages) {
       if (message.role !== 'user' || typeof message.content !== 'string')
@@ -293,24 +300,42 @@ export function useStoryConversation({
         sent.set(scope, {
           text: message.content,
           updatedAt: message.createdAt?.getTime() ?? 0,
+          readOnly: !!(focus && focus.kind === 'canvas' && focus.storyQuestion),
         });
     }
-    const rows = [];
+    const rows: (ConversationMenuRow & { updatedAt: number })[] = [];
     for (const [scope, target] of targets.current) {
-      const draft = drafts.get(
-        readOnlyScopes.has(scope) ? storyQuestionDraftScope(scope) : scope,
-      );
-      const last = sent.get(scope);
       const label = titleOf(target);
-      if (!label || (!draft?.text.trim() && !last)) continue;
-      rows.push({
-        scope,
-        label,
-        summary: draft?.text.trim()
-          ? '草稿 · ' + draft.text.trim()
-          : last?.text,
-        updatedAt: Math.max(draft?.updatedAt ?? 0, last?.updatedAt ?? 0),
-      });
+      if (!label) continue;
+      const questionScope = storyQuestionDraftScope(scope);
+      const draft = drafts.get(scope);
+      const questionDraft = target.subject
+        ? undefined
+        : drafts.get(questionScope);
+      const last = sent.get(scope);
+      const writableText = draft?.text.trim();
+      const readOnlyText = questionDraft?.text.trim();
+      if (draft && writableText)
+        rows.push({
+          scope,
+          label,
+          summary: '草稿 · ' + writableText,
+          updatedAt: draft.updatedAt,
+        });
+      if (questionDraft && readOnlyText)
+        rows.push({
+          scope: questionScope,
+          label: label + ' · 只读提问',
+          summary: '草稿 · ' + readOnlyText,
+          updatedAt: questionDraft.updatedAt,
+        });
+      if (!writableText && !readOnlyText && last)
+        rows.push({
+          scope: last.readOnly ? questionScope : scope,
+          label: last.readOnly ? label + ' · 只读提问' : label,
+          summary: last.text,
+          updatedAt: last.updatedAt,
+        });
     }
     return rows.sort((a, b) => b.updatedAt - a.updatedAt);
   };
@@ -407,7 +432,20 @@ export function useStoryConversation({
     })),
     selectChoice: (scope: string) =>
       select(choices.find((target) => scopeOf(target) === scope)),
-    selectRecent: (scope: string) => select(targets.current.get(scope)),
+    selectRecent: (scope: string) => {
+      const target = targets.current.get(scope);
+      if (target) {
+        select(target, false);
+        return;
+      }
+      const [kind, targetScope] = JSON.parse(scope) as [unknown, unknown];
+      select(
+        kind === 'story-question' && typeof targetScope === 'string'
+          ? targets.current.get(targetScope)
+          : undefined,
+        true,
+      );
+    },
     recent,
     clear: () => targets.current.clear(),
   };
