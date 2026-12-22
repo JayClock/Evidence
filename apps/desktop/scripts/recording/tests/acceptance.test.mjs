@@ -148,12 +148,21 @@ test('split payment must follow the request from the other service and preserve 
   fixture.calls.reverse();
   fixture.steps.at(-2).url = procurement + '/payment-requests/unrelated';
   fixture.calls.at(-2).path = '/payment-requests/unrelated';
-  assert.throws(fixture.check, /created-request/);
+  assert.throws(fixture.check, (error) => {
+    assert.equal(error.code, 'ERR_ASSERTION');
+    assert.equal(error.actual[2].path, '/payment-requests/unrelated');
+    assert.equal(error.expected[2].path, '/payment-requests/created-request');
+    return true;
+  });
   fixture.steps.at(-2).url = procurement + '/payment-requests/created-request';
   fixture.calls.at(-2).path = '/payment-requests/created-request';
   fixture.steps.find(({ name }) => name === 'payment#signed').url =
     procurement + '/quotations/created-quote/agreements';
-  assert.throws(fixture.check, /8082/);
+  assert.throws(fixture.check, {
+    code: 'ERR_ASSERTION',
+    actual: procurement,
+    expected: sourcing,
+  });
 });
 
 test('record only observed confirmation responses and close the service after failure', async () => {
