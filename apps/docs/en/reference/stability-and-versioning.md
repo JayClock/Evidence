@@ -1,6 +1,6 @@
 ---
-title: Stability Policy & Schema Versioning
-description: Structural validation, deterministic exports, external protocols, and upgrade checks during rapid iteration.
+title: Current delivery contracts and breaking changes
+description: Identify the active CLI, MCP and delivery contracts and diagnose source mismatches, export drift and invalid inputs.
 docType: reference
 nxProjects:
   - evidence-schema
@@ -11,69 +11,31 @@ covers:
   - libs/evidence-api/schemas/api-projection.schema.json
 ---
 
-# Stability Policy & Schema Versioning
+# Current delivery contracts and breaking changes
 
-Evidence assigns explicit stability guarantees across model sources, projected deliverables, and interactive surfaces so downstream repositories, SDK integrators, and CI pipelines know which contracts can be pinned safely and which surfaces evolve actively.
+Record the running tool version, then check the workspace source, the shape of each deliverable and the execution report. The file locations below are relative to `.evidence/`. Use `INDEX.md` and the manifest to discover files. Framework sources, private `dist` files, demonstration services, retired entry points and fixed disk layouts carry no compatibility guarantee.
 
-## 1. Internal contracts
+## Public interfaces
 
-Evidence is iterating rapidly. Model sources, workspace configuration, check reports, and generated artifacts carry no internal version fields. Runtime inputs are checked against the current Zod structures. The published JSON Schemas are generated from the runtime definitions. Fulfillment rules use `CEL`.
+| Interface            | How to identify it                                                                                                                                                                                                                           | When to stop                                                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CLI                  | `evidence --version` prints `evidence/<SemVer>`. Use `evidence --help` for commands. Generated CI reads the exact version from `.evidence-cli-version` at the application repository root.                                                   | Stop if installation fails, the installed version differs or the required platform package is missing. Check diagnostics and exit status on command failure. |
+| MCP                  | Run `evidence mcp --stdio --workspace .` at the workspace root. Read the negotiated `protocolVersion` and `serverInfo` from `initialize`, then inspect names and `inputSchema` in `tools/list`.                                              | Stop on a missing workspace, invalid bridge credentials or failed protocol negotiation. Treat `isError: true` as a tool failure.                             |
+| Model                | In `model/model.json`, `type` is `fm_model`, `id` identifies the model and `ruleLanguage` is `CEL`. The current model schema has no separate format version.                                                                                 | Resolve structure, reference and rule errors reported by `evidence check`. Read the source again if it changes before a write.                               |
+| OpenAPI              | `delivery/release/openapi.json` is self-contained. `openapi` is `3.1.0` and `info.version` is `0.0.0`.                                                                                                                                       | Stop on a missing document, a reference that cannot resolve within the document or a byte digest mismatch against the manifest.                              |
+| Implementation tasks | `delivery/implementation/manifest.json` and `plan.json` have kinds `ImplementationManifest` and `ImplementationPlan`. Look up `data.tasks[].taskId`, then resolve `operationRefs` and `obligationRefs`. There is no separate format version. | Reject a mismatched kind, source or plan digest, or an unresolved task reference.                                                                            |
+| Acceptance plan      | `acceptance/evidence-acceptance.json` has kind `AcceptancePlan`. Read `data.flows`, `data.execution` and `data.obligations`. There is no separate format version.                                                                            | `ACCEPTANCE_INPUT_INVALID` identifies invalid input. `ACCEPTANCE_INPUT_STALE` indicates stale input. Both block execution before HTTP requests.              |
 
-After upgrading the toolchain, bring older workspace sources into line with the current schemas and run `evidence export` to regenerate the deliverables. Run `evidence export --verify` to compare committed artifacts byte for byte against the deterministic export of the current model and configuration.
+## Versions, snapshots and digests
 
-Evidence-owned delivery contracts such as `AcceptancePlan`, `ImplementationManifest`, and `ImplementationPlan` use `kind`, `source`, and `data` with one `*.schema.json` per contract. Regenerate older derived files from the matching model and settings. Preserve the original historical reports. Update file readers during [workspace migration](./workspace-layout#migrate-an-existing-workspace).
+- CLI SemVer identifies the installed package. Record the MCP protocol and advertised server versions separately. Neither OpenAPI version field identifies the CLI.
+- `examples.lock.json` selects example Git snapshots only. Record the actual checkout SHA and the version and origin of the CLI that verified it. Include the build ID for a candidate package.
+- `evidence inspect --digest --json` returns `sourceDigest` for source paths and bytes. Implementation and acceptance documents use `kind`, `source` and `data`. `source.modelDigest` identifies the normalized model and `source.policyDigest` identifies the delivery policy. Use the manifest’s `byteDigest` to check individual files.
 
-The CLI and Desktop installers use their release versions. The OpenAPI and Bruno version fields follow their respective protocols. Evidence uses `info.version: "0.0.0"` in exported OpenAPI documents. Run `evidence diff` to compare API contracts for compatibility.
+## Breaking changes
 
-## 2. Stability Tiers
+1. Preserve user models, configuration, handwritten files and historical reports. Update current consumers, CI templates and tests together. Run `evidence check` at the workspace root. Protect local edits and resolve ownership conflicts using the [workspace migration steps](./workspace-layout#migrate-an-existing-workspace).
+2. Run a full `evidence export` with the current CLI, followed by `evidence export --verify` for a read-only byte comparison. Fail explicitly on a version mismatch or stale input. Do not convert legacy products automatically, install an older tool or fall back to framework sources.
+3. Run [acceptance](../how-to/ci-gates) independently against an authorized, isolated service. Check the executed flows, steps, skips and verdict. Use `evidence impact` and `evidence diff` to assess changes to business models and interfaces.
 
-### 2.1 Stable Contracts
-
-These contracts face downstream code generation, third-party OpenAPI tooling, and CI gates:
-
-- **8 Published JSON Schemas**: shipped under `libs/evidence-schema/schemas/*.schema.json` and kept field-for-field aligned with `DomainModelDocumentSchema`.
-- **Extension-Free OpenAPI 3.1**: `.evidence/delivery/release/openapi.json` emits pure OpenAPI 3.1 (`info.version` is `0.0.0`) with zero `x-evidence-*` vendor extensions, paired with standard HAL hypermedia.
-- **CLI Exit Codes** ([`apps/cli/src/router.ts`](https://github.com/evidence-modeling/Evidence/blob/main/apps/cli/src/router.ts)):
-  - `0` means the command succeeded or the verification policy permits continuation. For `test` and `verify acceptance`, that includes allowed zero execution and eligible pending DoD results. Read the report for the business verdict.
-  - `1` means an argument or input error, failed static check, artifact mismatch, breaking API change, or other blocking verification outcome.
-- **Deterministic Outputs & Digests**: `prettyCanonicalJson` / `compactCanonicalJson` and path-sorted `SHA-256` model digests ensure byte-identical exports across machines.
-
-### 2.2 Evolving Surfaces
-
-These surfaces iterate rapidly as modeling workflows and agent ergonomics mature:
-
-- **Desktop Workbench UI & Controls**: React Flow canvas interactions, inspector layout, and workbench shortcuts evolve with UX feedback.
-- **AI System Prompts & Eval Suites**: `libs/evidence-agent` system instructions, ablation variants, and Promptfoo cases in `libs/evidence-evals` are tuned continuously against model releases.
-- **MCP Tool Descriptions & Operators**: while the single transaction channel stays constant, new operators and parameter descriptions may expand—external MCP clients (Cursor / Claude Desktop) should always run `tools/list` on connect.
-- **Desktop Pre-Release Cadence**: `apps/desktop` releases track active milestones (see [CHANGELOG](https://github.com/evidence-modeling/Evidence/blob/main/CHANGELOG.md) and [ROADMAP](https://github.com/evidence-modeling/Evidence/blob/main/ROADMAP.md)).
-
-## 3. Upgrade Verification Checklist
-
-Whenever you upgrade the Evidence toolchain or revise a business model, verify compatibility in order:
-
-```sh
-# 1. Build the latest CLI and run scoped static checks
-pnpm examples:fetch
-pnpm nx build cli
-pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
-
-# 2. Verify OpenAPI 3.1 and HTTP acceptance artifacts byte-for-byte
-pnpm evidence export --workspace examples/commodity-rfp --verify
-
-# 3. Run native oasdiff compatibility checks against a baseline workspace (requires pnpm api:setup)
-pnpm api:setup
-pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
-
-# 4. Re-verify bottom-layer schema tests and all graded examples in the framework repo
-pnpm nx test evidence-schema
-pnpm examples:verify
-```
-
-- If `evidence export --verify` reports missing files or differences, export again with the matching CLI and review the Git diff. Use `evidence export --github-only` to refresh workflow templates alone. The CI CLI must support `verify contract`, `verify acceptance`, and `verify contract-fuzz`. See the [CI workflow upgrade guide](../how-to/ci-gates).
-- Review removed operations with `evidence diff --review-removals` and choose a sunset date or confirm their removal before deployment.
-
-## Related Reading
-
-- [`evidence-schema` Library](/en/libraries/evidence-schema) — AST types and static validation APIs.
-- [DSL & JSON Schemas](/en/reference/dsl-schema) — all 8 formal JSON Schema specifications.
-- [CI Contract & Acceptance Gates](/en/how-to/ci-gates) — pinning framework versions and running `oasdiff` plus Regression/DoD gates in CI.
+In a disposable workspace exported with `evidence/0.0.1`, `export --verify` returned 0. Changing just the model name made verification return 1 with `MODIFIED: .evidence/delivery/release/openapi.json`. The published file stayed unchanged. Verification passed after a fresh export. Adding an undeclared top-level `schemaVersion` to the acceptance plan made `evidence test --json` return 1 with `ACCEPTANCE_INPUT_INVALID: Invalid acceptance plan evidence-acceptance.json.` Correct the source and regenerate the complete set of deliverables.

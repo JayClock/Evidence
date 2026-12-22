@@ -1,6 +1,6 @@
 ---
-title: 稳定性策略与 Schema 演进
-description: Evidence 快速迭代期的结构校验、确定性导出、外部协议与升级核验。
+title: 当前交付协议与破坏性变更
+description: 从 CLI、MCP 和导出文件识别当前协议，定位来源不符、交付漂移和无效输入。
 docType: reference
 nxProjects:
   - evidence-schema
@@ -11,69 +11,31 @@ covers:
   - libs/evidence-api/schemas/api-projection.schema.json
 ---
 
-# 稳定性策略与 Schema 演进
+# 当前交付协议与破坏性变更
 
-Evidence 将模型源格式、导出契约与交互工作面划分为不同的稳定性等级，帮助业务仓库、二次集成者与 CI 流水线明确哪些接口可以长期锁定、哪些能力仍在快速迭代。
+接入时先记录实际运行的工具版本，再核对工作区来源、交付物结构和执行报告。文件路径以当前工作区的 `.evidence/` 为起点。请通过 `INDEX.md` 和清单定位文件。框架源码、私有 `dist`、示范服务、已移除的入口和固定磁盘布局都不提供兼容保证。
 
-## 1. 内部契约
+## 公开入口
 
-Evidence 处于快速迭代期。模型源文件、工作区配置、检查报告和导出产物均不设内部版本号。运行时按当前 Zod 结构校验输入，已发布的 JSON Schema 与运行时定义同步生成。履约规则统一使用 `CEL`。
+| 接口     | 从哪里读取标识                                                                                                                                                                                                  | 何时停止                                                                                                               |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| CLI      | `evidence --version` 输出 `evidence/<SemVer>`，`evidence --help` 列出可用命令。生成的 CI 从应用仓库根的 `.evidence-cli-version` 读取精确版本。                                                                  | 安装失败、实际版本不符或所需平台包缺失时停止。命令失败须查看诊断和退出码。                                             |
+| MCP      | 在工作区根运行 `evidence mcp --stdio --workspace .`。从 `initialize` 读取协商的 `protocolVersion` 和 `serverInfo`，再从 `tools/list` 读取工具名和 `inputSchema`。                                               | 缺少工作区、桥接凭据无效或协议协商失败时停止。调用返回 `isError: true` 时按工具错误处理。                              |
+| 模型     | `model/model.json` 的 `type` 为 `fm_model`，`id` 标识模型，`ruleLanguage` 为 `CEL`。按当前模型 Schema 校验，无独立格式版本。                                                                                    | `evidence check` 报结构、引用或规则错误时先修复模型。写入前发现来源变化应重新读取。                                    |
+| OpenAPI  | `delivery/release/openapi.json` 为自包含文档，`openapi` 为 `3.1.0`，`info.version` 为 `0.0.0`。                                                                                                                 | 文件缺失、引用不能在文档内解析或字节摘要与清单不符时停止。                                                             |
+| 实现任务 | `delivery/implementation/manifest.json` 和 `plan.json` 分别使用 `ImplementationManifest` 和 `ImplementationPlan`。按 `data.tasks[].taskId` 定位任务，再查 `operationRefs` 和 `obligationRefs`。无独立格式版本。 | `kind`、来源或计划摘要不符，或任务引用无法解析时停止。                                                                 |
+| 验收计划 | `acceptance/evidence-acceptance.json` 的 `kind` 为 `AcceptancePlan`。读取 `data.flows`、`data.execution` 和 `data.obligations`。无独立格式版本。                                                                | `ACCEPTANCE_INPUT_INVALID` 表示输入无效，`ACCEPTANCE_INPUT_STALE` 表示输入已过期。两者都会在发出 HTTP 请求前阻断执行。 |
 
-升级工具链后，按当前 Schema 修正旧工作区的源文件，再运行 `evidence export` 重新生成交付产物。运行 `evidence export --verify` 逐字节比较磁盘内容与当前模型和配置的确定性导出结果。
+## 区分版本、快照和摘要
 
-`AcceptancePlan`、`ImplementationManifest`、`ImplementationPlan` 等 Evidence 自有交付契约使用 `kind`、`source` 和 `data`，每种契约按唯一的 `*.schema.json` 读取。旧派生产物从对应模型与配置重新导出，历史报告保留原件。[迁移工作区](./workspace-layout#迁移已有工作区)时同时更新这些文件的读者。
+- CLI 的 SemVer 标识安装包。MCP 的协议版本与服务器自报版本分别记录。OpenAPI 的两个版本字段均不能用来判断 CLI 版本。
+- `examples.lock.json` 只选择案例 Git 快照。记录实际检出的提交 SHA，另记验证它的 CLI 版本和来源。候选包还需记录构建标识。
+- `evidence inspect --digest --json` 输出 `sourceDigest`，反映源文件路径与字节。实现和验收文件用 `kind`、`source`、`data` 表达当前结构。`source.modelDigest` 标识规范化模型，`source.policyDigest` 标识交付策略。清单中的 `byteDigest` 用于核对具体文件。
 
-CLI 与桌面安装包继续使用工程发布版本。`openapi`、OpenAPI 的 `info.version` 和 Bruno 清单中的协议版本遵循外部规范。Evidence 导出的 OpenAPI 文档统一使用 `info.version: "0.0.0"`。用 `evidence diff` 比较实际 API 契约的兼容性。
+## 破坏性变更
 
-## 2. 稳定契约与演进中能力分级
+1. 保留用户模型、配置、手写文件和历史报告。同步更新当前消费者、CI 模板和测试，在工作区根执行 `evidence check`。遇到归属冲突时先保护本地改动，按[工作区迁移步骤](./workspace-layout#迁移已有工作区)解决冲突。
+2. 用当前 CLI 执行完整的 `evidence export`，再运行 `evidence export --verify`。验证只比较字节。版本不符或输入过期时明确失败，不自动转换旧产物、安装旧工具或回退到框架源码。
+3. 在获授权的隔离服务上独立运行[验收](../how-to/ci-gates)，核对实际执行的流程、步骤、跳过项和报告结论。`evidence impact` 与 `evidence diff` 用于分析两份业务模型及其接口的变化。
 
-### 2.1 稳定契约（Stable Contracts）
-
-以下边界直接面向下游前后端生成、第三方工具链与自动化 CI 门禁，变更遵循严格兼容与回归门禁：
-
-- **8 份正式 JSON Schema**：随 `libs/evidence-schema/schemas/*.schema.json` 发布，与 `DomainModelDocumentSchema` 保持字段级同步。
-- **零私有扩展 OpenAPI 3.1 投影**：`.evidence/delivery/release/openapi.json` 严格遵循标准 OpenAPI 3.1（`info.version` 固定为 `0.0.0`），不包含任何 `x-evidence-*` 私有扩展字段，超媒体链接固定使用标准 HAL。
-- **CLI 退出码契约**（[`apps/cli/src/router.ts`](https://github.com/evidence-modeling/Evidence/blob/main/apps/cli/src/router.ts)）：
-  - `0` 表示命令成功或验证策略允许继续。`test` 与 `verify acceptance` 允许的零执行或符合条件的 DoD pending 也返回 `0`。实际业务结论以报告为准。
-  - `1` 表示参数或输入错误、静态检查失败、产物不一致、破坏性接口变更，或其他阻断验证的结果。
-- **确定性导出与摘要**：`prettyCanonicalJson` / `compactCanonicalJson` 与路径排序 `SHA-256` 模型摘要保证相同模型在不同机器上逐字节可复现。
-
-### 2.2 演进中能力（Evolving Surfaces）
-
-以下工作面随产品打磨与模型能力迭代持续优化，集成方应通过接口自省而非硬编码内部细节来适配：
-
-- **桌面工作台 UI 与快捷键**：画布交互布局、面板结构与右键/快捷操作随体验反馈持续完善。
-- **AI 提示词与评测基线**：`libs/evidence-agent` 的系统提示词、消融段落与 `libs/evidence-evals` 的 Promptfoo 回归用例随模型能力演进持续调优。
-- **MCP 工具描述与增量算子**：虽然核心工具通道保持统一，新算子与字段描述可能增补——外部 MCP 客户端（Cursor / Claude Desktop）应在每次连接时先调用 `tools/list` 读取当前工具 Schema。
-- **桌面发布版本与分支**：`apps/desktop` 处于预发布演进期（详见 [CHANGELOG](https://github.com/evidence-modeling/Evidence/blob/main/CHANGELOG.md) 与 [ROADMAP](https://github.com/evidence-modeling/Evidence/blob/main/ROADMAP.md)）。
-
-## 3. 升级与变更核验清单
-
-升级 Evidence 工具链版本或变更业务模型后，按以下顺序核验兼容性与交付一致性：
-
-```sh
-# 1. 构建最新 CLI 并执行受作用域约束的静态检查
-pnpm examples:fetch
-pnpm nx build cli
-pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
-
-# 2. 逐字节校验 OpenAPI 3.1 与 HTTP 验收产物是否与当前导出结果一致
-pnpm evidence export --workspace examples/commodity-rfp --verify
-
-# 3. 如未同步，先重新导出并用原生 oasdiff 核对接口兼容性（需先执行 pnpm api:setup）
-pnpm api:setup
-pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
-
-# 4. 在框架仓库内验证底层 Schema 契约单测与全部教学示例
-pnpm nx test evidence-schema
-pnpm examples:verify
-```
-
-- `evidence export --verify` 若报告缺失或差异，请用匹配的 CLI 重新导出并审阅 Git diff。如果只需刷新模板，用 `evidence export --github-only`。CI 的 CLI 需支持 `verify contract`、`verify acceptance` 和 `verify contract-fuzz`。详见 [CI 工作流升级](../how-to/ci-gates)。
-- 若发布会移除接口，请运行 `evidence diff --review-removals` 核对清单，再设置废弃期限或确认下线。
-
-## 延伸阅读
-
-- [`evidence-schema` 契约库](/libraries/evidence-schema) — 查看类型化 AST 和校验 API。
-- [DSL 与 JSON Schema 参考](/reference/dsl-schema) — 查阅全部 8 份正式 JSON Schema 契约。
-- [接入 CI 契约与双门禁 HTTP 验收](/how-to/ci-gates) — 在业务仓库中固定工具链引用并运行 `oasdiff` 与 Regression/DoD 门禁。
+在临时工作区用 `evidence/0.0.1` 导出后，`export --verify` 返回 0。仅修改模型名称，再次核验返回 1，报告 `MODIFIED: .evidence/delivery/release/openapi.json`，已发布文件保持原样。重新导出后核验通过。在验收计划顶层加入未声明的 `schemaVersion` 后，`evidence test --json` 返回 1，诊断为 `ACCEPTANCE_INPUT_INVALID: Invalid acceptance plan evidence-acceptance.json.`。修复来源后重新导出整套文件。

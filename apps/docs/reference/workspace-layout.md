@@ -59,17 +59,10 @@ my-business-project/
 
 ## 迁移已有工作区
 
-1. 停止 `export --watch`，关闭桌面工作区。将模型、配置、发布目录、工作流、用户维护的绑定和历史报告备份到同一份快照，记录配套的 CLI、桌面端和 CI 版本。凭据仍放在原有的安全存储中。
-2. 新版本严格拒绝故事步骤的 `observations`。按错误指出的文件和步骤定位旧声明，连同故事 ID、步骤 ID、角色和时机交给产品测试团队。用角色权限和查阅故事表达读取要求，用 `expect` 保留业务结果断言。**先征得模型维护者同意，再从源文件中移除旧字段。** 对 `.evidence/config.json` 中已退役的 `delivery.bruno`、`delivery.hypermediaFormat` 也先审阅再移除。
-3. 同步升级 CLI、桌面端与 CI，更新下游读取脚本和调用工作流。先执行 `evidence check`。只清理可验证归属且内容未改动的旧受管文件。发现无效模型、局部改动、归属不明或 `WORKFLOW_NOT_MANAGED` 时，列出冲突并停止，避免部分覆盖。若旧清单无法识别，经确认后将旧发布目录整体移到备份处，保留模型和配置。不要删除自定义工作流、用户绑定、凭据或历史报告。
-4. 在工作区根目录执行完整的 `evidence export`，再执行 `evidence export --verify`。审阅差异，并用 [`render`](./cli#render) 在仅含本次发布 JSON 的副本上重建文档。只更新工作流时，用 `evidence export --github-only`，确认只有受管 YAML 变化。详见 [CI 门禁](../how-to/ci-gates)。
-5. 用 `evidence diff` 对比接口，在授权的隔离测试环境中运行 HTTP 验收。若基线仍使用拆分 OpenAPI，先在独立工作区从基线自己的模型版本重建。检查实际执行数和报告结论。历史报告仅供查阅。
-
-**更新读取脚本。** 从 `delivery/release/openapi.json` 读取自包含契约，按 `delivery/implementation/manifest.json` 找到能力卡。`plan.json` 的前端任务通过 `operationRefs` 指向业务操作。服务和验证任务的 `obligationRefs` 只引用 HTTP 义务。执行步骤和策略见 `acceptance/evidence-acceptance.json` 的 `data.flows[].steps` 与 `data.execution`，Bruno 映射见 `acceptance/bruno-tool-binding.json`。前端测试由[产品仓库维护](../how-to/ai-coding-workflow)。
-
-**中断与回退。** 先在备份副本上演练中断和恢复。如果升级中断，或文档重建、接口对比、服务验收失败，停止所有写入，保留失败记录。从同一快照一起恢复工具版本、模型、配置、交付物和 CI 工作流。用旧版工具确认工作区可读、原交付物可核验后再恢复监听。不要混用新旧版本。
-
-**计划升级与回退演练。** 同时备份外部读取程序及其版本。即使关闭所有开发产物，新版读取程序也会拒绝含 `data.exampleValues` 的旧计划。在副本中确认旧计划被拒绝，按[读取说明](../libraries/evidence-acceptance)切换到 `data.examples` 和 `step.exampleRef`，按新 Schema 完整导出并核验。再在副本中将旧快照、旧版读取程序和配套工具一起恢复，用旧版 `evidence export --verify` 检查。保存两次结果和历史报告。不要跨版本拼接计划、契约或场景。
+1. 停止 `export --watch`，关闭桌面工作区。备份模型、配置、发布目录、工作流、手写绑定和历史报告，记录实际运行的 CLI 和桌面端版本。凭据保留在安全存储中。
+2. 按[当前交付协议](./stability-and-versioning)同步更新消费者、模板和测试。在工作区根运行 `evidence check`，与模型维护者核对需要修正的源文件。遇到 `WORKFLOW_NOT_MANAGED`、本地修改或归属不明的文件时，先保留原件并解决冲突。仅清理归属可核验且未被修改的受管文件。
+3. 运行完整的 `evidence export` 和 `evidence export --verify`。审阅差异，用 [`render`](./cli#render) 在只含本次发布 JSON 的副本中重建文档。按[验收计划读取说明](../libraries/evidence-acceptance)核对 `data.examples` 与 `step.exampleRef`。不要拼接不同发布的文件。
+4. 在获授权的隔离环境运行 [HTTP 验收](../how-to/ci-gates)，核对执行数和结论。中途失败时停止写入，保留诊断并修复当前消费者或模型，再重新导出和验收。
 
 ## 共享设置
 
