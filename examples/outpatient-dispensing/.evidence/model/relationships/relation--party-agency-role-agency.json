@@ -1,8 +1,0 @@
-{
-  "type": "relationship",
-  "id": "relation.party.agency-role.agency",
-  "kind": "plays_role",
-  "sourceRef": "336898b6-38a8-5d5e-b906-dc4e61d8c2a3",
-  "targetRef": "1612aa4b-b45e-5508-a274-76179ff32a31",
-  "label": "经办机构核定本笔基金支付额"
-}

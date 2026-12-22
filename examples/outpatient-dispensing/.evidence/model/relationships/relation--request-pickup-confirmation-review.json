@@ -1,8 +1,0 @@
-{
-  "type": "relationship",
-  "id": "relation.request.pickup-confirmation.review",
-  "kind": "references",
-  "sourceRef": "8558c132-e012-579a-9c9e-4ef392abf440",
-  "targetRef": "a95d9a05-0356-5552-8b2f-91a3d9023abf",
-  "label": "取药时核对同一张处方的审方意见"
-}

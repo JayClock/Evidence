@@ -1,8 +1,0 @@
-{
-  "type": "relationship",
-  "id": "relation.request.review-confirmation.exam",
-  "kind": "references",
-  "sourceRef": "83983f5e-9983-5f49-96e7-0c338f696c31",
-  "targetRef": "8e3b898f-ecd7-59d7-982b-220bc1116458",
-  "label": "本次看诊中医师依据检查报告作出诊断并开具处方"
-}
