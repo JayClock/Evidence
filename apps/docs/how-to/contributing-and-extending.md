@@ -77,7 +77,6 @@ pnpm nx test evidence-mcp
 pnpm nx test evidence-evals
 
 # 如需运行真实模型回归 / 能力探索（需配置 OPENAI_API_KEY 或本地端点）
-pnpm examples:fetch
 pnpm evals:capability
 pnpm evals:regression
 ```
@@ -89,9 +88,6 @@ pnpm evals:regression
 所有改动合并前须通过以下自动化防漂移与边界门禁：
 
 ```sh
-pnpm examples:fetch
-pnpm examples:fetch --check
-
 # 1. 静态规范、类型检查与跨层边界负向演练
 pnpm check
 pnpm boundaries:drill
@@ -99,14 +95,12 @@ pnpm boundaries:drill
 # 2. LikeC4 架构模型、官方双语交互站与 PNG 静态图
 pnpm c4:check && pnpm c4:test
 
-# 3. 校验全部教学示例的模型，逐字节核对导出契约
-pnpm nx build cli
-pnpm examples:verify
-
-# 4. 文档 Frontmatter、Nx target 存活、双语对齐与 VitePress 死链门禁
+# 3. 文档 Frontmatter、Nx target 存活、双语对齐与 VitePress 死链门禁
 pnpm docs:check && pnpm docs:test
 pnpm docs:build
 ```
+
+影响公开案例时，在对应案例仓库重新导出并核验。锁定快照和应用 CI 的结果各自记录。[独立案例作业](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)
 
 ## 延伸阅读
 

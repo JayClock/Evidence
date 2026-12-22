@@ -32,19 +32,19 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 
 ## 审阅故事与旅程
 
-从[案例索引](../guide/examples)下载工作区，或在 Evidence 根目录运行 `pnpm examples:fetch`，按下文路径打开案例。
+从[案例索引](../guide/examples)下载或克隆相应模型，再打开包含 `.evidence/` 的目录。
 
-1. 打开工作区（如 `examples/column-subscription`），按 `Cmd/Ctrl+3` 打开「业务流」面板。画布顶部的业务流菜单用「旅程」标明装配后的流程。
+1. 打开工作区（如 `column-subscription`），按 `Cmd/Ctrl+3` 打开「业务流」面板。画布顶部的业务流菜单用「旅程」标明装配后的流程。
 2. 在左侧导航选择旅程。中央剧本按幕列出步骤，别名区分重复实例。审阅单条业务故事时，可展开「此前已完成的步骤」查看前置凭证。
 3. 点击剧本中的步骤，原地展开旁白、单据和系统自动核定或带出的字段。可以用伴随图上的「上一步」「下一步」移动，通过面包屑返回跨合同委托的来源。拖动画布后可点击「重新跟随」。
 
 ::: info 离线终端查看故事
-在命令行使用 `pnpm evidence story --workspace examples/freight-dispatch --flow late-settlement` 可输出完整 Markdown（或通过 `--format json|text` 导出）；增加 `--export` 可刷新 `.evidence/stories/story.*`。
+在货运工作区根目录用已安装的 CLI 运行 `evidence story --flow late-settlement` 可输出完整 Markdown（或通过 `--format json|text` 导出）；增加 `--export` 可刷新 `.evidence/stories/story.*`。
 :::
 
 ## 在履约请求上发起 What-If 推演
 
-打开 `examples/freight-dispatch`，在主流程 `on-time-settlement` 中选择第 8 步 **「卸货送达申请」**。
+打开 `freight-dispatch`，在主流程 `on-time-settlement` 中选择第 8 步 **「卸货送达申请」**。
 
 在这一步底部展开 **「如果这一步出现违约或超时？」**。可选假设来自当前模型中的履约条件。
 

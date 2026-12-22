@@ -42,7 +42,7 @@ Workspace libraries resolve from TypeScript `src/` via the `@evidence/source` ex
 
 ### Missing example workspace or unexpected revision
 
-A fresh Evidence checkout contains `examples.lock.json`. Run `pnpm examples:fetch` from the Evidence root to populate `examples/`, then `pnpm examples:fetch --check` to check for local changes and mismatched commits. Fetch updates only clean repositories with a detached HEAD. If you checked out a branch, save your changes there before detaching HEAD in the example repository and fetching again.
+From the Evidence root, use `pnpm examples:fetch commodity-rfp` to fetch a named commit from `examples.lock.json`, and `pnpm examples:fetch --check commodity-rfp` to check the local checkout offline. Substitute the lock key for the example you need. A clean checkout already at the pinned commit keeps its current branch. Fetch refuses to switch a branch to a different commit or overwrite local edits. [Example downloads](../guide/examples)
 
 ## Checks, Export Sync & Stories
 
@@ -54,12 +54,12 @@ Common causes:
 2. **Hypermedia mismatch**. Run `evidence export` to refresh delivery and acceptance files. Verify that successful backend representations use `application/hal+json` and actions are described by `_links` and OpenAPI operations.
 3. **Managed workflows are out of sync**. Check `delivery.githubWorkflows` and use the same export scope for verification. If only the YAML is stale, run `evidence export --github-only`. For `WORKFLOW_NOT_MANAGED`, back up and move the edited workflow before regenerating. See the [CI workflow upgrade guide](./ci-gates).
 
-### 5. `pnpm examples:verify` reports `Stale story report`
+### 5. Independent example verification reports a stale story
 
-Refresh the rendered Markdown report after updating a model or story narration:
+After updating the model or narration, refresh the Markdown from the workspace root using its CLI version.
 
 ```sh
-pnpm evidence story --workspace examples/<example> --export
+evidence story --export
 ```
 
 ### 6. Model saves cleanly, but the API stage gate remains closed
@@ -101,7 +101,7 @@ Check whether the backend accepts client-supplied derived fields such as `total_
 
 ### 12. `evidence test` fails with `Missing primary/foreign auth profile for role ...`
 
-Workspaces using Bearer/API Key auth or strict ownership (`acceptance.ownership.mode: "strict"`) require test subject credentials. Set `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` or pass `--auth-profiles /path/to/local.json`. For `examples/commodity-rfp`, export `fixtureProfiles()` from `reference-server/server.mjs` as shown in the [5-Minute Quickstart](../guide/quickstart).
+Workspaces using Bearer/API Key auth or strict ownership (`acceptance.ownership.mode: "strict"`) require test subject credentials. Set `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` or pass `--auth-profiles /path/to/local.json`. Use the credentials provisioned for your test deployment.
 
 ### 13. `evidence export --watch` or desktop autosync refuses to overwrite `.evidence/acceptance/`
 

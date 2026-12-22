@@ -48,16 +48,16 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 
 ## 第三步：导出契约并分派实现任务
 
-在框架仓库根目录将 `MODEL_DIR` 指向你的业务工作区目录，依次检查并导出交付物：
+安装 CLI 后，将 `MODEL_DIR` 设为刚保存的工作区目录。
 
 ```sh
 MODEL_DIR="/path/to/商品订单"
-pnpm evidence check --workspace "$MODEL_DIR"
-pnpm evidence export --workspace "$MODEL_DIR"
-pnpm evidence export --workspace "$MODEL_DIR" --verify
+evidence check --workspace "$MODEL_DIR"
+evidence export --workspace "$MODEL_DIR"
+evidence export --workspace "$MODEL_DIR" --verify
 ```
 
-若想先对照完整参考模型，在 Evidence 根目录运行 `pnpm examples:fetch commodity-rfp`，再设定 `MODEL_DIR=examples/commodity-rfp`。
+如需对照完整模型，可打开[案例索引](./examples)中的商品采购工作区，并将 `MODEL_DIR` 指向它的根目录。
 
 将生成的入口与切片索引（而非冗长的自然语言 Spec）交给前后端开发者或编码助手：
 
@@ -77,7 +77,7 @@ pnpm evidence export --workspace "$MODEL_DIR" --verify
 
 ```sh
 TEST_URL=http://127.0.0.1:8080
-pnpm evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
+evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
 ```
 
 若测试出现红灯，先对照 `.evidence/delivery/implementation/triage.json` 与第一条失败步骤的状态码排查（例如尝试手填总价时是否返回预期的 `422 input.forbiddenField`，或 `Location` / HAL `_links` 是否可继续追踪后续步骤）；也可以在桌面端按 `Shift+D` 切入工程视角，直接对运行中的测试服务做单步链式联调。[了解三道关卡各自的职责](../concepts/three-gates)
@@ -90,4 +90,4 @@ pnpm evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
   这份直签草稿的总价是 3 × 1,500 = 4,500 分。核对交付申请的时间和 72 小时后的截止时间，再确认 AI 提出的待定事项。
 </DemoFilm>
 
-切换到参考示例 `examples/commodity-rfp` 的 `order-from-quotation` 时，经报价签约的另一笔订单为 12 × 1,250 = 15,000 分。两条路径都由服务端核定总价。
+切换到参考示例 `commodity-rfp` 的 `order-from-quotation` 时，经报价签约的另一笔订单为 12 × 1,250 = 15,000 分。两条路径都由服务端核定总价。

@@ -27,7 +27,7 @@ Keeping Ubiquitous Language, domain models, and RESTful APIs aligned requires st
 
 ### Step 1: Ubiquitous Language → Fulfillment Model
 
-In `examples/performance-agreement`, the domain vocabulary comes from sales KPI tracking in a CRM:
+In `performance-agreement`, the domain vocabulary comes from sales KPI tracking in a CRM:
 
 - A sales manager and a sales representative sign an annual sales performance agreement;
 - The representative confirms both quarterly and annual targets;

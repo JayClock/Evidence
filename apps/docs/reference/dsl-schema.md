@@ -74,7 +74,7 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定�
 | `signs`      | `pre_contract` 中的终局 `proposal` 签约创建合同上下文中的 `contract`                                   | 两端基数可选。`flowKind` 只能省略或设为 `primary`，不得声明 `terminalRemedyKind`。                                                                                                                                                  |
 | `plays_role` | 参与方扮演参与方角色（`Party → role.party`）或确认凭证扮演跨合同凭证角色（`Evidence → role.evidence`） | 不允许设置两端基数；若声明 `flowKind`，必须为 `primary`。                                                                                                                                                                           |
 
-来自 `examples/video-vip-membership` 的凭证角色扮演示例：
+来自 `video-vip-membership` 的凭证角色扮演示例：
 
 ```json
 {

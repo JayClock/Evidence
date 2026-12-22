@@ -80,23 +80,17 @@ Three packages take a validated model and its projected contract from in-memory 
    - **`regression`** runs the baseline flows. **`dod`** runs new or changed flows and flows tagged `dod`, using wire fingerprints that include resolved response schemas.
 3. **Verification plans, compatibility, and fuzzing**
    - `VerificationPlan` records applicable tasks, inputs, and prerequisites. `evidence verify contract` checks the model and managed artifacts and compares a valid published baseline with native `oasdiff`. `evidence verify acceptance --target <url>` executes the HTTP plan.
-   - `evidence verify contract-fuzz` invokes pinned Schemathesis against the business project's test deployment. Generated GitHub Actions YAML handles triggers, checkout, and report uploads. The CLI evaluates the gates. The framework repository's docs CI uses local reference services for tutorial checks.
+   - `evidence verify contract-fuzz` invokes pinned Schemathesis against the business project's test deployment. Generated GitHub Actions YAML handles triggers, checkout, and report uploads. The CLI evaluates the gates.
 
 ---
 
 ## 5. Minimal Verification
 
 ```sh
-# 1. Run acceptance and diff unit tests (requires pnpm api:setup for oasdiff tests)
+# Run acceptance and diff unit tests (oasdiff tests require pnpm api:setup)
 pnpm nx run-many -t test -p evidence-acceptance-compiler,evidence-acceptance,evidence-delivery-pipeline
-
-# 2. Run end-to-end HTTP acceptance against the bundled reference server
-pnpm examples:fetch
-pnpm nx build cli
-pnpm example:commodity-rfp:accept
-
-# 3. Verify all business examples and workflows (check, story parity, export --verify)
-pnpm examples:verify
 ```
+
+The core tests run against repository fixtures. Check model snapshots in the [independent example workflow](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml) and run service acceptance in the [procurement application repository](https://github.com/evidence-modeling/example-commodity-rfp#readme).
 
 > Related: [Examples and Workflows](/en/guide/examples) · [CI Contract & Acceptance Gates](/en/how-to/ci-gates)

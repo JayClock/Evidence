@@ -73,10 +73,9 @@ covers:
 pnpm nx test evidence-schema
 pnpm nx test evidence-model-io
 
-# 2. 用官方样例验证工作区发现与模型统计
-pnpm examples:fetch commodity-rfp
+# 2. 用已有模型验证工作区发现与模型统计
 pnpm nx build cli
-pnpm evidence inspect --workspace examples/commodity-rfp --json
+pnpm evidence inspect --workspace ./my-workspace --json
 ```
 
 > 参考关联：[`evidence-schema` 契约库](/libraries/evidence-schema) · [DSL 与 JSON Schema 参考](/reference/dsl-schema) · [工作区目录与 Git 管理](/reference/workspace-layout)

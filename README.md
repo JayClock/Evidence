@@ -92,20 +92,18 @@ flowchart LR
 
 ### 方式一：体验桌面工作台
 
-- **使用发布安装包**：前往 [GitHub Releases](https://github.com/evidence-modeling/Evidence/releases) 下载对应平台（macOS Apple Silicon / Intel、Windows x64、Linux x64）的安装包与 SHA-256 校验清单。在[商品询价示例仓库](https://github.com/evidence-modeling/example-commodity-rfp)点击 **Code → Download ZIP**，解压下载的文件。
-- **从源码启动**（需要 **Node.js ≥ 22.22.2** 与 **pnpm 12.16.1**）：
+从 [GitHub Releases](https://github.com/evidence-modeling/Evidence/releases) 下载对应平台的安装包与 SHA-256 校验清单。也可用 Node.js 22.22.2 或更新的 22.x 版本和 pnpm 12.16.1 从源码启动。
 
 ```sh
 git clone https://github.com/evidence-modeling/Evidence.git
 cd Evidence
 pnpm install
-pnpm examples:fetch commodity-rfp
 pnpm desktop
 ```
 
-1. 在首页点击「打开本地项目」（`Cmd/Ctrl+O`），选择解压后包含 `.evidence/` 的目录。若从源码启动，选择 `examples/commodity-rfp`。
-2. 按 `Cmd/Ctrl+3` 打开「业务流」，选中「经询价报价签约」并点击「播放模拟」，沿询价、报价与订单核对货款和交付凭证。
-3. 在订单步骤展开「系统自动核定 / 带出」，验证服务端计算总价 `15,000` 分；按 `Alt+D` 打开交付中心预览投影出的接口与验收清单。
+1. 在桌面首页从「商品采购」模板新建项目，或点击「打开本地项目」（`Cmd/Ctrl+O`），选择包含 `.evidence/` 的目录。
+2. 按 `Cmd/Ctrl+3` 打开「业务流」，选中故事并播放模拟。
+3. 在步骤中核对输入、自动核定的字段与凭证，再打开交付中心查看接口契约与验收计划。
 4. 在首页粘贴业务原文并开始 AI 起草。在审核台拍板假设、核对争议举证或选择第二例子。可从 Checkpoint 回退业务修改，再保存到本地项目。
 
 | 助手类型                    | 接入方式                                                                                             |
@@ -116,68 +114,38 @@ pnpm desktop
 
 ### 方式二：在终端跑通 CLI 闭环
 
-按上面的步骤克隆 Evidence 并运行 `pnpm install`。在 Evidence 根目录执行 CLI 和参考服务命令。`examples:fetch` 按 [examples.lock.json](examples.lock.json) 指定的提交获取示例。
+安装 CLI 后，在包含 `.evidence/model/` 的工作区根目录执行以下命令。可以先在桌面端用内置采购模板创建并保存项目。
 
 ```sh
-pnpm examples:fetch commodity-rfp
-pnpm nx build cli
-pnpm evidence inspect --workspace examples/commodity-rfp
-pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
-pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation
-pnpm evidence export --workspace examples/commodity-rfp --verify
+npm install -g @jayclock/evidence-cli
+evidence --version
+evidence check
+evidence story
+evidence export
+evidence export --verify
 ```
 
-预期关键输出：
+修改模型后，运行 `evidence export` 重新生成交付物，用 `git diff` 审阅。完整导出会把故事和旅程写入 `.evidence/stories/stories.json`，在 `.evidence/markdown.json` 记录导出范围和输入摘要。在工作区运行 `evidence render` 可从已发布的 JSON 重新生成 Markdown。用 `evidence render --report <stage>` 可从脱敏后的 JSON 重建单份报告。
 
-```text
-商品询价与订单签约 (commodity-rfp) — 27 entities, 24 relationships, 11 rules
-Model: commodity-rfp
-PASSED: static model checks (not HTTP acceptance)
-...
-Deliverables synchronized (exact byte comparison; no files written).
-```
-
-修改模型后，运行 `pnpm evidence export --workspace examples/commodity-rfp` 重新生成交付物，用 `git -C examples/commodity-rfp diff` 审阅差异。完整导出会把故事和旅程写入 `.evidence/stories/stories.json`，在 `.evidence/markdown.json` 记录导出范围和输入摘要。保留同次发布的 JSON 及其相对路径，即可用 `evidence render --workspace <dir>` 离线重建该范围的 Markdown。用 `evidence render --workspace <dir> --report <stage>` 从已脱敏的报告 JSON 重建单份报告，无需访问模型或服务。[重建与回退说明](https://evidence-modeling.github.io/Evidence/reference/workspace-layout#迁移已有工作区)
-
-完整导出默认生成三个受管 GitHub Actions 工作流。只更新工作流时用 `evidence export --github-only`。CI 在已授权的测试服务上运行 HTTP 验收，报告默认写入 `.evidence/reports/`。[CI 门禁与授权参数](https://evidence-modeling.github.io/Evidence/how-to/ci-gates)
+生成的 GitHub Actions 工作流安装业务仓库根目录 `.evidence-cli-version` 中指定的精确版本。仅刷新工作流时运行 `evidence export --github-only`。[CI 门禁与授权参数](https://evidence-modeling.github.io/Evidence/how-to/ci-gates)
 
 ### 后端部署前调试签约
 
-开发产物默认关闭。商品询价示例已在 `.evidence/config.json` 的 `delivery.development` 中启用全部三个目标。自己的工作区可按需[选择类型、HTTP 或 MSW](apps/docs/reference/workspace-layout.md#可选开发产物)。
-
-```sh
-pnpm evidence export --workspace examples/commodity-rfp
-pnpm evidence export --workspace examples/commodity-rfp --verify
-pnpm evidence mock --workspace examples/commodity-rfp --flow direct-order --port 4010
-```
+在工作区 `.evidence/config.json` 的 `delivery.development` 中启用所需目标，再从工作区运行 `evidence export`。[可选开发产物](apps/docs/reference/workspace-layout.md#可选开发产物)
 
 按[采购演示](apps/docs/guide/examples.md#采购签约与场景回放)读取 `delivery/development/types/api.d.ts`，用 HTTP 或 MSW 回放 4,500 分的签约和禁止填写总价的 `422` 场景。类型来自 OpenAPI，同一版验收计划提供流程和样例事实。接入真实服务时停止回放，切换地址和身份。带 `X-Evidence-Mock: 1` 的响应不能通过服务验收。旧计划即使不开启生成也需[完整重导出](apps/docs/reference/workspace-layout.md#迁移已有工作区)。
 
 ### 运行 HTTP 黑盒验收
 
-`examples/commodity-rfp` 内置了零依赖参考后端，无需手写或部署外部服务即可在本地 1 分钟跑通完整 HTTP 黑盒验收：
+完整应用的安装、服务与浏览器验收见[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)。
 
-```sh
-# 终端 1：启动零依赖参考后端（默认端口 8080）
-pnpm example:commodity-rfp:server
-
-# 终端 2：加载只供本地使用的两个测试主体，运行黑盒 HTTP 验收
-export EVIDENCE_ACCEPTANCE_AUTH_PROFILES="$(node --input-type=module -e 'import { fixtureProfiles } from "./examples/commodity-rfp/reference-server/server.mjs"; console.log(JSON.stringify(fixtureProfiles()))')"
-pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --tier smoke --tier happy
-pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field
-```
-
-两条签约路径都提交货号、数量和单价。报价签约还要沿报价详情中的 HAL 链接提交与报价一致的条款。服务端核算两笔订单，分别为 4,500 分和 15,000 分，调用方填写 `total_amount_minor` 时返回 HTTP 422。
-
-运行 `pnpm example:commodity-rfp:accept` 可在临时端口回放 HTTP 验收。执行器沿 `Location` 和 HAL 链接推进，核对两次签约的状态与金额。测试自己的后端时，用 `--target` 指定服务基址。
-
-从 `.evidence/INDEX.md` 进入 `delivery/implementation/tasks.md`，按 `plan.json` 分派任务。前端可查 `interactions.md`，也可运行 `pnpm evidence context 'direct-order#sign' --flow direct-order --workspace examples/commodity-rfp --audience frontend`，核对采购方能提交的字段、可读取的总价和后续操作。以当前响应中的 HAL 关系判断可用动作。页面何时、如何显示总价，由[产品团队自己的测试](apps/docs/how-to/ai-coding-workflow.md)确认。
+测试自己的服务时，在工作区根目录用测试凭据运行 `evidence test --target "$TEST_URL"`。实现任务与验收计划可从 `.evidence/INDEX.md` 进入。
 
 ---
 
 ## 在同一模型中比较正常履约与异常分支
 
-以货运调度案例 `examples/freight-dispatch` 为例，运单中的卸货回执直接关联到运费结算合同：
+以货运调度案例为例，运单中的卸货回执直接关联到运费结算合同：
 
 | 实际卸货时间                            | 故事中的结算结果                                                  |
 | --------------------------------------- | ----------------------------------------------------------------- |
@@ -199,7 +167,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 
 ## 业务领域案例
 
-[案例索引](docs/examples.md)列出 14 个业务案例和两个工程工作流，各有独立仓库。在 Evidence 根目录运行 `pnpm examples:fetch` 获取全部案例后，即可运行下方命令。用 `pnpm examples:verify` 校验模型、故事、OpenAPI 3.1 契约和 HTTP 验收套件。
+在[案例索引](docs/examples.md)浏览独立模型仓库，按名获取锁定快照，或查阅定时运行的[案例验证结果](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)。
 
 | 梯度                                | 案例仓库                                                                                         | 核心模式与核对重点                                                                                                                                       |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -220,10 +188,12 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 
 ## 工程工作流专题
 
-- [起草练习场](https://github.com/evidence-modeling/example-ingestion-playground)：用公开合同、服务蓝图和口头需求演练首轮起草、批注和回退。
-- [订单契约演进](https://github.com/evidence-modeling/example-order-evolution)：用 `pnpm example:order-evolution:diff` 查看契约变更，用 `pnpm example:order-evolution:accept` 跑回归与增量双门禁。
-- [分服务验收](https://github.com/evidence-modeling/example-freight-dispatch)：用 `pnpm example:freight-dispatch:accept-scoped` 把托运依赖映射到 HTTP 测试替身，只验收结算。
-- [跨语言验收](https://github.com/evidence-modeling/example-commodity-rfp)：用 `pnpm example:commodity-rfp:accept-python` 对 Python 标准库后端运行同一套验收。
+- 起草练习场提供公开合同、服务蓝图和口头需求，用于练习起草与审阅。[起草练习场 README](https://github.com/evidence-modeling/example-ingestion-playground#readme)
+- 订单演进比较 `v1` 和 `v2`，分别验证回归门禁与增量完成门禁。[订单契约演进 README](https://github.com/evidence-modeling/example-order-evolution#readme)
+- 货运分服务验收将托运依赖指向独立的 HTTP 端点，专门验证结算。[货运调度 README](https://github.com/evidence-modeling/example-freight-dispatch#readme)
+- 完整采购应用提供服务与浏览器验收入口。[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
+
+订单和货运案例使用 Node.js 22.22.2 或更新的 22.x 版本。在各自仓库根目录运行 `scripts/install-evidence` 与 `scripts/evidence --version`。输出应为 `evidence/<版本>`，版本与仓库根目录的 `.evidence-cli-version` 一致。业务命令与测试环境以案例 README 为准。
 
 ---
 

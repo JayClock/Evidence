@@ -13,9 +13,18 @@ covers:
 
 # 分级案例与工作流
 
-14 个业务案例和两个工程工作流各有独立的 GitHub 仓库。点击下表中的案例，通过 **Code → Download ZIP** 下载解压或用 `git clone` 克隆。在桌面端打开包含 `.evidence/` 的目录即可。订单演进的 `v1` 和 `v2` 位于同一仓库，可以分别打开。
+可以从桌面内置模板开始建模，也可以打开下表中的业务模型。运行应用验收请进入案例仓库，查锁定快照的验证结果请打开独立作业。
 
-运行 CLI 演示和参考服务时，先完成[源码环境准备](./installation)，在 Evidence 根目录运行 `pnpm examples:fetch`。命令会按 [examples.lock.json](https://github.com/evidence-modeling/Evidence/blob/main/examples.lock.json) 记录的提交将各仓库检出到本地 `examples/`。只需一个案例时，运行 `pnpm examples:fetch commodity-rfp` 或 `pnpm examples:fetch workflows/order-evolution`。
+在示例仓库选择 **Code → Download ZIP** 或克隆仓库，再在桌面端打开包含 `.evidence/` 的目录。订单演进的 `v1` 和 `v2` 在同一仓库，可以分别打开。
+
+如需核对指定快照，请在 Evidence 仓库根目录准备 Git、Node.js 22.22.2 或更新的 22.x 版本和 pnpm，再从 [examples.lock.json](https://github.com/evidence-modeling/Evidence/blob/main/examples.lock.json) 中选一个或多个名称。省略名称时，命令会显示用法并退出。
+
+```sh
+pnpm examples:fetch commodity-rfp
+pnpm examples:fetch --check commodity-rfp
+```
+
+命令按指定的提交将案例检出到 `examples/`。`--check` 离线核对本地 HEAD 和工作区是否与锁定值一致。干净且已匹配的工作区保留当前分支。切换到不同提交需要干净的工作区和分离的 HEAD。采购锁定快照早于 Spring Boot 应用，本地检出也可能有更新的版本。运行完整应用请查阅[采购案例当前的 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)。
 
 ## 业务领域案例
 
@@ -42,7 +51,7 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 
 ## 专栏订阅的四个业务问题 {#subscription}
 
-打开 `examples/column-subscription`，按问题选择演示。新增云桥支付使用独立副本，其余三个专题使用原始示例。
+打开 `column-subscription`，按问题选择演示。新增云桥支付使用独立副本，其余三个专题使用原始示例。
 
 <DemoFilm selectable scene="subscription-proof" title="谁能证明这笔 39 元已付？">
   内容提供方出账，第三方支付机构或预付账户发行方出具实付凭证。订阅方登记到账，内容提供方核验后开通。
@@ -62,14 +71,16 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 
 ## 工程工作流专题
 
-- [起草练习场](https://github.com/evidence-modeling/example-ingestion-playground)：用公开合同、服务蓝图和口头需求演练渐进起草。
-- [订单契约演进](https://github.com/evidence-modeling/example-order-evolution)：用 `pnpm example:order-evolution:diff` 查看契约变更，用 `pnpm example:order-evolution:accept` 跑回归与增量双门禁。
-- [分服务验收](https://github.com/evidence-modeling/example-freight-dispatch)：用 `pnpm example:freight-dispatch:accept-scoped` 把托运依赖映射到 HTTP 测试替身，只验收结算。
-- [跨语言验收](https://github.com/evidence-modeling/example-commodity-rfp)：用 `pnpm example:commodity-rfp:accept-python` 对 Python 标准库后端运行同一套验收。
+- 起草练习场提供公开合同、服务蓝图和口头需求，用于练习起草与审阅。[起草练习场 README](https://github.com/evidence-modeling/example-ingestion-playground#readme)
+- 订单演进比较 `v1` 和 `v2`，分别验证回归门禁与增量完成门禁。[订单契约演进 README](https://github.com/evidence-modeling/example-order-evolution#readme)
+- 货运分服务验收将托运依赖指向独立的 HTTP 端点，专门验证结算。[货运调度 README](https://github.com/evidence-modeling/example-freight-dispatch#readme)
+- 完整采购应用提供服务与浏览器验收入口。[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
+
+订单和货运案例使用 Node.js 22.22.2 或更新的 22.x 版本。在各自仓库根目录运行 `scripts/install-evidence` 与 `scripts/evidence --version`。输出应为 `evidence/<版本>`，版本与仓库根目录的 `.evidence-cli-version` 一致。业务命令与测试环境以案例 README 为准。
 
 ## 采购签约与场景回放
 
-锁定版本的 `commodity-rfp` 已在 `.evidence/config.json` 中启用以下三个目标。其余案例默认关闭。自己的项目可按需合并这些[可选配置](../reference/workspace-layout#共享设置)，保留原有字段。仅用 HTTP 时只需 `"development": {"mock": ["http"]}`。以下命令从 Evidence 根目录运行。
+这个离线回放使用公开的采购模型。在模型工作区根目录用已安装的 CLI 执行命令。将以下选项合并到 `.evidence/config.json` 可生成三类开发产物。仅使用 HTTP 时可设 `"development": {"mock": ["http"]}`。完整应用的运行方式见案例仓库。[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
 
 ```json
 {
@@ -83,8 +94,8 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 ```
 
 ```sh
-pnpm evidence export --workspace examples/commodity-rfp
-pnpm evidence export --workspace examples/commodity-rfp --verify
+evidence export
+evidence export --verify
 ```
 
 ### 读取 TypeScript 类型
@@ -109,13 +120,13 @@ const field = (problem: Problem) => problem.errors?.[0]?.pointer;
 ### 只用 HTTP 回放
 
 ```sh
-pnpm evidence mock --workspace examples/commodity-rfp --flow direct-order --port 4010
+evidence mock --flow direct-order --port 4010
 ```
 
 在另一个 Bash 终端用 `jq` 取出 `direct-order#sign` 的角色与请求体。请求购买 `cotton-01` 3 件，单价 1,500 分。
 
 ```sh
-scenarios=examples/commodity-rfp/.evidence/delivery/development/mock/scenarios.json
+scenarios=.evidence/delivery/development/mock/scenarios.json
 base=http://127.0.0.1:4010
 flow=direct-order
 sign=$(jq -ce --arg id "$flow" '.data.flows[] | select(.flowId == $id) | .steps[0]' "$scenarios")
@@ -178,32 +189,17 @@ try {
 
 切换到真实服务时，停止 Mock 或关闭拦截，移除开发请求头，使用测试部署的地址和授权方式。用 Bruno 和 [Evidence HTTP 验收](../how-to/ci-gates) 核对服务，页面测试留在产品仓库。
 
-## 快速验证全部案例
+## 独立快照验证
 
-在仓库根目录执行：
-
-```sh
-pnpm examples:fetch
-pnpm examples:fetch --check
-pnpm nx build cli
-pnpm examples:verify
-```
-
-`examples:verify` 会依次校验：
-
-1. 所有案例的中英文业务命名规范与履约动作声明；
-2. 每个案例 `README.md` 中的作用域 `check`、指定 `--flow` 的 `story` 以及 `export --verify`；
-3. `.evidence/stories/story.md` 与当前模型是否完全一致；
-4. 所有 OpenAPI 3.1 与 HTTP 验收产物是否逐字节同步；
-5. 起草素材非空、订单 `v1` / `v2` 工作区完整且契约 diff 可运行。
+独立作业在临时目录检出指定提交，安装本次运行固定的 CLI 版本，检查已声明的模型范围、流程、故事内容和导出字节。纯材料仓库只检查文件完整性。手动运行时选择一个锁文件中的名称或 `all`，也可打开定时运行记录，下载各案例的结果和日志。应用与浏览器测试由各案例仓库执行，结果中附对应的 Actions 链接。[Evidence 案例验证](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)
 
 ## 重点推荐学习路线
 
 1. **第 1 站：`commodity-rfp`** — 先看懂 `Context`、`Contract` 和 `Request` / `Confirmation` 成对结构。对比直签与报价签约，核对两条路径提交的条款和各自的前置条件，再查看总价的 CEL 派生与 HTTP 422 拒收。
 2. **第 2 站：`performance-agreement`** — 以 CRM 销售考核为例，跟踪一份签约凭证如何同时核销季度和年度 KPI、如何归档两份指标确认，以及为什么复核前不能锁账（`rule.review-before-lock` / HTTP 409）。
-3. **第 3 站：`video-vip-membership`** — 重点观察 `plays_role` 与能力输出（`capability-output`）的完整表现：
+3. **第 3 站：`video-vip-membership`** — 在该模型根目录运行命令，查看 `plays_role` 与能力输出（`capability-output`）。
    ```sh
-   pnpm evidence story --workspace examples/video-vip-membership --flow purchase-and-activate
+   evidence story --flow purchase-and-activate
    ```
    在输出的第 1、2 步可以看到 `个人会员（订阅用户）` 与 `续费订户（订阅用户）`；第 7、12 步可以看到 `自动代扣确认（扮演：充值确认）` 同时闭合对应期次的《充值申请》，并展示来自支付通道与会员权益计算器的 `capability-output` 字段来源；在桌面画布中也会高亮对应的 `party_link` 与 `roleify_link`。
 4. **第 4 站：`freight-dispatch`** — 在桌面端播放 `on-time-settlement` 至第 8 步，对比 `late-settlement` 分支与本地 What-If 异常推演。

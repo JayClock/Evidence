@@ -42,7 +42,7 @@ pnpm api:setup
 
 ### 找不到示例工作区或版本不匹配
 
-刚克隆的 Evidence 仓库用 `examples.lock.json` 记录示例版本。在根目录运行 `pnpm examples:fetch` 获取示例，再用 `pnpm examples:fetch --check` 检查本地改动和提交版本。只有工作区干净且 HEAD 处于分离状态的仓库才会切换提交。若已手动检出分支，先在示例仓库的分支上保存改动，再切换到分离 HEAD 状态并重新获取。
+在 Evidence 根目录用 `pnpm examples:fetch commodity-rfp` 获取锁文件中指定的快照，用 `pnpm examples:fetch --check commodity-rfp` 离线核对本地检出。将 `commodity-rfp` 换成所需的锁文件名称。干净且已匹配的工作区保留当前分支。若切换提交会改动手动分支或覆盖本地修改，获取操作会失败。[案例下载说明](../guide/examples)
 
 ## 模型检查、导出与故事报告
 
@@ -54,12 +54,12 @@ pnpm api:setup
 2. **超媒体契约不一致**：重新运行 `evidence export` 刷新交付与验收文件，确认后端成功响应使用 `application/hal+json`，动作由 `_links` 和 OpenAPI 操作描述。
 3. **受管工作流未同步**。核对 `delivery.githubWorkflows` 并在校验时沿用导出范围。只有 YAML 过期时，运行 `evidence export --github-only`。遇到 `WORKFLOW_NOT_MANAGED` 时先备份并移开改动过的工作流，再重新生成。详见 [CI 工作流升级](./ci-gates)。
 
-### 5. `pnpm examples:verify` 提示 `Stale story report`
+### 5. 独立案例验证报告故事过期
 
-模型或故事描述更新后，`.evidence/stories/story.md` 未同步刷新。执行：
+更新模型或故事描述后，在工作区根目录用该工作区的 CLI 版本刷新 Markdown。
 
 ```sh
-pnpm evidence story --workspace examples/<案例目录> --export
+evidence story --export
 ```
 
 ### 6. 画布可以保存模型，但无法通过 API 阶段门禁
@@ -101,7 +101,7 @@ AI 正在写入时，模型编辑暂时锁定。轮次结束后即可继续编�
 
 ### 12. `evidence test` 提示 `Missing primary/foreign auth profile for role ...`
 
-当工作区启用了 Bearer/API Key 认证或严格归属权校验（`acceptance.ownership.mode: "strict"`）时，必须配置测试主体凭据。设置环境变量 `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` 或传入 `--auth-profiles /path/to/local.json`；如果是运行 `examples/commodity-rfp`，可直接从 `reference-server/server.mjs` 导出本地测试主体 `fixtureProfiles()`。
+当工作区启用了 Bearer/API Key 认证或严格归属权校验（`acceptance.ownership.mode: "strict"`）时，使用测试服务提供的主体凭据。设置环境变量 `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` 或传入 `--auth-profiles /path/to/local.json`。
 
 ### 13. `evidence export --watch` 或桌面自动同步提示外部修改保护
 

@@ -14,9 +14,9 @@ covers:
 
 # Evidence CLI 命令与参数
 
-通过 [npm 安装 CLI](../guide/installation) 后，在业务仓库运行 `evidence --help` 或 `evidence --version`。下文的源码示例使用 `pnpm evidence`；使用已安装的 CLI 时，将它替换为 `evidence`。
+通过 [npm 安装 CLI](../guide/installation) 后，可运行 `evidence --help` 和 `evidence --version`。从 Evidence 源码根目录使用构建后的 CLI 时，将 `evidence` 换成 `pnpm evidence`，并显式传入 `--workspace`。
 
-下文命令用到 `examples/` 时，先在 Evidence 根目录运行 `pnpm examples:fetch`。若已单独下载[示例](../guide/examples)，用 `--workspace` 指向包含 `.evidence/` 的目录。
+下文使用已安装的 CLI。在工作区根目录运行，或用 `--workspace` 指向包含 `.evidence/` 的目录。用 `evidence inspect --json` 查上下文 ID，用 `evidence story` 查看可用流程。涉及采购或会员 ID 的命令使用[案例索引](../guide/examples)中的对应模型。
 
 ## 全局选项
 
@@ -82,7 +82,7 @@ evidence export --verify --strict
 ## `check`
 
 ```sh
-pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
+evidence check --scope "$CONTEXT_ID"
 ```
 
 - `--scope <id>`：可重复传入多个 Context UUID，限定必须满足完整责任闭环的业务上下文范围。
@@ -94,8 +94,8 @@ pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b
 ## `story`
 
 ```sh
-pnpm evidence story --workspace examples/video-vip-membership --flow purchase-and-activate
-pnpm evidence story --workspace examples/commodity-rfp --export
+evidence story --workspace ./video-vip-membership --flow purchase-and-activate
+evidence story --export
 ```
 
 - `--flow <id>`：按故事 ID 精确筛选单条业务流。
@@ -116,16 +116,18 @@ pnpm evidence story --workspace examples/commodity-rfp --export
 从已保存的模型只读查询，导出前也可使用。位置参数默认是操作 ID 或切片键。使用 `--flow <id>` 时，位置参数是该流程中的调用实例 ID；使用 `--obligation` 时，位置参数是完整义务 ID。每次查询使用一种定位方式，输出为 JSON。
 
 ```sh
-pnpm evidence context signContractCommodityOrder --workspace examples/commodity-rfp --audience frontend
-pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --workspace examples/commodity-rfp --audience testing
+evidence context signContractCommodityOrder --audience frontend
+evidence context 'order-from-quotation#sign' --flow order-from-quotation --audience testing
 ```
 
 默认的 `full` 视角返回完整卡片及关联任务。`frontend` 提供前端对接任务、字段责任、当前角色可读取的结果和后续操作，`backend` 提供服务端任务、核算和 HTTP 义务，`testing` 提供调用实例、HTTP 义务及业务缺口。`selection` 与 `verificationDigest` 在各视角保持一致。用 `omitted` 查省略项，按 `full` 续查。`uncompiled` 保留未编译步骤和原因。桌面交付中心与 MCP 的 `get_implementation_context` 查询各自捕获的修订。离线交接从 `.evidence/INDEX.md` 进入 `tasks.md`，当前操作资格以客户端收到的 HAL 关系为准。
 
 ## `impact`
 
+在订单演进仓库根目录运行。[订单契约演进 README](https://github.com/evidence-modeling/example-order-evolution#readme)
+
 ```sh
-pnpm evidence impact --workspace examples/workflows/order-evolution/v2 --baseline-workspace examples/workflows/order-evolution/v1
+evidence impact --workspace ./v2 --baseline-workspace ./v1
 ```
 
 从两个工作区的模型和设置在内存中重建清单，不读取已导出的卡片，也不写文件或发送 HTTP 请求。JSON 中的 `direct` 列出新增、删除和业务变化，`dependents` 列出依赖方，`verificationChanged` 列出验证输入变化，`affectedTaskIds` 定位受影响的任务，`regressionCandidates` 补齐复测所需的前置能力。`byteChanged` 和 `assetBytesChanged` 比较重建的产物。用 `export --verify` 检查实际磁盘文件。省略基线或模型身份不一致时返回 `unknown` 并以 `1` 退出。
@@ -135,8 +137,8 @@ pnpm evidence impact --workspace examples/workflows/order-evolution/v2 --baselin
 CLI 从 [工作区设置](workspace-layout.md#共享设置) 读取交付与验收默认值。已保存配置可直接用 `evidence export --verify` 校验。显式参数优先，`init --no-github` 会写入 `delivery.githubWorkflows: false`。
 
 ```sh
-pnpm evidence export --workspace examples/commodity-rfp
-pnpm evidence export --workspace examples/commodity-rfp --verify
+evidence export
+evidence export --verify
 ```
 
 | 参数                                         | 作用                                                                                                          |
@@ -159,7 +161,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 ## `mock`
 
 ```sh
-pnpm evidence mock --workspace examples/commodity-rfp --flow direct-order --port 4010
+evidence mock --flow direct-order --port 4010
 ```
 
 先在 `delivery.development.mock` 中选择 `http` 并完整导出。`--flow` 必填。服务监听 `127.0.0.1`，默认端口 `4010`，用 `--port 0` 自动选择空闲端口，按 `Ctrl+C` 停止。启动时核验清单与已发布的契约、计划和场景。文件缺失或过期时重新运行 `evidence export`。若流程不支持回放，在 `mock/scenarios.json` 的 `data.unsupported` 中查看涉及的步骤和原因。
@@ -199,7 +201,7 @@ JSON 报告的 `input` 包含 `current`、可选的 `baseline`、实际执行侧
 
 ```sh
 TEST_URL=http://127.0.0.1:8080
-pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose
+evidence test --target "$TEST_URL" --verbose
 ```
 
 | 参数                                     | 作用                                                                                                        |
@@ -248,7 +250,7 @@ evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL"
 evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
 
-已发布的 npm CLI 会在支持的平台自动使用随包安装的 `oasdiff`。从源码运行时，先执行 `pnpm api:setup`，再用 `pnpm evidence diff`。可通过 `EVIDENCE_OASDIFF_BIN` 指定与 CLI 要求版本一致的可执行文件。
+已发布的 npm CLI 会在支持的平台自动使用随包安装的 `oasdiff`。从源码运行时，先执行 `pnpm api:setup`，再用 `evidence diff`。可通过 `EVIDENCE_OASDIFF_BIN` 指定与 CLI 要求版本一致的可执行文件。
 
 - 接受两个位置参数 `<base> <target>`，可以是业务工作区目录或两个 OpenAPI JSON 文件路径。
 - `--format json|markdown`：输出结构化增量或 Markdown 兼容性摘要（默认 `markdown`）。

@@ -64,14 +64,14 @@ import DemoFilm from './.vitepress/theme/DemoFilm.vue'
   <div class="ev-diagram-caption">正如 Pencil 用 UI DSL + 截图比对迭代修复前端代码，Evidence 用 Schema 核心协议 + React Flow 对话共创 + OpenAPI 3.1 + 端到端 HTTP 黑盒流水线迭代校验任意语言栈实现。</div>
 </div>
 
-::: tip 安装方式：npm CLI、桌面安装包或源码预览
-可通过 `npm install -g @jayclock/evidence-cli`（或 `npx @jayclock/evidence-cli`）直接运行独立 CLI，前往 [GitHub Releases](https://github.com/evidence-modeling/Evidence/releases) 下载桌面安装包，或克隆本仓库运行下文源码命令（详见 [安装与环境准备](/guide/installation)）。
-:::
+安装 CLI 后，在包含 `.evidence/model/` 的工作区根目录执行以下命令。可以先在桌面端用内置采购模板创建并保存项目。 [安装与环境准备](/guide/installation)
 
 ```sh
-pnpm examples:fetch commodity-rfp
-pnpm nx build cli
-pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
-pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation
-pnpm evidence export --workspace examples/commodity-rfp --verify
+evidence --version
+evidence check
+evidence story
+evidence export
+evidence export --verify
 ```
+
+公开仓库和独立结果见[分级案例与工作流](/guide/examples)。

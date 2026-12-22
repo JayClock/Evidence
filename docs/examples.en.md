@@ -6,19 +6,16 @@ Each business workspace has its model and exported story report. A full export p
 
 ## Get the examples
 
-Each of the 14 business examples and two workflows has its own GitHub repository. For the desktop app, choose **Code → Download ZIP** on any business example below and extract it, or clone it directly with `git clone https://github.com/evidence-modeling/example-commodity-rfp.git`. Choose **Open Local Project** (`Cmd/Ctrl+O`) and open the folder containing `.evidence/`. For order evolution, open `v1` or `v2` inside the same repository. The ingestion playground contains drafting inputs.
+Open your own workspace or create a project from a built-in desktop template. For a published model, choose **Code → Download ZIP** from the relevant repository below or clone it directly. Open the folder containing `.evidence/` in the desktop app. Order evolution includes two workspaces, `v1` and `v2`, in a single repository.
 
-For the CLI demos and reference services, run the following from the [Evidence](https://github.com/evidence-modeling/Evidence) root. Git and Node.js are required. The main repository tracks [examples.lock.json](../examples.lock.json), which maps each path under the local `examples/` directory to a full commit SHA.
+To compare a specific snapshot, run both commands from the Evidence repository root with Git, Node.js 22.22.2 or later in the 22.x line, and pnpm. Pass one or more keys from [examples.lock.json](../examples.lock.json). Running the command without a name exits with usage information.
 
 ```sh
-pnpm install
-pnpm examples:fetch
-pnpm nx build cli
+pnpm examples:fetch commodity-rfp
+pnpm examples:fetch --check commodity-rfp
 ```
 
-`node tools/examples/fetch.mjs` also fetches all examples. For just one, use `pnpm examples:fetch commodity-rfp` or `pnpm examples:fetch workflows/order-evolution`. The latter fetches both versions. Run the `pnpm` commands below from the Evidence root after fetching the relevant examples.
-
-Evidence ignores the local `examples/` directory. Each checkout has its own Git history. Fetch updates an existing checkout only when its working tree is clean and HEAD is detached. It leaves your branches and local edits intact. Use `pnpm examples:fetch --check` to verify that all checkouts are clean and match the locked commits.
+The fetch command checks out the selected commit under `examples/`. `--check` compares the local HEAD and working tree to the pin without accessing the network. A clean checkout at the pinned commit stays on its current branch. Updating to a different commit requires a clean, detached HEAD. The procurement pin predates the Spring Boot application, and an existing local checkout may contain a newer revision. Use the [current procurement README](https://github.com/evidence-modeling/example-commodity-rfp#readme) for the application.
 
 ## Frontend integration
 
@@ -26,7 +23,7 @@ Before deployment, follow the [procurement walkthrough](../apps/docs/en/guide/ex
 
 Find the OpenAPI entry in each workspace's `.evidence/INDEX.md` and generate request and response types from it. Start at `GET /`. Check available actions in the current role’s `_links`. Link titles can inform your labels. Read collection items from `_embedded` and follow `next` for subsequent pages. Map `errors[].pointer` in `application/problem+json` responses to form fields when present. Display pointer-free errors at the operation level. Use stories and field ownership in `interactions.md` to write tests in your product repository. Your team decides which readable fields to display.
 
-New workspaces default to Bearer authentication and offset pagination. The commodity, retail, freight and order evolution reference services explicitly enable role and actor headers for local testing. Commodity RFP and column subscription demonstrate cursor pagination. See [client migration](../apps/docs/en/architecture/api-projection.md).
+New workspaces default to Bearer authentication and offset pagination. Check each example’s `.evidence/config.json` for the published authentication and pagination settings. The procurement and column subscription models demonstrate cursor pagination. See [client migration](../apps/docs/en/architecture/api-projection.md).
 
 ## Business Examples
 
@@ -49,32 +46,13 @@ New workspaces default to Bearer authentication and offset pagination. The commo
 
 ## Engineering Workflows
 
-- [Ingestion playground](https://github.com/evidence-modeling/example-ingestion-playground): draft from public contract clauses, a service blueprint, or an ambiguous spoken requirement.
-- [Order evolution](https://github.com/evidence-modeling/example-order-evolution): run `pnpm example:order-evolution:diff` for the contract diff and `pnpm example:order-evolution:accept` for the regression and incremental gates.
-- [Scoped service acceptance](https://github.com/evidence-modeling/example-freight-dispatch): use `pnpm example:freight-dispatch:accept-scoped` to test settlement while routing waybill dependencies to an HTTP stub.
-- [Cross-language acceptance](https://github.com/evidence-modeling/example-commodity-rfp): run `pnpm example:commodity-rfp:accept-python` against the Python standard-library backend using the same acceptance plan.
+- The ingestion playground provides public contract clauses, a service blueprint and a spoken requirement for drafting practice. [Ingestion playground README](https://github.com/evidence-modeling/example-ingestion-playground#readme)
+- Order evolution compares `v1` with `v2` and exercises regression and Definition of Done gates. [Order evolution README](https://github.com/evidence-modeling/example-order-evolution#readme)
+- Scoped freight acceptance checks settlement with a waybill dependency on a separate HTTP endpoint. [Freight dispatch README](https://github.com/evidence-modeling/example-freight-dispatch#readme)
+- The complete procurement application provides the service and browser acceptance entry point. [Procurement README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
 
-## Verification & Service Testing
+For order evolution and freight acceptance, use Node.js 22.22.2 or newer in the 22.x line. From each example repository root, run `scripts/install-evidence` and `scripts/evidence --version`. The output must match `evidence/<version>` for the exact version in the root `.evidence-cli-version`. Follow the example’s README for its commands and test setup.
 
-- **Verify all business workspaces** (naming rules, fulfillment actions, scoped static checks, story report sync, and byte-exact export verification):
+## Independent snapshot verification
 
-```sh
-pnpm examples:verify
-```
-
-- **Refresh exported reports or contracts after editing an example**:
-
-```sh
-pnpm evidence story --workspace examples/commodity-rfp --export
-pnpm evidence export --workspace examples/commodity-rfp
-```
-
-- **Run black-box HTTP acceptance against your own test service**: start a service implementing the exported contract and point `TEST_URL` at it:
-
-```sh
-TEST_URL=http://127.0.0.1:8080
-pnpm evidence test --workspace examples/freight-dispatch --filter late-settlement --target "$TEST_URL" --verbose
-```
-
-> [!TIP]
-> Primary stories and breach branches often reuse the same initial document IDs. Reset your test service ledger between runs when comparing primary and branched flows (such as `on-time-settlement` and `late-settlement`).
+The independent workflow checks each selected commit in a fresh checkout. It installs the exact CLI version for the run and verifies declared model scopes, flows, story bytes and exported artifacts. Material-only workspaces get an integrity check. Run it manually for a lock key or `all`, or open the scheduled run and download the per-example result and log. Application and browser tests run in the example repositories, whose Actions links appear in each result. [Evidence example verification](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)

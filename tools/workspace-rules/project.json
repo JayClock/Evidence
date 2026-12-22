@@ -21,6 +21,8 @@
       "inputs": [
         "nxProjectGraph",
         "{workspaceRoot}/**/*.md",
+        "!{workspaceRoot}/examples/**/*",
+        "{workspaceRoot}/apps/docs/.vitepress/config.mts",
         "{workspaceRoot}/tools/docs/*.mjs",
         "{workspaceRoot}/apps/desktop/src/renderer/styles.css",
         "{workspaceRoot}/apps/desktop/src/renderer/state/workspacePaneWidths.ts",
@@ -29,7 +31,7 @@
         "{workspaceRoot}/docs/workbench.pen",
         "{workspaceRoot}/tools/architecture/check-c4-drift.mjs",
         {
-          "runtime": "git ls-files --cached --others --exclude-standard -z"
+          "runtime": "git ls-files --cached --others --exclude-standard -z -- . ':(top,exclude)examples'"
         }
       ]
     },

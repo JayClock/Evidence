@@ -9,15 +9,15 @@ nxTargets:
   - cli:build
   - evidence-acceptance:test
 covers:
-  - examples.lock.json
-  - tools/examples/fetch.mjs
+  - apps/cli/src/commands/context.ts
+  - apps/cli/src/commands/test.ts
 ---
 
 # 端到端实录：用 Evidence + AI Coding 交付可验证后端
 
 `POST /commodity-orders` 返回了 `201 Created`，响应体里赫然写着 `"total_amount_minor": 1`。刚才还全绿通过的单元测试一行都没报错，因为测试代码和控制器一样，都是同一个编码助手读完需求文档后顺手写出来的——测试里压根没试过在请求体里伪造一个总价字段。
 
-用 `examples/commodity-rfp` 对照两种实现方式，从已发布的能力卡逐步追踪到实际 HTTP 结果。
+用 `commodity-rfp` 对照两种实现方式，从已发布的能力卡逐步追踪到实际 HTTP 结果。
 
 核心业务规则只有两条签约入口：
 
@@ -35,17 +35,17 @@ covers:
 
 ## 2. 改用 Evidence 工作区：四步从红灯修到全量跑绿
 
-现在把工作区换成 `examples/commodity-rfp` 导出的 `.evidence/` 目录，重新走一遍交付过程。
+用采购模型查阅发布的验收预期。完整应用的安装与验收步骤在应用仓库根目录执行。[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
 
 ### 第一步：核对发布产物
 
+在采购模型的工作区根目录运行已安装的 CLI。
+
 ```sh
-pnpm examples:fetch commodity-rfp
-pnpm nx build cli
-pnpm evidence check --workspace examples/commodity-rfp
-pnpm evidence export --workspace examples/commodity-rfp --verify
-pnpm evidence context 'direct-order#sign' --flow direct-order --workspace examples/commodity-rfp --audience frontend
-pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --workspace examples/commodity-rfp --audience testing
+evidence check
+evidence export --verify
+evidence context 'direct-order#sign' --flow direct-order --audience frontend
+evidence context 'order-from-quotation#sign' --flow order-from-quotation --audience testing
 ```
 
 从 `.evidence/INDEX.md` 导航，打开 `.evidence/delivery/docs/index.html` 离线浏览接口。若使用旧工作区，请先按[迁移说明](../reference/workspace-layout#迁移已有工作区)重建发布产物。
@@ -56,22 +56,12 @@ pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --
 
 在 `.evidence/delivery/implementation/manifest.json` 中查找 `signContractCommodityOrder`，按该项的 `file` 打开能力卡。用 `data.cases` 比较 `direct-order#sign` 和 `order-from-quotation#sign`。每个用例绑定自己的计算、前置链路和详情读取。直接签约无需报价；报价后签约从报价提供的动作出发，返回新订单的 `Location`。命令和共用协议见[单卡工作流](../how-to/ai-coding-workflow)。
 
-在源码仓库启动参考服务并加载本地测试凭据：
-
-```sh
-# 终端 1：启动参考服务（默认监听 8080）
-pnpm example:commodity-rfp:server
-
-# 终端 2：加载本地测试主体凭证
-export EVIDENCE_ACCEPTANCE_AUTH_PROFILES="$(node --input-type=module -e 'import { fixtureProfiles } from "./examples/commodity-rfp/reference-server/server.mjs"; console.log(JSON.stringify(fixtureProfiles()))')"
-```
-
 ### 第三步：复现总价覆盖拒收
 
-对测试服务执行禁填字段检查。切换场景前重置测试账本。
+测试自己的部署时，将 `TEST_URL` 设为实际服务地址，`AUTH_PROFILES` 设为本地测试主体配置文件。切换场景前重置测试账本。
 
 ```sh
-pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field --verbose
+evidence test --target "$TEST_URL" --auth-profiles "$AUTH_PROFILES" --rule input.forbidden_field --verbose
 ```
 
 提交 `total_amount_minor` 必须返回 `422` 和问题类型 `https://evidence.local/problems/input.forbiddenField`。如果服务端返回 `201`，把失败调用、操作的 `contract.forbiddenFields` 和 `.evidence/delivery/implementation/triage.json` 中的 `forbidden-field-accepted` 交给实现人员。共用的 `protocol.json` 说明先检查角色，再校验字段。可按 [Bruno 交接说明](../how-to/ai-coding-workflow) 回放已映射的前置链和反例。
@@ -80,14 +70,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 
 ### 第四步：回放完整计划并核验产物
 
-前端团队可以根据角色、HAL 动作和字段责任，在[产品仓库编写测试](../how-to/ai-coding-workflow)，核对实际提交的字段和所选页面的金额格式。以下 HTTP 回放核对服务端的计算与拒收行为。
-
-```sh
-pnpm example:commodity-rfp:accept
-pnpm evidence export --workspace examples/commodity-rfp --verify
-```
-
-第一条命令用临时端口上的参考服务运行当前验收计划，并打印实际流程数、步骤数与漂移数。第二条只核验导出文件。运行 `pnpm example:commodity-rfp:accept-python` 可以用 Python 实现回放同一计划。
+按角色、HAL 动作与字段责任在[产品仓库编写测试](../how-to/ai-coding-workflow)，核对提交字段及金额展示格式。沿用第三步的服务地址与凭据，从 `test` 命令中去掉 `--rule input.forbidden_field`，即可执行完整的 HTTP 计划。用 `evidence export --verify` 离线核对发布产物。
 
 ## 3. 两种方式实测对比
 

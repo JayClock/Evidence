@@ -63,7 +63,7 @@ To keep stories readable for domain experts while compiling cleanly into black-b
 
 Both `Party → role.party` and `Evidence → role.evidence` are **structural bindings**, never standalone activities. Evidence roleification applies to point-in-time records such as confirmations, not `fulfillment_request`:
 
-- A confirmation fulfilling a foreign slot (such as `自动代扣确认` in `examples/video-vip-membership`) carries an inline role badge (`扮演：充值确认`) on its document card;
+- A confirmation fulfilling a foreign slot (such as `自动代扣确认` in `video-vip-membership`) carries an inline role badge (`扮演：充值确认`) on its document card;
 - Causal references in `basedOn` and step `values` close each cycle's request independently, lighting up the exact `party_link` and `roleify_link` edges on the canvas.
 
 ### 4. Three kinds of short stories and Journey composition

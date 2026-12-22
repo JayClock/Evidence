@@ -7,14 +7,11 @@ runs that use the comparator. The prebuilt binary needs neither Go nor Docker.
 
 ```bash
 pnpm install
-pnpm examples:fetch
 npx nx run-many -t test typecheck lint
 npx nx start desktop
 ```
 
-Git checks out the [example repositories](docs/examples.en.md) at the commits
-in `examples.lock.json`. To run only the commands below, fetch just the
-procurement workspace with `pnpm examples:fetch commodity-rfp`.
+Use your own workspace for the commands below. Public repositories and optional snapshot downloads are in the [example index](docs/examples.en.md).
 
 ## Local environment variables
 
@@ -55,9 +52,9 @@ the CLI and desktop. For example:
 
 ```bash
 pnpm exec nx build cli
-pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
-pnpm evidence compile --workspace examples/commodity-rfp
-pnpm evidence export --workspace examples/commodity-rfp --openapi
+pnpm evidence check --workspace ./my-workspace
+pnpm evidence compile --workspace ./my-workspace
+pnpm evidence export --workspace ./my-workspace --openapi
 ```
 
 The API projection uses business aggregate roots rather than deployment Context
@@ -67,15 +64,14 @@ context ownership.
 ## Unified contracts and acceptance CLI
 
 Build once, then use the same `evidence` entry point for model checks, contract
-export, API evolution and HTTP acceptance:
+export, API evolution and HTTP acceptance. Set `TEST_URL` to your service and `AUTH_PROFILES` to the path to your local test credentials.
 
 ```bash
 pnpm exec nx build cli
 pnpm evidence --help
-pnpm evidence check --workspace examples/commodity-rfp --json
-pnpm evidence export --workspace examples/commodity-rfp
-# This example provisions local subjects and starts the test service for you.
-pnpm example:commodity-rfp:accept
+pnpm evidence check --workspace ./my-workspace --json
+pnpm evidence export --workspace ./my-workspace
+pnpm evidence test --workspace ./my-workspace --target "$TEST_URL" --auth-profiles "$AUTH_PROFILES"
 pnpm api:setup
 pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
@@ -116,9 +112,7 @@ machine-readable results, including derivations skipped when the clock header
 is disabled. `test --as-of` changes only the request clock, not compiled expected
 values. Configure `acceptance.clockHeader: null` for a service with no trusted test
 clock. Playwright API Testing needs no browser download. See the
-[example index](docs/examples.en.md) for the teaching workspaces. Nx provisions `oasdiff` for `pnpm examples:verify` to compare the two
-order-evolution workspaces. When running `evidence diff` directly from a source
-checkout, use `pnpm api:setup` first.
+[example index](docs/examples.en.md) for the teaching workspaces.
 
 API diff uses the pinned native `oasdiff` provisioned explicitly by
 `pnpm api:setup`, not by `pnpm install`. Setup downloads the official release and
@@ -132,7 +126,7 @@ on `PATH`. `EVIDENCE_OASDIFF_BIN` takes precedence to select an explicitly insta
 matching binary. Missing/incompatible tools fail closed with full diagnostics;
 comparison never downloads a binary.
 
-The generated workflows call `evidence verify contract`, `evidence verify acceptance`
+The generated workflows install the published CLI pinned in `.evidence-cli-version` at the business repository root. They call `evidence verify contract`, `evidence verify acceptance`
 and `evidence verify contract-fuzz`. The last two require an explicit test target.
 The contract gate runs the same pinned oasdiff as the CLI. The fuzz workflow installs
 Schemathesis 4.35.0 (`st`) with Python 3.12. Verification writes JSON and Markdown
@@ -174,7 +168,7 @@ CLI bundle with Electron’s embedded Node runtime.
 
 Every PR runs the desktop build, CLI parity and smoke checks. PRs confined to
 `apps/docs/`, `docs/`, `openwiki/` or root Markdown files skip the installed CLI
-and business scenario checks. Pushes to `main` run all functional checks.
+and packaged integration checks. Pushes to `main` run all functional checks.
 
 The [Desktop checks workflow](.github/workflows/desktop.yml) also runs full
 performance sampling daily at 02:17 UTC, on manual dispatch and before desktop

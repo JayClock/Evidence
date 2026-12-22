@@ -74,7 +74,7 @@ Every entity carries a permanent UUID `id`, a globally unique business `key` (us
 | `signs`      | A terminal `proposal` in `pre_contract` signs a `contract` in a Contract Context                                  | Both endpoint cardinalities are optional. Only `primary` flow is allowed. Omit `terminalRemedyKind`.                                                                                                                                           |
 | `plays_role` | Binds `Party → role.party` or `Evidence → role.evidence`                                                          | Disallows `sourceCardinality` and `targetCardinality`; `flowKind` (if present) must be `primary`.                                                                                                                                              |
 
-Example `plays_role` binding from `examples/video-vip-membership`:
+Example `plays_role` binding from `video-vip-membership`:
 
 ```json
 {

@@ -69,9 +69,8 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
 pnpm nx test evidence-schema
 pnpm nx test evidence-model-io
 
-pnpm examples:fetch commodity-rfp
 pnpm nx build cli
-pnpm evidence inspect --workspace examples/commodity-rfp --json
+pnpm evidence inspect --workspace ./my-workspace --json
 ```
 
 > Related: [`evidence-schema` Library](/en/libraries/evidence-schema) · [DSL & JSON Schemas](/en/reference/dsl-schema) · [Workspace Layout & Git](/en/reference/workspace-layout)

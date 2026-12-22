@@ -82,9 +82,8 @@ The release is a self-contained `openapi.json`. Paths, schemas and examples live
 ```sh
 pnpm nx test evidence-api
 
-pnpm examples:fetch commodity-rfp
 pnpm nx build cli
-pnpm evidence export --workspace examples/commodity-rfp --verify
+pnpm evidence export --workspace ./my-workspace --verify
 ```
 
 > Related: [CI Contract & Acceptance Gates](/en/how-to/ci-gates) · [CLI Commands & Flags](/en/reference/cli)

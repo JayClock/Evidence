@@ -32,19 +32,19 @@ Domain stories turn a static model into a step-by-step timeline. Inside the desk
 
 ## Review a story or journey
 
-Download the workspaces from the [example index](../guide/examples) or run `pnpm examples:fetch` from the Evidence root to use the paths below.
+Download or clone the relevant model from the [example index](../guide/examples). Open the folder containing `.evidence/`.
 
-1. Open a workspace like `examples/column-subscription` and press `Cmd/Ctrl+3` to open **Business Flows**. The canvas flow menu prefixes assembled flows with Journey.
+1. Open a workspace like `column-subscription` and press `Cmd/Ctrl+3` to open **Business Flows**. The canvas flow menu prefixes assembled flows with Journey.
 2. Select a journey in the left navigation. The central story groups steps into acts and uses aliases to distinguish repeated instances. In a single story, expand **Previously completed steps** to review prerequisite documents.
 3. Select a step to expand its narration, document, and computed or carried-over fields in place. Use **Previous** and **Next** in the companion diagram to move between steps, and use its breadcrumbs to return to the origin of a delegated call. After dragging the diagram, click **Resume Follow**.
 
 ::: info Offline CLI Inspection
-Run `pnpm evidence story --workspace examples/freight-dispatch --flow late-settlement` (supporting `--format markdown|json|text` and `--export` to refresh `.evidence/stories/story.*`).
+From the freight workspace root, run `evidence story --flow late-settlement` with the installed CLI (supporting `--format markdown|json|text` and `--export` to refresh `.evidence/stories/story.*`).
 :::
 
 ## Run What-If Breach Simulations
 
-Open `examples/freight-dispatch` and select step 8 (**Unloading Request**) in `on-time-settlement`.
+Open `freight-dispatch` and select step 8 (**Unloading Request**) in `on-time-settlement`.
 
 Expand **What if this step breaches the agreement or times out?** at the bottom of the step. The choices come from the fulfillment conditions in the current model.
 

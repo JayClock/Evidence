@@ -92,20 +92,18 @@ flowchart LR
 
 ### Option 1: Explore the Desktop Workbench
 
-- **Prebuilt Installers**: Download platform installers and SHA-256 checksums from [GitHub Releases](https://github.com/evidence-modeling/Evidence/releases) (macOS Apple Silicon / Intel, Windows x64, Linux x64). On the [Commodity RFP repository](https://github.com/evidence-modeling/example-commodity-rfp), choose **Code → Download ZIP** and extract the archive.
-- **Run from Source** (requires **Node.js ≥ 22.22.2** and **pnpm 12.16.1**):
+Download the installer and SHA-256 checksum for your platform from [GitHub Releases](https://github.com/evidence-modeling/Evidence/releases). You can also start the desktop from source with Node.js 22.22.2 or newer in the 22.x line and pnpm 12.16.1.
 
 ```sh
 git clone https://github.com/evidence-modeling/Evidence.git
 cd Evidence
 pnpm install
-pnpm examples:fetch commodity-rfp
 pnpm desktop
 ```
 
-1. Choose **Open Local Project** (`Cmd/Ctrl+O`) and select the extracted folder containing `.evidence/`, or `examples/commodity-rfp` in the source checkout.
-2. Press `Cmd/Ctrl+3` to open **Business Flows**, select `order-from-quotation`, and play the simulation across inquiry, quotation, order, payment, delivery, and invoicing.
-3. Expand the server-computed fields on the order step to verify the derived total (`15,000` minor units), and press `Alt+D` to inspect projected OpenAPI interfaces and acceptance coverage.
+1. From the home screen, create a project from the **Procurement** template or use **Open Local Project** (`Cmd/Ctrl+O`) to open a folder containing `.evidence/`.
+2. Press `Cmd/Ctrl+3` to open **Business Flows**, select a story and play its simulation.
+3. Read a step’s inputs, computed fields and supporting evidence. Open the Delivery Center to review the projected contract and acceptance plan.
 4. Paste your business text on the home screen and start AI drafting. Review the Story or Journey, submit batch comments, or restore a checkpoint, then save the draft to a local project.
 
 | Assistant                   | How to Connect                                                                                                                           |
@@ -116,68 +114,38 @@ pnpm desktop
 
 ### Option 2: Run the CLI Loop in Your Terminal
 
-Clone Evidence and run `pnpm install` as above. Run the CLI and reference service commands from the Evidence root. The fetch command checks out the example at the commit in [examples.lock.json](examples.lock.json).
+Install the CLI and run these commands from a workspace containing `.evidence/model/`, such as a project saved from the desktop’s built-in procurement template.
 
 ```sh
-pnpm examples:fetch commodity-rfp
-pnpm nx build cli
-pnpm evidence inspect --workspace examples/commodity-rfp
-pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
-pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation
-pnpm evidence export --workspace examples/commodity-rfp --verify
+npm install -g @jayclock/evidence-cli
+evidence --version
+evidence check
+evidence story
+evidence export
+evidence export --verify
 ```
 
-Expected key output:
+After editing the model, regenerate deliverables with `evidence export` and review them with `git diff`. A full export publishes stories and journeys in `.evidence/stories/stories.json`, with input digests and scope in `.evidence/markdown.json`. Run `evidence render` from the workspace to regenerate Markdown from the published JSON. To regenerate one redacted report, run `evidence render --report <stage>`.
 
-```text
-商品询价与订单签约 (commodity-rfp) — 27 entities, 24 relationships, 11 rules
-Model: commodity-rfp
-PASSED: static model checks (not HTTP acceptance)
-...
-Deliverables synchronized (exact byte comparison; no files written).
-```
-
-After editing a model, run `pnpm evidence export --workspace examples/commodity-rfp` to regenerate deliverables and review changes with `git -C examples/commodity-rfp diff`. A full export publishes stories and journeys in `.evidence/stories/stories.json`. `.evidence/markdown.json` records the scope and input digests. Keep the JSON from one publication at its original relative paths and run `evidence render --workspace <dir>` to rebuild Markdown offline for that scope. Use `evidence render --workspace <dir> --report <stage>` to rebuild one report from its redacted JSON without accessing the model or service. [Migration and rollback](https://evidence-modeling.github.io/Evidence/en/reference/workspace-layout#migrate-an-existing-workspace)
-
-A full export generates three managed GitHub Actions workflows by default. Use `evidence export --github-only` to refresh them alone. CI runs HTTP acceptance against an authorized test service and writes reports under `.evidence/reports/`. [CI gates and authorization inputs](https://evidence-modeling.github.io/Evidence/en/how-to/ci-gates)
+Generated GitHub Actions workflows install the exact CLI version committed in the business repository’s `.evidence-cli-version`. Use `evidence export --github-only` to refresh the workflows. [CI gates and authorization inputs](https://evidence-modeling.github.io/Evidence/en/how-to/ci-gates)
 
 ### Try signing before backend deployment
 
-Development outputs default to off. The commodity example enables all three targets under `delivery.development` in `.evidence/config.json`. In your own workspace, [choose types, HTTP or MSW](apps/docs/en/reference/workspace-layout.md#optional-development-outputs) independently.
-
-```sh
-pnpm evidence export --workspace examples/commodity-rfp
-pnpm evidence export --workspace examples/commodity-rfp --verify
-pnpm evidence mock --workspace examples/commodity-rfp --flow direct-order --port 4010
-```
+Enable the development targets you need under `delivery.development` in `.evidence/config.json`, then run `evidence export` from the workspace. [Optional development outputs](apps/docs/en/reference/workspace-layout.md#optional-development-outputs)
 
 Follow the [procurement walkthrough](apps/docs/en/guide/examples.md#procurement-with-typescript-http-and-msw) to use `delivery/development/types/api.d.ts` and replay the 4,500 order and the `422` rejection for a supplied total over HTTP or MSW. OpenAPI defines the types. The matching acceptance plan supplies the sequence and example facts. Stop replay and switch to the test service’s address and credentials for acceptance. Responses marked `X-Evidence-Mock: 1` fail service verification. [Re-export older plans](apps/docs/en/reference/workspace-layout.md#migrate-an-existing-workspace) even with generation disabled.
 
 ### Run Black-Box HTTP Acceptance
 
-`examples/commodity-rfp` ships with a zero-dependency Node.js reference backend so you can run the full HTTP acceptance suite locally in under a minute:
+For the complete application and its service and browser acceptance, use the instructions in the [procurement README](https://github.com/evidence-modeling/example-commodity-rfp#readme).
 
-```sh
-# Terminal 1: start the zero-dependency reference server (default port 8080)
-pnpm example:commodity-rfp:server
-
-# Terminal 2: load local-only test subject profiles and run black-box HTTP acceptance
-export EVIDENCE_ACCEPTANCE_AUTH_PROFILES="$(node --input-type=module -e 'import { fixtureProfiles } from "./examples/commodity-rfp/reference-server/server.mjs"; console.log(JSON.stringify(fixtureProfiles()))')"
-pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --tier smoke --tier happy
-pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field
-```
-
-Both signing requests include the SKU, quantity and unit price. For a quoted order, follow the HAL link on the quotation and submit the agreed terms. The server computes the totals, 4,500 and 15,000 minor units respectively, and rejects a caller-supplied `total_amount_minor` with HTTP 422.
-
-Run `pnpm example:commodity-rfp:accept` to replay HTTP acceptance on an ephemeral port. The runner follows `Location` and HAL links and checks the statuses and amounts for both signing paths. For your own service, use `--target` with its base URL.
-
-Follow `delivery/implementation/tasks.md` from `.evidence/INDEX.md` and use `plan.json` for assignments. Frontend developers can read `interactions.md` or run `pnpm evidence context 'direct-order#sign' --flow direct-order --workspace examples/commodity-rfp --audience frontend` to check which fields the buyer submits, which results they can read and what can happen next. Use the current HAL links for available actions. [Product tests](apps/docs/en/how-to/ai-coding-workflow.md) cover when and how the page displays the total.
+For your own service, enter the workspace root and run `evidence test --target "$TEST_URL"` with its test credentials. Start at `.evidence/INDEX.md` for the implementation tasks and acceptance plan.
 
 ---
 
 ## Compare Normal & Breach Outcomes in One Model
 
-In `examples/freight-dispatch`, unloading receipts in the transport contract drive settlement and invoicing across contract boundaries:
+In the freight dispatch example, unloading receipts in the transport contract drive settlement and invoicing across contract boundaries:
 
 | Actual Unloading Time                    | Settled Outcome in Story                                                                    |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -199,7 +167,7 @@ In `examples/freight-dispatch`, unloading receipts in the transport contract dri
 
 ## Business Examples
 
-The [example index](docs/examples.en.md) links to 14 independent business repositories and two engineering workflows. To run the commands below, fetch all examples with `pnpm examples:fetch` from the Evidence root. Run `pnpm examples:verify` to check models, stories, OpenAPI 3.1 contracts and HTTP acceptance suites.
+Browse the independent model repositories in the [example index](docs/examples.en.md). Check a pinned snapshot on demand or open the scheduled [example verification results](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml).
 
 | Level                                                      | Example                                                                                                 | Patterns Demonstrated                                                                                                                                                                       |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -220,10 +188,12 @@ The [example index](docs/examples.en.md) links to 14 independent business reposi
 
 ## Engineering Workflows
 
-- [Ingestion playground](https://github.com/evidence-modeling/example-ingestion-playground): draft from public contract clauses, a service blueprint, or an ambiguous spoken requirement.
-- [Order evolution](https://github.com/evidence-modeling/example-order-evolution): run `pnpm example:order-evolution:diff` for the contract diff and `pnpm example:order-evolution:accept` for the regression and incremental gates.
-- [Scoped service acceptance](https://github.com/evidence-modeling/example-freight-dispatch): use `pnpm example:freight-dispatch:accept-scoped` to test settlement while routing waybill dependencies to an HTTP stub.
-- [Cross-language acceptance](https://github.com/evidence-modeling/example-commodity-rfp): run `pnpm example:commodity-rfp:accept-python` against the Python standard-library backend using the same suite.
+- The ingestion playground provides public contract clauses, a service blueprint and a spoken requirement for drafting practice. [Ingestion playground README](https://github.com/evidence-modeling/example-ingestion-playground#readme)
+- Order evolution compares `v1` with `v2` and exercises regression and Definition of Done gates. [Order evolution README](https://github.com/evidence-modeling/example-order-evolution#readme)
+- Scoped freight acceptance checks settlement with a waybill dependency on a separate HTTP endpoint. [Freight dispatch README](https://github.com/evidence-modeling/example-freight-dispatch#readme)
+- The complete procurement application provides the service and browser acceptance entry point. [Procurement README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
+
+For order evolution and freight acceptance, use Node.js 22.22.2 or newer in the 22.x line. From each example repository root, run `scripts/install-evidence` and `scripts/evidence --version`. The output must match `evidence/<version>` for the exact version in the root `.evidence-cli-version`. Follow the example’s README for its commands and test setup.
 
 ---
 

@@ -80,23 +80,17 @@ import { withBase } from 'vitepress'
    - **`regression`** 执行基线流程；**`dod`** 选择新增、线协议指纹变化或标记 `dod` 的流程。指纹包含解析后的响应 Schema。
 3. **验证计划、兼容性与模糊测试**
    - `VerificationPlan` 记录适用的任务、输入和前置条件。`evidence verify contract` 检查模型及受管产物，并通过原生 `oasdiff` 对比有效的发布基线。`evidence verify acceptance --target <url>` 执行 HTTP 计划。
-   - `evidence verify contract-fuzz` 调用固定版本的 Schemathesis 检查业务项目的测试部署。生成的 GitHub Actions YAML 负责触发、检出和报告上传，门禁判定由 CLI 执行。框架仓库的文档 CI 使用本地参考后端验证教程。
+   - `evidence verify contract-fuzz` 调用固定版本的 Schemathesis 检查业务项目的测试部署。生成的 GitHub Actions YAML 负责触发、检出和报告上传，门禁判定由 CLI 执行。
 
 ---
 
 ## 5. 最小验证命令
 
 ```sh
-# 1. 运行验收与对比单元测试（如已运行过 pnpm api:setup）
+# 运行验收与对比单元测试（oasdiff 测试依赖 pnpm api:setup）
 pnpm nx run-many -t test -p evidence-acceptance-compiler,evidence-acceptance,evidence-delivery-pipeline
-
-# 2. 对内置参考后端跑通真实端到端 HTTP 验收
-pnpm examples:fetch
-pnpm nx build cli
-pnpm example:commodity-rfp:accept
-
-# 3. 一次性校验业务案例与工作流的模型、故事报告和导出产物
-pnpm examples:verify
 ```
+
+核心测试使用仓库内的模型与 HTTP 样本。公开快照由[独立案例作业](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)检查，服务验收在[采购应用仓库](https://github.com/evidence-modeling/example-commodity-rfp#readme)执行。
 
 > 参考关联：[分级案例与工作流](/guide/examples) · [接入 CI 契约与验收门禁](/how-to/ci-gates)

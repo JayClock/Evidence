@@ -14,9 +14,9 @@ covers:
 
 # Evidence CLI Commands & Flags
 
-After [installing the CLI from npm](../guide/installation), run `evidence --help` or `evidence --version` in your project. Source examples below use `pnpm evidence`; replace it with `evidence` when using the installed CLI.
+After [installing the CLI from npm](../guide/installation), run `evidence --help` and `evidence --version`. To use a built CLI from the Evidence source root, substitute `pnpm evidence` and pass `--workspace` explicitly.
 
-For commands that use `examples/`, run `pnpm examples:fetch` from the Evidence root first. With an independent [example checkout](../guide/examples), pass the folder containing `.evidence/` to `--workspace`.
+Examples use an installed CLI. Run each command from the workspace root or pass `--workspace` with the directory that contains `.evidence/`. Use `evidence inspect --json` to find context IDs and `evidence story` to see available flows. Commands using procurement or membership IDs assume the corresponding model from the [example index](../guide/examples).
 
 ## Global Options
 
@@ -82,7 +82,7 @@ For a local ACP executable, set `EVIDENCE_ACP_EXECUTABLE` to its absolute path. 
 ## `check`
 
 ```sh
-pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
+evidence check --scope "$CONTEXT_ID"
 ```
 
 - `--scope <id>`: Repeatable Context UUID specifying the boundary that must pass full responsibility closure checks.
@@ -94,8 +94,8 @@ pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b
 ## `story`
 
 ```sh
-pnpm evidence story --workspace examples/video-vip-membership --flow purchase-and-activate
-pnpm evidence story --workspace examples/commodity-rfp --export
+evidence story --workspace ./video-vip-membership --flow purchase-and-activate
+evidence story --export
 ```
 
 - `--flow <id>`: Filter by exact story ID.
@@ -116,16 +116,18 @@ If `API_CONTRACT_STORY_REMOVED` blocks export, run `evidence diff --review-remov
 Query the saved model before or after export. The positional argument is an operation ID or slice key. Use `--flow <id>` to look up an occurrence ID within a flow, or `--obligation` to look up a full obligation ID. Use one selector per invocation. Output is JSON.
 
 ```sh
-pnpm evidence context signContractCommodityOrder --workspace examples/commodity-rfp --audience frontend
-pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --workspace examples/commodity-rfp --audience testing
+evidence context signContractCommodityOrder --audience frontend
+evidence context 'order-from-quotation#sign' --flow order-from-quotation --audience testing
 ```
 
 The default `full` view returns the complete card and associated tasks. `frontend` returns integration tasks, field ownership, results the current role can read and possible next actions. `backend` returns service tasks, calculations and HTTP obligations. `testing` returns occurrences, HTTP obligations and business gaps. Views share the same `selection` and `verificationDigest`. Use `omitted` to see which fields were left out and follow the `full` query for more detail. An `uncompiled` result preserves the step and its reason. The desktop Delivery Center and MCP `get_implementation_context` tool query their captured revisions. For offline handoff, follow `tasks.md` from `.evidence/INDEX.md`. Action availability depends on the current HAL representation.
 
 ## `impact`
 
+Run this example from the order evolution repository root. [Order evolution README](https://github.com/evidence-modeling/example-order-evolution#readme)
+
 ```sh
-pnpm evidence impact --workspace examples/workflows/order-evolution/v2 --baseline-workspace examples/workflows/order-evolution/v1
+evidence impact --workspace ./v2 --baseline-workspace ./v1
 ```
 
 Build both manifests in memory from the saved models and settings. This reads no exported cards, writes no files and sends no HTTP requests. The JSON result lists additions, removals and semantic changes in `direct`, downstream capabilities in `dependents`, and changes to verification inputs in `verificationChanged`. Use `affectedTaskIds` for affected delivery work. `regressionCandidates` includes prerequisites for retesting. `byteChanged` and `assetBytesChanged` compare regenerated outputs. Use `export --verify` to check files on disk. Omitting the baseline or comparing different model IDs returns `unknown` and exits with `1`.
@@ -135,8 +137,8 @@ Build both manifests in memory from the saved models and settings. This reads no
 The CLI reads delivery and acceptance defaults from the [shared workspace settings](workspace-layout.md#shared-settings). Run `evidence export --verify` to check artifacts against the saved configuration. Explicit flags take priority. `init --no-github` records `delivery.githubWorkflows: false`.
 
 ```sh
-pnpm evidence export --workspace examples/commodity-rfp
-pnpm evidence export --workspace examples/commodity-rfp --verify
+evidence export
+evidence export --verify
 ```
 
 | Flag                                         | Effect                                                                                                                                                                              |
@@ -159,7 +161,7 @@ A full export also updates [selected development outputs](./workspace-layout#opt
 ## `mock`
 
 ```sh
-pnpm evidence mock --workspace examples/commodity-rfp --flow direct-order --port 4010
+evidence mock --flow direct-order --port 4010
 ```
 
 Select `http` in `delivery.development.mock` and run a full export first. `--flow` is required. The service binds to `127.0.0.1` on port `4010` by default. Choose `--port 0` for a free port. Stop with `Ctrl+C`. Startup checks the manifest and the published contract, plan and scenarios. For missing or stale files, run `evidence export` again. If the flow is unsupported, inspect `data.unsupported` in `mock/scenarios.json` for the step and reason.
@@ -199,7 +201,7 @@ The JSON report’s `input` includes `current`, an optional `baseline`, `execute
 
 ```sh
 TEST_URL=http://127.0.0.1:8080
-pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose
+evidence test --target "$TEST_URL" --verbose
 ```
 
 | Flag                                     | Effect                                                                                                                                                  |
@@ -248,7 +250,7 @@ When a command produces a verification result, it writes `.evidence/reports/<sta
 evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
 
-The published npm CLI uses the bundled `oasdiff` on supported platforms. For a source checkout, run `pnpm api:setup` before `pnpm evidence diff`. You can override the executable with `EVIDENCE_OASDIFF_BIN` if it matches the version required by the CLI.
+The published npm CLI uses the bundled `oasdiff` on supported platforms. For a source checkout, run `pnpm api:setup` before `evidence diff`. You can override the executable with `EVIDENCE_OASDIFF_BIN` if it matches the version required by the CLI.
 
 - Compares two workspace directories or two OpenAPI JSON files.
 - `--format json|markdown`: Output format (default `markdown`).

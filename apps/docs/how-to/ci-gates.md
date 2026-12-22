@@ -42,7 +42,7 @@ evidence export --workspace "$MODEL_DIR"
 
 ### 升级工具链与工作流
 
-用支持 `verify contract`、`verify acceptance` 和 `verify contract-fuzz` 的同一 CLI 版本生成 YAML 并在 CI 执行。设置业务仓库变量 `EVIDENCE_CLI_VERSION` 为确切 npm 版本，三个工作流都会安装此版本并缓存 npm 下载。省略版本时从源码构建。显式设置 `EVIDENCE_FRAMEWORK_REF` 时优先构建该 Git 引用，即使同时设有 npm 版本。源码仓库默认是 `evidence-modeling/Evidence`，默认引用是 `main`，可用 `EVIDENCE_FRAMEWORK_REPOSITORY` 指定其他仓库。
+在业务仓库根目录提交 `.evidence-cli-version`，用一行写明已发布的 `@jayclock/evidence-cli` 精确版本。使用同一版本生成支持 `verify contract`、`verify acceptance` 和 `verify contract-fuzz` 的工作流。三个工作流均从 npm 官方仓库安装该包及可选依赖，并核对 `evidence --version` 与原生 `oasdiff` 包的版本。版本文件无效或包缺失、不可用时，作业会在运行检查前失败。
 
 如果只有工作流模板变化，运行 `export --github-only`。发布格式或模型也有变化时，运行完整 `export`，再运行 `export --verify`。受管 YAML 带有内容摘要。可识别的原版旧工作流可以直接重生成。出现 `WORKFLOW_NOT_MANAGED` 时，将自定义或改动过的文件移出受管路径并备份后再生成。审阅变更，随匹配的工具链设置提交。
 
@@ -118,7 +118,7 @@ evidence verify acceptance --workspace "$MODEL_DIR" --gate dod --baseline-worksp
 
 在 JSON 的 `validation.data` 下查看 `conclusion`、`coverage.executed` 和 `disposition.allowContinue`。验收执行后可用 `acceptance.input` 下的 `current`、`baseline`、`executedSide` 与 `selectionDigest` 核对输入版本、实际执行侧和范围。`passed` 表示本次适用的必需检查实际通过。合法的空阶段或 DoD pending 可以返回 `0`，报告会保留零执行原因或原始失败，验收的 `passed` 为 `false`。显式指定的范围或过滤条件未命中会报错，缺失必需输入或证据会阻断。生成的工作流会在验证失败后尝试上传本次报告，找不到报告文件时上传步骤失败。用 `evidence render --workspace <dir> --report <stage>` 从该次脱敏 JSON 重建报告 Markdown，无需访问服务。
 
-在 Evidence 根目录运行 `pnpm examples:fetch` 获取案例。运行 `pnpm example:order-evolution:accept` 体验回归与增量双门禁，或运行 `pnpm example:freight-dispatch:accept-scoped` 体验自定义 HTTP 桩。入口见[工程工作流专题](/guide/examples#工程工作流专题)。
+可在订单演进仓库运行回归与增量完成门禁，在货运仓库运行分服务 HTTP 验收。[工程工作流专题](/guide/examples#工程工作流专题)
 
 ## OpenAPI 契约模糊测试
 
@@ -143,7 +143,7 @@ evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL" --mo
 ## 实测采购签约接口
 
 <DemoFilm scene="http-acceptance" title="服务端如何拒绝调用方覆盖总价？">
-  在商品采购参考示例中，先用内置 Stub 调试，再切换到本地采购参考服务。直接签约返回 201 和 4,500 分。请求中额外提交只读总价，服务返回 422，错误指针指向 /total_amount_minor。
+  这段录制先用内置 Stub 调试，再向当时的本地测试服务发送请求。直接签约返回 201 和 4,500 分。请求中额外提交只读总价，服务返回 422，错误指针指向 /total_amount_minor。
 </DemoFilm>
 
-片中实连只核对直接签约和覆盖总价这两个用例。检查报告时分开记录目标服务、状态码、字段指针和实际命中的断言。
+片中实连只核对直接签约和覆盖总价这两个用例。检查报告时记录目标服务、状态码、字段指针和实际命中的断言。运行当前的完整应用见[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)。

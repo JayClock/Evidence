@@ -9,15 +9,15 @@ nxTargets:
   - cli:build
   - evidence-acceptance:test
 covers:
-  - examples.lock.json
-  - tools/examples/fetch.mjs
+  - apps/cli/src/commands/context.ts
+  - apps/cli/src/commands/test.ts
 ---
 
 # End-to-End Walkthrough: Delivering a Verifiable Backend with Evidence + AI Coding
 
 `POST /commodity-orders` returned `201 Created` with `"total_amount_minor": 1` in the response body. Every unit test in the pull request was green—because the same coding session wrote both the controller and the tests from prose, and never tried smuggling a forged total in the request payload.
 
-Use `examples/commodity-rfp` to trace the two signing paths from the published capability card to the HTTP results.
+Use `commodity-rfp` to trace the two signing paths from the published capability card to the HTTP results.
 
 The core business rules cover two signing entry points:
 
@@ -35,17 +35,17 @@ Handing an 800-word Markdown spec of these requirements to a coding assistant ty
 
 ## 2. Switching to the Evidence Workspace: Four Steps to Green
 
-Now run the same delivery against the `.evidence/` workspace exported from `examples/commodity-rfp`.
+Use the procurement model to inspect the published expectations. For the full application, follow its repository’s setup and acceptance steps from the application root. [Procurement README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
 
 ### Step 1: Verify the Publication
 
+Run the installed CLI from the procurement model’s workspace root.
+
 ```sh
-pnpm examples:fetch commodity-rfp
-pnpm nx build cli
-pnpm evidence check --workspace examples/commodity-rfp
-pnpm evidence export --workspace examples/commodity-rfp --verify
-pnpm evidence context 'direct-order#sign' --flow direct-order --workspace examples/commodity-rfp --audience frontend
-pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --workspace examples/commodity-rfp --audience testing
+evidence check
+evidence export --verify
+evidence context 'direct-order#sign' --flow direct-order --audience frontend
+evidence context 'order-from-quotation#sign' --flow order-from-quotation --audience testing
 ```
 
 Open `.evidence/INDEX.md` and browse `.evidence/delivery/docs/index.html` offline. If you are migrating an older checkout, [rebuild the publication](../reference/workspace-layout#migrate-an-existing-workspace) before checking it.
@@ -56,22 +56,12 @@ Follow `tasks.md` from `.evidence/INDEX.md` to find the client and service tasks
 
 Look up `signContractCommodityOrder` in `.evidence/delivery/implementation/manifest.json` and follow the slice entry’s `file`. Use `data.cases` in that card to compare `direct-order#sign` and `order-from-quotation#sign`. Each case binds its own calculation, prerequisite chain and detail read. Direct signing has no quotation dependency. Quoted signing starts at the quotation’s advertised action and returns a `Location` for the newly signed order. See the [one-card workflow](../how-to/ai-coding-workflow) for the command and shared protocol.
 
-Start the reference server and load its local test profiles from the source checkout:
-
-```sh
-# Terminal 1: start the reference server (default port 8080)
-pnpm example:commodity-rfp:server
-
-# Terminal 2: export local test subject profiles
-export EVIDENCE_ACCEPTANCE_AUTH_PROFILES="$(node --input-type=module -e 'import { fixtureProfiles } from "./examples/commodity-rfp/reference-server/server.mjs"; console.log(JSON.stringify(fixtureProfiles()))')"
-```
-
 ### Step 3: Reproduce the Override Rejection
 
-Run the forbidden-field check against the test server. Reset the test ledger before changing scenarios.
+For your own test deployment, set `TEST_URL` to the service address and `AUTH_PROFILES` to the path to its local test profiles. Reset its test ledger before replaying a different scenario.
 
 ```sh
-pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field --verbose
+evidence test --target "$TEST_URL" --auth-profiles "$AUTH_PROFILES" --rule input.forbidden_field --verbose
 ```
 
 The attempt to supply `total_amount_minor` must return `422` and problem type `https://evidence.local/problems/input.forbiddenField`. If the service returns `201`, give the implementer the failing occurrence, the operation’s `contract.forbiddenFields`, and the `forbidden-field-accepted` entry in `.evidence/delivery/implementation/triage.json`. The shared `protocol.json` describes checking roles before validating fields. The [Bruno handoff](../how-to/ai-coding-workflow) shows how to replay a mapped request prefix and follow its negative case.
@@ -80,14 +70,7 @@ In the desktop Engineering Lens (`Shift+D`), select the matching story step and 
 
 ### Step 4: Replay the Full Plan and Verify Export Integrity
 
-Use role-specific HAL links and field ownership to [write tests in the product repository](../how-to/ai-coding-workflow) for submitted fields and the chosen amount format. The HTTP replay below checks service calculations and rejections.
-
-```sh
-pnpm example:commodity-rfp:accept
-pnpm evidence export --workspace examples/commodity-rfp --verify
-```
-
-The first command runs the current plan against the reference service on an ephemeral port and prints the observed flow, step and drift counts. The second checks the exported files without invoking the service. Use `pnpm example:commodity-rfp:accept-python` to replay the same plan against the Python implementation.
+Use role-specific HAL links and field ownership to [write tests in the product repository](../how-to/ai-coding-workflow) for submitted fields and amount formatting. Run the complete HTTP plan with the same test service and credentials from step 3 and omit `--rule input.forbidden_field`. Use `evidence export --verify` for offline publication verification.
 
 ## 3. Side-by-Side Comparison
 

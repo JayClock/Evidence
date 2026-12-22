@@ -6,19 +6,16 @@
 
 ## 获取案例
 
-14 个业务案例和两个工程工作流各有独立的 GitHub 仓库。体验桌面端时，点击下表中的案例，在仓库页面选择 **Code → Download ZIP** 并解压，也可以直接克隆，例如 `git clone https://github.com/evidence-modeling/example-commodity-rfp.git`。在桌面端点击「打开本地项目」（`Cmd/Ctrl+O`），选择包含 `.evidence/` 的目录。订单演进的 `v1` 和 `v2` 位于同一仓库，分别打开即可。起草练习场提供起草素材。
+在桌面端打开自己的工作区，或用内置模板新建项目。查看公开模型时，到下表的案例仓库选择 **Code → Download ZIP**，也可以克隆仓库，再打开包含 `.evidence/` 的目录。订单演进的 `v1` 和 `v2` 是同一仓库中的两个工作区。
 
-运行 CLI 演示和参考服务时，先准备 Git 和 Node.js，在 [Evidence](https://github.com/evidence-modeling/Evidence) 根目录执行以下命令。主仓库的 [examples.lock.json](../examples.lock.json) 按本地 `examples/` 下的相对路径记录各示例仓库的完整提交 SHA。
+如需核对指定快照，请在 Evidence 仓库根目录准备 Git、Node.js 22.22.2 或更新的 22.x 版本和 pnpm，再从 [examples.lock.json](../examples.lock.json) 中选一个或多个名称。省略名称时，命令会显示用法并退出。
 
 ```sh
-pnpm install
-pnpm examples:fetch
-pnpm nx build cli
+pnpm examples:fetch commodity-rfp
+pnpm examples:fetch --check commodity-rfp
 ```
 
-也可以用 `node tools/examples/fetch.mjs` 获取全部案例。只需一个案例时，运行 `pnpm examples:fetch commodity-rfp` 或 `pnpm examples:fetch workflows/order-evolution`，后者会同时获取两个版本。获取对应案例后，下文的 `pnpm` 命令都在 Evidence 根目录执行。
-
-主仓库忽略本地 `examples/` 目录。每个案例都有独立的 Git 历史。再次获取时，只有工作区干净且 HEAD 处于分离状态的仓库才会切换提交。手动检出的分支和本地修改都会保留。用 `pnpm examples:fetch --check` 核对所有案例的提交是否与锁文件一致、工作区是否干净。
+命令按指定的提交将案例检出到 `examples/`。`--check` 离线核对本地 HEAD 和工作区是否与锁定值一致。干净且已匹配的工作区保留当前分支。切换到不同提交需要干净的工作区和分离的 HEAD。采购锁定快照早于 Spring Boot 应用，本地检出也可能有更新的版本。运行完整应用请查阅[采购案例当前的 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)。
 
 ## 前端接入
 
@@ -26,7 +23,7 @@ pnpm nx build cli
 
 从每个案例的 `.evidence/INDEX.md` 找到自包含 OpenAPI，生成请求和响应类型。服务启动后访问 `GET /`，按当前角色返回的 `_links` 判断可执行的操作，`title` 可供界面文案参考。集合页从 `_embedded` 取数据，沿 `next` 翻页。遇到 `application/problem+json` 时，有 `errors[].pointer` 就定位到表单字段，否则在操作级显示问题。按故事和 `interactions.md` 中的字段责任编写产品测试，由前端团队决定哪些可读字段需要显示。
 
-工作区默认使用 Bearer 认证和偏移分页。商品询价、多渠道零售、货运和订单演进的本地参考服务在配置中显式启用了角色与主体请求头。商品询价和专栏订阅演示游标分页。详见[客户端迁移说明](../apps/docs/architecture/api-projection.md)。
+工作区默认使用 Bearer 认证和偏移分页。各案例的认证和分页设置见其 `.evidence/config.json`。商品询价和专栏订阅演示游标分页。详见[客户端迁移说明](../apps/docs/architecture/api-projection.md)。
 
 ## 业务领域案例
 
@@ -49,32 +46,13 @@ pnpm nx build cli
 
 ## 工程工作流专题
 
-- [起草练习场](https://github.com/evidence-modeling/example-ingestion-playground)：用公开合同、服务蓝图和口头需求演练渐进起草。
-- [订单契约演进](https://github.com/evidence-modeling/example-order-evolution)：用 `pnpm example:order-evolution:diff` 查看契约变更，用 `pnpm example:order-evolution:accept` 跑回归与增量双门禁。
-- [分服务验收](https://github.com/evidence-modeling/example-freight-dispatch)：用 `pnpm example:freight-dispatch:accept-scoped` 把托运依赖映射到 HTTP 测试替身，只验收结算。
-- [跨语言验收](https://github.com/evidence-modeling/example-commodity-rfp)：用 `pnpm example:commodity-rfp:accept-python` 对 Python 标准库后端运行同一套验收。
+- 起草练习场提供公开合同、服务蓝图和口头需求，用于练习起草与审阅。[起草练习场 README](https://github.com/evidence-modeling/example-ingestion-playground#readme)
+- 订单演进比较 `v1` 和 `v2`，分别验证回归门禁与增量完成门禁。[订单契约演进 README](https://github.com/evidence-modeling/example-order-evolution#readme)
+- 货运分服务验收将托运依赖指向独立的 HTTP 端点，专门验证结算。[货运调度 README](https://github.com/evidence-modeling/example-freight-dispatch#readme)
+- 完整采购应用提供服务与浏览器验收入口。[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
 
-## 一键校验与服务验收
+订单和货运案例使用 Node.js 22.22.2 或更新的 22.x 版本。在各自仓库根目录运行 `scripts/install-evidence` 与 `scripts/evidence --version`。输出应为 `evidence/<版本>`，版本与仓库根目录的 `.evidence-cli-version` 一致。业务命令与测试环境以案例 README 为准。
 
-- **全量校验案例库**（检查命名、履约动作、作用域、故事报告与导出同步，并自动运行领域 Stub 和已有的参考服务验收）：
+## 独立快照验证
 
-```sh
-pnpm examples:verify
-```
-
-- **单案例更新故事报告或产物**：
-
-```sh
-pnpm evidence story --workspace examples/commodity-rfp --export
-pnpm evidence export --workspace examples/commodity-rfp
-```
-
-- **对接并验收自己的测试服务**：先启动可重置测试账本的 HTTP 服务并设置 `TEST_URL`，例如仅运行货运逾期分叉场景：
-
-```sh
-TEST_URL=http://127.0.0.1:8080
-pnpm evidence test --workspace examples/freight-dispatch --filter late-settlement --target "$TEST_URL" --verbose
-```
-
-> [!TIP]
-> 主故事与分支故事往往复用相同的初始业务单据编号；对比两条故事（如 `on-time-settlement` 与 `late-settlement`）的 HTTP 验收结果时，请在两轮测试之间重置测试服务的账本数据。
+独立作业在临时目录检出指定提交，安装本次运行固定的 CLI 版本，检查已声明的模型范围、流程、故事内容和导出字节。纯材料仓库只检查文件完整性。手动运行时选择一个锁文件中的名称或 `all`，也可打开定时运行记录，下载各案例的结果和日志。应用与浏览器测试由各案例仓库执行，结果中附对应的 Actions 链接。[Evidence 案例验证](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)

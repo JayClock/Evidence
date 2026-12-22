@@ -83,9 +83,8 @@ covers:
 pnpm nx test evidence-api
 
 # 内存重投影并与工作区已提交发布物逐字节比对
-pnpm examples:fetch commodity-rfp
 pnpm nx build cli
-pnpm evidence export --workspace examples/commodity-rfp --verify
+pnpm evidence export --workspace ./my-workspace --verify
 ```
 
 > 参考关联：[接入 CI 契约与验收门禁](/how-to/ci-gates) · [CLI 命令与参数](/reference/cli)

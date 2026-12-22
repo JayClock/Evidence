@@ -73,16 +73,16 @@ npx --yes @usebruno/cli@4.3.0 run "$BRUNO_FLOW_DIR" --env test --sandbox safe --
 
 每条独立流程开始前重置测试账本并重载种子，派生用例和重试也按此处理。运行失败时在 `bruno-tool-binding.json` 中定位失败请求的调用实例、义务 ID 与反例来源，再查 `.evidence/delivery/implementation/triage.json`。Bruno 提供可执行请求序列，并标记未覆盖义务。用原生 `evidence test` 执行正式验收，包括幂等、真实并发、有界轮询和完整响应 Schema 校验。Bruno 运行与离线查阅分别提供实际完成的检查证据。
 
-在 Evidence 根目录运行 `pnpm examples:fetch commodity-rfp` 获取示例。[采购实录](../guide/ai-coding-walkthrough)演示如何启动 Node 参考服务、加载测试凭据和验证禁填字段。用 `pnpm example:commodity-rfp:accept` 或 `pnpm example:commodity-rfp:accept-python` 完整回放示例。测试自己的服务时，使用本地认证配置运行 `evidence test --target "$TEST_URL"`。单独运行 `evidence export --verify` 可核验已保存的发布产物，期间不会发送 HTTP 请求。
+测试自己的服务时，使用本地测试凭据运行 `evidence test --target "$TEST_URL"`。用 `evidence export --verify` 离线核对已发布的文件。可按[采购实录](../guide/ai-coding-walkthrough)追踪禁填字段检查。完整应用的运行入口见[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)。
 
 ## 4. 在产品仓库编写前端测试
 
 前端接手的是 `client` 任务。按 `operationRefs` 找到操作，再按故事和调用实例查前置条件与完成判据。服务实现和验证任务的 `obligationRefs` 只含 `{ "kind": "acceptance", "obligationId": "…" }` 形式的 HTTP 引用。验证依赖相应的服务任务和业务前置，可以独立于页面开发运行。没有可执行义务时，先查业务缺口。
 
-以采购签约为例，在仓库根目录运行以下命令。
+以采购签约为例，用已安装的 CLI 在采购模型工作区根目录执行。
 
 ```sh
-pnpm evidence context 'direct-order#sign' --flow direct-order --workspace examples/commodity-rfp --audience frontend
+evidence context 'direct-order#sign' --flow direct-order --audience frontend
 ```
 
 1. 用采购方身份读取入口，从当前 HAL 响应找 `ev:sign-commodity-order`。换成供货方或已签约的报价，检查应用如何处理没有这条动作链接的情况。服务仍需校验每次请求的权限。
@@ -103,4 +103,4 @@ pnpm evidence context 'direct-order#sign' --flow direct-order --workspace exampl
 
 - [宏观确定性，微观灵活性：AI 时代的后端研发控制面](/concepts/ai-coding-paradigm) — 理解人、Evidence 与编码助手的三方分工。
 - [三道独立关卡](/concepts/three-gates) — 弄清静态检查、故事推演和运行时 HTTP 验收各自的职责边界。
-- [端到端实录：用 Evidence + AI Coding 交付可验证后端](/guide/ai-coding-walkthrough) — 用真实 `examples/commodity-rfp` 案例看一次从红灯拦截到全量跑绿的完整过程。
+- [端到端实录：用 Evidence + AI Coding 交付可验证后端](/guide/ai-coding-walkthrough) — 用采购签约模型追踪能力卡、总额派生与禁填字段的 HTTP 断言。

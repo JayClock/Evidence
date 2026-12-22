@@ -33,7 +33,7 @@ covers:
 ### 什么时候选 CEL `derivation`，什么时候选 `capability-output`？
 
 - **用内联 CEL `derivation`**：确定性的算术、区间扣款、日期加减或前置单据聚合（如 `order.quantity * order.unit_price_minor`）。
-- **用边界角色能力 `capability-output`**：涉及复杂领域算法、工作日历/费率表或外部网关调用（如 `examples/video-vip-membership` 中 `role.entitlement-calculator` 的 `calculate_entitlement_window`、`role.payment-channel` 的 `execute_auto_debit`）。先通过 `upsert_entities` 声明操作的 `inputs`、`outputs`、`errors`（`409`/`422`/`502`/`503`）及 `idempotency`，通过 `upsert_relationships` 关联凭证，再用 `upsert_entities`（`source.kind: "capability-output"`，新字段可加 `createFromOutput: true`）绑定到目标属性。
+- **用边界角色能力 `capability-output`**：涉及复杂领域算法、工作日历/费率表或外部网关调用（如 `video-vip-membership` 中 `role.entitlement-calculator` 的 `calculate_entitlement_window`、`role.payment-channel` 的 `execute_auto_debit`）。先通过 `upsert_entities` 声明操作的 `inputs`、`outputs`、`errors`（`409`/`422`/`502`/`503`）及 `idempotency`，通过 `upsert_relationships` 关联凭证，再用 `upsert_entities`（`source.kind: "capability-output"`，新字段可加 `createFromOutput: true`）绑定到目标属性。
 
 ::: warning 待决定的字段来源会阻塞 API 阶段门禁
 尚未指定来源、能力输出或派生规则的关键数据在体检中记为待决，会使 `isStageGateReady` 保持关闭：模型依然可以保存到磁盘，但阶段门禁不会放行发布。
@@ -41,11 +41,11 @@ covers:
 
 ## 第二步：编写并绑定 CEL 派生规则
 
-在 `examples/commodity-rfp` 的词典里搜索「订单总价」，核对商品订单合同的 `total_amount_minor`、订购数量和每件单价。「问 AI」会准备一个只读问题，发送前可以编辑。若自己的模型仍缺少规则，回到工程视角的字段审阅，发起建模请求并核对变更。
+在 `commodity-rfp` 的词典里搜索「订单总价」，核对商品订单合同的 `total_amount_minor`、订购数量和每件单价。「问 AI」会准备一个只读问题，发送前可以编辑。若自己的模型仍缺少规则，回到工程视角的字段审阅，发起建模请求并核对变更。
 
 > 「将订单总价绑定到 `quantity * unit_price_minor` 的 CEL 派生规则，并移除与之冲突的输入来源。」
 
-在示例仓库查看 [rule--order-total.json](https://github.com/evidence-modeling/example-commodity-rfp/blob/main/.evidence/model/rules/rule--order-total.json)。若要核对锁定版本，在 Evidence 根目录运行 `pnpm examples:fetch commodity-rfp`，然后打开 `examples/commodity-rfp` 中的 `.evidence/model/rules/rule--order-total.json`。
+在采购模型的规则文件里核对绑定、表达式和目标字段。[rule--order-total.json](https://github.com/evidence-modeling/example-commodity-rfp/blob/main/.evidence/model/rules/rule--order-total.json)
 
 - `bindings.order.ref` 指向订单合同实体 UUID；
 - `expression` 使用高精度整数运算（分单位 `int`）计算 `order.quantity * order.unit_price_minor`；
@@ -55,7 +55,7 @@ covers:
 
 导出契约后，`total_amount_minor` 仅出现在查询与响应体中，不会出现在签约请求的合法入参里。为了防止后端实现「允许请求体顺带传一个 `total_amount_minor` 并直接落库」，验收编译器会从故事中的成功步骤自动派生 `input.forbidden_field` 负向用例（无需手写拒收步骤）。
 
-在 `examples/commodity-rfp/.evidence/acceptance/evidence-acceptance.json` 中，`direct-order__neg__sign__input-forbidden-field-total_amount_minor` 专门测试客户端覆盖攻击：
+在 `.evidence/acceptance/evidence-acceptance.json` 中，`direct-order__neg__sign__input-forbidden-field-total_amount_minor` 专门测试客户端覆盖攻击：
 
 - **`inputs`**：提交 `quantity: 3`、`unit_price_minor: 1500`、`sku: "cotton-01"`，同时故意携带只读派生字段 `total_amount_minor`；
 - **`status`**：`422`；
@@ -64,8 +64,8 @@ covers:
 导出与定向验证命令：
 
 ```sh
-pnpm evidence export --workspace examples/commodity-rfp --verify
-pnpm evidence test --workspace examples/commodity-rfp --rule input.forbidden_field --target "$TEST_URL"
+evidence export --verify
+evidence test --rule input.forbidden_field --target "$TEST_URL"
 ```
 
 业务规则本身的边界拒绝（如资格门槛或金额上限）则通过规则上的 `counterexamples` 声明；导出后，`total_amount_minor` 以及绑定了 `capability-output` 的字段都不会出现在请求入参中（后者还会为接口契约补上 `502` / `503` 能力异常响应）。如果测试服务没有拒绝手填的总价或违背能力契约，黑盒验收会立即在该步骤亮红灯（对能力错误可使用 `--rule capability.error` 定向筛选）。状态派生（例如凭确认记录与实际交付件数判定是否履约完成）同样适用这一纪律。更多规则语法详见 [DSL 与 JSON Schema 参考](../reference/dsl-schema)。

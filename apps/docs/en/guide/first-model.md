@@ -48,16 +48,16 @@ Select **Start AI Drafting** to open a local draft. Review signing, payment, and
 
 ## Step 3: Export Contracts and Hand Off to Implementers
 
-From the framework repository root, point `MODEL_DIR` at your new workspace and run static check plus export:
+Install the CLI and point `MODEL_DIR` at the project you just saved.
 
 ```sh
 MODEL_DIR="/path/to/commodity-order"
-pnpm evidence check --workspace "$MODEL_DIR"
-pnpm evidence export --workspace "$MODEL_DIR"
-pnpm evidence export --workspace "$MODEL_DIR" --verify
+evidence check --workspace "$MODEL_DIR"
+evidence export --workspace "$MODEL_DIR"
+evidence export --workspace "$MODEL_DIR" --verify
 ```
 
-To use the complete reference model, run `pnpm examples:fetch commodity-rfp` from the Evidence root and set `MODEL_DIR=examples/commodity-rfp`.
+To compare with a complete model, open the procurement workspace from the [example index](./examples) and point `MODEL_DIR` at its root.
 
 Hand the generated index and slice artifacts (rather than a long natural-language spec) to your frontend/backend team or coding agent:
 
@@ -77,7 +77,7 @@ Start your service against a clean test ledger, provide local test subject profi
 
 ```sh
 TEST_URL=http://127.0.0.1:8080
-pnpm evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
+evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
 ```
 
 If any step fails, check `.evidence/delivery/implementation/triage.json` and the first failing step's HTTP status, response shape, or assertion — such as returning `422 input.forbiddenField` when a client attempts to supply `total_amount_minor`, or returning valid HAL `_links` and `Location` headers. You can also press `Shift+D` in the desktop workbench to debug steps in place against your backend. See [The Three Independent Gates](../concepts/three-gates).
@@ -90,4 +90,4 @@ If any step fails, check `.evidence/delivery/implementation/triage.json` and the
   The direct order totals 3 × 1,500 = 4,500 minor units. Check the delivery request time and the deadline 72 hours later, then review the assumptions proposed by the AI.
 </DemoFilm>
 
-In the reference project `examples/commodity-rfp`, `order-from-quotation` signs a separate order for 12 × 1,250 = 15,000 minor units. The server calculates totals on both paths.
+In the reference project `commodity-rfp`, `order-from-quotation` signs a separate order for 12 × 1,250 = 15,000 minor units. The server calculates totals on both paths.

@@ -1,6 +1,6 @@
 # Evidence 文档与文章系列实施方案：宏观确定性、业务绑定与 AI Coding 闭环
 
-> 状态：已结合最新代码实践更新并落地至 `apps/docs/` 与仓库开源文档（内部设计文档）  
+> 状态：已落地，本文保留首版文档与文章的实施记录。当前案例入口见[分级案例与工作流](../../apps/docs/guide/examples.md)。  
 > 适用仓库：`Evidence-Framework`（`apps/docs/` 中英双语文档站 + 仓库开源文档 + 对外技术专栏/社区长文）  
 > 落位说明：本方案存放于 `docs/internal/`（`tools/docs/check-docs-drift.mjs` 允许的内部规范目录），不影响 `pnpm docs:check` 门禁。
 
@@ -91,8 +91,8 @@
        - 完整协议校准：使用 `evidence test`（默认回退读取 `acceptance.targetHost`，支持 `--target <url>`、`EVIDENCE_ACCEPTANCE_AUTH_PROFILES` / `--auth-profiles`、`--tier` / `--rule` / `--bail` / `--no-bail` / `--scope` / `--stub-map`），覆盖 Bruno 无法单独验证的 `nativeOnlyChecks`（`idempotency.replay`、`idempotency.conflict`、`cache.conditional_get`、`concurrency.singleton_race`）与 Prism Schema 漂移检查；模型变更期可开启 `evidence export --watch` 自动同步。
   4. **对症排查：用这套工作流根治的 5 个 AI Coding 坏味道**：表格对照需求模糊、前馈痴迷、虚假胜利、上下文倾倒、状态污染（跨流程账本未隔离导致意外 `409 state.conflict`）的识别信号与处理办法。
   5. **给 Coding Agent 的最小工作区指令模板**：说明 `evidence export` 已自动维护 `AGENTS.md` 受管区块，再给出可直接补充在受管区块之外的极简业务服务启动/账本重置与验证指令模板。
-- **仓内实证素材**：`examples/commodity-rfp` 的 `.evidence/INDEX.md`、`AGENTS.md`、`index/manifest.json`、切片卡、`triage.json`、`evidence export` / `evidence test`（含 `EVIDENCE_ACCEPTANCE_AUTH_PROFILES`）命令、`pnpm example:commodity-rfp:server`。
-- **验收标准**：所有命令行可在仓库根目录真实执行；`nxTargets` 校验通过；中英双语 Frontmatter 完全一致。
+- **仓内实证素材**：`commodity-rfp` 的 `.evidence/INDEX.md`、`AGENTS.md`、`index/manifest.json`、切片卡、`triage.json`、`evidence export` / `evidence test`（含 `EVIDENCE_ACCEPTANCE_AUTH_PROFILES`）命令、当时的本地测试服务。
+- **验收标准**：所有命令行可在所需的工作区执行；`nxTargets` 校验通过；中英双语 Frontmatter 完全一致。
 
 ### 篇 2（P2）：《宏观确定性，微观灵活性：AI 时代的后端研发控制面》
 
@@ -140,7 +140,7 @@
      - 上游澄清（自然语言 → 履约模型）：**推断型**，借助 AI 语义理解与人类审阅收敛歧义。
      - 下游投影与门禁（模型 → OpenAPI 3.1 + 黑盒考卷）：**100% 计算型**，确定性代码转换、零幻觉、由 `evidence export --verify` 与 `oasdiff` 守门。
   4. **仓库即规范（Repository as Spec）**：所有模型、故事、契约与验收同仓 Git 版本化，PR 评审直接审业务事实变更而非口头转述。
-- **仓内实证素材**：结合 `examples/performance-agreement`（KPI 约定 → 凭证 → 跨期引用核算 + HTTP 409 锁账拦截）与 `docs/api-projection.md` / `architecture/api-projection.md` 的投影规则。
+- **仓内实证素材**：结合 `performance-agreement`（KPI 约定 → 凭证 → 跨期引用核算 + HTTP 409 锁账拦截）与 `docs/api-projection.md` / `architecture/api-projection.md` 的投影规则。
 - **验收标准**：概念映射准确无误，与 `architecture/api-projection.md`（偏底层实现细节）形成“原理认知 vs 代码架构”清晰分层。
 
 ### 篇 4（P4）：《从踩坑坏味道到跑绿后端：用 Evidence + AI Coding 完整交付一个服务》
@@ -160,13 +160,13 @@
     - cli:build
     - evidence-acceptance:test
   covers:
-    - examples/commodity-rfp/.evidence/model/model.json
-    - examples/commodity-rfp/reference-server/server.spec.mjs
+    - apps/cli/src/commands/context.ts
+    - apps/cli/src/commands/test.ts
   ---
   ```
 - **核心论点**：用同一业务需求做“裸 Spec 对照组 vs Evidence Harness 实验组”实录，让读者直观看到外部黑盒考卷如何拦截 AI 常见漏洞并触发自我纠正。
 - **章节大纲**：
-  1. **实验标的与环境准备**：选用 `examples/commodity-rfp`（商品询价与订单签约：2 个上下文、19 条路由、10 个端点切片、93 条原生验收流 / 368 步、72 条 Bruno 用例；双入口 + `15,000` 分 / `4,500` 分 CEL 总额派生 + HTTP `422` `input.forbiddenField` 拒收越权覆盖）。
+  1. **实验标的与环境准备**：选用 `commodity-rfp`（商品询价与订单签约：2 个上下文、19 条路由、10 个端点切片、93 条原生验收流 / 368 步、72 条 Bruno 用例；双入口 + `15,000` 分 / `4,500` 分 CEL 总额派生 + HTTP `422` `input.forbiddenField` 拒收越权覆盖）。
   2. **对照组（裸自然语言 Spec + AI Coding）典型翻车复盘**：
      - 踩坑 1（需求模糊）：报价签约与直接签约的字段约束不一致；
      - 踩坑 2（前馈痴迷）：AI 把总价字段留在请求体里，信任了客户端入参；
@@ -175,9 +175,9 @@
      - Step 1：核对基线与渐进式导航入口（`evidence check` / `evidence story` / `evidence export --verify`，读取 `.evidence/INDEX.md` 与 `index/manifest.json`）。
      - Step 2：按切片依赖拓扑下发上下文（`openRfpInquiry` → `proposeProposalQuotation` → `sign-from-proposal.quotationContractCommodityOrder` → `signContractCommodityOrder` 及下游收款/交货/开票切片），加载测试主体环境变量 `EVIDENCE_ACCEPTANCE_AUTH_PROFILES`。
      - Step 3：真实还原一次红灯拦截——运行 `--rule input.forbidden_field`（或切片 `inPlaceDerived` 命令）触发 `422` 失败断言，结合 `index/triage.json`（`forbidden-field-accepted`）与 `contract.pipelineOrder` 将原始 HTTP 失败报告直接反馈给 Coding Agent，观察其自主完成 Steering 修复；也可在桌面端工程视角（`Shift+D`）执行「运行至此」并在「负向用例」页签复核。
-     - Step 4：全量跑绿与契约防漂移复核（`pnpm example:commodity-rfp:accept` 验证 93 条验收流 / 368 步与 0 漂移 + `evidence export --verify` + `evidence diff`）。
+     - Step 4：全量跑绿与契约防漂移复核（当时的采购服务验收记录为 93 条验收流、368 步与 0 漂移，再核对 `evidence export --verify` 和 `evidence diff`）。
   4. **复盘指标对比**：对比两组的人类介入次数（代码级反复纠偏 vs 模型级一次性确认）与需求一致性保障。
-- **验收标准**：全部命令与断言数值（`93` 流、`368` 步、`15,000` 分、`4,500` 分、HTTP `422` `input.forbiddenField`）与 `examples/commodity-rfp` 实测输出严格一致。
+- **验收标准**：全部命令与断言数值（`93` 流、`368` 步、`15,000` 分、`4,500` 分、HTTP `422` `input.forbiddenField`）与 `commodity-rfp` 实测输出严格一致。
 
 ## 5. 写作风格、去人机味规范与双轨发布策略
 
@@ -262,9 +262,9 @@ pnpm docs:build
 
 ## 7. 分阶段实施排期与交付物清单
 
-| 阶段                                  | 核心交付物                                                              | 关联改动文件                                                                                                                                                    | 状态                                 | 阶段完成标志（DoD）                                                                                           |
-| :------------------------------------ | :---------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------ |
-| **Phase 1：打通下游断点**             | 落地 **P1**《用 Evidence 驱动 AI Coding》中英双语版                     | `apps/docs/how-to/ai-coding-workflow.md`<br>`apps/docs/en/how-to/ai-coding-workflow.md`<br>`apps/docs/.vitepress/config.mts`                                    | 已落地                               | `pnpm docs:check && pnpm docs:build` 全绿；文中指令模板与 `commodity-rfp` 命令实测可用                        |
-| **Phase 2：立住理念总览**             | 落地 **P2**《宏观确定性，微观灵活性》中英双语版 + README 导流           | `apps/docs/concepts/ai-coding-paradigm.md`<br>`apps/docs/en/concepts/ai-coding-paradigm.md`<br>`apps/docs/.vitepress/config.mts`<br>`README.md`、`README.en.md` | 已落地                               | `pnpm docs:check && pnpm docs:build` 全绿；与 `philosophy.md` 无大段重复                                      |
-| **Phase 3：补齐理论深度**             | 落地 **P3**《统一语言、领域模型到 RESTful API 绑定》中英双语版          | `apps/docs/concepts/model-to-api-binding.md`<br>`apps/docs/en/concepts/model-to-api-binding.md`<br>`apps/docs/.vitepress/config.mts`                            | 已落地                               | `pnpm docs:check && pnpm docs:build` 全绿；与 `architecture/api-projection.md` 边界清晰                       |
-| **Phase 4：端到端实录与开源文档同步** | 落地 **P4**《端到端对照实录》中英双语版；同步全仓开源文档与最新代码实践 | `apps/docs/guide/ai-coding-walkthrough.md`<br>`apps/docs/en/guide/ai-coding-walkthrough.md`<br>`apps/docs/.vitepress/config.mts` 及开源文档同步页               | 已落地（对外连载稿按需从本系列派生） | 实录命令与 `examples/commodity-rfp` 输出逐项对齐；`pnpm docs:check && pnpm docs:test && pnpm docs:build` 全绿 |
+| 阶段                                  | 核心交付物                                                              | 关联改动文件                                                                                                                                                    | 状态                                 | 阶段完成标志（DoD）                                                                                  |
+| :------------------------------------ | :---------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| **Phase 1：打通下游断点**             | 落地 **P1**《用 Evidence 驱动 AI Coding》中英双语版                     | `apps/docs/how-to/ai-coding-workflow.md`<br>`apps/docs/en/how-to/ai-coding-workflow.md`<br>`apps/docs/.vitepress/config.mts`                                    | 已落地                               | `pnpm docs:check && pnpm docs:build` 全绿；文中指令模板与 `commodity-rfp` 命令实测可用               |
+| **Phase 2：立住理念总览**             | 落地 **P2**《宏观确定性，微观灵活性》中英双语版 + README 导流           | `apps/docs/concepts/ai-coding-paradigm.md`<br>`apps/docs/en/concepts/ai-coding-paradigm.md`<br>`apps/docs/.vitepress/config.mts`<br>`README.md`、`README.en.md` | 已落地                               | `pnpm docs:check && pnpm docs:build` 全绿；与 `philosophy.md` 无大段重复                             |
+| **Phase 3：补齐理论深度**             | 落地 **P3**《统一语言、领域模型到 RESTful API 绑定》中英双语版          | `apps/docs/concepts/model-to-api-binding.md`<br>`apps/docs/en/concepts/model-to-api-binding.md`<br>`apps/docs/.vitepress/config.mts`                            | 已落地                               | `pnpm docs:check && pnpm docs:build` 全绿；与 `architecture/api-projection.md` 边界清晰              |
+| **Phase 4：端到端实录与开源文档同步** | 落地 **P4**《端到端对照实录》中英双语版；同步全仓开源文档与最新代码实践 | `apps/docs/guide/ai-coding-walkthrough.md`<br>`apps/docs/en/guide/ai-coding-walkthrough.md`<br>`apps/docs/.vitepress/config.mts` 及开源文档同步页               | 已落地（对外连载稿按需从本系列派生） | 实录命令与 `commodity-rfp` 输出逐项对齐；`pnpm docs:check && pnpm docs:test && pnpm docs:build` 全绿 |

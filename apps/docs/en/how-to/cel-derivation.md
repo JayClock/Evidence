@@ -33,7 +33,7 @@ Press `Cmd/Ctrl+1` to open the **Business Glossary**. Select a document and then
 ### Choosing Between Inline CEL `derivation` and `capability-output`
 
 - **Use inline CEL `derivation`** for deterministic arithmetic, window deductions, date math, or collection rollups (e.g., `order.quantity * order.unit_price_minor`).
-- **Use boundary role `capability-output`** when a calculation belongs to a domain engine or external gateway (such as `calculate_entitlement_window` on `role.entitlement-calculator` or `execute_auto_debit` on `role.payment-channel` in `examples/video-vip-membership`). Declare `inputs`, `outputs`, `errors` (`409`/`422`/`502`/`503`), and `idempotency` via `upsert_entities`, link the role to the evidence with `upsert_relationships`, and bind the field using `upsert_entities` (`source.kind: "capability-output"`, with `createFromOutput: true` for new attributes).
+- **Use boundary role `capability-output`** when a calculation belongs to a domain engine or external gateway (such as `calculate_entitlement_window` on `role.entitlement-calculator` or `execute_auto_debit` on `role.payment-channel` in `video-vip-membership`). Declare `inputs`, `outputs`, `errors` (`409`/`422`/`502`/`503`), and `idempotency` via `upsert_entities`, link the role to the evidence with `upsert_relationships`, and bind the field using `upsert_entities` (`source.kind: "capability-output"`, with `createFromOutput: true` for new attributes).
 
 ::: warning Missing Provenance Blocks the API Stage Gate
 Key attributes awaiting a provider, capability output, or derivation rule do not stop you from saving `.evidence/model/`, but they keep `isStageGateReady` closed until resolved.
@@ -41,11 +41,11 @@ Key attributes awaiting a provider, capability output, or derivation rule do not
 
 ## Step 2: Bind a CEL Derivation Rule
 
-In `examples/commodity-rfp`, search the glossary for `total_amount_minor` on the Commodity Order. **Ask AI** prepares an editable, read-only question. If your model still needs a rule, return to field review in the engineering view to request and review the change.
+In `commodity-rfp`, search the glossary for `total_amount_minor` on the Commodity Order. **Ask AI** prepares an editable, read-only question. If your model still needs a rule, return to field review in the engineering view to request and review the change.
 
 > _"Bind `total_amount_minor` to a CEL derivation rule computing `quantity * unit_price_minor` and remove conflicting external input sources."_
 
-Open [rule--order-total.json](https://github.com/evidence-modeling/example-commodity-rfp/blob/main/.evidence/model/rules/rule--order-total.json) in the example repository. To inspect the pinned version locally, run `pnpm examples:fetch commodity-rfp` from the Evidence root and open `.evidence/model/rules/rule--order-total.json` inside `examples/commodity-rfp`.
+Read the procurement model’s rule to check the binding, expression and target. [rule--order-total.json](https://github.com/evidence-modeling/example-commodity-rfp/blob/main/.evidence/model/rules/rule--order-total.json)
 
 - `bindings.order.ref` binds the CEL variable `order` to the Commodity Order entity UUID.
 - `expression` evaluates exact integer minor-unit arithmetic (`order.quantity * order.unit_price_minor`).
@@ -55,17 +55,17 @@ Open [rule--order-total.json](https://github.com/evidence-modeling/example-commo
 
 Once exported, `total_amount_minor` appears in response payloads and story expectations, never as an accepted request input. To verify that the backend actively rejects tampering without authoring redundant negative steps inside stories, the acceptance compiler automatically derives `input.forbidden_field` flows from positive steps.
 
-In `examples/commodity-rfp/.evidence/acceptance/evidence-acceptance.json`, the derived flow `direct-order__neg__sign__input-forbidden-field-total_amount_minor` tests override rejection:
+In `.evidence/acceptance/evidence-acceptance.json`, the derived flow `direct-order__neg__sign__input-forbidden-field-total_amount_minor` tests override rejection:
 
 - **`inputs`**: submits `quantity: 3`, `unit_price_minor: 1500`, `sku: "cotton-01"`, and an adversarial read-only `total_amount_minor`;
 - **`status`**: `422`;
 - **`assertions`**: asserts `$.code == "input.forbiddenField"`.
 
-Verify export parity and run the targeted derived rule check:
+From the workspace root, use the installed CLI to check the publication and run the derived rule check against your test service.
 
 ```sh
-pnpm evidence export --workspace examples/commodity-rfp --verify
-pnpm evidence test --workspace examples/commodity-rfp --rule input.forbidden_field --target "$TEST_URL"
+evidence export --verify
+evidence test --rule input.forbidden_field --target "$TEST_URL"
 ```
 
 Domain rule rejections (such as eligibility or ceiling checks) are declared via `counterexamples` on rules. Both `derivedByRuleRef` and `capability-output` attributes are omitted from caller request inputs (and capability-backed endpoints document capability errors such as `502`/`503`). If the test backend accepts client overrides or ignores capability error contracts (filterable with `--rule capability.error`), the acceptance runner fails immediately at that step. See [DSL & JSON Schemas](../reference/dsl-schema) for all rule kinds and capability options.

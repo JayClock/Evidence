@@ -110,11 +110,11 @@ Depending on whether you need to isolate variation points, two contract contexts
 
 ### Pattern 1: Direct Moment-Evidence Reference
 
-When two contracts share a stable link with no need for polymorphic substitution, a downstream contract references an upstream moment confirmation directly (e.g., in `examples/freight-dispatch`, freight settlement directly references unloading and sign-off confirmations to compute deductions).
+When two contracts share a stable link with no need for polymorphic substitution, a downstream contract references an upstream moment confirmation directly (e.g., in `freight-dispatch`, freight settlement directly references unloading and sign-off confirmations to compute deductions).
 
 ### Pattern 2: Shared Participant Bridge
 
-Multiple contracts anchor around the same `Thing` (subject matter) or `Party` within a shared domain boundary. In `examples/video-vip-membership`, both the membership agreement and the auto-renewal agreement reference `thing.membership-plan`, while one subscriber party plays both `个人会员` and `续费订户` via `Party --plays_role--> role.party`.
+Multiple contracts anchor around the same `Thing` (subject matter) or `Party` within a shared domain boundary. In `video-vip-membership`, both the membership agreement and the auto-renewal agreement reference `thing.membership-plan`, while one subscriber party plays both `个人会员` and `续费订户` via `Party --plays_role--> role.party`.
 
 ### Pattern 3: Evidence Role-Playing (`plays_role`) for Dependency Inversion
 
@@ -128,7 +128,7 @@ Both `Party → role.party` and `Evidence → role.evidence` are **structural bi
 
 - **No fabricated steps**: Story steps always name the concrete document in `workObjectRef` (e.g., `自动代扣确认`), never a separate step for role assignment.
 - **Full party projection on every step**: Both initiator and recipient surface their contextual role alongside their underlying party (e.g., `个人会员（订阅用户） → 会员服务商（视频服务商）`), highlighting both `party_link` edges on the canvas.
-- **Causal expectation & multi-period closure**: In `examples/video-vip-membership`, step 5 (`充值申请`) expects `充值确认` (fulfilled by `自动代扣确认`) with its exact deadline; steps 7 and 12 annotate `扮演：充值确认` and link back via `viaRole` to close first-period and renewal requests independently—highlighting each period's exact `roleify_link` edge without cross-cycle bleed.
+- **Causal expectation & multi-period closure**: In `video-vip-membership`, step 5 (`充值申请`) expects `充值确认` (fulfilled by `自动代扣确认`) with its exact deadline; steps 7 and 12 annotate `扮演：充值确认` and link back via `viaRole` to close first-period and renewal requests independently—highlighting each period's exact `roleify_link` edge without cross-cycle bleed.
 
 ---
 
@@ -165,5 +165,5 @@ When neither clear stories nor written contracts exist initially, consult domain
 
 ## Next: See Every Pattern Running
 
-- [5-Minute Quickstart](../guide/quickstart): Walk through `pre_contract` → `contract`, locked CEL totals, and HTTP `422` rejection in `commodity-rfp`.
+- Open a built-in desktop template or validate and export an existing model. [5-Minute Quickstart](../guide/quickstart)
 - [Examples and Workflows](../guide/examples): Compare `column-subscription` (`plays_role`), `video-vip-membership` (shared `Thing`, dual `plays_role`, multi-period closure), and `freight-dispatch` (cross-contract direct references and deduction branching).

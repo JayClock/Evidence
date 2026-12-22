@@ -64,14 +64,14 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
   <div class="ev-diagram-caption">Just as Pencil pairs a UI DSL with screenshot-diff repair, Evidence pairs a formal Schema + React Flow overview with OpenAPI 3.1 and an iterative black-box HTTP test loop.</div>
 </div>
 
-::: tip Install via npm CLI, Desktop Release, or Source
-Install `@jayclock/evidence-cli` via npm (`npm install -g @jayclock/evidence-cli` or `npx @jayclock/evidence-cli`), download standalone Desktop installers from [GitHub Releases](https://github.com/evidence-modeling/Evidence/releases), or run the source commands below (see [Installation & Setup](/en/guide/installation)).
-:::
+Install the CLI and run these commands from a workspace containing `.evidence/model/`, such as a project saved from the desktop’s built-in procurement template. [Installation & Setup](/en/guide/installation)
 
 ```sh
-pnpm examples:fetch commodity-rfp
-pnpm nx build cli
-pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
-pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation
-pnpm evidence export --workspace examples/commodity-rfp --verify
+evidence --version
+evidence check
+evidence story
+evidence export
+evidence export --verify
 ```
+
+Browse public repositories and independent results in [Examples and Workflows](/en/guide/examples).

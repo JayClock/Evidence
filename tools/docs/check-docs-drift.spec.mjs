@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import {
   chmodSync,
   mkdirSync,
@@ -1045,6 +1046,46 @@ test('Markdown discovery rejects a file in place of a workspace directory', asyn
     code: 'ENOTDIR',
     path: dir,
   });
+});
+
+test('Markdown discovery ignores a file in place of the optional examples directory', async (t) => {
+  const root = createDocsWorkspace(t);
+  writeFileSync(path.join(root, 'examples'), 'External checkout unavailable');
+  assert.deepEqual(await runDocsDriftCheck(root, fixtureOptions), []);
+});
+
+test('external example Markdown is outside the allowlist scan and cannot satisfy covers', async (t) => {
+  const root = createDocsWorkspace(t);
+  const external = path.join(root, 'examples', 'snapshot');
+  mkdirSync(external, { recursive: true });
+  writeFileSync(
+    path.join(external, 'external-guide.md'),
+    '# Missing frontmatter',
+  );
+  execFileSync('git', ['init', '--quiet'], { cwd: root });
+  execFileSync('git', ['add', 'examples/snapshot/external-guide.md'], {
+    cwd: root,
+  });
+
+  mkdirSync(path.join(root, 'docs'));
+  writeFileSync(
+    path.join(root, 'docs/examples.md'),
+    '# Built-in examples index',
+  );
+  for (const [locale, title] of [
+    ['', '概念'],
+    ['en/', 'Concept'],
+  ]) {
+    writeFileSync(
+      path.join(root, `apps/docs/${locale}concepts/a.md`),
+      `---\ntitle: ${title}\ndescription: Summary\ndocType: concept\ncovers:\n  - docs/examples*.md\n  - '**/external-guide.md'\n---\n`,
+    );
+  }
+
+  assert.deepEqual(await runDocsDriftCheck(root, fixtureOptions), [
+    'apps/docs/concepts/a.md: covers pattern "**/external-guide.md" matches no files in the repository.',
+    'apps/docs/en/concepts/a.md: covers pattern "**/external-guide.md" matches no files in the repository.',
+  ]);
 });
 
 test('repository documentation passes all anti-drift checks with zero errors', async () => {

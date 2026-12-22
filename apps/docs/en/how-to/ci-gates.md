@@ -42,7 +42,7 @@ Review these paths and commit them with the model in your business repository.
 
 ### Upgrade the toolchain and workflows
 
-Generate and run the workflows with the same CLI version, one that supports `verify contract`, `verify acceptance`, and `verify contract-fuzz`. Set the business repository variable `EVIDENCE_CLI_VERSION` to an exact npm version. All three workflows install that version and cache npm downloads. With no version set, they build from source. An explicit `EVIDENCE_FRAMEWORK_REF` selects a Git ref and takes precedence over the npm pin. Source mode defaults to `main` in `evidence-modeling/Evidence`. Set `EVIDENCE_FRAMEWORK_REPOSITORY` to select a different repository.
+Commit `.evidence-cli-version` in the business repository root. Put the exact published `@jayclock/evidence-cli` version on one line and use that version to generate workflows supporting `verify contract`, `verify acceptance` and `verify contract-fuzz`. All three workflows install the package from the public npm registry with optional dependencies and check that `evidence --version` and the native `oasdiff` package match the pin. An invalid pin or a missing or unusable package fails the job before verification.
 
 Run `export --github-only` when only the workflow templates have changed. If the publication format or model also changed, run a full `export` followed by `export --verify`. Managed YAML carries a content digest. Recognized, unedited legacy workflows can be regenerated in place. If export reports `WORKFLOW_NOT_MANAGED`, move the custom or edited file outside the managed path and keep a backup before regenerating. Review the changes and commit them with the matching toolchain settings.
 
@@ -118,7 +118,7 @@ When `verify` produces a verification result, it writes JSON, Markdown, and appl
 
 Read `conclusion`, `coverage.executed`, and `disposition.allowContinue` under `validation.data` in the JSON report. After an acceptance run, `acceptance.input` records `current`, `baseline` when supplied, `executedSide`, and `selectionDigest` to identify the inputs and the selection that ran. `passed` means the applicable required checks actually passed. Permitted empty stages or pending DoD may exit `0`, with the zero-execution reason or original failures retained and acceptance `passed: false`. An explicit scope or flow filter that matches nothing raises an error. Missing required inputs or evidence block the gate. Generated workflows attempt to upload reports after failures. The upload step fails when it finds no report files. Use `evidence render --workspace <dir> --report <stage>` to rebuild Markdown from that run’s redacted JSON without contacting the service.
 
-From the Evidence root, fetch the examples with `pnpm examples:fetch`. Run `pnpm example:order-evolution:accept` for both gates or `pnpm example:freight-dispatch:accept-scoped` for the custom HTTP stub. See the [engineering workflows](/en/guide/examples#engineering-workflows).
+Run the regression and DoD gates in the order evolution repository, and the scoped HTTP test in the freight dispatch repository. [Engineering workflows](/en/guide/examples#engineering-workflows)
 
 ## OpenAPI contract fuzzing
 
@@ -143,7 +143,7 @@ When the runner returns valid reports, `.evidence/reports/schemathesis.json` pre
 ## Test the purchase contract endpoint
 
 <DemoFilm scene="http-acceptance" title="Can a buyer override the calculated total?">
-  In the procurement example, test against the built-in stub first, then switch to the local reference service. Direct signing returns 201 and 4,500 minor units. Supplying the read-only total returns 422 with a pointer to /total_amount_minor.
+  This recording uses the built-in stub first, then sends requests to the local test service used for the recording. Direct signing returns 201 and 4,500 minor units. Supplying the read-only total returns 422 with a pointer to /total_amount_minor.
 </DemoFilm>
 
-The recording checks two requests against the local service. Keep the target, status, error pointer and executed assertions for each request separate from the stub results.
+The recording checks two cases against the local test service. Record the service target, status, error pointer and executed assertions for each. [Current procurement application README](https://github.com/evidence-modeling/example-commodity-rfp#readme)

@@ -26,7 +26,7 @@ Evidence ships as a **Desktop Modeling Workbench** (Electron + React Flow) and a
    ```sh
    shasum -a 256 Evidence-*.dmg
    ```
-3. On the [Commodity RFP repository](https://github.com/evidence-modeling/example-commodity-rfp), choose **Code → Download ZIP** and extract the archive. In the desktop app, open the extracted folder containing `.evidence/`.
+3. On the home screen, create a project from a built-in template or open an existing workspace containing `.evidence/`.
 
 ::: tip Zero External Runtimes Required
 The packaged desktop app bundles all in-process sensors, the CEL evaluator, and the pinned native `oasdiff` binary. No Python, Go, or Docker installation is needed.
@@ -65,8 +65,6 @@ cd Evidence
 pnpm install
 ```
 
-The [examples](./examples) live in independent repositories. From the Evidence root, run `pnpm examples:fetch commodity-rfp` for the quickstart, or `pnpm examples:fetch` for all examples. Git places the pinned checkouts under the ignored `examples/` directory.
-
 ### Build CLI and Optional Tools
 
 1. **Build the unified CLI** (required before calling `pnpm evidence ...`):
@@ -86,12 +84,10 @@ The [examples](./examples) live in independent repositories. From the Evidence r
 
 ## Verify Your Setup
 
-Run the following commands from the repository root:
+Run `evidence --version` with the installed CLI, or `pnpm evidence --version` from the Evidence source root. The output has the form `evidence/<version>`. The following check uses your own model or a project saved from a desktop template.
 
 ```sh
-pnpm examples:fetch
-pnpm evidence inspect --workspace examples/commodity-rfp
-pnpm examples:verify
+evidence check --workspace ./my-project
 ```
 
-Once `inspect` prints the model counts and `examples:verify` passes for the example library, move on to the [5-Minute Quickstart](./quickstart). If something fails, check [Troubleshooting & FAQ](../how-to/troubleshooting).
+[Start the quickstart](./quickstart) · [Explore optional examples](./examples) · [Troubleshooting](../how-to/troubleshooting)

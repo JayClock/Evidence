@@ -108,11 +108,11 @@ import { withBase } from 'vitepress'
 
 ### 模式 1：通过具体时刻凭证直接关联
 
-当两份合约的关系稳定、无须预留多渠道替换变化点时，下游合约可以直接引用上游合约产出的时刻类凭证。例如在 `examples/freight-dispatch` 中，运费结算合同直接引用托运合同的卸货回执与签收回执来核定扣款与开票金额。
+当两份合约的关系稳定、无须预留多渠道替换变化点时，下游合约可以直接引用上游合约产出的时刻类凭证。例如在 `freight-dispatch` 中，运费结算合同直接引用托运合同的卸货回执与签收回执来核定扣款与开票金额。
 
 ### 模式 2：通过共享参与元素间接关联
 
-多份合约围绕同一个 `Thing`（标的物）或同一位 `Party`（当事人）以及所属 `domain` 上下文发生关联。例如在 `examples/video-vip-membership` 中，《视频会员订阅协议》与《自动续费服务规则》共同引用 `thing.membership-plan`；同一位「订阅用户」在两份协议中通过 `Party --plays_role--> role.party` 分别担任 `个人会员` 与 `续费订户`。
+多份合约围绕同一个 `Thing`（标的物）或同一位 `Party`（当事人）以及所属 `domain` 上下文发生关联。例如在 `video-vip-membership` 中，《视频会员订阅协议》与《自动续费服务规则》共同引用 `thing.membership-plan`；同一位「订阅用户」在两份协议中通过 `Party --plays_role--> role.party` 分别担任 `个人会员` 与 `续费订户`。
 
 故事验收可用 `fixtures` 声明已有的领域资源。验收从首份跨角色凭证开始，组合 URI 的路径参数可直接引用种子数据。
 
@@ -128,7 +128,7 @@ import { withBase } from 'vitepress'
 
 - **绝不拆分虚拟故事步骤**：步骤的 `workObjectRef` 只填具体凭证（如《自动代扣确认》），不增加「某人扮演某角色」的冗余步骤。
 - **步内完整投影参与方**：发起方与接收方均同时展示上下文角色与背后真实参与方，例如 `个人会员（订阅用户） → 会员服务商（视频服务商）`，画布同步高亮收发双方的 `party_link`。
-- **请求期待与跨期因果闭环**：在 `examples/video-vip-membership` 中，第 5 步《充值申请》的协同待办明确期待《充值确认》（由《自动代扣确认》提供）及截止时间；第 7 步与第 12 步《自动代扣确认》标注 `扮演：充值确认` 并通过 `viaRole` 准确反查闭合各自期次的《充值申请》，画布按因果方向独立点亮对应期次的 `roleify_link` 与插槽节点，不会发生首期遗漏或跨期错连。
+- **请求期待与跨期因果闭环**：在 `video-vip-membership` 中，第 5 步《充值申请》的协同待办明确期待《充值确认》（由《自动代扣确认》提供）及截止时间；第 7 步与第 12 步《自动代扣确认》标注 `扮演：充值确认` 并通过 `viaRole` 准确反查闭合各自期次的《充值申请》，画布按因果方向独立点亮对应期次的 `roleify_link` 与插槽节点，不会发生首期遗漏或跨期错连。
 
 ---
 
@@ -165,5 +165,5 @@ import { withBase } from 'vitepress'
 
 ## 下一步：在可运行案例中对照体验
 
-- [商品询价与订单签约](../guide/quickstart)：体验 `pre_contract`（RFP / Proposal）到 `contract`、CEL 总额锁死与 HTTP 422 拒收覆盖。
+- 在桌面打开内置模板，或检查并导出已有模型。[五分钟快速体验](../guide/quickstart)
 - [分级案例与工作流](../guide/examples)：依次对照 `column-subscription`（凭证角色化 `plays_role`）、`video-vip-membership`（共享标的 + 双类 `plays_role` 多期闭环）与 `freight-dispatch`（跨合约直连与违约扣款分叉）。

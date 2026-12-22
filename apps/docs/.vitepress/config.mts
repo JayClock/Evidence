@@ -85,7 +85,7 @@ export default defineConfig({
           { text: '架构原理', link: '/architecture/' },
           { text: '实践指南', link: '/how-to/ai-and-mcp' },
           { text: '参考手册', link: '/reference/cli' },
-          { text: '分级案例', link: '/guide/examples' },
+          { text: '案例与工作流', link: '/guide/examples' },
           { text: 'Releases', link: `${repo}/releases` },
         ],
         sidebar: [
@@ -99,7 +99,7 @@ export default defineConfig({
                 text: '端到端实录：AI Coding 交付后端',
                 link: '/guide/ai-coding-walkthrough',
               },
-              { text: '分级案例与工作流', link: '/guide/examples' },
+              { text: '案例与工作流', link: '/guide/examples' },
             ],
           },
           {
@@ -174,7 +174,7 @@ export default defineConfig({
               { text: 'MCP 工具清单与边界', link: '/reference/mcp-tools' },
               { text: '校验错误码与阶段门禁', link: '/reference/diagnostics' },
               {
-                text: '稳定性策略与 Schema 演进',
+                text: '当前交付协议与破坏性变更',
                 link: '/reference/stability-and-versioning',
               },
             ],
@@ -288,7 +288,7 @@ export default defineConfig({
           { text: 'Architecture', link: '/en/architecture/' },
           { text: 'How-To', link: '/en/how-to/ai-and-mcp' },
           { text: 'Reference', link: '/en/reference/cli' },
-          { text: 'Examples', link: '/en/guide/examples' },
+          { text: 'Examples & Workflows', link: '/en/guide/examples' },
           { text: 'Releases', link: `${repo}/releases` },
         ],
         sidebar: [
@@ -302,7 +302,7 @@ export default defineConfig({
                 text: 'End-to-End AI Coding Walkthrough',
                 link: '/en/guide/ai-coding-walkthrough',
               },
-              { text: 'Examples and Workflows', link: '/en/guide/examples' },
+              { text: 'Examples & Workflows', link: '/en/guide/examples' },
             ],
           },
           {
@@ -398,7 +398,7 @@ export default defineConfig({
                 link: '/en/reference/diagnostics',
               },
               {
-                text: 'Stability & Schema Versioning',
+                text: 'Delivery contracts & breaking changes',
                 link: '/en/reference/stability-and-versioning',
               },
             ],

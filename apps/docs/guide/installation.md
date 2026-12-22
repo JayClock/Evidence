@@ -26,7 +26,7 @@ Evidence 由 **桌面建模工作台**（Electron + React Flow）与 **统一 CL
    ```sh
    shasum -a 256 Evidence-*.dmg
    ```
-3. 在[商品询价示例仓库](https://github.com/evidence-modeling/example-commodity-rfp)点击 **Code → Download ZIP**，解压下载的文件。在桌面端打开解压后包含 `.evidence/` 的目录。
+3. 在桌面首页从内置模板新建项目，或打开包含 `.evidence/` 的已有工作区。
 
 ::: tip 无需额外运行环境
 桌面安装包内置全部建模传感器、CEL 求值器与固定版本原生 `oasdiff`，无需在本机安装 Python、Go 或 Docker。
@@ -65,8 +65,6 @@ cd Evidence
 pnpm install
 ```
 
-[示例](./examples)各有独立仓库。在 Evidence 根目录运行 `pnpm examples:fetch commodity-rfp` 获取快速体验所需的示例，或运行 `pnpm examples:fetch` 获取全部案例。Git 会按锁定版本将各仓库检出到主仓库忽略的 `examples/` 目录。
-
 ### 按需准备组件
 
 1. **构建统一 CLI**（使用 `pnpm evidence ...` 前必需）：
@@ -86,12 +84,10 @@ pnpm install
 
 ## 验证安装是否完整
 
-在 Evidence 根目录获取全部示例，验证 CLI 和示例工作区是否就绪。
+使用已安装的 CLI 运行 `evidence --version`，或在 Evidence 源码根目录运行 `pnpm evidence --version`。输出格式为 `evidence/<版本>`。确认工具可运行后，即可检查自己的模型或从桌面模板保存的项目。
 
 ```sh
-pnpm examples:fetch
-pnpm evidence inspect --workspace examples/commodity-rfp
-pnpm examples:verify
+evidence check --workspace ./my-project
 ```
 
-如果 `inspect` 打印出模型名称与对象计数且 `examples:verify` 全部绿色通过，就可以进入 [五分钟快速体验](./quickstart)。若遇到环境或依赖问题，请参阅 [常见问题与排错](../how-to/troubleshooting)。
+[五分钟快速体验](./quickstart) · [按需浏览案例](./examples) · [常见问题与排错](../how-to/troubleshooting)

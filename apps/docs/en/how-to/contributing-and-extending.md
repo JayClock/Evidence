@@ -77,7 +77,6 @@ When changing agent prompts, tool descriptions, or model presets, capture key sc
 pnpm nx test evidence-evals
 
 # Full model capability / regression evals (requires OPENAI_API_KEY or a local endpoint)
-pnpm examples:fetch
 pnpm evals:capability
 pnpm evals:regression
 ```
@@ -89,9 +88,6 @@ pnpm evals:regression
 Before opening a pull request, run the offline verification and anti-drift gates:
 
 ```sh
-pnpm examples:fetch
-pnpm examples:fetch --check
-
 # 1. Lint, typecheck, and negative module-boundary verification
 pnpm check
 pnpm boundaries:drill
@@ -99,14 +95,12 @@ pnpm boundaries:drill
 # 2. LikeC4 model, official bilingual interactive sites, and static PNGs
 pnpm c4:check && pnpm c4:test
 
-# 3. Check all example models and byte-exact deliverables
-pnpm nx build cli
-pnpm examples:verify
-
-# 4. Documentation frontmatter, Nx targets, bilingual mirrors, and VitePress build
+# 3. Documentation frontmatter, Nx targets, bilingual mirrors, and VitePress build
 pnpm docs:check && pnpm docs:test
 pnpm docs:build
 ```
+
+When a change affects a public example, regenerate and verify it in the example repository. Check the pinned snapshot and its own application CI separately. [Independent example workflow](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)
 
 ## Related Reading
 

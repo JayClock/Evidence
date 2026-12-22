@@ -73,16 +73,16 @@ npx --yes @usebruno/cli@4.3.0 run "$BRUNO_FLOW_DIR" --env test --sandbox safe --
 
 Reset the test ledger and reload seeds before each independent flow, including retries and derived flows. Match a failed request to its occurrence, obligation IDs and negative-case source in `bruno-tool-binding.json`, then check the matching symptom in `.evidence/delivery/implementation/triage.json`. Bruno maps runnable sequences and declares uncovered obligations. Use native `evidence test` for formal acceptance, including idempotency, true concurrency, bounded polling, and full response-schema validation. Bruno commands and offline inspection provide evidence only for the checks they actually execute.
 
-Run `pnpm examples:fetch commodity-rfp` from the Evidence root. The [procurement walkthrough](../guide/ai-coding-walkthrough) shows how to start the Node fixture, load test profiles and run the forbidden-field check. Run `pnpm example:commodity-rfp:accept` or `pnpm example:commodity-rfp:accept-python` for the full example replay. On your own deployment, use `evidence test --target "$TEST_URL"` with local auth profiles. Run `evidence export --verify` separately to check the saved publication without sending HTTP requests.
+For your own deployment, use `evidence test --target "$TEST_URL"` with local test profiles. Run `evidence export --verify` to check the publication offline. Follow the [procurement walkthrough](../guide/ai-coding-walkthrough) to trace a forbidden-field check. For the complete application, see its [README](https://github.com/evidence-modeling/example-commodity-rfp#readme).
 
 ## 4. Write frontend tests in your product repository
 
 Pick up the `client` task. Follow `operationRefs` to the operations and check prerequisites and completion criteria for each story occurrence. Service and verification tasks use `obligationRefs` for HTTP references of the form `{ "kind": "acceptance", "obligationId": "…" }`. Verification depends on the matching service task and business prerequisites. It can run independently of UI development. If there are no executable obligations, inspect the business gaps.
 
-For the procurement example, run this from the source checkout.
+From the procurement model’s workspace root, use the installed CLI.
 
 ```sh
-pnpm evidence context 'direct-order#sign' --flow direct-order --workspace examples/commodity-rfp --audience frontend
+evidence context 'direct-order#sign' --flow direct-order --audience frontend
 ```
 
 1. Read the entry point as the buyer and look for `ev:sign-commodity-order` in the current HAL response. Check how the application handles a missing action link for a supplier or an already signed quotation. The service must still authorize each request.
@@ -103,4 +103,4 @@ For an end-to-end local rehearsal, follow the [example workflows](/en/guide/exam
 
 - [Macro Determinism, Micro Flexibility: The AI-Era Backend Control Plane](/en/concepts/ai-coding-paradigm) — How humans, Evidence, and coding agents divide responsibility.
 - [The Three Independent Gates](/en/concepts/three-gates) — How static checks, story replay, and runtime HTTP acceptance complement each other.
-- [End-to-End Walkthrough: Delivering a Verifiable Backend](/en/guide/ai-coding-walkthrough) — Follow the procurement override rejection and full example replay.
+- [End-to-End Walkthrough: Delivering a Verifiable Backend](/en/guide/ai-coding-walkthrough) — Trace the signing card, derived total and HTTP rejection.

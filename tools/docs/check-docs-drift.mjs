@@ -139,7 +139,6 @@ export function isAllowedMarkdownPath(relPath) {
     normalized.startsWith('docs/architecture/') ||
     normalized.startsWith('docs/internal/') ||
     normalized.startsWith('openwiki/') ||
-    normalized.startsWith('examples/') ||
     normalized.startsWith('.github/') ||
     normalized.startsWith('.agents/')
   ) {
@@ -754,12 +753,13 @@ function collectRepoMarkdownPaths(rootDir) {
   // Catch any tracked markdown file anywhere in git (if this is a git repo).
   if (existsSync(path.join(rootDir, '.git'))) {
     try {
-      const out = execFileSync('git', ['ls-files', '*.md'], {
-        cwd: rootDir,
-        encoding: 'utf8',
-      });
-      for (const line of out.split('\n')) {
-        if (line.trim()) paths.add(toPosix(line.trim()));
+      const out = execFileSync(
+        'git',
+        ['ls-files', '-z', '--', '*.md', ':(top,exclude)examples'],
+        { cwd: rootDir, encoding: 'utf8' },
+      );
+      for (const file of out.split('\0')) {
+        if (file) paths.add(toPosix(file));
       }
     } catch {
       // Non-git or uninitialized repo fixture; disk walk below covers everything.
@@ -774,7 +774,6 @@ function collectRepoMarkdownPaths(rootDir) {
     'apps',
     'libs',
     'docs',
-    'examples',
     'openwiki',
     'templates',
     '.github',
@@ -886,7 +885,10 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
   );
 
   const matchCoverFiles = (pattern) => {
-    const matched = globSync(pattern, { cwd: rootDir });
+    const matched = globSync(pattern, {
+      cwd: rootDir,
+      exclude: ['examples', 'examples/**'],
+    });
     return matched.filter((rel) => {
       const abs = path.join(rootDir, rel);
       return existsSync(abs) && statSync(abs).isFile();

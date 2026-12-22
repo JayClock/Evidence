@@ -63,7 +63,7 @@ Evidence 把**领域故事法**与**履约建模法（Fulfillment Modeling，简
 
 无论是 `Party → role.party` 还是 `Evidence → role.evidence`，`plays_role` 都是**结构映射**，不是业务动作。凭证角色化适用于确认等时刻类凭证，不适用于 `fulfillment_request`：
 
-- 充当跨合同凭据的确认单据（如 `examples/video-vip-membership` 中的《自动代扣确认》）在单据头直接标注 `扮演：充值确认`；
+- 充当跨合同凭据的确认单据（如 `video-vip-membership` 中的《自动代扣确认》）在单据头直接标注 `扮演：充值确认`；
 - 故事步骤通过 `basedOn` 与 `values` 中的关联编号闭合对应期次的履约请求，画布同步点亮对应期次的 `party_link` 与 `roleify_link`。
 
 ### 4. 三类原子短故事与 Journey 装配
