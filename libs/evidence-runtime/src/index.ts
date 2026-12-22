@@ -14,6 +14,8 @@ export * from './preview.js';
 export { planAndDeliver } from './delivery.js';
 export {
   deliverWorkspace,
+  readDevelopmentSummary,
+  startWorkspaceMock,
   implementationImpact,
   queryWorkspaceImplementation,
   reviewRemovals,

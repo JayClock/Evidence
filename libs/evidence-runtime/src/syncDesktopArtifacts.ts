@@ -2,9 +2,11 @@ import { withWorkspaceLease } from './lease.js';
 import type { ArtifactStatus } from './artifactStatus.js';
 import type { SensorsEngine } from '@evidence/sensors';
 import type { workspacePaths } from '@evidence/model-io';
-import type {
-  WorkspaceModelFingerprint,
-  WorkspacePipelineTools,
+import type { DevelopmentStatus } from '@evidence/protocol';
+import {
+  readDevelopmentSummary,
+  type WorkspaceModelFingerprint,
+  type WorkspacePipelineTools,
 } from '@evidence/delivery-pipeline';
 import {
   readWorkspaceArtifactRevision,
@@ -48,11 +50,25 @@ export async function syncDesktopArtifacts({
         return;
       }
       const flows = status.plan.stats?.flowCount ?? 0;
+      const targets = revision.inputs.effectiveConfig.delivery.development;
+      let development: DevelopmentStatus | undefined;
+      if (targets?.types?.length || targets?.mock?.length) {
+        try {
+          development = readDevelopmentSummary(workspace.root) ?? {
+            error: '未找到开发产物清单。',
+          };
+        } catch (error) {
+          development = {
+            error: error instanceof Error ? error.message : String(error),
+          };
+        }
+      }
       update({
         delivery: {
           kind: 'synced',
           directory: workspace.release,
           issues: status.plan.warnings.map(({ message }) => message),
+          ...(development && { development }),
         },
         acceptance: flows ? { kind: 'synced', flows } : { kind: 'empty' },
       });

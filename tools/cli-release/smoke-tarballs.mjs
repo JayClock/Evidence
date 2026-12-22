@@ -281,8 +281,13 @@ log: { type: stdout, format: pretty, level: warn }
     ['delivery/implementation/plan.json', 'ImplementationPlan'],
     ['acceptance/evidence-acceptance.json', 'AcceptancePlan'],
     ['acceptance/bruno-tool-binding.json', 'BrunoToolBinding'],
+    ['delivery/development/manifest.json', 'DevelopmentManifest'],
+    ['delivery/development/mock/scenarios.json', 'DevelopmentScenarios'],
   ]) {
     assert.equal((await readJson(path.join(evidenceDir, file))).kind, kind);
+  }
+  for (const file of ['types/api.d.ts', 'mock/msw/handlers.ts']) {
+    await access(path.join(evidenceDir, 'delivery/development', file));
   }
   for (const name of ['tasks.md', 'interactions.md']) {
     const file = path.join(evidenceDir, 'delivery/implementation', name);

@@ -13,6 +13,7 @@ import {
   workspacePaths,
   withStagedOutputs,
 } from '@evidence/model-io';
+import { MockTargetError } from '@evidence/acceptance/runner';
 import { mkdtempSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -623,6 +624,14 @@ export async function writeVerificationReports(
     (name !== undefined && name !== stage && name !== 'dod-smoke')
   )
     throw new Error('Invalid verification report name');
+  // A development target produces an operator diagnostic only. Keep any
+  // existing reports from a real deployment intact.
+  if (
+    result.validation.data.findings.some(
+      ({ code }) => code === MockTargetError.code,
+    )
+  )
+    return;
   const workspace = workspacePaths(root);
   const projection = project(result);
   const outputs = fileFormats.map((format) => ({

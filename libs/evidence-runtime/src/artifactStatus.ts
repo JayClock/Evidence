@@ -1,9 +1,15 @@
 import type { SensorReport } from '@evidence/model-core';
+import type { DevelopmentStatus } from '@evidence/protocol';
 type ProjectionProblem = { kind: 'blocked' | 'failed'; error: string };
 
 export type DeliverySyncStatus =
   | { kind: 'running' }
-  | { kind: 'synced'; directory: string; issues: readonly string[] }
+  | {
+      kind: 'synced';
+      directory: string;
+      issues: readonly string[];
+      development?: DevelopmentStatus;
+    }
   | ProjectionProblem;
 
 export type AcceptanceSyncStatus =
