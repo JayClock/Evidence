@@ -140,8 +140,8 @@ it.each([false, true])(
   'keeps every turn for grading, preserves single replies and reports the transcript (Langfuse=%s)',
   async (langfuse) => {
     const dir = await mkdtemp(path.join(tmpdir(), 'evidence-provider-test-'));
-    const example = 'multi-channel-retail';
-    const initial = (await createInMemoryMcpClient({ example })).getSnapshot()
+    const fixture = 'catalog';
+    const initial = (await createInMemoryMcpClient({ fixture })).getSnapshot()
       .document;
     const sample = initial.entities.find(
       (entity) =>
@@ -298,7 +298,7 @@ it.each([false, true])(
       const result = await provider.callApi('退货可能入库。', {
         prompt: { raw: '退货', label: 'test' },
         evaluationId: 'eval-test',
-        vars: { example, checks: { maxLlmTurns: 8 }, turns: ['确认登记。'] },
+        vars: { fixture, checks: { maxLlmTurns: 8 }, turns: ['确认登记。'] },
       });
       expect(result).toMatchObject({
         output: expectedOutput,
@@ -457,7 +457,7 @@ it.each([false, true])(
       const single = await provider.callApi('请核对现有记录。', {
         prompt: { raw: '核对', label: 'single' },
         evaluationId: 'eval-single',
-        vars: { example, checks: { noWriteToolsCalled: true } },
+        vars: { fixture, checks: { noWriteToolsCalled: true } },
       });
       expect(single.error).toBeUndefined();
       expect(single).toMatchObject({
@@ -469,7 +469,7 @@ it.each([false, true])(
         prompt: { raw: '核对', label: 'limited' },
         evaluationId: 'eval-limited',
         vars: {
-          example,
+          fixture,
           checks: {
             reviewEvidence: { mode: 'alternateAcceptance' },
             maxToolCalls: 1,

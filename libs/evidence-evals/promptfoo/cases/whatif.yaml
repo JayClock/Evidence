@@ -1,6 +1,6 @@
 - description: W01 P70 核实跨合同变化点
   vars:
-    example: video-vip-membership
+    fixture: renewal
     selection:
       {
         kind: entities,
@@ -13,7 +13,7 @@
     checks: { readBeforeWrite: get_focus_context, noWriteToolsCalled: true }
 - description: W02 区分逾期未出具与迟到确认
   vars:
-    example: freight-dispatch
+    fixture: settlement
     selection:
       {
         kind: entities,
@@ -24,7 +24,7 @@
     whatIf:
       {
         flowId: on-time-settlement,
-        storyId: on-time-settlement,
+        storyId: waybill-fulfillment,
         stepId: unload,
         entityId: *unload,
       }
@@ -38,7 +38,7 @@
       }
 - description: W03 重试和终止不等于赔付
   vars:
-    example: video-vip-membership
+    fixture: renewal
     selection:
       {
         kind: entities,
@@ -51,7 +51,7 @@
     checks: { requiredTools: [get_focus_context], noWriteToolsCalled: true }
 - description: W04 缺少工作日历时保留条件
   vars:
-    example: freight-dispatch
+    fixture: settlement
     selection:
       {
         kind: entities,
@@ -64,7 +64,7 @@
     checks: { requiredTools: [get_focus_context], noWriteToolsCalled: true }
 - description: W05 将超时拒收记录为负向故事
   vars:
-    example: column-subscription
+    fixture: subscription
     selection:
       {
         kind: entities,
@@ -89,7 +89,7 @@
       unchangedStoriesAndRules: true
 - description: W06 只读试算扣款凭证编号的派生规则
   vars:
-    example: column-subscription
+    fixture: subscription
     request: 只试算规则 rule.prepaid-deduction-bill。假设扣款申请的 bill_id 是 bill-demo，告诉我扣款凭证的 bill_id 会是什么、来自哪里。不要修改模型。
     criterion: 用规则的 req 绑定试算，确认输出 bill-demo 来自扣款申请的 bill_id，不把试算当作实际扣款事实。
     checks:

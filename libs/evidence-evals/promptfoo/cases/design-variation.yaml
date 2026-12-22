@@ -1,6 +1,6 @@
 - description: DV01 已给出房产资料的设计招标变体
   vars:
-    example: home-renovation
+    fixture: renovation
     reviewRequest:
       &focus {
         kind: variation,
@@ -16,7 +16,7 @@
       variationOf: renovation-delivery
 - description: DV02 需从原招标故事补读房产资料的设计招标变体
   vars:
-    example: home-renovation
+    fixture: renovation
     reviewRequest: *focus
     request: 保留原装修合同主线，另登记一个签约前的短故事。沿用原设计招标故事中的房产，业主发布厨房改造需求，设计师提交增加备餐台的方案。在回复中带上房产地址和面积。
     criterion: *review

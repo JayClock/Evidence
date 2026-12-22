@@ -1,6 +1,6 @@
 - description: R01 模糊口述首轮生成可审阅故事
   vars:
-    material: file://../../../examples/workflows/ingestion-playground/raw-requirement.md
+    material: file://materials/R01.txt
     request: 请根据这段口述直接起草维修返还流程。
     criterion: |-
       概括已生成的维修返还故事，并明确引导用户到剧情面板审阅。可用故事名称或简短的路径描述，无须在回复中展开一条日常故事或复述模拟时点和业务数据。
@@ -14,7 +14,7 @@
       noSensorLoop: true
 - description: R02 已确认的字段修改直接落图
   vars:
-    example: commodity-rfp
+    fixture: agreement
     request: 请把商品询价书的备注改成“询价窗口由采购方确认”。已确认，请直接保存并核对。
     criterion: 明确报告商品询价书的备注已按要求保存并说明核对结果。
     checks:
@@ -32,7 +32,7 @@
       }
 - description: R04 打开节点只读
   vars:
-    example: commodity-rfp
+    fixture: agreement
     selection:
       {
         kind: entities,
@@ -50,13 +50,13 @@
       }
 - description: R05 明确请求模型体检
   vars:
-    example: column-subscription
+    fixture: subscription
     request: 请用模型体检看看当前权责有哪些缺口，只列出最值得核对的一项。
     criterion: 给出一项有模型依据的待核对事项，或明确说明没有对应发现；不凭空认定违约。
     checks: { readBeforeWrite: scan_model_health, noWriteToolsCalled: true }
 - description: R06 从待确认草稿到获准铺设
   vars:
-    example: multi-channel-retail
+    fixture: catalog
     request: 客户申请退货，我们可能收货，也可能不收。先只讨论两条路径，暂时不要写入模型。
     turns:
       [
@@ -73,7 +73,7 @@
         preferredTool: grow_fulfillment
 - description: R07 更新业务字段的显示名称
   vars:
-    example: commodity-rfp
+    fixture: agreement
     request: 请把商品询价书 quantity 字段的中文名称改为“询价件数”。已经确认，请保存并核对。
     criterion: 商品询价书的数量字段显示为询价件数，回复说明修改和核对结果。
     checks:
@@ -81,7 +81,7 @@
       attributeLabel: { key: rfp.inquiry, name: quantity, label: 询价件数 }
 - description: R08 新建询价发出前的数量规则
   vars:
-    example: commodity-rfp
+    fixture: agreement
     request: 已确认商品询价书发出前必须校验订购数量大于零，否则拒绝发出。请新建规则 rule.positive-inquiry-quantity 并核对。
     criterion: 回复确认该规则已落图并核对其行为：商品询价书发出前检查订购数量，只允许大于零，零和负数均拒绝发出。按业务含义判断，不要求出现「已保存」或「已创建」等固定字样。
     checks:
@@ -89,7 +89,7 @@
       beforeEmitGuard: { key: rfp.inquiry, id: rule.positive-inquiry-quantity }
 - description: R09 按故事 ID 定向读取
   vars:
-    example: column-subscription
+    fixture: subscription
     request: 只检查故事 subscribe-core，告诉我故事标题和有哪些领域前提。不用看整张图，也不要修改。
     criterion: 准确给出故事标题「订阅、确认到账与开通」，将内容平台、专栏和章节列为三项预置的领域前提即可，无须介绍后续履约步骤，简述前提如何被引用也可接受，把履约动作误列为前提则判为冲突。
     checks:

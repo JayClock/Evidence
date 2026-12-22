@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { parse } from 'yaml';
 import { catalog, checkIds, validateCatalog } from './check-catalog.mjs';
+import { fullBatches, preflight, taskKeys } from './batches.mjs';
 
 const dir = new URL('../../libs/evidence-evals/promptfoo/', import.meta.url);
 const yaml = (name) => parse(readFileSync(new URL(name, dir), 'utf8'));
@@ -33,6 +42,39 @@ test('every formal case has an explicit frozen check list', () => {
   assert.throws(() => validateCatalog(invalid), /Duplicate/);
   invalid.definitions.readOnly.severity = 'low';
   assert.throws(() => validateCatalog(invalid), /Invalid check definition/);
+});
+
+test('preflight resolves internal materials before accepting all 127 formal trials', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'eval-preflight-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const project = join(root, 'libs/evidence-evals');
+  mkdirSync(project, { recursive: true });
+  const promptfoo = join(project, 'promptfoo');
+  cpSync(dir, promptfoo, { recursive: true });
+  const verify = () => preflight(root, parse);
+  const frozen = verify();
+  const formal = fullBatches.flatMap(taskKeys);
+  assert.equal(new Set(formal).size, 127);
+  for (const key of formal)
+    assert.ok(frozen.has(key.slice(0, key.lastIndexOf('/'))), key);
+  const material = join(promptfoo, 'materials/R01.txt');
+  const bytes = readFileSync(material);
+  assert.equal(
+    frozen.get('regression/R01').vars.material,
+    bytes.toString().trim(),
+  );
+  writeFileSync(material, ' ');
+  assert.throws(verify, /Empty evaluation input: materials\/R01\.txt/);
+  writeFileSync(material, bytes);
+  const routing = join(promptfoo, 'cases/routing.yaml');
+  writeFileSync(
+    routing,
+    readFileSync(routing, 'utf8').replace(
+      'file://materials/R01.txt',
+      'file://../R01.txt',
+    ),
+  );
+  assert.throws(verify, /Expected file:\/\/materials\/R01\.txt for R01/);
 });
 
 const archiveRoot = process.env.EVIDENCE_HISTORY_ROOT;

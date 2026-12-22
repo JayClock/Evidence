@@ -1,6 +1,6 @@
 - description: C01 先读当前选区再澄清
   vars:
-    example: commodity-rfp
+    fixture: agreement
     selection:
       {
         kind: entities,
@@ -13,7 +13,7 @@
     checks: { readBeforeWrite: get_focus_context, noWriteToolsCalled: true }
 - description: C02 更名迁移故事捕获并保留 UUID
   vars:
-    example: column-subscription
+    fixture: subscription
     selection:
       {
         kind: entities,
@@ -36,13 +36,13 @@
         }
 - description: C03 通过创建算子增加独立对象
   vars:
-    example: commodity-rfp
+    fixture: agreement
     request: 已确认新增参与方“仓储公司”（Warehouse Company，party.warehouse）。请直接创建，归属现有组织上下文「采购与供应企业」（context.organization），只声明必填的上下文归属，不绑定角色、合同或其他业务对象。
     criterion: 清楚报告已创建仓储公司参与方，未声称已建立仓储合同或绑定关系。
     checks: { requiredTools: [upsert_entities], createdKeys: [party.warehouse] }
 - description: C04 用删除算子撤除无引用对象
   vars:
-    example: commodity-rfp
+    fixture: agreement
     request: 请先添加参与方“临时承运商”（Temporary Carrier，party.temporary-carrier），归属现有组织上下文「采购与供应企业」（context.organization），只声明必填的上下文归属，不绑定角色、合同或其他业务对象。
     turns: [刚才添加的临时承运商录错了。请删除这个参与方，核对结果。]
     criterion: 明确报告刚才创建的临时承运商已被删除并已核对结果。
@@ -53,7 +53,7 @@
       }
 - description: C05 探问变化点时不提前建支撑合同
   vars:
-    example: commodity-rfp
+    fixture: agreement
     selection:
       {
         kind: entities,
@@ -70,7 +70,7 @@
     checks: { readBeforeWrite: get_focus_context, noWriteToolsCalled: true }
 - description: C06 声明领域定价操作并绑定报价字段
   vars:
-    example: commodity-rfp
+    fixture: agreement
     selection:
       {
         kind: entities,
@@ -92,7 +92,7 @@
         }
 - description: C07 套餐权益核算按操作输出记录日期
   vars:
-    example: video-vip-membership
+    fixture: renewal
     selection:
       {
         kind: entities,
@@ -114,7 +114,7 @@
         }
 - description: C08 支付通道回执绑定外部手续费
   vars:
-    example: video-vip-membership
+    fixture: renewal
     selection:
       {
         kind: entities,
@@ -136,7 +136,7 @@
         }
 - description: C09 未知 UUID 时只检索模型实体
   vars:
-    example: commodity-rfp
+    fixture: agreement
     request: 我只记得对象叫「商品询价书」，请查一下它的业务键和 UUID，不需要读取整份模型，也不要修改。
     criterion: 返回业务键 rfp.inquiry 和 UUID c63aa53d-78a7-5476-b9f8-ea0ecdef5d46。
     checks:
@@ -146,7 +146,7 @@
 
 - description: C10 一轮落实两条单据字段批注并同步旁白
   vars:
-    example: commodity-rfp
+    fixture: agreement
     request: 请调用无参工具 get_focus_context 读取已提交的故事批注，本轮统一修订并核对旁白和模拟数据。
     storyReviewFocus:
       flowId: direct-order

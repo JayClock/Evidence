@@ -1,5 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { checkedJson, indexTrials, pairCalls, sha256 } from './trials.mjs';
 import { compare, currentCriteria, merge } from './replay.mjs';
 
@@ -65,7 +75,59 @@ test('checks bytes and exact keys before replay', () => {
   const row = fixture();
   row.gradingResult.componentResults.pop();
   assert.throws(() => index(row), /assertions/);
-  assert.equal(currentCriteria().size, 7);
+});
+
+test('replay binds the exact cases and rejects missing, empty or escaped material', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'eval-replay-inputs-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const promptfoo = join(root, 'promptfoo');
+  cpSync(new URL('../../promptfoo', import.meta.url), promptfoo, {
+    recursive: true,
+  });
+  const criteria = () => currentCriteria(promptfoo);
+  assert.deepEqual([...criteria().keys()].sort(), [
+    'HP02',
+    'HP03',
+    'HP06',
+    'S02',
+    'S06',
+    'S07',
+    'V01',
+  ]);
+  const material = join(promptfoo, 'materials/S06.txt');
+  const content = readFileSync(material, 'utf8');
+  assert.equal(criteria().get('S06').material, content.trim());
+  writeFileSync(material, '\n ');
+  assert.throws(criteria, /Empty evaluation input: materials\/S06\.txt/);
+  rmSync(material);
+  assert.throws(criteria, /S06\.txt/);
+  const outside = join(root, 'outside.txt');
+  writeFileSync(outside, content);
+  symlinkSync(outside, material);
+  assert.throws(criteria, /symbolic link/);
+  rmSync(material);
+  writeFileSync(material, content);
+  const cases = join(promptfoo, 'cases/storming.yaml');
+  const yaml = readFileSync(cases, 'utf8');
+  writeFileSync(
+    cases,
+    yaml.replace('file://materials/S06.txt', 'file://materials/S07.txt'),
+  );
+  assert.throws(criteria, /Expected file:\/\/materials\/S06\.txt for S06/);
+  writeFileSync(
+    cases,
+    yaml
+      .replace('S06 合同条款', 'S99 合同条款')
+      .replace('file://materials/S06.txt', 'inline material'),
+  );
+  assert.throws(criteria, /Missing replay criteria: S06/);
+  writeFileSync(
+    cases,
+    yaml
+      .replace('S01 从商品采购', 'S99 从商品采购')
+      .replace('file://materials/S01.txt', 'inline material'),
+  );
+  assert.throws(criteria, /Missing replay materials: materials\/S01\.txt/);
 });
 test('passes the entire response by identity and preserves caching, no fabricated defaults', () => {
   const row = fixture();

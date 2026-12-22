@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createSensorsEngine, type SensorOutcome } from '@evidence/sensors';
 import {
@@ -7,23 +8,31 @@ import {
 } from '@evidence/mcp';
 import { buildWhatIfFocusContext } from '@evidence/fulfillment';
 import { createDomainGraph } from '@evidence/model-core';
+import { workspacePaths } from '@evidence/model-io';
 import type { ModelSelection } from '@evidence/model-session';
-import { readModelDirectory } from '@evidence/model-io';
 import {
   createEmptyDomainModel,
   DomainModelDocumentSchema,
   type DomainModelDocument,
 } from '@evidence/schema';
 
-const examples = path.resolve(import.meta.dirname, '../../../../examples');
+const fixtures = path.resolve(import.meta.dirname, '../../tests/fixtures');
+const fixtureFiles = {
+  agreement: 'agreement.json',
+  subscription: 'subscription.json',
+  renewal: 'renewal.json',
+  settlement: 'settlement.json',
+  catalog: 'catalog.json',
+  renovation: 'renovation.json',
+} as const;
 const engine = createSensorsEngine({
   now: () => new Date('2026-01-01T00:00:00Z'),
 });
 
 export interface FixtureOptions {
-  example?: string;
+  fixture?: keyof typeof fixtureFiles;
   document?: DomainModelDocument;
-  /** Additional review state for a staged example, without copying its graph. */
+  /** Additional review state for a staged case. */
   assumptions?: DomainModelDocument['assumptions'];
   selection?: ModelSelection;
   storyReviewFocus?: McpAppState['storyReviewFocus'];
@@ -34,7 +43,7 @@ export interface FixtureOptions {
 }
 
 export async function createInMemoryMcpClient({
-  example,
+  fixture,
   document,
   assumptions,
   selection,
@@ -47,31 +56,55 @@ export async function createInMemoryMcpClient({
     getSnapshot: ReturnType<typeof createInProcessMcpSession>['getSnapshot'];
   }
 > {
-  if (example && !/^[a-z0-9-]+$/.test(example))
-    throw new Error(`Invalid example: ${example}`);
-  const rootPath = path.join(examples, example ?? 'empty-model');
-  const modelRoot = example ? path.join(rootPath, '.evidence/model') : rootPath;
-  if (example && !document) {
-    const loaded = await readModelDirectory(modelRoot);
-    if (loaded.issues.length)
-      throw new Error(
-        `${example}: ${loaded.issues.map(({ message }) => message).join(', ')}`,
-      );
-    document = loaded.document;
+  let source: unknown;
+  let filename: string | undefined;
+  if (fixture !== undefined) {
+    if (typeof fixture !== 'string' || !Object.hasOwn(fixtureFiles, fixture))
+      throw new Error(`Unknown eval fixture: ${fixture}`);
+    if (document !== undefined)
+      throw new Error('Supply either an eval fixture or a document');
+    filename = path.join(fixtures, fixtureFiles[fixture]);
+    try {
+      source = JSON.parse(await readFile(filename, 'utf8'));
+    } catch (error) {
+      throw new Error(`Invalid eval fixture ${filename}: ${String(error)}`, {
+        cause: error,
+      });
+    }
+  } else {
+    source = document === undefined ? createEmptyDomainModel() : document;
   }
-  const initial = document ?? createEmptyDomainModel();
-  document = DomainModelDocumentSchema.parse(
-    assumptions
-      ? {
-          ...initial,
-          assumptions: [...(initial.assumptions ?? []), ...assumptions],
-        }
-      : initial,
+  const parsed = DomainModelDocumentSchema.safeParse(source);
+  if (!parsed.success) {
+    if (!filename) throw parsed.error;
+    throw new Error(
+      `Invalid eval fixture ${filename}: ${parsed.error.message}`,
+      {
+        cause: parsed.error,
+      },
+    );
+  }
+  const initial = parsed.data;
+  if (
+    filename &&
+    (!initial.entities.length || !initial.manifest.entryContextRefs.length)
+  )
+    throw new Error(
+      `Invalid eval fixture ${filename}: expected entities and an entry context`,
+    );
+  const { root: rootPath, model: modelRoot } = workspacePaths(
+    path.join(fixtures, fixture ?? 'empty-model'),
   );
+  const current = assumptions
+    ? DomainModelDocumentSchema.parse({
+        ...initial,
+        assumptions: [...(initial.assumptions ?? []), ...assumptions],
+      })
+    : initial;
   const session = createInProcessMcpSession({
     rootPath,
     modelRoot,
-    initial: { document, baseDocument: document, revision: 0 },
+    initial: { document: current, baseDocument: current, revision: 0 },
     sensors: engine,
     selection: () => selection ?? { kind: 'none' },
     whatIf: (current) =>

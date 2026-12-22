@@ -36,8 +36,7 @@
         ],
         "inputs": [
           "...",
-          "{workspaceRoot}/apps/desktop/src/renderer/components/dashboard/presets.ts",
-          "{workspaceRoot}/examples.lock.json"
+          "{workspaceRoot}/apps/desktop/src/renderer/components/dashboard/presets.ts"
         ]
       },
       "replay-check": {
@@ -48,8 +47,7 @@
         ],
         "inputs": [
           "{projectRoot}/**/*",
-          "{workspaceRoot}/tools/evals/**/*",
-          "{workspaceRoot}/examples.lock.json"
+          "{workspaceRoot}/tools/evals/**/*"
         ],
         "options": {
           "command": "node --test tools/evals/*.test.mjs libs/evidence-evals/scripts/p5/*.test.mjs",

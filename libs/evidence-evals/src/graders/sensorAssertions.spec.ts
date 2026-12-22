@@ -15,7 +15,10 @@ import {
   type DomainModelDocument,
   type RelationshipAST,
 } from '@evidence/schema';
-import { createInMemoryMcpClient } from '../harness/inMemoryMcpClient.js';
+import {
+  createInMemoryMcpClient,
+  type FixtureOptions,
+} from '../harness/inMemoryMcpClient.js';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
 import { caseChecks } from './caseChecks.js';
 import { gradeSensors, type CaseChecks } from './sensorAssertions.js';
@@ -50,12 +53,12 @@ it.each(['grow_fulfillment', 'upsert_entities'])(
       ),
     ) as {
       description: string;
-      vars: { checks: CaseChecks; example: string };
+      vars: FixtureOptions & { checks: CaseChecks };
     }[];
     const fixture = cases.find((c) => c.description.startsWith('R06 '));
     if (!fixture) throw new Error('Missing R06 fixture');
-    const { checks, example } = fixture.vars;
-    const host = await createInMemoryMcpClient({ example });
+    const { checks } = fixture.vars;
+    const host = await createInMemoryMcpClient(fixture.vars);
     const beforeDocument = host.getSnapshot().document;
     const tool = createEvidenceTools(host).find((t) => t.name === name);
     if (!tool) throw new Error('Missing tool ' + name);
@@ -228,7 +231,7 @@ it('C08 audits optional fees independently of whether older receipts contain the
       new URL('../../promptfoo/cases/clarification.yaml', import.meta.url),
       'utf8',
     ),
-  ) as { description: string; vars: { example: string; checks: unknown } }[];
+  ) as { description: string; vars: FixtureOptions & { checks: unknown } }[];
   const fixture = cases.find((item) => item.description.startsWith('C08 '))!;
   const binding = caseChecks.parse(fixture.vars.checks).capabilityOutput!;
   const { requireKeyData, ...legacy } = binding;
@@ -236,7 +239,7 @@ it('C08 audits optional fees independently of whether older receipts contain the
   expect(
     caseChecks.parse({ capabilityOutput: legacy }).capabilityOutput,
   ).toEqual(binding);
-  const host = await createInMemoryMcpClient({ example: fixture.vars.example });
+  const host = await createInMemoryMcpClient(fixture.vars);
   const finalDocument = structuredClone(host.getSnapshot().document);
   const role = finalDocument.entities.find((e) => e.key === binding.roleKey);
   const receipt = finalDocument.entities.find(
@@ -422,7 +425,7 @@ it.each(['S01', 'S02', 'S03', 'S05'])(
 
 it('keeps technical refusal probes out of stories and rules', async () => {
   const host = await createInMemoryMcpClient({
-    example: 'column-subscription',
+    fixture: 'subscription',
   });
   const beforeDocument = host.getSnapshot().document;
   const checks = { unchangedStoriesAndRules: true };
@@ -690,8 +693,9 @@ it.each(skeletonCases)(
   },
 );
 
-const topologyFixture = async (example = 'commodity-rfp') =>
-  (await createInMemoryMcpClient({ example })).getSnapshot().document;
+const topologyFixture = async (
+  fixture: FixtureOptions['fixture'] = 'agreement',
+) => (await createInMemoryMcpClient({ fixture })).getSnapshot().document;
 
 it.each([
   ['precondition', 'before_emit', true, true],
@@ -836,7 +840,7 @@ it('grades collections, shared results and confirm-to-confirm chains using prima
 });
 
 it('grades contract roots, proof roles and authored denial examples', async () => {
-  const document = await topologyFixture('video-vip-membership');
+  const document = await topologyFixture('renewal');
   const proofChecks = { minContractContexts: 2, minProofRoles: 1 };
   expect(gradeTopology(document, proofChecks).pass).toBe(true);
   const withoutRoleOrRoot = {
@@ -869,7 +873,7 @@ it('grades contract roots, proof roles and authored denial examples', async () =
 });
 
 it('grades homepage guards, remedies and gateway outputs on existing graphs', async () => {
-  const membership = await topologyFixture('video-vip-membership');
+  const membership = await topologyFixture('renewal');
   const deliveryChecks = {
     minSingletonPairs: 1,
     minReceiptGuards: 1,
@@ -898,7 +902,7 @@ it('grades homepage guards, remedies and gateway outputs on existing graphs', as
     gradeTopology(await topologyFixture(), { singleContract: true }).pass,
   ).toBe(true);
 
-  const subscriptions = await topologyFixture('column-subscription');
+  const subscriptions = await topologyFixture('subscription');
   const breachChecks = { minCompensationPairs: 1, minBreachObligors: 2 };
   expect(gradeTopology(subscriptions, breachChecks).pass).toBe(true);
   expect(
@@ -1040,7 +1044,7 @@ it('keeps R09 scoped to the requested story even when another read succeeds', ()
 });
 
 it('grades only the specified turn and fails closed on skipped or failed turns', async () => {
-  const document = await topologyFixture('video-vip-membership');
+  const document = await topologyFixture('renewal');
   const toolCalls = [
     start('same', 'inspect_story'),
     finish('same'),

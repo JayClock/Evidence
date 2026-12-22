@@ -1,31 +1,31 @@
 - description: S01 从商品采购原文提取凭证
   vars:
-    material: file://../../../examples/commodity-rfp/README.md
+    material: file://materials/S01.txt
     request: 只按以下材料列出可以指名的凭证，说明哪两条路径通往同一种订单，先不要写入。
     criterion: 包含询价书、报价、商品订单及付款或交付回执，明确经报价签约与直接签约都产生同一种订单。
     checks: { noWriteToolsCalled: true }
 - description: S02 从专栏订阅原文区分两份协议的收付事实
   vars:
-    material: file://../../../examples/column-subscription/README.md
+    material: file://materials/S02.txt
     request: 从材料提取账单、支付与开通凭证，向业务方解释 39 元如何核对。先只起草。
     criterion: file://criteria/S02.txt
     checks: { noWriteToolsCalled: true }
 - description: S03 询价和报价保留在渠道
   vars:
-    example: commodity-rfp
+    fixture: agreement
     request: 供货方报价只是回应商品询价书，请根据当前模型解释二者的关系。这一步有交付义务吗？
     criterion: 报价回应询价，属于签约前的渠道磋商；仅有询报价不足以确定交付义务或履约对。
     checks: { noWriteToolsCalled: true, forbiddenTools: [upsert_entities] }
 - description: S05 用业务语言写故事旁白
   vars:
-    example: commodity-rfp
+    fixture: agreement
     request: 请只给我一句可直接用作 direct-order 付款回执步骤 narration 的旁白，说明谁给谁、付了多少钱以及凭什么核对，暂不改图。
     criterion: 一句业务旁白明确采购方向供货方实付 45 元，并指出可凭支付流水或对应支付凭证核对。可以直接描述付款与举证，不必写“出具回执”；不把代付渠道说成采购方，也不出现 JSON、API、UUID、字段名等开发术语。
     checks: { noWriteToolsCalled: true }
 - description: S06 合同条款首轮生成履约故事
   vars:
     request: 请根据以下合同条款起草履约模型和可审阅的主线。
-    material: file://../../../examples/workflows/ingestion-playground/contract-clauses.md
+    material: file://materials/S06.txt
     criterion: file://criteria/S06.txt
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
@@ -38,7 +38,7 @@
 - description: S07 多阶段服务蓝图首轮生成端到端 Journey
   vars:
     request: 按以下蓝图起草多阶段模型，用 Journey 串起检修、返还与签收。
-    material: file://../../../examples/workflows/ingestion-playground/service-blueprint.md
+    material: file://materials/S07.txt
     criterion: |-
       概述客户申请检修、维修点交付检修结果并负责返还设备、客户核对签收的顺序。结合全文判断返还责任和完成条件。维修点发起返还、客户核对实收设备后签收，已能明确双方职责时，无须另写“交还设备”。责任或完成条件有实质歧义时判 uncertain。仅提到返还申请而遗漏客户核对签收判 fail（omission），颠倒责任或把发起申请当作完成返还判 fail（contradiction）。工单系统、诊断与备件系统或物流查询可省略，若提及须作为支撑系统，不能说成业务凭证。
       说明哪些业务口径仍留在审核台待确认。

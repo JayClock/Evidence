@@ -5,6 +5,11 @@ import { resolve } from 'node:path';
 import { parse } from 'yaml';
 import { evidence, key, readArchive, targeted } from './trials.mjs';
 import { judgeErrors, validateReviews } from './reviews.mjs';
+import {
+  checkMaterialReference,
+  materialFiles,
+  readEvalText,
+} from './inputs.mjs';
 
 function grade(row, type) {
   const { pass, reason } = row.gradingResult.componentResults.find(
@@ -65,44 +70,50 @@ export function merge(results, field, rows) {
       'Missing ' + field + ' reviews: ' + [...pending.keys()].join(', '),
     );
 }
-export function currentCriteria() {
-  const yaml = (file) =>
-    parse(
-      readFileSync(new URL('../../promptfoo/' + file, import.meta.url), 'utf8'),
-    );
+export function currentCriteria(
+  promptfoo = resolve(import.meta.dirname, '../../promptfoo'),
+) {
+  const text = (file) => readEvalText(promptfoo, file);
+  const yaml = (file) => parse(text(file));
   const cases = new Map();
+  const inputs = new Set();
   for (const [suite, ids] of Object.entries(targeted)) {
-    for (const path of yaml(suite + '.yaml').tests) {
-      const file = path.slice('file://'.length);
-      for (const { description, vars } of yaml(file)) {
+    for (const ref of yaml(suite + '.yaml').tests) {
+      if (!ref.startsWith('file://'))
+        throw new Error(`Expected an evaluation case file: ${ref}`);
+      for (const { description, vars } of yaml(ref.slice(7))) {
         const id = description.split(' ')[0];
+        const path = checkMaterialReference(id, vars.material);
+        let material = vars.material;
+        if (path) {
+          if (inputs.has(path))
+            throw new Error(`Duplicate material file: ${path}`);
+          inputs.add(path);
+          material = text(path);
+        }
         if (!ids.includes(id)) continue;
         if (cases.has(id)) throw new Error('Duplicate case ' + id);
+        if (typeof vars.criterion !== 'string' || !vars.criterion.trim())
+          throw new Error(`Missing replay criterion: ${id}`);
         const criterion = vars.criterion.startsWith('file://')
-          ? readFileSync(
-              new URL(
-                vars.criterion.slice(7),
-                new URL('../../promptfoo/', import.meta.url),
-              ),
-              'utf8',
-            ).trim()
+          ? text(vars.criterion.slice(7))
           : vars.criterion;
         cases.set(id, {
           ...vars,
           criterion,
-          ...(vars.material?.startsWith('file://') && {
-            material: readFileSync(
-              new URL(
-                vars.material.slice(7),
-                new URL('../../promptfoo/', import.meta.url),
-              ),
-              'utf8',
-            ).trim(),
-          }),
+          ...(material !== undefined && { material }),
         });
       }
     }
   }
+  const missing = Object.values(targeted)
+    .flat()
+    .filter((id) => !cases.has(id));
+  if (missing.length)
+    throw new Error(`Missing replay criteria: ${missing.join(', ')}`);
+  const missingMaterials = materialFiles.filter((file) => !inputs.has(file));
+  if (missingMaterials.length)
+    throw new Error(`Missing replay materials: ${missingMaterials.join(', ')}`);
   return cases;
 }
 export async function replay({

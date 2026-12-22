@@ -1,0 +1,3061 @@
+{
+  "manifest": {
+    "type": "fm_model",
+    "id": "eval-subscription",
+    "name": "内容专栏订阅与第三方代付",
+    "ruleLanguage": "CEL",
+    "entryContextRefs": [
+      "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "85fe38d7-592d-58c1-b742-015d970fd273",
+      "17f25936-e4d9-527e-8b5f-5f053debe73c"
+    ]
+  },
+  "entities": [
+    {
+      "type": "entity",
+      "id": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "category": "context",
+      "kind": "contract",
+      "name": "Author Creation",
+      "label": "作者创作协议",
+      "rootRefs": ["9caeefc3-5421-5800-936a-9f5a1b8db802"],
+      "key": "context.author-creation"
+    },
+    {
+      "type": "entity",
+      "id": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "category": "context",
+      "kind": "contract",
+      "name": "Content Subscription",
+      "label": "内容订阅协议",
+      "rootRefs": ["84ada3a1-7c62-58ac-b6a7-ac699c065298"],
+      "key": "context.content-subscription"
+    },
+    {
+      "type": "entity",
+      "id": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "category": "context",
+      "kind": "contract",
+      "name": "Prepaid Account",
+      "label": "预付费账户协议",
+      "rootRefs": ["6984198f-a156-5ee1-ac26-b777257264b9"],
+      "key": "context.prepaid-account"
+    },
+    {
+      "type": "entity",
+      "id": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "category": "context",
+      "kind": "contract",
+      "name": "Payment Mandate",
+      "label": "第三方代付协议",
+      "rootRefs": ["33aba223-16cb-5551-95e3-9a7657fe9036"],
+      "key": "context.third-party-payment"
+    },
+    {
+      "type": "entity",
+      "id": "4e3de34d-e8d6-5653-9829-671b305fc70a",
+      "category": "context",
+      "kind": "domain",
+      "name": "User Accounts",
+      "label": "用户账号",
+      "rootRefs": ["ec8968eb-f5ef-5260-bda5-114958056e6c"],
+      "key": "context.account"
+    },
+    {
+      "type": "entity",
+      "id": "da7ed5d2-aba3-520b-9bac-264e7e2f9117",
+      "category": "context",
+      "kind": "domain",
+      "name": "Payment Provider",
+      "label": "支付服务商",
+      "rootRefs": ["03c5354f-e594-507c-8b97-f32f1c8499f4"],
+      "key": "context.payment-provider"
+    },
+    {
+      "type": "entity",
+      "id": "6e1f3e1e-7d22-5574-8628-0357373a9129",
+      "category": "context",
+      "kind": "domain",
+      "name": "Publishing",
+      "label": "专栏出版",
+      "rootRefs": ["d1dfec0f-1d89-57cd-9799-61bd6e13c9e0"],
+      "key": "context.publishing"
+    },
+    {
+      "type": "entity",
+      "id": "9caeefc3-5421-5800-936a-9f5a1b8db802",
+      "category": "evidence",
+      "kind": "contract",
+      "name": "Author Creation Agreement",
+      "label": "作者创作协议书",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "roleRefs": [
+        "0a3d30d1-8b0d-5947-827e-087e487c0003",
+        "11f5265c-d1c6-566f-a963-c40e60f64626"
+      ],
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "signed_at",
+          "label": "签订时间",
+          "meaning": "签订时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "column_id",
+          "label": "签约专栏编号",
+          "meaning": "签约专栏编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "planned_chapters",
+          "label": "约定交稿总篇数",
+          "meaning": "约定交稿总篇数",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "advance_minor",
+          "label": "预付稿费",
+          "meaning": "预付稿费金额，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "royalty_rate_bps",
+          "label": "分成比例基点",
+          "meaning": "作者订阅分成比例，按万分比计（如 3000 表示 30%）",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "breach_penalty_minor",
+          "label": "断更违约金",
+          "meaning": "作者断更时的违约金金额，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "settlement_cycle_days",
+          "label": "分成结算周期天数",
+          "meaning": "专栏收入分成结算周期（天）",
+          "valueType": "int",
+          "required": true
+        }
+      ],
+      "key": "contract.author-creation"
+    },
+    {
+      "type": "entity",
+      "id": "33aba223-16cb-5551-95e3-9a7657fe9036",
+      "category": "evidence",
+      "kind": "contract",
+      "name": "Payment Mandate",
+      "label": "代付委托书",
+      "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "roleRefs": [
+        "b1c1650b-95cb-5b0b-9baf-cec6c8bb1215",
+        "2ab3eaa8-9965-5541-b1a1-bab842905ab8"
+      ],
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "signed_at",
+          "label": "签订时间",
+          "meaning": "签订时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "bill_id",
+          "label": "委托支付的订阅款申请编号",
+          "meaning": "委托支付的订阅款申请编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "amount_minor",
+          "label": "委托支付金额",
+          "meaning": "委托支付金额，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        }
+      ],
+      "key": "contract.payment-mandate"
+    },
+    {
+      "type": "entity",
+      "id": "6984198f-a156-5ee1-ac26-b777257264b9",
+      "category": "evidence",
+      "kind": "contract",
+      "name": "Prepaid Account Agreement",
+      "label": "预付费账户协议书",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "roleRefs": [
+        "460a00e3-220a-54de-92eb-b71ef5a84d48",
+        "b6dce689-1812-5587-91fb-5e8f6539b7e1"
+      ],
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "signed_at",
+          "label": "签订时间",
+          "meaning": "签订时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "balance_minor",
+          "label": "账户可用余额",
+          "meaning": "账户可用余额，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        }
+      ],
+      "key": "contract.prepaid-account"
+    },
+    {
+      "type": "entity",
+      "id": "84ada3a1-7c62-58ac-b6a7-ac699c065298",
+      "category": "evidence",
+      "kind": "contract",
+      "name": "Column Subscription",
+      "label": "专栏订阅合同",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "roleRefs": [
+        "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+        "cdd95679-8fc6-56d8-a987-5fd35581e69c"
+      ],
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "signed_at",
+          "label": "签订时间",
+          "meaning": "签订时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "column_id",
+          "label": "订阅专栏编号",
+          "meaning": "订阅专栏编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "price_minor",
+          "label": "订阅标价",
+          "meaning": "订阅标价，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        }
+      ],
+      "key": "contract.subscription"
+    },
+    {
+      "type": "entity",
+      "id": "afbb9745-6e02-5c5f-aeee-9dde7d8063e9",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Column Access Grant",
+      "label": "阅读权限开通回执",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "responsibleRoleRef": "cdd95679-8fc6-56d8-a987-5fd35581e69c",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "column_id",
+          "label": "开通的专栏编号",
+          "meaning": "开通的专栏编号",
+          "valueType": "id",
+          "required": true,
+          "derivedByRuleRef": "rule.access-column"
+        }
+      ],
+      "key": "confirmation.access"
+    },
+    {
+      "type": "entity",
+      "id": "86de5e6b-ae2b-5598-b526-6dd50f93f300",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Author Breach Penalty Receipt",
+      "label": "作者断更违约金回执",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "responsibleRoleRef": "0a3d30d1-8b0d-5947-827e-087e487c0003",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "paid_minor",
+          "label": "实付违约金",
+          "meaning": "实付违约金金额，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        }
+      ],
+      "key": "confirmation.author-breach-penalty"
+    },
+    {
+      "type": "entity",
+      "id": "3cb14aa1-30f3-58e5-b20e-6fccf7481e36",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Debit Authorization",
+      "label": "扣款授权回执",
+      "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "responsibleRoleRef": "b1c1650b-95cb-5b0b-9baf-cec6c8bb1215",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        }
+      ],
+      "key": "confirmation.authorization"
+    },
+    {
+      "type": "entity",
+      "id": "fb3a4778-e8bc-5d25-b693-347e8cf0fbee",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Manuscript Delivery Confirmation",
+      "label": "章节交稿确认",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "responsibleRoleRef": "0a3d30d1-8b0d-5947-827e-087e487c0003",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "交稿确认时间",
+          "meaning": "交稿确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "chapter_id",
+          "label": "交付章节编号",
+          "meaning": "实际交付的专栏章节编号",
+          "valueType": "id",
+          "required": true,
+          "derivedByRuleRef": "rule.manuscript-delivery-chapter"
+        },
+        {
+          "name": "chapter_index",
+          "label": "交付章节序号",
+          "meaning": "实际交付章节顺序编号",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.manuscript-delivery-index"
+        }
+      ],
+      "key": "confirmation.manuscript-delivery"
+    },
+    {
+      "type": "entity",
+      "id": "61987c58-6813-585f-ab09-e5cff42129f3",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Prepaid Deduction Confirmation",
+      "label": "预付费扣款凭证",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "responsibleRoleRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "bill_id",
+          "label": "对应订阅款申请编号",
+          "meaning": "对应订阅款申请编号",
+          "valueType": "id",
+          "required": true,
+          "derivedByRuleRef": "rule.prepaid-deduction-bill"
+        },
+        {
+          "name": "paid_minor",
+          "label": "实际扣款金额",
+          "meaning": "实际扣款金额，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.prepaid-deduction-amount"
+        }
+      ],
+      "key": "confirmation.prepaid-deduction"
+    },
+    {
+      "type": "entity",
+      "id": "35686bd3-15ff-5312-8cb3-83f3bfb9918e",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Prepaid Funding Confirmation",
+      "label": "预付账户缴存确认",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "responsibleRoleRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "paid_minor",
+          "label": "实缴金额",
+          "meaning": "实缴金额，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        }
+      ],
+      "key": "confirmation.prepaid-funding"
+    },
+    {
+      "type": "entity",
+      "id": "7b1dff83-be05-5a2d-a2a7-732b34b52992",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Subscription Payment Confirmation",
+      "label": "订阅款到账确认",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "responsibleRoleRef": "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "receipt_id",
+          "label": "原代付回执编号",
+          "meaning": "原代付回执编号",
+          "valueType": "id",
+          "required": true,
+          "derivedByRuleRef": "rule.payment-receipt"
+        },
+        {
+          "name": "paid_minor",
+          "label": "到账金额",
+          "meaning": "到账金额，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.payment-received"
+        }
+      ],
+      "key": "confirmation.subscription-payment"
+    },
+    {
+      "type": "entity",
+      "id": "a610bd19-2d1f-5054-8911-8edd4572337f",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Transfer Receipt",
+      "label": "代付支付凭证",
+      "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "responsibleRoleRef": "2ab3eaa8-9965-5541-b1a1-bab842905ab8",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "bill_id",
+          "label": "对应订阅款申请编号",
+          "meaning": "对应订阅款申请编号",
+          "valueType": "id",
+          "required": true,
+          "derivedByRuleRef": "rule.transfer-bill"
+        },
+        {
+          "name": "paid_minor",
+          "label": "实际划付金额",
+          "meaning": "实际划付金额，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.transfer-amount"
+        }
+      ],
+      "key": "confirmation.transfer"
+    },
+    {
+      "type": "entity",
+      "id": "925f4273-ef12-5261-ae8c-54d5c612ce49",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Column Access Request",
+      "label": "专栏开通申请",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "responsibleRoleRef": "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+      "fulfillmentAction": "开通已付费专栏的阅读权限",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.access-deadline"
+        }
+      ],
+      "key": "request.access"
+    },
+    {
+      "type": "entity",
+      "id": "43924237-1329-5945-b9ae-d69b9a04be81",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Author Breach Penalty Request",
+      "label": "作者断更违约金申请",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "responsibleRoleRef": "11f5265c-d1c6-566f-a963-c40e60f64626",
+      "fulfillmentAction": "因专栏交稿超期断更向平台赔付违约金",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.author-breach-penalty-deadline"
+        },
+        {
+          "name": "missed_request_id",
+          "label": "违约交稿申请编号",
+          "meaning": "触发断更的章节交稿申请编号",
+          "valueType": "id",
+          "required": true,
+          "derivedByRuleRef": "rule.author-breach-penalty-missed"
+        },
+        {
+          "name": "penalty_due_minor",
+          "label": "应付违约金",
+          "meaning": "应付违约金金额，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.author-breach-penalty-amount"
+        }
+      ],
+      "key": "request.author-breach-penalty"
+    },
+    {
+      "type": "entity",
+      "id": "e7363222-73e0-58e5-9a8b-cb67942e1925",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Debit Authorization Request",
+      "label": "扣款授权申请",
+      "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "responsibleRoleRef": "2ab3eaa8-9965-5541-b1a1-bab842905ab8",
+      "fulfillmentAction": "授权扣划订阅款",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.authorization-deadline"
+        }
+      ],
+      "key": "request.authorization"
+    },
+    {
+      "type": "entity",
+      "id": "8e037162-f67a-523a-bef6-583816db1dea",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Manuscript Delivery Request",
+      "label": "章节交稿申请",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "responsibleRoleRef": "11f5265c-d1c6-566f-a963-c40e60f64626",
+      "fulfillmentAction": "按约定周期向平台交付专栏章节文稿",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "交稿截止时间",
+          "meaning": "本章文稿交付截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.manuscript-delivery-deadline"
+        },
+        {
+          "name": "chapter_id",
+          "label": "约定章节编号",
+          "meaning": "约定交付的专栏章节编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "chapter_index",
+          "label": "章节序号",
+          "meaning": "专栏章节顺序编号",
+          "valueType": "int",
+          "required": true
+        }
+      ],
+      "key": "request.manuscript-delivery"
+    },
+    {
+      "type": "entity",
+      "id": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Prepaid Deduction Request",
+      "label": "预付费扣款申请",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "responsibleRoleRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+      "fulfillmentAction": "从预付账户余额中扣划专栏订阅款",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.prepaid-deduction-deadline"
+        },
+        {
+          "name": "bill_id",
+          "label": "对应订阅款申请编号",
+          "meaning": "对应订阅款申请编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "deduct_minor",
+          "label": "申请扣款金额",
+          "meaning": "申请扣款金额，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        }
+      ],
+      "key": "request.prepaid-deduction"
+    },
+    {
+      "type": "entity",
+      "id": "f02c5b12-b7f2-5803-b37d-199765e738eb",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Prepaid Funding Request",
+      "label": "预付账户缴存申请",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "responsibleRoleRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+      "fulfillmentAction": "按协议约定金额向预付账户缴存资金",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.prepaid-funding-deadline"
+        },
+        {
+          "name": "amount_due_minor",
+          "label": "应缴存金额",
+          "meaning": "应缴存金额，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.prepaid-funding-amount"
+        }
+      ],
+      "key": "request.prepaid-funding"
+    },
+    {
+      "type": "entity",
+      "id": "1066129f-0bbb-5624-90ce-244ad5841aa3",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Subscription Payment Request",
+      "label": "订阅款申请",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "responsibleRoleRef": "cdd95679-8fc6-56d8-a987-5fd35581e69c",
+      "fulfillmentAction": "支付专栏订阅款",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.subscription-payment-deadline"
+        },
+        {
+          "name": "amount_due_minor",
+          "label": "应付订阅款",
+          "meaning": "应付订阅款，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.subscription-price"
+        }
+      ],
+      "key": "request.subscription-payment"
+    },
+    {
+      "type": "entity",
+      "id": "d2fdd125-dc52-5365-ac87-3d09eee11e88",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Transfer Instruction",
+      "label": "代付指令",
+      "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "responsibleRoleRef": "b1c1650b-95cb-5b0b-9baf-cec6c8bb1215",
+      "fulfillmentAction": "按委托向内容平台划款",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.transfer-deadline"
+        }
+      ],
+      "key": "request.transfer"
+    },
+    {
+      "type": "entity",
+      "id": "03c5354f-e594-507c-8b97-f32f1c8499f4",
+      "category": "participant",
+      "kind": "party",
+      "name": "Payment Institution",
+      "label": "支付机构",
+      "key": "party.processor",
+      "contextRef": "da7ed5d2-aba3-520b-9bac-264e7e2f9117",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "支付机构编号",
+          "meaning": "唯一标识支付机构的编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "支付机构名称",
+          "meaning": "支付机构对业务人员展示的名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "d1dfec0f-1d89-57cd-9799-61bd6e13c9e0",
+      "category": "participant",
+      "kind": "party",
+      "name": "Content Platform",
+      "label": "内容平台",
+      "contextRef": "6e1f3e1e-7d22-5574-8628-0357373a9129",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "平台编号",
+          "meaning": "平台编号",
+          "valueType": "id",
+          "required": true,
+          "immutable": true
+        },
+        {
+          "name": "display_name",
+          "label": "平台名称",
+          "meaning": "平台名称",
+          "valueType": "string",
+          "required": true
+        }
+      ],
+      "key": "party.publisher",
+      "roleRefs": ["7fb6eb55-4d79-5fb2-8684-41bc85742904"]
+    },
+    {
+      "type": "entity",
+      "id": "ec8968eb-f5ef-5260-bda5-114958056e6c",
+      "category": "participant",
+      "kind": "party",
+      "name": "User",
+      "label": "用户",
+      "key": "party.user",
+      "contextRef": "4e3de34d-e8d6-5653-9829-671b305fc70a",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "用户编号",
+          "meaning": "唯一标识用户的编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "用户名称",
+          "meaning": "用户对业务人员展示的名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "1cf8db91-ce91-5b3e-9972-f491fb8b9e31",
+      "category": "participant",
+      "kind": "thing",
+      "name": "Chapter",
+      "label": "章节",
+      "contextRef": "6e1f3e1e-7d22-5574-8628-0357373a9129",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "章节编号",
+          "meaning": "章节编号",
+          "valueType": "id",
+          "required": true,
+          "immutable": true
+        },
+        {
+          "name": "title",
+          "label": "章节标题",
+          "meaning": "章节标题",
+          "valueType": "string",
+          "required": true
+        },
+        {
+          "name": "chapter_code",
+          "label": "章节代码",
+          "meaning": "登记时确定的章节代码",
+          "valueType": "string",
+          "required": true,
+          "immutable": true
+        },
+        {
+          "name": "summary",
+          "label": "章节摘要",
+          "meaning": "可选的章节摘要",
+          "valueType": "string",
+          "required": false
+        }
+      ],
+      "key": "thing.chapter",
+      "roleRefs": ["1bf0e138-6298-5481-a350-8c56514e66da"]
+    },
+    {
+      "type": "entity",
+      "id": "0e43e05e-5301-50e7-b5d0-71023d7ae18a",
+      "category": "participant",
+      "kind": "thing",
+      "name": "Column",
+      "label": "专栏",
+      "contextRef": "6e1f3e1e-7d22-5574-8628-0357373a9129",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "专栏编号",
+          "meaning": "专栏编号",
+          "valueType": "id",
+          "required": true,
+          "immutable": true
+        },
+        {
+          "name": "title",
+          "label": "专栏标题",
+          "meaning": "专栏标题",
+          "valueType": "string",
+          "required": true
+        },
+        {
+          "name": "planned_chapters",
+          "label": "计划总篇数",
+          "meaning": "专栏计划发布的总章节篇数",
+          "valueType": "int",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "专栏状态",
+          "meaning": "专栏出版状态（draft、published 或 discontinued）",
+          "valueType": "string",
+          "required": false
+        }
+      ],
+      "key": "thing.column",
+      "roleRefs": ["1bf0e138-6298-5481-a350-8c56514e66da"]
+    },
+    {
+      "type": "entity",
+      "id": "797a9303-c00e-5ed3-a409-40b147f9393f",
+      "category": "role",
+      "kind": "evidence",
+      "name": "Subscription Payment Proof",
+      "label": "订阅到账依据",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "key": "role.payment-proof",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "支付凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "bill_id",
+          "label": "对应订阅款申请编号",
+          "meaning": "对应订阅款申请编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "paid_minor",
+          "label": "实付金额",
+          "meaning": "实付金额，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "支付完成确认时间",
+          "valueType": "timestamp",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "0a3d30d1-8b0d-5947-827e-087e487c0003",
+      "category": "role",
+      "kind": "party",
+      "name": "Contracted Author",
+      "label": "签约作者",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "key": "role.author"
+    },
+    {
+      "type": "entity",
+      "id": "2ab3eaa8-9965-5541-b1a1-bab842905ab8",
+      "category": "role",
+      "kind": "party",
+      "name": "Payment Agent",
+      "label": "代付服务方",
+      "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "key": "role.payment-agent"
+    },
+    {
+      "type": "entity",
+      "id": "11f5265c-d1c6-566f-a963-c40e60f64626",
+      "category": "role",
+      "kind": "party",
+      "name": "Platform Commissioner",
+      "label": "平台签约方",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "key": "role.platform-commissioner"
+    },
+    {
+      "type": "entity",
+      "id": "7fb6eb55-4d79-5fb2-8684-41bc85742904",
+      "category": "role",
+      "kind": "party",
+      "name": "Platform Operations",
+      "label": "平台运营",
+      "contextRef": "6e1f3e1e-7d22-5574-8628-0357373a9129",
+      "key": "role.platform-ops"
+    },
+    {
+      "type": "entity",
+      "id": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+      "category": "role",
+      "kind": "party",
+      "name": "Prepaid Account Holder",
+      "label": "预付账户持有人",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "key": "role.prepaid-holder"
+    },
+    {
+      "type": "entity",
+      "id": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+      "category": "role",
+      "kind": "party",
+      "name": "Prepaid Account Issuer",
+      "label": "预付账户发行方",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "key": "role.prepaid-issuer"
+    },
+    {
+      "type": "entity",
+      "id": "b1c1650b-95cb-5b0b-9baf-cec6c8bb1215",
+      "category": "role",
+      "kind": "party",
+      "name": "Payment Principal",
+      "label": "付款委托方",
+      "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "key": "role.principal"
+    },
+    {
+      "type": "entity",
+      "id": "1bf0e138-6298-5481-a350-8c56514e66da",
+      "category": "role",
+      "kind": "party",
+      "name": "Publisher Administrator",
+      "label": "出版方管理员",
+      "contextRef": "6e1f3e1e-7d22-5574-8628-0357373a9129",
+      "key": "role.publisher-admin"
+    },
+    {
+      "type": "entity",
+      "id": "cdd95679-8fc6-56d8-a987-5fd35581e69c",
+      "category": "role",
+      "kind": "party",
+      "name": "Publisher",
+      "label": "内容提供方",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "key": "role.publisher"
+    },
+    {
+      "type": "entity",
+      "id": "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+      "category": "role",
+      "kind": "party",
+      "name": "Subscriber",
+      "label": "订阅方",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "key": "role.subscriber"
+    }
+  ],
+  "relationships": [
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.access-request.access",
+      "kind": "references",
+      "sourceRef": "afbb9745-6e02-5c5f-aeee-9dde7d8063e9",
+      "targetRef": "925f4273-ef12-5261-ae8c-54d5c612ce49",
+      "label": "对本次申请出具回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.author-breach-penalty-request.author-breach-penalty",
+      "kind": "references",
+      "sourceRef": "86de5e6b-ae2b-5598-b526-6dd50f93f300",
+      "targetRef": "43924237-1329-5945-b9ae-d69b9a04be81",
+      "label": "对断更违约金申请出具赔付回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.authorization-request.authorization",
+      "kind": "references",
+      "sourceRef": "3cb14aa1-30f3-58e5-b20e-6fccf7481e36",
+      "targetRef": "e7363222-73e0-58e5-9a8b-cb67942e1925",
+      "label": "对本次申请出具回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.manuscript-delivery-request.manuscript-delivery",
+      "kind": "references",
+      "sourceRef": "fb3a4778-e8bc-5d25-b693-347e8cf0fbee",
+      "targetRef": "8e037162-f67a-523a-bef6-583816db1dea",
+      "label": "对本次章节交稿申请出具交稿确认",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.manuscript-delivery-thing.chapter",
+      "kind": "references",
+      "sourceRef": "fb3a4778-e8bc-5d25-b693-347e8cf0fbee",
+      "targetRef": "1cf8db91-ce91-5b3e-9972-f491fb8b9e31",
+      "label": "将交付章节文稿落入内容发布章节标的",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.prepaid-deduction-request.prepaid-deduction",
+      "kind": "references",
+      "sourceRef": "61987c58-6813-585f-ab09-e5cff42129f3",
+      "targetRef": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6",
+      "label": "对本次预付费扣款申请出具扣款凭证",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.prepaid-deduction-role.payment-proof",
+      "kind": "plays_role",
+      "sourceRef": "61987c58-6813-585f-ab09-e5cff42129f3",
+      "targetRef": "797a9303-c00e-5ed3-a409-40b147f9393f",
+      "label": "预付费账户的扣款凭证用作订阅合同的到账依据"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.prepaid-funding-request.prepaid-funding",
+      "kind": "references",
+      "sourceRef": "35686bd3-15ff-5312-8cb3-83f3bfb9918e",
+      "targetRef": "f02c5b12-b7f2-5803-b37d-199765e738eb",
+      "label": "对本次缴存申请出具确认",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.subscription-payment-request.subscription-payment",
+      "kind": "references",
+      "sourceRef": "7b1dff83-be05-5a2d-a2a7-732b34b52992",
+      "targetRef": "1066129f-0bbb-5624-90ce-244ad5841aa3",
+      "label": "对本次申请出具回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.subscription-payment-role.payment-proof",
+      "kind": "references",
+      "sourceRef": "7b1dff83-be05-5a2d-a2a7-732b34b52992",
+      "targetRef": "797a9303-c00e-5ed3-a409-40b147f9393f",
+      "label": "凭代付回执确认订阅款",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.transfer-request.transfer",
+      "kind": "references",
+      "sourceRef": "a610bd19-2d1f-5054-8911-8edd4572337f",
+      "targetRef": "d2fdd125-dc52-5365-ac87-3d09eee11e88",
+      "label": "对本次申请出具回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.transfer-role.payment-proof",
+      "kind": "plays_role",
+      "sourceRef": "a610bd19-2d1f-5054-8911-8edd4572337f",
+      "targetRef": "797a9303-c00e-5ed3-a409-40b147f9393f",
+      "label": "支付机构的代付回执用作订阅合同的到账依据"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.contract.author-creation-thing.column",
+      "kind": "references",
+      "sourceRef": "9caeefc3-5421-5800-936a-9f5a1b8db802",
+      "targetRef": "0e43e05e-5301-50e7-b5d0-71023d7ae18a",
+      "label": "绑定约定的专栏标的",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.contract.subscription-party.publisher",
+      "kind": "references",
+      "sourceRef": "84ada3a1-7c62-58ac-b6a7-ac699c065298",
+      "targetRef": "d1dfec0f-1d89-57cd-9799-61bd6e13c9e0",
+      "label": "关联订阅服务的平台",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.contract.subscription-thing.column",
+      "kind": "references",
+      "sourceRef": "84ada3a1-7c62-58ac-b6a7-ac699c065298",
+      "targetRef": "0e43e05e-5301-50e7-b5d0-71023d7ae18a",
+      "label": "订阅指定专栏",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.processor-role.payment-agent",
+      "kind": "plays_role",
+      "sourceRef": "03c5354f-e594-507c-8b97-f32f1c8499f4",
+      "targetRef": "2ab3eaa8-9965-5541-b1a1-bab842905ab8",
+      "label": "担任代付服务方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.publisher-role.platform-commissioner",
+      "kind": "plays_role",
+      "sourceRef": "d1dfec0f-1d89-57cd-9799-61bd6e13c9e0",
+      "targetRef": "11f5265c-d1c6-566f-a963-c40e60f64626",
+      "label": "内容平台担任平台签约方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.publisher-role.prepaid-issuer",
+      "kind": "plays_role",
+      "sourceRef": "d1dfec0f-1d89-57cd-9799-61bd6e13c9e0",
+      "targetRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+      "label": "内容平台担任预付账户发行方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.publisher-role.publisher-admin",
+      "kind": "plays_role",
+      "sourceRef": "d1dfec0f-1d89-57cd-9799-61bd6e13c9e0",
+      "targetRef": "1bf0e138-6298-5481-a350-8c56514e66da",
+      "label": "内容平台管理所属专栏与章节"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.publisher-role.publisher",
+      "kind": "plays_role",
+      "sourceRef": "d1dfec0f-1d89-57cd-9799-61bd6e13c9e0",
+      "targetRef": "cdd95679-8fc6-56d8-a987-5fd35581e69c",
+      "label": "担任内容提供方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.user-role.author",
+      "kind": "plays_role",
+      "sourceRef": "ec8968eb-f5ef-5260-bda5-114958056e6c",
+      "targetRef": "0a3d30d1-8b0d-5947-827e-087e487c0003",
+      "label": "专栏作者担任签约作者"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.user-role.prepaid-holder",
+      "kind": "plays_role",
+      "sourceRef": "ec8968eb-f5ef-5260-bda5-114958056e6c",
+      "targetRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+      "label": "订阅用户担任预付账户持有人"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.user-role.principal",
+      "kind": "plays_role",
+      "sourceRef": "ec8968eb-f5ef-5260-bda5-114958056e6c",
+      "targetRef": "b1c1650b-95cb-5b0b-9baf-cec6c8bb1215",
+      "label": "担任付款委托方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.user-role.subscriber",
+      "kind": "plays_role",
+      "sourceRef": "ec8968eb-f5ef-5260-bda5-114958056e6c",
+      "targetRef": "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+      "label": "担任订阅方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.access-confirmation.subscription-payment",
+      "kind": "references",
+      "sourceRef": "925f4273-ef12-5261-ae8c-54d5c612ce49",
+      "targetRef": "7b1dff83-be05-5a2d-a2a7-732b34b52992",
+      "label": "以本次订阅的到账确认为开通依据",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.access-contract.subscription",
+      "kind": "references",
+      "sourceRef": "925f4273-ef12-5261-ae8c-54d5c612ce49",
+      "targetRef": "84ada3a1-7c62-58ac-b6a7-ac699c065298",
+      "label": "依据已签订的合同发起申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.author-breach-penalty-contract.author-creation",
+      "kind": "references",
+      "sourceRef": "43924237-1329-5945-b9ae-d69b9a04be81",
+      "targetRef": "9caeefc3-5421-5800-936a-9f5a1b8db802",
+      "label": "依据作者创作协议主张断更违约金",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.author-breach-penalty-request.manuscript-delivery",
+      "kind": "references",
+      "flowKind": "breach_compensation",
+      "sourceRef": "43924237-1329-5945-b9ae-d69b9a04be81",
+      "targetRef": "8e037162-f67a-523a-bef6-583816db1dea",
+      "label": "章节交稿超期违约触发作者违约金赔付",
+      "notes": "作者未在约定截止时间前完成交稿即触发断更违约金赔付",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.authorization-contract.payment-mandate",
+      "kind": "references",
+      "sourceRef": "e7363222-73e0-58e5-9a8b-cb67942e1925",
+      "targetRef": "33aba223-16cb-5551-95e3-9a7657fe9036",
+      "label": "依据已签订的合同发起申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.manuscript-delivery-contract.author-creation",
+      "kind": "references",
+      "sourceRef": "8e037162-f67a-523a-bef6-583816db1dea",
+      "targetRef": "9caeefc3-5421-5800-936a-9f5a1b8db802",
+      "label": "依据作者创作协议发起章节交稿申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.manuscript-delivery-thing.chapter",
+      "kind": "references",
+      "sourceRef": "8e037162-f67a-523a-bef6-583816db1dea",
+      "targetRef": "1cf8db91-ce91-5b3e-9972-f491fb8b9e31",
+      "label": "指定待交付的专栏章节标的",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.prepaid-deduction-confirmation.prepaid-funding",
+      "kind": "references",
+      "sourceRef": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6",
+      "targetRef": "35686bd3-15ff-5312-8cb3-83f3bfb9918e",
+      "label": "凭已到账的预付缴存确认申请扣款",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.prepaid-deduction-contract.prepaid-account",
+      "kind": "references",
+      "sourceRef": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6",
+      "targetRef": "6984198f-a156-5ee1-ac26-b777257264b9",
+      "label": "依据预付费账户协议申请余额扣款",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.prepaid-funding-contract.prepaid-account",
+      "kind": "references",
+      "sourceRef": "f02c5b12-b7f2-5803-b37d-199765e738eb",
+      "targetRef": "6984198f-a156-5ee1-ac26-b777257264b9",
+      "label": "依据已签订的预付费账户协议发起缴存申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.subscription-payment-contract.subscription",
+      "kind": "references",
+      "sourceRef": "1066129f-0bbb-5624-90ce-244ad5841aa3",
+      "targetRef": "84ada3a1-7c62-58ac-b6a7-ac699c065298",
+      "label": "依据已签订的合同发起申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.transfer-confirmation.authorization",
+      "kind": "references",
+      "sourceRef": "d2fdd125-dc52-5365-ac87-3d09eee11e88",
+      "targetRef": "3cb14aa1-30f3-58e5-b20e-6fccf7481e36",
+      "label": "凭已签发的扣款授权执行代付",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.transfer-contract.payment-mandate",
+      "kind": "references",
+      "sourceRef": "d2fdd125-dc52-5365-ac87-3d09eee11e88",
+      "targetRef": "33aba223-16cb-5551-95e3-9a7657fe9036",
+      "label": "依据已签订的合同发起申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.thing.chapter-thing.column",
+      "kind": "references",
+      "sourceRef": "1cf8db91-ce91-5b3e-9972-f491fb8b9e31",
+      "targetRef": "0e43e05e-5301-50e7-b5d0-71023d7ae18a",
+      "label": "章节归属专栏",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.thing.column-party.publisher",
+      "kind": "references",
+      "sourceRef": "0e43e05e-5301-50e7-b5d0-71023d7ae18a",
+      "targetRef": "d1dfec0f-1d89-57cd-9799-61bd6e13c9e0",
+      "label": "专栏归属出版平台",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "rule",
+      "id": "rule.access-column",
+      "kind": "derivation",
+      "label": "开通订阅合同指定的专栏",
+      "description": "开通订阅合同指定的专栏",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "bindings": {
+        "subscription": {
+          "ref": "84ada3a1-7c62-58ac-b6a7-ac699c065298"
+        }
+      },
+      "expression": "subscription.column_id",
+      "resultType": "id",
+      "target": {
+        "entityRef": "afbb9745-6e02-5c5f-aeee-9dde7d8063e9",
+        "attribute": "column_id"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.author-breach-penalty-amount",
+      "kind": "derivation",
+      "label": "应付断更违约金等于作者创作协议约定金额",
+      "description": "应付断更违约金取自作者创作协议约定的断更违约金金额",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "bindings": {
+        "contract": {
+          "ref": "9caeefc3-5421-5800-936a-9f5a1b8db802"
+        }
+      },
+      "expression": "contract.breach_penalty_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "43924237-1329-5945-b9ae-d69b9a04be81",
+        "attribute": "penalty_due_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.author-breach-penalty-completed",
+      "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "86de5e6b-ae2b-5598-b526-6dd50f93f300",
+        "requestRef": "43924237-1329-5945-b9ae-d69b9a04be81"
+      },
+      "label": "作者须在期限内足额赔付断更违约金",
+      "description": "作者断更违约金回执须足额并在付款窗口内确认",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "bindings": {
+        "req": {
+          "ref": "43924237-1329-5945-b9ae-d69b9a04be81"
+        },
+        "confirmation": {
+          "ref": "86de5e6b-ae2b-5598-b526-6dd50f93f300"
+        }
+      },
+      "expression": "confirmation.paid_minor == req.penalty_due_minor && confirmation.confirmed_at >= req.started_at && confirmation.confirmed_at <= req.expired_at",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.author-breach-penalty-missed",
+      "kind": "derivation",
+      "label": "断更违约金申请关联超期的章节交稿申请编号",
+      "description": "断更违约金申请自动记录违约的章节交稿申请编号",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "bindings": {
+        "missed": {
+          "ref": "8e037162-f67a-523a-bef6-583816db1dea"
+        }
+      },
+      "expression": "missed.id",
+      "resultType": "id",
+      "target": {
+        "entityRef": "43924237-1329-5945-b9ae-d69b9a04be81",
+        "attribute": "missed_request_id"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.chapter-deletable",
+      "kind": "precondition",
+      "label": "仅草稿专栏可以删除章节",
+      "description": "发布专栏保留已登记章节",
+      "contextRef": "6e1f3e1e-7d22-5574-8628-0357373a9129",
+      "trigger": {
+        "event": "before_write",
+        "subjectRef": "1cf8db91-ce91-5b3e-9972-f491fb8b9e31"
+      },
+      "bindings": {
+        "column": {
+          "ref": "0e43e05e-5301-50e7-b5d0-71023d7ae18a"
+        }
+      },
+      "expression": "operation != 'delete' || column.status == 'draft'",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.chapter-editable",
+      "kind": "precondition",
+      "label": "仅草稿专栏可以编辑章节",
+      "description": "仅草稿专栏可以编辑章节",
+      "contextRef": "6e1f3e1e-7d22-5574-8628-0357373a9129",
+      "trigger": {
+        "event": "before_write",
+        "subjectRef": "1cf8db91-ce91-5b3e-9972-f491fb8b9e31"
+      },
+      "bindings": {
+        "column": {
+          "ref": "0e43e05e-5301-50e7-b5d0-71023d7ae18a"
+        }
+      },
+      "expression": "operation == 'delete' || column.status == 'draft'",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.column-editable",
+      "kind": "precondition",
+      "label": "专栏从草稿开始，发布后锁定",
+      "description": "专栏从草稿开始，发布后锁定",
+      "contextRef": "6e1f3e1e-7d22-5574-8628-0357373a9129",
+      "trigger": {
+        "event": "before_write",
+        "subjectRef": "0e43e05e-5301-50e7-b5d0-71023d7ae18a"
+      },
+      "bindings": {},
+      "expression": "previous == null ? next.status == 'draft' : previous.status == 'draft' && (next == null || next.status in ['draft', 'published'])",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.column-has-chapter",
+      "kind": "invariant",
+      "label": "专栏发布时至少包含一章",
+      "description": "专栏发布时至少包含一章",
+      "contextRef": "6e1f3e1e-7d22-5574-8628-0357373a9129",
+      "trigger": {
+        "event": "on_write",
+        "subjectRef": "0e43e05e-5301-50e7-b5d0-71023d7ae18a"
+      },
+      "bindings": {
+        "column": {
+          "ref": "0e43e05e-5301-50e7-b5d0-71023d7ae18a"
+        }
+      },
+      "expression": "column.status == 'published' ? size(column.chapters) >= 1 : true",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.manuscript-delivery-breach",
+      "kind": "breach",
+      "trigger": {
+        "event": "on_deadline",
+        "subjectRef": "8e037162-f67a-523a-bef6-583816db1dea"
+      },
+      "label": "超过交稿截止时间仍无对应章节交稿确认即判定断更违约",
+      "description": "交稿窗口截止时未收到对应章节的按期交稿确认，判定作者断更违约",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "bindings": {
+        "req": {
+          "ref": "8e037162-f67a-523a-bef6-583816db1dea"
+        },
+        "deliveries": {
+          "ref": "fb3a4778-e8bc-5d25-b693-347e8cf0fbee",
+          "cardinality": "many"
+        },
+        "asOf": {
+          "type": "timestamp"
+        }
+      },
+      "expression": "asOf > req.expired_at && !deliveries.exists(d, d.chapter_id == req.chapter_id && d.confirmed_at >= req.started_at && d.confirmed_at <= req.expired_at)",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.manuscript-delivery-chapter",
+      "kind": "derivation",
+      "label": "交稿确认沿用申请指定的章节编号",
+      "description": "交稿确认沿用章节交稿申请指定的章节编号",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "bindings": {
+        "req": {
+          "ref": "8e037162-f67a-523a-bef6-583816db1dea"
+        }
+      },
+      "expression": "req.chapter_id",
+      "resultType": "id",
+      "target": {
+        "entityRef": "fb3a4778-e8bc-5d25-b693-347e8cf0fbee",
+        "attribute": "chapter_id"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.manuscript-delivery-completed",
+      "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "fb3a4778-e8bc-5d25-b693-347e8cf0fbee",
+        "requestRef": "8e037162-f67a-523a-bef6-583816db1dea"
+      },
+      "label": "作者按约定章节在截止时间前完成交稿",
+      "description": "作者须在交稿截止时间前完成约定章节的交稿确认",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "bindings": {
+        "req": {
+          "ref": "8e037162-f67a-523a-bef6-583816db1dea"
+        },
+        "confirmation": {
+          "ref": "fb3a4778-e8bc-5d25-b693-347e8cf0fbee"
+        }
+      },
+      "expression": "confirmation.chapter_id == req.chapter_id && confirmation.chapter_index == req.chapter_index && confirmation.confirmed_at >= req.started_at && confirmation.confirmed_at <= req.expired_at",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.manuscript-delivery-index",
+      "kind": "derivation",
+      "label": "交稿确认沿用申请指定的章节序号",
+      "description": "交稿确认沿用章节交稿申请指定的章节序号",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "bindings": {
+        "req": {
+          "ref": "8e037162-f67a-523a-bef6-583816db1dea"
+        }
+      },
+      "expression": "req.chapter_index",
+      "resultType": "int",
+      "target": {
+        "entityRef": "fb3a4778-e8bc-5d25-b693-347e8cf0fbee",
+        "attribute": "chapter_index"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.payment-completed",
+      "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "7b1dff83-be05-5a2d-a2a7-732b34b52992",
+        "requestRef": "1066129f-0bbb-5624-90ce-244ad5841aa3"
+      },
+      "label": "支付依据须对应本次账单、金额足额且在付款窗口内到账",
+      "description": "支付依据须对应本次账单、金额足额且在付款窗口内到账",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "bindings": {
+        "bill": {
+          "ref": "1066129f-0bbb-5624-90ce-244ad5841aa3"
+        },
+        "receipt": {
+          "ref": "797a9303-c00e-5ed3-a409-40b147f9393f"
+        },
+        "posting": {
+          "ref": "7b1dff83-be05-5a2d-a2a7-732b34b52992"
+        }
+      },
+      "expression": "receipt.bill_id == bill.id && posting.receipt_id == receipt.id && posting.paid_minor == bill.amount_due_minor && receipt.confirmed_at >= bill.started_at && posting.confirmed_at >= receipt.confirmed_at && posting.confirmed_at <= bill.expired_at",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.payment-expired",
+      "kind": "breach",
+      "trigger": {
+        "event": "on_deadline",
+        "subjectRef": "1066129f-0bbb-5624-90ce-244ad5841aa3"
+      },
+      "label": "付款窗口结束时仍无及时到账确认",
+      "description": "付款窗口结束时仍无及时到账确认",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "bindings": {
+        "bill": {
+          "ref": "1066129f-0bbb-5624-90ce-244ad5841aa3"
+        },
+        "postings": {
+          "ref": "7b1dff83-be05-5a2d-a2a7-732b34b52992",
+          "cardinality": "many"
+        },
+        "asOf": {
+          "type": "timestamp"
+        }
+      },
+      "expression": "asOf > bill.expired_at && !postings.exists(p, p.confirmed_at >= bill.started_at && p.confirmed_at <= bill.expired_at && p.paid_minor == bill.amount_due_minor)",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.payment-receipt-precondition",
+      "kind": "precondition",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "7b1dff83-be05-5a2d-a2a7-732b34b52992"
+      },
+      "label": "仅凭同一账单足额且在付款窗口内的回执确认到账",
+      "description": "确认到账前核对回执的账单、实付金额、回执时间和当前确认时间。",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "bindings": {
+        "bill": {
+          "ref": "1066129f-0bbb-5624-90ce-244ad5841aa3"
+        },
+        "receipt": {
+          "ref": "797a9303-c00e-5ed3-a409-40b147f9393f"
+        },
+        "now": {
+          "type": "timestamp"
+        }
+      },
+      "expression": "receipt.bill_id == bill.id && receipt.paid_minor == bill.amount_due_minor && receipt.confirmed_at >= bill.started_at && now >= receipt.confirmed_at && now <= bill.expired_at",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.payment-receipt",
+      "kind": "derivation",
+      "label": "沿用支付凭证角色签发的回执编号",
+      "description": "沿用支付凭证角色签发的回执编号",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "bindings": {
+        "receipt": {
+          "ref": "797a9303-c00e-5ed3-a409-40b147f9393f"
+        }
+      },
+      "expression": "receipt.id",
+      "resultType": "id",
+      "target": {
+        "entityRef": "7b1dff83-be05-5a2d-a2a7-732b34b52992",
+        "attribute": "receipt_id"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.payment-received",
+      "kind": "derivation",
+      "label": "到账金额取自支付凭证角色的实付金额",
+      "description": "到账金额取自支付凭证角色的实付金额",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "bindings": {
+        "receipt": {
+          "ref": "797a9303-c00e-5ed3-a409-40b147f9393f"
+        }
+      },
+      "expression": "receipt.paid_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "7b1dff83-be05-5a2d-a2a7-732b34b52992",
+        "attribute": "paid_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.prepaid-balance-sufficient",
+      "kind": "eligibility",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6"
+      },
+      "label": "扣款金额须为正且不超过预付账户可用余额",
+      "description": "扣款金额须为正且不超过预付账户可用余额，余额不足时拒绝扣款",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "bindings": {
+        "req": {
+          "ref": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6"
+        },
+        "account": {
+          "ref": "6984198f-a156-5ee1-ac26-b777257264b9"
+        }
+      },
+      "expression": "req.deduct_minor > 0 && req.deduct_minor <= account.balance_minor",
+      "resultType": "bool",
+      "counterexamples": [
+        {
+          "id": "insufficient-deduction",
+          "title": "扣款金额超过账户余额",
+          "storyId": "journey-subscribe-prepaid",
+          "atStepId": "deduct-1",
+          "inputs": {
+            "deduct_minor": 10001
+          }
+        }
+      ]
+    },
+    {
+      "type": "rule",
+      "id": "rule.prepaid-deduction-amount",
+      "kind": "derivation",
+      "label": "实扣金额取自预付费扣款申请金额",
+      "description": "实扣金额取自预付费扣款申请金额",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "bindings": {
+        "req": {
+          "ref": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6"
+        }
+      },
+      "expression": "req.deduct_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "61987c58-6813-585f-ab09-e5cff42129f3",
+        "attribute": "paid_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.prepaid-deduction-bill",
+      "kind": "derivation",
+      "label": "预付费扣款凭证沿用扣款申请指定的订阅款申请编号",
+      "description": "预付费扣款凭证沿用扣款申请指定的订阅款申请编号",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "bindings": {
+        "req": {
+          "ref": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6"
+        }
+      },
+      "expression": "req.bill_id",
+      "resultType": "id",
+      "target": {
+        "entityRef": "61987c58-6813-585f-ab09-e5cff42129f3",
+        "attribute": "bill_id"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.prepaid-deduction-completed",
+      "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "61987c58-6813-585f-ab09-e5cff42129f3",
+        "requestRef": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6"
+      },
+      "label": "扣款凭证须对应账单、足额且在扣款窗口内签发",
+      "description": "扣款凭证须对应账单、足额且在扣款窗口内签发",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "bindings": {
+        "req": {
+          "ref": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6"
+        },
+        "confirmation": {
+          "ref": "61987c58-6813-585f-ab09-e5cff42129f3"
+        }
+      },
+      "expression": "confirmation.bill_id == req.bill_id && confirmation.paid_minor == req.deduct_minor && confirmation.confirmed_at >= req.started_at && confirmation.confirmed_at <= req.expired_at",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.prepaid-funding-amount",
+      "kind": "derivation",
+      "label": "应缴存金额等于预付费账户约定余额",
+      "description": "应缴存金额等于预付费账户约定余额",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "bindings": {
+        "account": {
+          "ref": "6984198f-a156-5ee1-ac26-b777257264b9"
+        }
+      },
+      "expression": "account.balance_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "f02c5b12-b7f2-5803-b37d-199765e738eb",
+        "attribute": "amount_due_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.prepaid-funding-completed",
+      "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "35686bd3-15ff-5312-8cb3-83f3bfb9918e",
+        "requestRef": "f02c5b12-b7f2-5803-b37d-199765e738eb"
+      },
+      "label": "缴存确认须足额并在缴存窗口内完成",
+      "description": "缴存确认须足额并在缴存窗口内完成",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "bindings": {
+        "req": {
+          "ref": "f02c5b12-b7f2-5803-b37d-199765e738eb"
+        },
+        "confirmation": {
+          "ref": "35686bd3-15ff-5312-8cb3-83f3bfb9918e"
+        }
+      },
+      "expression": "confirmation.paid_minor == req.amount_due_minor && confirmation.confirmed_at >= req.started_at && confirmation.confirmed_at <= req.expired_at",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.access-deadline",
+      "kind": "derivation",
+      "label": "专栏开通申请自发起起 24 小时有效",
+      "description": "专栏开通申请自发起起 24 小时有效",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "bindings": {
+        "self": {
+          "ref": "925f4273-ef12-5261-ae8c-54d5c612ce49"
+        }
+      },
+      "expression": "self.started_at + duration(\"24h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "925f4273-ef12-5261-ae8c-54d5c612ce49",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.author-breach-penalty-deadline",
+      "kind": "derivation",
+      "label": "断更违约金申请自发起起 72 小时有效",
+      "description": "断更违约金申请自发起起 72 小时有效",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "bindings": {
+        "self": {
+          "ref": "43924237-1329-5945-b9ae-d69b9a04be81"
+        }
+      },
+      "expression": "self.started_at + duration(\"72h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "43924237-1329-5945-b9ae-d69b9a04be81",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.authorization-deadline",
+      "kind": "derivation",
+      "label": "扣款授权申请自发起起 24 小时有效",
+      "description": "扣款授权申请自发起起 24 小时有效",
+      "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "bindings": {
+        "self": {
+          "ref": "e7363222-73e0-58e5-9a8b-cb67942e1925"
+        }
+      },
+      "expression": "self.started_at + duration(\"24h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "e7363222-73e0-58e5-9a8b-cb67942e1925",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.manuscript-delivery-deadline",
+      "kind": "derivation",
+      "label": "章节交稿申请自发起起 7 天内交稿",
+      "description": "章节交稿申请自发起起 168 小时内须完成交稿",
+      "contextRef": "661f9284-d088-533a-b1f7-0e6bc9e225c2",
+      "bindings": {
+        "self": {
+          "ref": "8e037162-f67a-523a-bef6-583816db1dea"
+        }
+      },
+      "expression": "self.started_at + duration(\"168h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "8e037162-f67a-523a-bef6-583816db1dea",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.prepaid-deduction-deadline",
+      "kind": "derivation",
+      "label": "预付费扣款申请自发起起 24 小时有效",
+      "description": "预付费扣款申请自发起起 24 小时有效",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "bindings": {
+        "self": {
+          "ref": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6"
+        }
+      },
+      "expression": "self.started_at + duration(\"24h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.prepaid-funding-deadline",
+      "kind": "derivation",
+      "label": "预付账户缴存申请自发起起 24 小时有效",
+      "description": "预付账户缴存申请自发起起 24 小时有效",
+      "contextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "bindings": {
+        "self": {
+          "ref": "f02c5b12-b7f2-5803-b37d-199765e738eb"
+        }
+      },
+      "expression": "self.started_at + duration(\"24h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "f02c5b12-b7f2-5803-b37d-199765e738eb",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.subscription-payment-deadline",
+      "kind": "derivation",
+      "label": "订阅款申请自发起起 24 小时有效",
+      "description": "订阅款申请自发起起 24 小时有效",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "bindings": {
+        "self": {
+          "ref": "1066129f-0bbb-5624-90ce-244ad5841aa3"
+        }
+      },
+      "expression": "self.started_at + duration(\"24h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "1066129f-0bbb-5624-90ce-244ad5841aa3",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.transfer-deadline",
+      "kind": "derivation",
+      "label": "代付指令自发起起 24 小时有效",
+      "description": "代付指令自发起起 24 小时有效",
+      "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "bindings": {
+        "self": {
+          "ref": "d2fdd125-dc52-5365-ac87-3d09eee11e88"
+        }
+      },
+      "expression": "self.started_at + duration(\"24h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "d2fdd125-dc52-5365-ac87-3d09eee11e88",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.subscription-price",
+      "kind": "derivation",
+      "label": "应付订阅款等于合同标价",
+      "description": "应付订阅款等于合同标价",
+      "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "bindings": {
+        "subscription": {
+          "ref": "84ada3a1-7c62-58ac-b6a7-ac699c065298"
+        }
+      },
+      "expression": "subscription.price_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "1066129f-0bbb-5624-90ce-244ad5841aa3",
+        "attribute": "amount_due_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.transfer-amount",
+      "kind": "derivation",
+      "label": "按已授权委托书上的金额划款",
+      "description": "按已授权委托书上的金额划款",
+      "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "bindings": {
+        "mandate": {
+          "ref": "33aba223-16cb-5551-95e3-9a7657fe9036"
+        }
+      },
+      "expression": "mandate.amount_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "a610bd19-2d1f-5054-8911-8edd4572337f",
+        "attribute": "paid_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.transfer-bill",
+      "kind": "derivation",
+      "label": "付款回执标明委托书指定的订阅款申请",
+      "description": "付款回执标明委托书指定的订阅款申请",
+      "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "bindings": {
+        "mandate": {
+          "ref": "33aba223-16cb-5551-95e3-9a7657fe9036"
+        }
+      },
+      "expression": "mandate.bill_id",
+      "resultType": "id",
+      "target": {
+        "entityRef": "a610bd19-2d1f-5054-8911-8edd4572337f",
+        "attribute": "bill_id"
+      }
+    }
+  ],
+  "stories": [
+    {
+      "type": "story",
+      "id": "fund-prepaid-account",
+      "title": "预付费账户开户与缴存",
+      "kind": "primary",
+      "primaryContextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "steps": [
+        {
+          "id": "open-account",
+          "sequence": 1,
+          "actorRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+          "activity": "签署",
+          "workObjectRef": "6984198f-a156-5ee1-ac26-b777257264b9",
+          "targetActorRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+          "asOf": "2026-08-10T08:30:00Z",
+          "basedOn": [],
+          "values": {
+            "id": "author-onboarding-and-royalty-open-account",
+            "balance_minor": 10000
+          },
+          "narration": "预付账户持有人（订阅用户）与预付账户发行方签署100元额度的《预付费账户协议书》，用于多笔专栏订阅付款。"
+        },
+        {
+          "id": "request-funding",
+          "sequence": 2,
+          "actorRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+          "activity": "发出",
+          "workObjectRef": "f02c5b12-b7f2-5803-b37d-199765e738eb",
+          "targetActorRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+          "asOf": "2026-08-10T08:30:00Z",
+          "basedOn": ["open-account"],
+          "values": {
+            "id": "author-onboarding-and-royalty-request-funding"
+          },
+          "narration": "预付账户发行方发出100元的《预付账户缴存申请》。"
+        },
+        {
+          "id": "confirm-funding",
+          "sequence": 3,
+          "actorRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+          "activity": "签发",
+          "workObjectRef": "35686bd3-15ff-5312-8cb3-83f3bfb9918e",
+          "targetActorRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+          "asOf": "2026-08-10T08:45:00Z",
+          "basedOn": ["request-funding"],
+          "values": {
+            "id": "author-onboarding-and-royalty-confirm-funding",
+            "paid_minor": 10000
+          },
+          "narration": "预付账户持有人缴存100元并签发《预付账户缴存确认》。"
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "kind": "primary",
+      "primaryContextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "id": "prepaid-deduct",
+      "title": "预付账户扣款",
+      "steps": [
+        {
+          "id": "deduct-1",
+          "sequence": 1,
+          "actorRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+          "activity": "提交",
+          "workObjectRef": "28c0dc90-fa64-5e31-9a08-c8f5fe106bb6",
+          "targetActorRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+          "asOf": "2026-08-10T09:30:00Z",
+          "basedOn": [
+            "fund-prepaid-account#open-account",
+            "fund-prepaid-account#confirm-funding",
+            "billing_request"
+          ],
+          "values": {
+            "id": "author-onboarding-and-royalty-deduct-1",
+            "bill_id": "author-onboarding-and-royalty-bill-1",
+            "deduct_minor": 3900
+          },
+          "narration": "预付账户持有人提交一笔39元的《预付费扣款申请》。"
+        },
+        {
+          "id": "deducted-1",
+          "sequence": 2,
+          "actorRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+          "activity": "出具",
+          "workObjectRef": "61987c58-6813-585f-ab09-e5cff42129f3",
+          "targetActorRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+          "asOf": "2026-08-10T09:30:00Z",
+          "basedOn": ["deduct-1"],
+          "values": {
+            "id": "author-onboarding-and-royalty-deducted-1"
+          },
+          "narration": "预付账户发行方按《预付费扣款申请》扣款39元，向预付账户持有人出具《预付费扣款凭证》。这份凭证作为该笔订阅付款的《订阅到账依据》。"
+        }
+      ],
+      "inputs": [
+        {
+          "id": "billing_request",
+          "entityRef": "1066129f-0bbb-5624-90ce-244ad5841aa3"
+        }
+      ],
+      "prerequisites": [
+        {
+          "storyId": "fund-prepaid-account"
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "kind": "primary",
+      "primaryContextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+      "id": "subscribe-core",
+      "title": "订阅、确认到账与开通",
+      "steps": [
+        {
+          "id": "subscribe-1",
+          "sequence": 1,
+          "actorRef": "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+          "activity": "签署",
+          "workObjectRef": "84ada3a1-7c62-58ac-b6a7-ac699c065298",
+          "targetActorRef": "cdd95679-8fc6-56d8-a987-5fd35581e69c",
+          "asOf": "2026-08-10T09:00:00Z",
+          "basedOn": ["register-column"],
+          "values": {
+            "id": "author-onboarding-and-royalty-subscribe-1",
+            "column_id": "column-system-design",
+            "price_minor": 3900
+          },
+          "narration": "订阅方签署《专栏订阅合同》，订阅系统设计内功专栏，标价39元。"
+        },
+        {
+          "id": "bill-1",
+          "sequence": 2,
+          "actorRef": "cdd95679-8fc6-56d8-a987-5fd35581e69c",
+          "activity": "发出",
+          "workObjectRef": "1066129f-0bbb-5624-90ce-244ad5841aa3",
+          "targetActorRef": "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+          "asOf": "2026-08-10T09:00:00Z",
+          "basedOn": ["subscribe-1"],
+          "values": {
+            "id": "author-onboarding-and-royalty-bill-1"
+          },
+          "narration": "内容提供方就该笔订阅发出39元的《订阅款申请》。"
+        },
+        {
+          "id": "payment-proof-slot",
+          "sequence": 3,
+          "actorRef": "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+          "activity": "取得",
+          "workObjectRef": "797a9303-c00e-5ed3-a409-40b147f9393f",
+          "asOf": "2026-08-10T10:15:00Z",
+          "basedOn": ["bill-1"],
+          "values": {}
+        },
+        {
+          "id": "paid-1",
+          "sequence": 4,
+          "actorRef": "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+          "activity": "登记",
+          "workObjectRef": "7b1dff83-be05-5a2d-a2a7-732b34b52992",
+          "targetActorRef": "cdd95679-8fc6-56d8-a987-5fd35581e69c",
+          "asOf": "2026-08-10T10:15:00Z",
+          "basedOn": ["bill-1", "payment-proof-slot"],
+          "values": {
+            "id": "author-onboarding-and-royalty-paid-1"
+          }
+        },
+        {
+          "id": "open",
+          "sequence": 5,
+          "actorRef": "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+          "activity": "提交",
+          "workObjectRef": "925f4273-ef12-5261-ae8c-54d5c612ce49",
+          "targetActorRef": "cdd95679-8fc6-56d8-a987-5fd35581e69c",
+          "asOf": "2026-08-10T12:00:00Z",
+          "basedOn": ["paid-1"],
+          "values": {
+            "id": "subscribe-and-open-open"
+          }
+        },
+        {
+          "id": "grant",
+          "sequence": 6,
+          "actorRef": "cdd95679-8fc6-56d8-a987-5fd35581e69c",
+          "activity": "出具",
+          "workObjectRef": "afbb9745-6e02-5c5f-aeee-9dde7d8063e9",
+          "targetActorRef": "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+          "asOf": "2026-08-10T12:00:00Z",
+          "basedOn": ["open"],
+          "values": {
+            "id": "subscribe-and-open-grant"
+          }
+        }
+      ],
+      "fixtures": [
+        {
+          "id": "register-publisher",
+          "workObjectRef": "d1dfec0f-1d89-57cd-9799-61bd6e13c9e0",
+          "values": {
+            "id": "publisher-main",
+            "display_name": "内容平台"
+          }
+        },
+        {
+          "id": "register-column",
+          "workObjectRef": "0e43e05e-5301-50e7-b5d0-71023d7ae18a",
+          "values": {
+            "id": "column-system-design",
+            "title": "系统设计内功",
+            "planned_chapters": 30,
+            "status": "published"
+          },
+          "dependsOn": ["register-publisher"],
+          "pathParameters": {
+            "publisherId": {
+              "stepRef": "register-publisher",
+              "jsonpath": "$.id"
+            }
+          }
+        },
+        {
+          "id": "register-chapter",
+          "workObjectRef": "1cf8db91-ce91-5b3e-9972-f491fb8b9e31",
+          "values": {
+            "id": "chapter-sd-01",
+            "chapter_code": "SD-01",
+            "title": "第 1 讲：业务建模起点"
+          },
+          "dependsOn": ["register-column"],
+          "pathParameters": {
+            "columnId": {
+              "stepRef": "register-column",
+              "jsonpath": "$.id"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "kind": "primary",
+      "primaryContextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+      "id": "third-party-pay",
+      "title": "第三方代付",
+      "steps": [
+        {
+          "id": "mandate",
+          "sequence": 1,
+          "actorRef": "b1c1650b-95cb-5b0b-9baf-cec6c8bb1215",
+          "activity": "签署",
+          "workObjectRef": "33aba223-16cb-5551-95e3-9a7657fe9036",
+          "targetActorRef": "2ab3eaa8-9965-5541-b1a1-bab842905ab8",
+          "asOf": "2026-08-10T10:00:00Z",
+          "basedOn": ["billing_request"],
+          "values": {
+            "id": "subscribe-and-open-mandate",
+            "bill_id": "author-onboarding-and-royalty-bill-1",
+            "amount_minor": 3900
+          }
+        },
+        {
+          "id": "authorize-debit",
+          "sequence": 2,
+          "actorRef": "2ab3eaa8-9965-5541-b1a1-bab842905ab8",
+          "activity": "提交",
+          "workObjectRef": "e7363222-73e0-58e5-9a8b-cb67942e1925",
+          "targetActorRef": "b1c1650b-95cb-5b0b-9baf-cec6c8bb1215",
+          "asOf": "2026-08-10T10:00:00Z",
+          "basedOn": ["mandate"],
+          "values": {
+            "id": "subscribe-and-open-authorize-debit"
+          }
+        },
+        {
+          "id": "authorize",
+          "sequence": 3,
+          "actorRef": "b1c1650b-95cb-5b0b-9baf-cec6c8bb1215",
+          "activity": "签发",
+          "workObjectRef": "3cb14aa1-30f3-58e5-b20e-6fccf7481e36",
+          "targetActorRef": "2ab3eaa8-9965-5541-b1a1-bab842905ab8",
+          "asOf": "2026-08-10T10:00:00Z",
+          "basedOn": ["authorize-debit"],
+          "values": {
+            "id": "subscribe-and-open-authorize"
+          }
+        },
+        {
+          "id": "instruct",
+          "sequence": 4,
+          "actorRef": "b1c1650b-95cb-5b0b-9baf-cec6c8bb1215",
+          "activity": "发出",
+          "workObjectRef": "d2fdd125-dc52-5365-ac87-3d09eee11e88",
+          "targetActorRef": "2ab3eaa8-9965-5541-b1a1-bab842905ab8",
+          "asOf": "2026-08-10T10:00:00Z",
+          "basedOn": ["authorize"],
+          "values": {
+            "id": "subscribe-and-open-instruct"
+          }
+        },
+        {
+          "id": "transfer",
+          "sequence": 5,
+          "actorRef": "2ab3eaa8-9965-5541-b1a1-bab842905ab8",
+          "activity": "出具",
+          "workObjectRef": "a610bd19-2d1f-5054-8911-8edd4572337f",
+          "targetActorRef": "b1c1650b-95cb-5b0b-9baf-cec6c8bb1215",
+          "asOf": "2026-08-10T10:00:00Z",
+          "basedOn": ["instruct"],
+          "values": {
+            "id": "author-onboarding-and-royalty-deducted-1"
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "id": "billing_request",
+          "entityRef": "1066129f-0bbb-5624-90ce-244ad5841aa3"
+        }
+      ]
+    }
+  ],
+  "readStories": [
+    {
+      "type": "read_story",
+      "id": "read.context-prepaid-account-8c94e6206e4b",
+      "title": "查阅预付费账户开户与缴存 · 预付费账户协议",
+      "origin": "ai_derived",
+      "primaryContextRef": "17f25936-e4d9-527e-8b5f-5f053debe73c",
+      "prerequisites": [
+        {
+          "storyId": "fund-prepaid-account"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+          "targetEntityRef": "6984198f-a156-5ee1-ac26-b777257264b9",
+          "readKind": "top_level_collection",
+          "sourceStepRef": "fund-prepaid-account#open-account"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+          "targetEntityRef": "6984198f-a156-5ee1-ac26-b777257264b9",
+          "readKind": "top_level_collection",
+          "sourceStepRef": "fund-prepaid-account#open-account"
+        },
+        {
+          "id": "get-3",
+          "sequence": 3,
+          "actorRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+          "targetEntityRef": "f02c5b12-b7f2-5803-b37d-199765e738eb",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "fund-prepaid-account#request-funding"
+        },
+        {
+          "id": "get-4",
+          "sequence": 4,
+          "actorRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+          "targetEntityRef": "f02c5b12-b7f2-5803-b37d-199765e738eb",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "fund-prepaid-account#request-funding"
+        },
+        {
+          "id": "get-5",
+          "sequence": 5,
+          "actorRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+          "targetEntityRef": "35686bd3-15ff-5312-8cb3-83f3bfb9918e",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "fund-prepaid-account#confirm-funding"
+        },
+        {
+          "id": "get-6",
+          "sequence": 6,
+          "actorRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+          "targetEntityRef": "35686bd3-15ff-5312-8cb3-83f3bfb9918e",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "fund-prepaid-account#confirm-funding"
+        },
+        {
+          "id": "get-7",
+          "sequence": 7,
+          "actorRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+          "targetEntityRef": "35686bd3-15ff-5312-8cb3-83f3bfb9918e",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "fund-prepaid-account#confirm-funding"
+        },
+        {
+          "id": "get-8",
+          "sequence": 8,
+          "actorRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+          "targetEntityRef": "35686bd3-15ff-5312-8cb3-83f3bfb9918e",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "fund-prepaid-account#confirm-funding"
+        },
+        {
+          "id": "get-9",
+          "sequence": 9,
+          "actorRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+          "targetEntityRef": "6984198f-a156-5ee1-ac26-b777257264b9",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "fund-prepaid-account#open-account"
+        },
+        {
+          "id": "get-10",
+          "sequence": 10,
+          "actorRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+          "targetEntityRef": "6984198f-a156-5ee1-ac26-b777257264b9",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "fund-prepaid-account#open-account"
+        },
+        {
+          "id": "get-11",
+          "sequence": 11,
+          "actorRef": "460a00e3-220a-54de-92eb-b71ef5a84d48",
+          "targetEntityRef": "f02c5b12-b7f2-5803-b37d-199765e738eb",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "fund-prepaid-account#request-funding"
+        },
+        {
+          "id": "get-12",
+          "sequence": 12,
+          "actorRef": "b6dce689-1812-5587-91fb-5e8f6539b7e1",
+          "targetEntityRef": "f02c5b12-b7f2-5803-b37d-199765e738eb",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "fund-prepaid-account#request-funding"
+        }
+      ]
+    }
+  ],
+  "journeys": [
+    {
+      "type": "journey",
+      "id": "journey-subscribe-prepaid",
+      "title": "预付账户订阅",
+      "rootStoryId": "subscribe-core",
+      "roleBindings": [
+        {
+          "slotStepRef": "subscribe-core#payment-proof-slot",
+          "providerStoryId": "prepaid-deduct",
+          "returnStepId": "deducted-1",
+          "inputBindings": {
+            "billing_request": "bill-1"
+          }
+        }
+      ]
+    },
+    {
+      "type": "journey",
+      "id": "journey-subscribe-third-party",
+      "title": "第三方代付订阅",
+      "rootStoryId": "subscribe-core",
+      "roleBindings": [
+        {
+          "slotStepRef": "subscribe-core#payment-proof-slot",
+          "providerStoryId": "third-party-pay",
+          "returnStepId": "transfer",
+          "inputBindings": {
+            "billing_request": "bill-1"
+          }
+        }
+      ],
+      "prerequisites": ["column-lifecycle"]
+    }
+  ],
+  "domainStories": [
+    {
+      "type": "domain_story",
+      "id": "column-lifecycle",
+      "title": "出版方建档、编排章节并发布专栏",
+      "contextRef": "6e1f3e1e-7d22-5574-8628-0357373a9129",
+      "rootEntityRef": "d1dfec0f-1d89-57cd-9799-61bd6e13c9e0",
+      "steps": [
+        {
+          "id": "publisher",
+          "actingRoleRef": "7fb6eb55-4d79-5fb2-8684-41bc85742904",
+          "entityRef": "d1dfec0f-1d89-57cd-9799-61bd6e13c9e0",
+          "operation": "create",
+          "asOf": "2026-08-09T09:00:00Z",
+          "values": {
+            "display_name": "内容平台"
+          }
+        },
+        {
+          "id": "draft",
+          "actingRoleRef": "1bf0e138-6298-5481-a350-8c56514e66da",
+          "entityRef": "0e43e05e-5301-50e7-b5d0-71023d7ae18a",
+          "operation": "create",
+          "asOf": "2026-08-09T09:01:00Z",
+          "values": {
+            "title": "系统设计内功",
+            "planned_chapters": 30,
+            "status": "draft"
+          },
+          "parentStepRef": "publisher"
+        },
+        {
+          "id": "chapter",
+          "actingRoleRef": "1bf0e138-6298-5481-a350-8c56514e66da",
+          "entityRef": "1cf8db91-ce91-5b3e-9972-f491fb8b9e31",
+          "operation": "create",
+          "asOf": "2026-08-09T09:02:00Z",
+          "values": {
+            "title": "第 1 讲：业务建模起点",
+            "chapter_code": "SD-01",
+            "summary": "初稿提纲"
+          },
+          "parentStepRef": "draft"
+        },
+        {
+          "id": "publish",
+          "actingRoleRef": "1bf0e138-6298-5481-a350-8c56514e66da",
+          "entityRef": "0e43e05e-5301-50e7-b5d0-71023d7ae18a",
+          "operation": "update",
+          "asOf": "2026-08-09T09:07:00Z",
+          "values": {
+            "status": "published"
+          },
+          "targetStepRef": "draft"
+        }
+      ]
+    }
+  ]
+}

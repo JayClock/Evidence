@@ -207,6 +207,8 @@ export default class EvidenceProvider implements ApiProvider {
     telemetry?: HarnessTelemetry,
   ): Promise<ProviderResponse> {
     const vars = context?.vars ?? {};
+    if (Object.hasOwn(vars, 'example'))
+      throw new Error('Select an internal model using vars.fixture');
     const checks =
       this.suite || vars.checks !== undefined
         ? caseChecks.parse(vars.checks)

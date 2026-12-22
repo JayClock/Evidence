@@ -1,0 +1,1193 @@
+{
+  "manifest": {
+    "type": "fm_model",
+    "id": "eval-agreement",
+    "name": "商品询价与订单签约",
+    "ruleLanguage": "CEL",
+    "entryContextRefs": ["c4ba2d7b-cf05-58b9-95e4-d24365c36c34"]
+  },
+  "entities": [
+    {
+      "type": "entity",
+      "id": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "category": "context",
+      "kind": "contract",
+      "name": "Commodity Sale",
+      "label": "商品销售订单",
+      "rootRefs": ["58bdffd7-04fb-5037-9f60-d1ae62f1a4d5"],
+      "key": "context.commodity-order"
+    },
+    {
+      "type": "entity",
+      "id": "4110b964-1c9d-5ec6-9cb0-8d42d4d13197",
+      "category": "context",
+      "kind": "domain",
+      "name": "Commodity Pricing",
+      "label": "商品定价",
+      "rootRefs": ["338acb15-acfe-5034-abe7-87c3693f26fc"],
+      "key": "context.commodity-pricing"
+    },
+    {
+      "type": "entity",
+      "id": "06811b04-58eb-55a6-8774-206b64bca9e8",
+      "category": "context",
+      "kind": "domain",
+      "name": "Trading Organizations",
+      "label": "采购与供应企业",
+      "rootRefs": [
+        "7d6f7f3f-07a2-5ae7-8784-3bd4a7de8196",
+        "63a40e12-8562-5cb5-8213-8bd4befc8c78"
+      ],
+      "key": "context.organization"
+    },
+    {
+      "type": "entity",
+      "id": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+      "category": "context",
+      "kind": "pre_contract",
+      "name": "Procurement Negotiation",
+      "label": "商品询价磋商",
+      "rootRefs": ["c63aa53d-78a7-5476-b9f8-ea0ecdef5d46"],
+      "key": "context.procurement-negotiation"
+    },
+    {
+      "type": "entity",
+      "id": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5",
+      "category": "evidence",
+      "kind": "contract",
+      "name": "Commodity Order",
+      "label": "商品订单合同",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "roleRefs": [
+        "7e478f09-9208-5ddf-92c7-d48551a25827",
+        "156330a3-78e1-56eb-a7d0-f5a95e2247e2"
+      ],
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "signed_at",
+          "label": "签订时间",
+          "meaning": "签订时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "sku",
+          "label": "订购货号",
+          "meaning": "订购货号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "label": "订购数量",
+          "meaning": "按件计量的订购数量",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "unit_price_minor",
+          "label": "每件单价",
+          "meaning": "每件单价，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "total_amount_minor",
+          "label": "订单总价",
+          "meaning": "订单总价，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.order-total"
+        }
+      ],
+      "key": "contract.commodity-order"
+    },
+    {
+      "type": "entity",
+      "id": "f99ee3f1-ece4-559c-b8f9-a484898c705e",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Delivery Receipt",
+      "label": "商品交付回执",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "responsibleRoleRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "delivered_quantity",
+          "label": "实际交付件数",
+          "meaning": "实际交付件数",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "dispatch_note_id",
+          "label": "仓储发货单编号",
+          "meaning": "仓储发货单编号",
+          "valueType": "id",
+          "required": true
+        }
+      ],
+      "key": "confirmation.delivery"
+    },
+    {
+      "type": "entity",
+      "id": "bbe6000e-09f7-5523-bd9c-5882059d572f",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Payment Receipt",
+      "label": "货款支付回执",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "responsibleRoleRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "paid_minor",
+          "label": "已付货款",
+          "meaning": "已付货款，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.payment-total"
+        },
+        {
+          "name": "payment_proof_id",
+          "label": "渠道支付凭证编号",
+          "meaning": "渠道支付凭证编号",
+          "valueType": "id",
+          "required": true
+        }
+      ],
+      "key": "confirmation.payment"
+    },
+    {
+      "type": "entity",
+      "id": "ef856da5-0362-5997-ba39-b1a54a6fdb70",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Delivery Request",
+      "label": "商品交付申请",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "responsibleRoleRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+      "fulfillmentAction": "交付约定数量的商品",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.delivery-deadline"
+        }
+      ],
+      "key": "request.delivery"
+    },
+    {
+      "type": "entity",
+      "id": "50acae6b-003e-5c2e-9fc6-e2c8e62e6e84",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Payment Request",
+      "label": "货款支付申请",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "responsibleRoleRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+      "fulfillmentAction": "支付本单货款",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.payment-deadline"
+        }
+      ],
+      "key": "request.payment"
+    },
+    {
+      "type": "entity",
+      "id": "96dffcf3-4679-57fa-b68e-fb7b80619f3d",
+      "category": "evidence",
+      "kind": "proposal",
+      "name": "Commodity Quotation",
+      "label": "商品报价单",
+      "contextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+      "responsibleRoleRef": "bcf7ec24-960e-5c7d-b93e-c00e2744e37b",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.proposal.quotation-deadline"
+        },
+        {
+          "name": "unit_price_minor",
+          "label": "每件单价",
+          "meaning": "每件单价，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "source": {
+            "kind": "capability-output",
+            "roleRef": "01627e19-0787-5fac-bfa8-13a251d8c045",
+            "operation": "calculate_quote_price",
+            "output": "unit_price_minor"
+          },
+          "keyData": true
+        },
+        {
+          "name": "quoted_total_minor",
+          "label": "整单报价金额（分）",
+          "meaning": "整单报价金额（分）",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.quoted-total"
+        }
+      ],
+      "key": "proposal.quotation"
+    },
+    {
+      "type": "entity",
+      "id": "c63aa53d-78a7-5476-b9f8-ea0ecdef5d46",
+      "category": "evidence",
+      "kind": "rfp",
+      "name": "Commodity RFP",
+      "label": "商品询价书",
+      "contextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+      "responsibleRoleRef": "afcb98fa-15d1-5ab4-9b33-78b41085755d",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.rfp.inquiry-deadline"
+        },
+        {
+          "name": "sku",
+          "label": "订购货号",
+          "meaning": "订购货号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "label": "订购数量",
+          "meaning": "按件计量的订购数量",
+          "valueType": "int",
+          "required": true
+        }
+      ],
+      "key": "rfp.inquiry"
+    },
+    {
+      "type": "entity",
+      "id": "7d6f7f3f-07a2-5ae7-8784-3bd4a7de8196",
+      "category": "participant",
+      "kind": "party",
+      "name": "Purchasing Company",
+      "label": "采购企业",
+      "key": "party.purchaser",
+      "contextRef": "06811b04-58eb-55a6-8774-206b64bca9e8",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "采购企业编号",
+          "meaning": "唯一标识采购企业的编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "采购企业名称",
+          "meaning": "采购企业对业务人员展示的名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "63a40e12-8562-5cb5-8213-8bd4befc8c78",
+      "category": "participant",
+      "kind": "party",
+      "name": "Supply Company",
+      "label": "供货企业",
+      "key": "party.vendor",
+      "contextRef": "06811b04-58eb-55a6-8774-206b64bca9e8",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "供货企业编号",
+          "meaning": "唯一标识供货企业的编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "供货企业名称",
+          "meaning": "供货企业对业务人员展示的名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "338acb15-acfe-5034-abe7-87c3693f26fc",
+      "category": "participant",
+      "kind": "thing",
+      "name": "Stock Keeping Unit",
+      "label": "商品规格",
+      "contextRef": "4110b964-1c9d-5ec6-9cb0-8d42d4d13197",
+      "key": "thing.sku"
+    },
+    {
+      "type": "entity",
+      "id": "01627e19-0787-5fac-bfa8-13a251d8c045",
+      "category": "role",
+      "kind": "domain",
+      "name": "Price Calculator",
+      "label": "价格计算器",
+      "contextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+      "key": "role.price-calculator",
+      "capabilities": [
+        {
+          "name": "calculate_quote_price",
+          "label": "核定报价单价",
+          "description": "按商品、询价数量及报价时点适用的价目核定单价。",
+          "inputs": [
+            {
+              "name": "sku",
+              "label": "商品编码",
+              "meaning": "商品编码",
+              "valueType": "id",
+              "required": true
+            },
+            {
+              "name": "quantity",
+              "label": "询价数量",
+              "meaning": "询价数量",
+              "valueType": "int",
+              "required": true
+            },
+            {
+              "name": "as_of",
+              "label": "报价基准时点",
+              "meaning": "报价基准时点",
+              "valueType": "timestamp",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "unit_price_minor",
+              "label": "核定单价（分）",
+              "meaning": "核定单价（分）",
+              "valueType": "int",
+              "required": true
+            }
+          ],
+          "errors": [
+            {
+              "code": "QUOTE_EXPIRED",
+              "label": "报价基准已失效",
+              "httpStatus": 409,
+              "retryable": false
+            }
+          ],
+          "idempotency": "natural-key"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "7e478f09-9208-5ddf-92c7-d48551a25827",
+      "category": "role",
+      "kind": "party",
+      "name": "Buyer",
+      "label": "采购方",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "key": "role.buyer"
+    },
+    {
+      "type": "entity",
+      "id": "afcb98fa-15d1-5ab4-9b33-78b41085755d",
+      "category": "role",
+      "kind": "party",
+      "name": "Inquirer",
+      "label": "询价方",
+      "contextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+      "key": "role.inquirer"
+    },
+    {
+      "type": "entity",
+      "id": "bcf7ec24-960e-5c7d-b93e-c00e2744e37b",
+      "category": "role",
+      "kind": "party",
+      "name": "Quotation Provider",
+      "label": "报价方",
+      "contextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+      "key": "role.quoter"
+    },
+    {
+      "type": "entity",
+      "id": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+      "category": "role",
+      "kind": "party",
+      "name": "Supplier",
+      "label": "供货方",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "key": "role.supplier"
+    }
+  ],
+  "relationships": [
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.delivery-request.delivery",
+      "kind": "references",
+      "sourceRef": "f99ee3f1-ece4-559c-b8f9-a484898c705e",
+      "targetRef": "ef856da5-0362-5997-ba39-b1a54a6fdb70",
+      "label": "对本次申请出具回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.payment-request.payment",
+      "kind": "references",
+      "sourceRef": "bbe6000e-09f7-5523-bd9c-5882059d572f",
+      "targetRef": "50acae6b-003e-5c2e-9fc6-e2c8e62e6e84",
+      "label": "对本次申请出具回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.contract-commodity-order-thing-sku",
+      "kind": "references",
+      "sourceRef": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5",
+      "targetRef": "338acb15-acfe-5034-abe7-87c3693f26fc",
+      "label": "关联商品规格"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.purchaser-role.buyer",
+      "kind": "plays_role",
+      "sourceRef": "7d6f7f3f-07a2-5ae7-8784-3bd4a7de8196",
+      "targetRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+      "label": "担任采购方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.vendor-role.supplier",
+      "kind": "plays_role",
+      "sourceRef": "63a40e12-8562-5cb5-8213-8bd4befc8c78",
+      "targetRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+      "label": "担任供货方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.purchaser-role.inquirer",
+      "kind": "plays_role",
+      "sourceRef": "7d6f7f3f-07a2-5ae7-8784-3bd4a7de8196",
+      "targetRef": "afcb98fa-15d1-5ab4-9b33-78b41085755d",
+      "label": "采购企业扮演询价方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.vendor-role.quoter",
+      "kind": "plays_role",
+      "sourceRef": "63a40e12-8562-5cb5-8213-8bd4befc8c78",
+      "targetRef": "bcf7ec24-960e-5c7d-b93e-c00e2744e37b",
+      "label": "供货企业扮演报价方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.proposal.quotation-rfp.inquiry",
+      "kind": "references",
+      "sourceRef": "96dffcf3-4679-57fa-b68e-fb7b80619f3d",
+      "targetRef": "c63aa53d-78a7-5476-b9f8-ea0ecdef5d46",
+      "label": "在有效询价窗口内回应采购需求",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.proposal.quotation-role.price-calculator",
+      "kind": "references",
+      "sourceRef": "96dffcf3-4679-57fa-b68e-fb7b80619f3d",
+      "targetRef": "01627e19-0787-5fac-bfa8-13a251d8c045",
+      "label": "报价调用定价引擎"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.proposal.quotation-signs-contract.commodity-order",
+      "kind": "signs",
+      "sourceRef": "96dffcf3-4679-57fa-b68e-fb7b80619f3d",
+      "targetRef": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5",
+      "label": "接受商品报价单并签署商品订单合同",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 0,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.proposal-quotation-thing-sku",
+      "kind": "references",
+      "sourceRef": "96dffcf3-4679-57fa-b68e-fb7b80619f3d",
+      "targetRef": "338acb15-acfe-5034-abe7-87c3693f26fc",
+      "label": "关联商品规格"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.delivery-confirmation.payment",
+      "kind": "references",
+      "sourceRef": "ef856da5-0362-5997-ba39-b1a54a6fdb70",
+      "targetRef": "bbe6000e-09f7-5523-bd9c-5882059d572f",
+      "label": "凭该订单的付款回执交付",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.delivery-contract.commodity-order",
+      "kind": "references",
+      "sourceRef": "ef856da5-0362-5997-ba39-b1a54a6fdb70",
+      "targetRef": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5",
+      "label": "依据已签订的合同发起申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.payment-contract.commodity-order",
+      "kind": "references",
+      "sourceRef": "50acae6b-003e-5c2e-9fc6-e2c8e62e6e84",
+      "targetRef": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5",
+      "label": "依据已签订的合同发起申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.rfp-inquiry-thing-sku",
+      "kind": "references",
+      "sourceRef": "c63aa53d-78a7-5476-b9f8-ea0ecdef5d46",
+      "targetRef": "338acb15-acfe-5034-abe7-87c3693f26fc",
+      "label": "关联商品规格"
+    }
+  ],
+  "rules": [
+    {
+      "type": "rule",
+      "id": "rule.delivery-completed",
+      "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "f99ee3f1-ece4-559c-b8f9-a484898c705e",
+        "requestRef": "ef856da5-0362-5997-ba39-b1a54a6fdb70"
+      },
+      "label": "实交件数达到订购数量且在交付窗口内",
+      "description": "实交件数达到订购数量且在交付窗口内",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "bindings": {
+        "order": {
+          "ref": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5"
+        },
+        "req": {
+          "ref": "ef856da5-0362-5997-ba39-b1a54a6fdb70"
+        },
+        "result": {
+          "ref": "f99ee3f1-ece4-559c-b8f9-a484898c705e"
+        }
+      },
+      "expression": "result.delivered_quantity == order.quantity && result.confirmed_at >= req.started_at && result.confirmed_at <= req.expired_at",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.order-total",
+      "kind": "derivation",
+      "label": "订单总价按合同数量乘每件单价计算",
+      "description": "订单总价按合同数量乘每件单价计算",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "bindings": {
+        "order": {
+          "ref": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5"
+        }
+      },
+      "expression": "order.quantity * order.unit_price_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5",
+        "attribute": "total_amount_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.payment-total",
+      "kind": "derivation",
+      "label": "按合同总价支付货款",
+      "description": "按合同总价支付货款",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "bindings": {
+        "order": {
+          "ref": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5"
+        }
+      },
+      "expression": "order.total_amount_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "bbe6000e-09f7-5523-bd9c-5882059d572f",
+        "attribute": "paid_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.proposal.quotation-deadline",
+      "kind": "derivation",
+      "label": "商品报价单自发起起 48 小时有效",
+      "description": "商品报价单自发起起 48 小时有效",
+      "contextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+      "bindings": {
+        "self": {
+          "ref": "96dffcf3-4679-57fa-b68e-fb7b80619f3d"
+        }
+      },
+      "expression": "self.started_at + duration(\"48h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "96dffcf3-4679-57fa-b68e-fb7b80619f3d",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.quotation-window",
+      "kind": "precondition",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "96dffcf3-4679-57fa-b68e-fb7b80619f3d"
+      },
+      "label": "供应方在询价有效期内报价",
+      "description": "供应方在询价有效期内报价",
+      "contextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+      "bindings": {
+        "inquiry": {
+          "ref": "c63aa53d-78a7-5476-b9f8-ea0ecdef5d46"
+        },
+        "offer": {
+          "ref": "96dffcf3-4679-57fa-b68e-fb7b80619f3d"
+        }
+      },
+      "expression": "offer.started_at >= inquiry.started_at && offer.started_at <= inquiry.expired_at",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.quoted-price",
+      "kind": "precondition",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5"
+      },
+      "label": "经报价签署的订单沿用有效报价的单价",
+      "description": "经报价签署的订单沿用有效报价的单价",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "bindings": {
+        "order": {
+          "ref": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5"
+        },
+        "quotes": {
+          "ref": "96dffcf3-4679-57fa-b68e-fb7b80619f3d",
+          "cardinality": "many"
+        }
+      },
+      "expression": "quotes.all(q, order.signed_at >= q.started_at && order.signed_at <= q.expired_at && order.unit_price_minor == q.unit_price_minor)",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.quoted-total",
+      "kind": "derivation",
+      "label": "按询价数量和报价单价核算整单金额",
+      "description": "按询价数量和报价单价核算整单金额",
+      "contextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+      "bindings": {
+        "inquiry": {
+          "ref": "c63aa53d-78a7-5476-b9f8-ea0ecdef5d46"
+        },
+        "quote": {
+          "ref": "96dffcf3-4679-57fa-b68e-fb7b80619f3d"
+        }
+      },
+      "expression": "inquiry.quantity * quote.unit_price_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "96dffcf3-4679-57fa-b68e-fb7b80619f3d",
+        "attribute": "quoted_total_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.delivery-deadline",
+      "kind": "derivation",
+      "label": "商品交付申请自发起起 72 小时有效",
+      "description": "商品交付申请自发起起 72 小时有效",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "bindings": {
+        "self": {
+          "ref": "ef856da5-0362-5997-ba39-b1a54a6fdb70"
+        }
+      },
+      "expression": "self.started_at + duration(\"72h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "ef856da5-0362-5997-ba39-b1a54a6fdb70",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.payment-deadline",
+      "kind": "derivation",
+      "label": "货款支付申请自发起起 24 小时有效",
+      "description": "货款支付申请自发起起 24 小时有效",
+      "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "bindings": {
+        "self": {
+          "ref": "50acae6b-003e-5c2e-9fc6-e2c8e62e6e84"
+        }
+      },
+      "expression": "self.started_at + duration(\"24h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "50acae6b-003e-5c2e-9fc6-e2c8e62e6e84",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.rfp.inquiry-deadline",
+      "kind": "derivation",
+      "label": "商品询价书自发起起 72 小时有效",
+      "description": "商品询价书自发起起 72 小时有效",
+      "contextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+      "bindings": {
+        "self": {
+          "ref": "c63aa53d-78a7-5476-b9f8-ea0ecdef5d46"
+        }
+      },
+      "expression": "self.started_at + duration(\"72h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "c63aa53d-78a7-5476-b9f8-ea0ecdef5d46",
+        "attribute": "expired_at"
+      }
+    }
+  ],
+  "stories": [
+    {
+      "type": "story",
+      "id": "direct-order",
+      "title": "直接签约",
+      "kind": "primary",
+      "steps": [
+        {
+          "id": "sign",
+          "sequence": 1,
+          "actorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+          "activity": "签署",
+          "workObjectRef": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5",
+          "targetActorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+          "asOf": "2026-07-05T12:00:00Z",
+          "basedOn": [],
+          "values": {
+            "id": "direct-order-sign",
+            "sku": "cotton-01",
+            "quantity": 3,
+            "unit_price_minor": 1500
+          },
+          "narration": "采购方与供货方签署《商品订单合同》，直接订购3件货号为 cotton-01 的商品。合同单价为15元，合计45元。"
+        },
+        {
+          "id": "bill",
+          "sequence": 2,
+          "actorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+          "activity": "发出",
+          "workObjectRef": "50acae6b-003e-5c2e-9fc6-e2c8e62e6e84",
+          "targetActorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+          "asOf": "2026-07-05T13:00:00Z",
+          "basedOn": ["sign"],
+          "values": {
+            "id": "direct-order-bill"
+          },
+          "narration": "供货方根据《商品订单合同》向采购方发出《货款支付申请》，请付货款45元。付款申请有效至7月6日 13:00（UTC）。"
+        },
+        {
+          "id": "pay",
+          "sequence": 3,
+          "actorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+          "activity": "出具",
+          "workObjectRef": "bbe6000e-09f7-5523-bd9c-5882059d572f",
+          "targetActorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+          "asOf": "2026-07-05T14:00:00Z",
+          "basedOn": ["bill"],
+          "values": {
+            "id": "direct-order-pay",
+            "payment_proof_id": "direct-order-payment-trace"
+          },
+          "narration": "采购方按《货款支付申请》通过快捷支付渠道付款，取得《支付凭证》后向供货方出具《货款支付回执》。回执记载实付45元及对应的支付流水。"
+        },
+        {
+          "id": "ship",
+          "sequence": 4,
+          "actorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+          "activity": "提交",
+          "workObjectRef": "ef856da5-0362-5997-ba39-b1a54a6fdb70",
+          "targetActorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+          "asOf": "2026-07-05T15:00:00Z",
+          "basedOn": ["pay"],
+          "values": {
+            "id": "direct-order-ship"
+          },
+          "narration": "采购方凭《货款支付回执》向供货方提交《商品交付申请》，请求交付已付款的商品。申请截止时间为7月8日 15:00（UTC）。"
+        },
+        {
+          "id": "deliver",
+          "sequence": 5,
+          "actorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+          "activity": "出具",
+          "workObjectRef": "f99ee3f1-ece4-559c-b8f9-a484898c705e",
+          "targetActorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+          "asOf": "2026-07-06T09:00:00Z",
+          "basedOn": ["ship"],
+          "values": {
+            "id": "direct-order-deliver",
+            "delivered_quantity": 3,
+            "dispatch_note_id": "direct-order-dispatch-note"
+          },
+          "narration": "供货方根据《商品交付申请》，凭仓储履约服务出具的《发货单》完成3件商品交付，并向采购方出具《商品交付回执》。回执记载实际交付件数和发货单号。"
+        }
+      ],
+      "primaryContextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34"
+    },
+    {
+      "type": "story",
+      "id": "order-from-quotation-procurement-negotiation",
+      "title": "经询价报价签约：商品询价磋商",
+      "kind": "primary",
+      "steps": [
+        {
+          "id": "inquire",
+          "sequence": 1,
+          "actorRef": "afcb98fa-15d1-5ab4-9b33-78b41085755d",
+          "activity": "发出",
+          "workObjectRef": "c63aa53d-78a7-5476-b9f8-ea0ecdef5d46",
+          "targetActorRef": "bcf7ec24-960e-5c7d-b93e-c00e2744e37b",
+          "asOf": "2026-07-02T09:00:00Z",
+          "basedOn": [],
+          "values": {
+            "id": "order-from-quotation-inquire",
+            "sku": "cotton-01",
+            "quantity": 12
+          },
+          "narration": "询价方（采购企业）向报价方（供货企业）发出《商品询价书》，询问货号 cotton-01 的12件商品如何计价。询价截止时间为7月5日 09:00（UTC）。"
+        },
+        {
+          "id": "quote",
+          "sequence": 2,
+          "actorRef": "bcf7ec24-960e-5c7d-b93e-c00e2744e37b",
+          "activity": "提交",
+          "workObjectRef": "96dffcf3-4679-57fa-b68e-fb7b80619f3d",
+          "targetActorRef": "afcb98fa-15d1-5ab4-9b33-78b41085755d",
+          "asOf": "2026-07-02T11:00:00Z",
+          "basedOn": ["inquire"],
+          "values": {
+            "id": "order-from-quotation-quote",
+            "unit_price_minor": 1250
+          },
+          "narration": "报价方就《商品询价书》向询价方提交《商品报价单》，每件12.50元，12件共150元。报价有效至7月4日 11:00（UTC）。"
+        }
+      ],
+      "primaryContextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789"
+    },
+    {
+      "type": "story",
+      "id": "order-from-quotation",
+      "title": "经询价报价签约",
+      "kind": "primary",
+      "steps": [
+        {
+          "id": "sign",
+          "sequence": 1,
+          "actorRef": "afcb98fa-15d1-5ab4-9b33-78b41085755d",
+          "activity": "签署",
+          "workObjectRef": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5",
+          "targetActorRef": "bcf7ec24-960e-5c7d-b93e-c00e2744e37b",
+          "asOf": "2026-07-02T12:00:00Z",
+          "basedOn": ["order-from-quotation-procurement-negotiation#quote"],
+          "values": {
+            "id": "order-from-quotation-sign",
+            "sku": "cotton-01",
+            "quantity": 12,
+            "unit_price_minor": 1250
+          },
+          "narration": "询价方在采购磋商渠道接受报价方的《商品报价单》，签署《商品订单合同》，订购12件货号为 cotton-01 的商品。合同单价为12.50元，合计150元。"
+        },
+        {
+          "id": "bill",
+          "sequence": 2,
+          "actorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+          "activity": "发出",
+          "workObjectRef": "50acae6b-003e-5c2e-9fc6-e2c8e62e6e84",
+          "targetActorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+          "asOf": "2026-07-02T13:00:00Z",
+          "basedOn": ["sign"],
+          "values": {
+            "id": "order-from-quotation-bill"
+          },
+          "narration": "供货方根据《商品订单合同》向采购方发出《货款支付申请》，请付货款150元。付款申请有效至7月3日 13:00（UTC）。"
+        },
+        {
+          "id": "pay",
+          "sequence": 3,
+          "actorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+          "activity": "出具",
+          "workObjectRef": "bbe6000e-09f7-5523-bd9c-5882059d572f",
+          "targetActorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+          "asOf": "2026-07-02T14:00:00Z",
+          "basedOn": ["bill"],
+          "values": {
+            "id": "order-from-quotation-pay",
+            "payment_proof_id": "order-from-quotation-payment-trace"
+          },
+          "narration": "采购方按《货款支付申请》通过快捷支付渠道付款，取得《支付凭证》后向供货方出具《货款支付回执》。回执记载实付150元及对应的支付流水。"
+        },
+        {
+          "id": "ship",
+          "sequence": 4,
+          "actorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+          "activity": "提交",
+          "workObjectRef": "ef856da5-0362-5997-ba39-b1a54a6fdb70",
+          "targetActorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+          "asOf": "2026-07-02T15:00:00Z",
+          "basedOn": ["pay"],
+          "values": {
+            "id": "order-from-quotation-ship"
+          },
+          "narration": "采购方凭《货款支付回执》向供货方提交《商品交付申请》，请求交付已付款的商品。申请截止时间为7月5日 15:00（UTC）。"
+        },
+        {
+          "id": "deliver",
+          "sequence": 5,
+          "actorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+          "activity": "出具",
+          "workObjectRef": "f99ee3f1-ece4-559c-b8f9-a484898c705e",
+          "targetActorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+          "asOf": "2026-07-03T09:00:00Z",
+          "basedOn": ["ship"],
+          "values": {
+            "id": "order-from-quotation-deliver",
+            "delivered_quantity": 12,
+            "dispatch_note_id": "order-from-quotation-dispatch-note"
+          },
+          "narration": "供货方根据《商品交付申请》，凭仓储履约服务出具的《发货单》完成12件商品交付，并向采购方出具《商品交付回执》。回执记载实际交付件数和发货单号。"
+        }
+      ],
+      "primaryContextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+      "prerequisites": [
+        {
+          "storyId": "order-from-quotation-procurement-negotiation"
+        }
+      ]
+    }
+  ],
+  "readStories": [
+    {
+      "type": "read_story",
+      "id": "read.context-procurement-negotiation-459f1e9bae1c",
+      "title": "查阅经询价报价签约 · 商品询价磋商",
+      "origin": "ai_derived",
+      "primaryContextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+      "prerequisites": [
+        {
+          "storyId": "order-from-quotation"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "afcb98fa-15d1-5ab4-9b33-78b41085755d",
+          "targetEntityRef": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "order-from-quotation#sign"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "bcf7ec24-960e-5c7d-b93e-c00e2744e37b",
+          "targetEntityRef": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "order-from-quotation#sign"
+        }
+      ]
+    }
+  ],
+  "journeys": []
+}

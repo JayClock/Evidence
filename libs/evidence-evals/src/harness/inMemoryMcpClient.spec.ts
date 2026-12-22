@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { createEvidenceTools } from '@evidence/mcp';
+import { createEmptyDomainModel } from '@evidence/schema';
 import { readFile } from 'node:fs/promises';
 import { parse } from 'yaml';
 import {
@@ -7,9 +8,25 @@ import {
   type FixtureOptions,
 } from './inMemoryMcpClient.js';
 
+it('rejects unknown model fixtures and ambiguous document sources', async () => {
+  for (const fixture of ['', '../agreement', 'toString'])
+    await expect(
+      createInMemoryMcpClient({ fixture } as FixtureOptions),
+    ).rejects.toThrow('Unknown eval fixture');
+  await expect(
+    createInMemoryMcpClient({
+      fixture: 'agreement',
+      document: createEmptyDomainModel(),
+    }),
+  ).rejects.toThrow('Supply either an eval fixture or a document');
+  await expect(
+    createInMemoryMcpClient({ document: null } as unknown as FixtureOptions),
+  ).rejects.toThrow();
+});
+
 it('commits typed MCP writes in isolation and preserves revision on rejected batches', async () => {
   const host = await createInMemoryMcpClient({
-    example: 'column-subscription',
+    fixture: 'subscription',
   });
   const before = host.getSnapshot();
   const rename = createEvidenceTools(host).find(
@@ -59,9 +76,7 @@ it('commits typed MCP writes in isolation and preserves revision on rejected bat
   });
   expect(host.getSnapshot()).toEqual(after);
   expect(
-    (
-      await createInMemoryMcpClient({ example: 'column-subscription' })
-    ).getSnapshot(),
+    (await createInMemoryMcpClient({ fixture: 'subscription' })).getSnapshot(),
   ).toEqual(before);
   const first = await host.runSensors();
   expect(first.report.blockCount).toBe(0);
@@ -113,6 +128,23 @@ it('keeps the property identifiable by a targeted read when the variation omits 
       fixtures: [{ values: { address: '梧桐路 18 号', area_sqm: 92 } }],
     },
   });
+});
+
+it('resolves the unloading deadline from the settlement flow prerequisite', async () => {
+  const fixture = await loadCase('whatif', 'W02');
+  const host = await createInMemoryMcpClient(fixture);
+  const before = host.getSnapshot();
+  const focus = createEvidenceTools(host).find(
+    ({ name }) => name === 'get_focus_context',
+  )!;
+  expect((await focus.run({})).value).toMatchObject({
+    whatIf: {
+      flow: { id: 'on-time-settlement' },
+      forkSource: { storyId: 'waybill-fulfillment', stepId: 'unload' },
+      expectedItems: [{ label: '卸货送达回执', kind: 'confirmation' }],
+    },
+  });
+  expect(host.getSnapshot()).toEqual(before);
 });
 
 it('rehearses late confirmation without authoring a negative story', async () => {
@@ -213,7 +245,7 @@ it.each(['D01', 'D02', 'D03'])(
 );
 
 it('replays channel signing without clearing the four business review decisions', async () => {
-  const fixture = await createInMemoryMcpClient({ example: 'commodity-rfp' });
+  const fixture = await createInMemoryMcpClient({ fixture: 'agreement' });
   const document = structuredClone(fixture.getSnapshot().document);
   const signing = document.relationships.find(({ kind }) => kind === 'signs')!;
   document.relationships = document.relationships.filter(

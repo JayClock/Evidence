@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { catalog, checkIds, validateCatalog } from './check-catalog.mjs';
 import {
@@ -14,6 +13,11 @@ import {
   sha256,
   targeted,
 } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
+import {
+  checkMaterialReference,
+  containedPath,
+  readEvalText,
+} from '../../libs/evidence-evals/scripts/p5/inputs.mjs';
 
 export const model = 'auto/gpt-6.2-sol';
 export const grader = 'openai:responses:' + model;
@@ -114,7 +118,8 @@ export function preflight(
   parse,
   { parseChecks = (checks) => checks, parseRequirements, judgeInput } = {},
 ) {
-  const yaml = (file) => parse(readFileSync(join(root, config, file), 'utf8'));
+  const promptfooRoot = containedPath(root, config);
+  const yaml = (file) => parse(readEvalText(promptfooRoot, file));
   const frozen = validateCatalog();
   const result = new Map();
   for (const batch of [...fullBatches, ...calibrationBatches]) {
@@ -147,6 +152,7 @@ export function preflight(
       if (
         !test.vars?.request?.trim() ||
         !test.vars?.criterion?.trim() ||
+        Object.hasOwn(test.vars, 'example') ||
         test.assert ||
         test.options ||
         (echo &&
@@ -154,25 +160,15 @@ export function preflight(
             test.metadata?.expectedJudgeVerdict !== label(id)))
       )
         throw new Error('Invalid evaluation case: ' + idKey);
-      const vars = Object.fromEntries(
-        Object.entries(test.vars).map(([name, value]) => [
-          name,
-          typeof value === 'string' && value.startsWith('file://')
-            ? readFileSync(resolve(root, config, value.slice(7)), 'utf8').trim()
-            : value,
-        ]),
-      );
-      const configuredFiles = Object.fromEntries(
-        Object.entries(test.vars)
-          .filter(
-            ([, value]) =>
-              typeof value === 'string' && value.startsWith('file://'),
-          )
-          .map(([name, value]) => [
-            name,
-            resolve(root, config, value.slice(7)),
-          ]),
-      );
+      checkMaterialReference(id, test.vars.material);
+      const vars = { ...test.vars };
+      const configuredFiles = {};
+      for (const [name, value] of Object.entries(test.vars)) {
+        if (typeof value !== 'string' || !value.startsWith('file://')) continue;
+        const path = value.slice(7);
+        vars[name] = readEvalText(promptfooRoot, path);
+        configuredFiles[name] = resolve(root, config, path);
+      }
       const checks = echo ? new Map() : frozen.get(idKey);
       if (
         !echo &&

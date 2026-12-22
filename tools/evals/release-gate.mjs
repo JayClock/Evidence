@@ -1,4 +1,4 @@
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createHash, randomUUID } from 'node:crypto';
 import {
@@ -25,10 +25,9 @@ import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import {
-  discoverExamples,
-  ingestionPlayground,
-  orderEvolution,
-} from '../example-workspaces.mjs';
+  containedPath,
+  materialFiles,
+} from '../../libs/evidence-evals/scripts/p5/inputs.mjs';
 import {
   groupViews,
   scheduledBatches,
@@ -70,17 +69,19 @@ import {
 import { judgeAttempts, judgeReliability } from './judge-attempts.mjs';
 const projects =
   'evidence-schema,evidence-cel,evidence-model-core,evidence-model-session,evidence-fulfillment,evidence-api,evidence-acceptance-compiler,evidence-sensors,evidence-mcp,evidence-agent,evidence-evals,evidence-delivery-pipeline,cli';
-const businessExamples =
-  'column-subscription commodity-rfp freight-dispatch home-renovation insurance-claim lab-testing-commission multi-channel-retail network outpatient-dispensing performance-agreement saas-usage-billing sprint-delivery venue-booking-cancellation video-vip-membership'.split(
-    ' ',
-  );
-const workflows = [ingestionPlayground, orderEvolution];
-const repositories = [...businessExamples, ...workflows];
-const examples = [
-  ...businessExamples,
-  `${orderEvolution}/v1`,
-  `${orderEvolution}/v2`,
+const evaluation = 'libs/evidence-evals';
+const fixtureIds = [
+  'agreement',
+  'catalog',
+  'renewal',
+  'renovation',
+  'settlement',
+  'subscription',
 ];
+const fixturePaths = [
+  ...fixtureIds.map((id) => `${evaluation}/tests/fixtures/${id}.json`),
+  ...materialFiles.map((file) => `${evaluation}/promptfoo/${file}`),
+].sort();
 const git = (cwd, ...args) =>
   execFileSync('git', args, {
     cwd,
@@ -99,36 +100,7 @@ export function checkRevision(root, rev) {
   )
     throw new Invalid('Verification checkout changed');
 }
-export function exampleInventory(root) {
-  const base = join(root, 'examples');
-  const revisions = json(join(root, 'examples.lock.json'));
-  const { workspaces, workflowTopics } = discoverExamples(base);
-  if (
-    !isDeepStrictEqual(Object.keys(revisions).sort(), repositories) ||
-    !isDeepStrictEqual(workflowTopics, workflows) ||
-    !isDeepStrictEqual(workspaces, examples)
-  )
-    throw new Invalid('Example list changed');
-  return revisions;
-}
-function checkCheckout(root, revision) {
-  checkRevision(root, revision);
-  // The outer repository ignores these independent checkouts. Even an empty
-  // commit can change their identities without changing any input file.
-  const result = spawnSync(
-    process.execPath,
-    ['tools/examples/fetch.mjs', '--check'],
-    {
-      cwd: root,
-      env: { PATH: process.env.PATH, HOME: process.env.HOME },
-      encoding: 'utf8',
-    },
-  );
-  if (result.error) throw result.error;
-  if (result.status !== 0)
-    throw new Invalid('Example checkout changed: ' + result.stderr.trim());
-}
-export function digestTree(root, dirs) {
+function digestTree(root, dirs) {
   const hash = createHash('sha256');
   function collect(dir, files) {
     for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
@@ -150,8 +122,16 @@ export function digestTree(root, dirs) {
   }
   return hash.digest('hex');
 }
+export function fixtureDigest(root) {
+  for (const path of fixturePaths) {
+    const file = containedPath(root, path);
+    if (!statSync(file).isFile())
+      throw new Invalid(`Expected an eval input file: ${path}`);
+  }
+  return digestTree(root, fixturePaths);
+}
 export function snapshot(root, revision, extra = []) {
-  checkCheckout(root, revision);
+  checkRevision(root, revision);
   const builds = projects
     .split(',')
     .map((name) =>
@@ -160,7 +140,7 @@ export function snapshot(root, revision, extra = []) {
   return {
     lock: sha256(readFileSync(join(root, 'pnpm-lock.yaml'))),
     promptfoo: digestTree(root, ['libs/evidence-evals/promptfoo']),
-    examples: digestTree(root, ['examples', 'examples.lock.json']),
+    fixtures: fixtureDigest(root),
     build: digestTree(root, builds),
     external: extra.map((path) => sha256(readFileSync(path))),
   };
@@ -955,14 +935,8 @@ export async function main(options, signal) {
       worktree && resolve(worktree),
     );
     status.checkout = root;
-    const check = () => checkCheckout(root, revision);
-    for (const file of git(
-      root,
-      'ls-files',
-      'tools/evals',
-      'tools/example-workspaces.mjs',
-      scripts,
-    )
+    const check = () => checkRevision(root, revision);
+    for (const file of git(root, 'ls-files', 'tools/evals', scripts)
       .split('\n')
       .filter((name) => name.endsWith('.mjs') || name.endsWith('/checks.json')))
       if (
@@ -982,14 +956,7 @@ export async function main(options, signal) {
       PROMPTFOO_DISABLE_UPDATE: '1',
       HUSKY: '0',
     };
-    await batch(
-      'fetch-examples',
-      root,
-      [process.execPath, 'tools/examples/fetch.mjs'],
-      env,
-      () => checkRevision(root, revision),
-    );
-    status.exampleRevisions = exampleInventory(root);
+    const fixtures = fixtureDigest(root);
     await batch(
       'install',
       root,
@@ -1067,20 +1034,27 @@ export async function main(options, signal) {
         extra.push(resolve(options.archive, file));
     }
     const eligibility = {};
-    if (online || options.reviewRun) {
-      const build = pathToFileURL(join(root, 'libs/evidence-evals/dist') + '/');
-      const { caseChecks } = await import(
-        new URL('graders/caseChecks.js', build)
-      );
-      const { replyRequirements, judgeInput } = await import(
-        new URL('promptfoo/judgeAssert.js', build)
-      );
-      eligibility.frozen = preflight(root, require('yaml').parse, {
-        parseChecks: (value) => caseChecks.parse(value),
-        parseRequirements: replyRequirements,
-        judgeInput,
-      });
-    }
+    const build = pathToFileURL(join(root, evaluation, 'dist') + '/');
+    const [
+      { caseChecks },
+      { replyRequirements, judgeInput },
+      { createInMemoryMcpClient },
+    ] = await Promise.all([
+      import(new URL('graders/caseChecks.js', build)),
+      import(new URL('promptfoo/judgeAssert.js', build)),
+      import(new URL('harness/inMemoryMcpClient.js', build)),
+    ]);
+    eligibility.frozen = preflight(root, require('yaml').parse, {
+      parseChecks: (value) => caseChecks.parse(value),
+      parseRequirements: replyRequirements,
+      judgeInput,
+    });
+    for (const { vars } of eligibility.frozen.values())
+      if (vars.fixture !== undefined && !fixtureIds.includes(vars.fixture))
+        throw new Invalid(`Unknown evaluation model fixture: ${vars.fixture}`);
+    await Promise.all(
+      fixtureIds.map((fixture) => createInMemoryMcpClient({ fixture })),
+    );
     if (online) {
       eligibility.fingerprint = judgeFingerprint(root, {
         endpoint: reference.env.OPENAI_API_BASE_URL,
@@ -1090,7 +1064,7 @@ export async function main(options, signal) {
       eligibility.inputs = {
         judge: eligibility.fingerprint,
         promptfoo: digestTree(root, ['libs/evidence-evals/promptfoo']),
-        examples: digestTree(root, ['examples', 'examples.lock.json']),
+        fixtures,
         checks: sha256(readFileSync(join(root, 'tools/evals/checks.json'))),
         graders: digestTree(root, ['libs/evidence-evals/dist/graders']),
         sensorAssert: sha256(
@@ -1195,27 +1169,16 @@ export async function main(options, signal) {
       }
     }
     status.inputDigests = snapshot(root, revision, extra);
+    if (status.inputDigests.fixtures !== fixtures)
+      throw new Invalid('Evaluation fixtures changed');
     const checkInputs = () => {
       if (
         !isDeepStrictEqual(snapshot(root, revision, extra), status.inputDigests)
       )
         throw new Invalid('Evaluation inputs changed');
     };
-    for (const example of repositories)
-      await batch(
-        'example-' + example.replaceAll('/', '-'),
-        root,
-        [
-          process.execPath,
-          'tools/verify-fulfillment-examples.mjs',
-          '--example',
-          example,
-        ],
-        env,
-        checkInputs,
-      );
     if (stage === 'local') {
-      const fixtures = git(
+      const tests = git(
         root,
         'ls-files',
         'tools/evals/*.test.mjs',
@@ -1224,7 +1187,7 @@ export async function main(options, signal) {
       await batch(
         'eval-fixtures',
         root,
-        [process.execPath, '--test', ...fixtures],
+        [process.execPath, '--test', ...tests],
         env,
         checkInputs,
       );

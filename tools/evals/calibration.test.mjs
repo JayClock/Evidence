@@ -139,9 +139,18 @@ test('requires approval for the matching calibration fingerprint', (t) => {
     join(lib, 'promptfoo/cases/staged-evolution.yaml'),
     'updated inline criterion',
   );
-  assert.notEqual(judgeFingerprint(root, settings), changed);
+  const changedInline = judgeFingerprint(root, settings);
+  assert.notEqual(changedInline, changed);
+  writeFileSync(join(lib, 'promptfoo/materials/S06.txt'), 'updated terms');
+  const changedMaterial = judgeFingerprint(root, settings);
+  assert.notEqual(changedMaterial, changedInline);
   assert.throws(
-    () => verifyCalibration(record, judgeFingerprint(root, settings), date),
+    () =>
+      verifyCalibration(
+        { ...record, fingerprint: changedInline },
+        changedMaterial,
+        date,
+      ),
     /changed/,
   );
 });

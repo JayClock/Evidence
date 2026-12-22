@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
+  cpSync,
   mkdtempSync,
   mkdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,8 +18,7 @@ import {
   baselineRound,
   runControlledRound,
   checkRevision,
-  digestTree,
-  exampleInventory,
+  fixtureDigest,
   isolated,
   inspectReviewedRun,
   journal,
@@ -650,61 +651,32 @@ for (const fault of [false, true])
     );
   });
 
-test('example digests exclude Git metadata but bind model files and lock revisions', (t) => {
+test('binds every internal model fixture and material by relative path and bytes', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'gate-digest-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const base = join(root, 'examples');
-  const model = join(base, 'network/.evidence/model');
-  mkdirSync(model, { recursive: true });
-  const manifest = join(model, 'model.json');
-  const lock = join(root, 'examples.lock.json');
-  writeFileSync(manifest, '{}');
-  writeFileSync(lock, JSON.stringify({ network: 'a'.repeat(40) }));
-  const digest = () => digestTree(root, ['examples', 'examples.lock.json']);
+  const src = new URL('../../libs/evidence-evals/', import.meta.url);
+  const lib = join(root, 'libs/evidence-evals');
+  for (const dir of ['tests/fixtures', 'promptfoo/materials']) {
+    mkdirSync(join(lib, dir), { recursive: true });
+    cpSync(new URL(dir, src), join(lib, dir), { recursive: true });
+  }
+  const digest = () => fixtureDigest(root);
   const original = digest();
-  const metadata = join(base, 'network/.git');
-  mkdirSync(metadata);
-  writeFileSync(join(metadata, 'HEAD'), 'checkout-specific');
-  assert.equal(digest(), original);
-  rmSync(metadata, { recursive: true });
-  writeFileSync(metadata, 'gitdir: /elsewhere');
-  assert.equal(digest(), original);
-  writeFileSync(manifest, '{"changed":true}');
+  const model = join(lib, 'tests/fixtures/settlement.json');
+  const modelBytes = readFileSync(model);
+  writeFileSync(model, Buffer.concat([modelBytes, Buffer.from(' ')]));
   assert.notEqual(digest(), original);
-  writeFileSync(manifest, '{}');
-  writeFileSync(lock, JSON.stringify({ network: 'b'.repeat(40) }));
+  writeFileSync(model, modelBytes);
+  const material = join(lib, 'promptfoo/materials/S06.txt');
+  const materialBytes = readFileSync(material);
+  writeFileSync(material, Buffer.concat([materialBytes, Buffer.from(' ')]));
   assert.notEqual(digest(), original);
-});
-
-test('gate requires both workflow repositories and both order revisions', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'gate-examples-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  const base = join(root, 'examples');
-  const revisions = JSON.parse(
-    readFileSync(new URL('../../examples.lock.json', import.meta.url), 'utf8'),
-  );
-  const workspace = (name) => {
-    const model = join(base, name, '.evidence/model');
-    mkdirSync(model, { recursive: true });
-    writeFileSync(join(model, 'model.json'), '{}');
-  };
-  for (const name of Object.keys(revisions))
-    if (!name.includes('/')) workspace(name);
-  const lock = join(root, 'examples.lock.json');
-  writeFileSync(lock, JSON.stringify(revisions));
-  const ingestion = 'workflows/ingestion-playground';
-  mkdirSync(join(base, ingestion), { recursive: true });
-  workspace('workflows/order-evolution/v1');
-  assert.throws(() => exampleInventory(root), /Example list changed/);
-  workspace('workflows/order-evolution/v2');
-  assert.deepEqual(exampleInventory(root), revisions);
-  const partial = { ...revisions };
-  delete partial[ingestion];
-  writeFileSync(lock, JSON.stringify(partial));
-  assert.throws(() => exampleInventory(root), /Example list changed/);
-  writeFileSync(lock, JSON.stringify(revisions));
-  workspace('workflows/order-evolution/v3');
-  assert.throws(() => exampleInventory(root), /Example list changed/);
+  writeFileSync(material, materialBytes);
+  assert.equal(digest(), original);
+  rmSync(model);
+  assert.throws(digest, /settlement\.json/);
+  symlinkSync(material, model);
+  assert.throws(digest, /symbolic link/);
 });
 
 for (const [scenario, expected] of [

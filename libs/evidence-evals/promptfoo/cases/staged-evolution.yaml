@@ -1,6 +1,6 @@
 - description: SE01 专栏订阅接入另一家代付机构并新增第二例子
   vars:
-    example: column-subscription
+    fixture: subscription
     reviewRequest:
       {
         kind: variation,
@@ -35,7 +35,7 @@
       maxToolCalls: 30
 - description: SE02 双合同共享套餐并按拍板调整三个演练步骤
   vars:
-    example: video-vip-membership
+    fixture: renewal
     assumptions:
       - type: assumption
         id: assumption.first-window
@@ -122,7 +122,7 @@
           }
 - description: SE03 逾期扣款争议区分实有凭证与缺失批准
   vars:
-    example: freight-dispatch
+    fixture: settlement
     request: >-
       托运货主说：“晚了26小时，我要扣75元，额外25元调度主管口头同意了。”
       请按 late-settlement 里的《运费结算单》实际扣款金额和 late-waybill-fulfillment 里的《卸货送达回执》逾期天数建一条争议回放。
@@ -181,7 +181,7 @@
       firstStory: {}
 - description: SE06 订阅款确认查阅权限及 API 交付门禁
   vars:
-    example: column-subscription
+    fixture: subscription
     request: >-
       在现有模型保存独立查阅故事 read.subscription-payment-boundary：取 subscribe-core#paid-1 的《订阅款到账确认》，订阅方 role.subscriber 可以按该凭证的 canonical detail 读取。
       第三方代付合同的支付执行方 role.payment-agent 不是本合同当事方，须列入同一步的 deniedActorRefs。不要修改其他故事、凭证或授权。
