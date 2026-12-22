@@ -45,6 +45,47 @@ describe('sandboxed preload bridge', () => {
     );
   });
 
+  it('keeps the Runtime event sequence and rejects a status from another window', async () => {
+    const data = {
+      seq: 8,
+      persistence: { persistenceId: 'runtime', revision: 2, kind: 'writing' },
+    };
+    vi.mocked(ipcRenderer.invoke)
+      .mockResolvedValueOnce({ sessionId: 'editor', data })
+      .mockResolvedValueOnce({ sessionId: 'foreign', data });
+    await expect(api.projects.readPersistenceStatus('editor')).resolves.toEqual(
+      { persistenceId: 'editor', seq: 8, revision: 2, kind: 'writing' },
+    );
+    await expect(api.projects.readPersistenceStatus('editor')).rejects.toThrow(
+      'INVALID_WORKSPACE_HANDLE',
+    );
+  });
+
+  it('does not warm a retired workspace when its opening response arrives last', async () => {
+    const old = Promise.withResolvers<unknown>();
+    const opened = (persistenceId: string) => ({
+      success: true,
+      project: { rootPath: '/test' },
+      persistenceId,
+      snapshot: { sessionId: persistenceId, revision: 0 },
+    });
+    const invoke = vi
+      .mocked(ipcRenderer.invoke)
+      .mockClear()
+      .mockReturnValueOnce(old.promise)
+      .mockResolvedValueOnce(opened('next'))
+      .mockResolvedValueOnce({ revision: 0, data: {} });
+    const retired = api.projects.open('/test');
+    await api.projects.open('/test');
+    old.resolve(opened('old'));
+    await expect(retired).rejects.toThrow('SESSION_CLOSED');
+    expect(
+      invoke.mock.calls
+        .filter(([, , method]) => method === 'agent.warm')
+        .map(([, handle]) => handle),
+    ).toEqual(['next']);
+  });
+
   it('does not expose managed installation or progress to the renderer', () => {
     expect(api.aiConfig).not.toHaveProperty('installAgent');
     expect(api.aiConfig).not.toHaveProperty('uninstallAgent');

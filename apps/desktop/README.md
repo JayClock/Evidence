@@ -227,14 +227,21 @@ and protocol version. The desktop works without a separate installation of Node
 or a global CLI. Each window receives an opaque handle. Edits carry the expected
 revision and an operation ID. Only the runtime holds the workspace write lock.
 
-If the host disconnects, stop editing and check the saved project before retrying.
+If the host disconnects, the canvas stays locked and unconfirmed writes have an
+unknown outcome. **重新加载** compares the canvas revision with a read-only copy
+of the project on disk. Use **复制画布草稿** to keep the current model as JSON.
+Cancel to stay on the canvas, or choose **放弃修改并重新加载** to adopt the
+checked version. If the files change again, inspect them again. Reconnecting
+never resubmits edits.
 Reopen with a complete matching build. Never mix a different CLI into the app.
 For rollback, preserve unsaved material, close all writers and first test a copy
 of the project with the previous complete desktop distribution.
 
 - There is no Save button. `Cmd/Ctrl+S` flushes queued edits immediately or
   regenerates artifacts for an already persisted model. Normal close and quit
-  drain writes; an actual failure keeps the editor open for retry or reload.
+  drain writes. If saving fails, return to the editor, explicitly retry, save
+  a separate copy, or discard. A conflict blocks retry. An unknown outcome
+  allows only returning to the editor or explicitly discarding the draft.
 - Writes use temporary files and per-file atomic replacement, not a transaction
   over the whole model tree. Unchanged file bytes stay unchanged. Disk digests
   distinguish self-writes from external changes. The status bar reports

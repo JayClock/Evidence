@@ -149,8 +149,8 @@ export const EditorScreen = ({ rootPath }: { rootPath: string }) => {
 
 interface EditorWorkspaceProps {
   project: EvidenceProjectSummary;
-  persistenceId?: string;
-  snapshot?: EditorSnapshot;
+  persistenceId: string;
+  snapshot: EditorSnapshot;
   initialPrompt?: string;
   startAiDraft?: boolean;
 }
@@ -163,7 +163,6 @@ const EditorWorkspace = ({
   startAiDraft,
 }: EditorWorkspaceProps) => {
   const [projection] = useState(() => {
-    if (!persistenceId || !snapshot) throw Error('缺少 CLI 编辑快照。');
     return remoteProjection(
       persistenceId,
       snapshot,
@@ -1947,8 +1946,10 @@ ${intent.prompt}`,
             persistence={persistence}
             runtimeConnected={state.runtimeConnected}
             reloadError={state.reloadError}
-            onReload={() => void reloadFromDisk()}
-            onRetryPersistence={() => void flush()}
+            key={state.persistenceId}
+            workspace={state}
+            onReload={reloadFromDisk}
+            onRetryPersistence={flush}
           />
         }
         deliveryProgress={deliveryProgress}
@@ -2772,19 +2773,21 @@ ${intent.prompt}`,
               {liveModel.error !== null
                 ? `实时模型同步失败：${liveModel.error}`
                 : `诊断失败：${sensors.error}`}
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                className="ml-2"
-                onClick={() =>
-                  liveModel.error !== null
-                    ? void refreshProjection()
-                    : void sensors.refresh()
-                }
-              >
-                重试
-              </Button>
+              {state.runtimeConnected && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  className="ml-2"
+                  onClick={() =>
+                    liveModel.error !== null
+                      ? void refreshProjection()
+                      : void sensors.refresh()
+                  }
+                >
+                  重试
+                </Button>
+              )}
             </p>
           )}
           {sensors.loading &&

@@ -629,7 +629,9 @@ describe('Editor modeling and patch review', () => {
       });
     });
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
-    fireEvent.click(screen.getByRole('button', { name: '放弃修改并重新加载' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: '放弃修改并重新加载' }),
+    );
     expect(
       await screen.findByRole('textbox', { name: '业务场景' }),
     ).toHaveValue(original);

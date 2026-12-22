@@ -38,14 +38,26 @@ async function status<T extends { persistenceId: string }>(
   handle: string,
   key: 'artifacts' | 'persistence',
 ): Promise<T | null> {
-  const { data } = (await bridge.request(handle, 'workspace.status')) as {
-    data: Record<string, T | undefined>;
+  const { sessionId, data } = (await bridge.request(
+    handle,
+    'workspace.status',
+  )) as {
+    sessionId: string;
+    data: { seq: number } & Partial<Record<'persistence' | 'artifacts', T>>;
   };
+  if (sessionId !== handle) throw Error('INVALID_WORKSPACE_HANDLE');
   const current = data[key];
-  return current ? { ...current, persistenceId: handle } : null;
+  return current
+    ? {
+        ...current,
+        persistenceId: handle,
+        ...(key === 'persistence' && { seq: data.seq }),
+      }
+    : null;
 }
 const agent = agentClient(bridge);
 const queries = workspaceQueries(agent, bridge);
+let opening = 0;
 const api: EvidenceDesktopApi = {
   chainDebug: queries.chainDebug,
   aiConfig: {
@@ -77,28 +89,26 @@ const api: EvidenceDesktopApi = {
     saveDraft: request(WORKSPACE.saveDraft),
     listTemplates: query(WORKSPACE.templates),
     async open(rootPath, reload) {
+      const ticket = ++opening;
       const result = await ipcRenderer.invoke(WORKSPACE.open, rootPath, reload);
-      if (result.success && result.persistenceId)
-        agent.bind(
-          result.project.rootPath,
-          result.persistenceId,
-          result.snapshot.revision,
-        );
+      if (ticket !== opening) throw Error('SESSION_CLOSED');
+      if (result.success && result.persistenceId) {
+        const { snapshot, persistenceId } = result;
+        if (
+          result.project.rootPath !== rootPath ||
+          snapshot?.sessionId !== persistenceId ||
+          (reload &&
+            (reload.sourceDigest !== snapshot.sourceDigest ||
+              reload.persistenceId === persistenceId))
+        )
+          throw Error('INVALID_SNAPSHOT');
+        agent.bind(rootPath, persistenceId, snapshot.revision);
+      }
       return result;
     },
     request: bridge.request,
     onRuntimeEvent: bridge.subscribe,
-    async flushPersistence(handle) {
-      try {
-        await bridge.request(handle, 'workspace.flush');
-        return { success: true };
-      } catch (error) {
-        return {
-          success: false,
-          error: error instanceof Error ? error.message : String(error),
-        };
-      }
-    },
+    inspectDisk: request(WORKSPACE.inspectDisk),
     readPersistenceStatus: (handle) => status(handle, 'persistence'),
     onPersistenceStatus: subscribe(WORKSPACE.persistenceStatus),
     listRecent: query(WORKSPACE.recent),

@@ -1,9 +1,20 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
+import {
+  installDesktopApi,
+  projectSummary,
+} from '@evidence/desktop-testing/desktopApi';
+import { createDesktopFixture } from '@evidence/desktop-testing';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { WorkbenchSaveStatus } from './WorkbenchSaveStatus';
 
 const callbacks = () => ({
+  workspace: {
+    rootPath: projectSummary().rootPath,
+    persistenceId: 'editor',
+    persistenceRevision: 3,
+    document: createDesktopFixture(),
+  },
   onReload: vi.fn(),
   onRetryPersistence: vi.fn(),
 });
@@ -21,21 +32,43 @@ describe('WorkbenchSaveStatus', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('can retry a failed save or confirm a reload', () => {
-    installDesktopApi();
+  it('keeps the draft when inspection fails and confirms only the inspected version', async () => {
     const actions = callbacks();
+    const api = installDesktopApi({
+      openResult: {
+        success: true,
+        document: actions.workspace.document,
+        project: projectSummary(),
+        sourceDigest: 'checked',
+        issues: [],
+      },
+    });
+    const inspect = vi
+      .spyOn(api.projects, 'inspectDisk')
+      .mockResolvedValueOnce({ success: false, error: '源文件不可读' });
     render(
-      <WorkbenchSaveStatus
-        {...actions}
-        runtimeConnected
-        persistence={{ kind: 'failed', error: 'disk error' }}
-        reloadError={null}
-      />,
+      <QueryClientProvider client={new QueryClient()}>
+        <WorkbenchSaveStatus
+          {...actions}
+          runtimeConnected
+          persistence={{ kind: 'failed', error: 'disk error' }}
+          reloadError={null}
+        />
+      </QueryClientProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: '重试保存' }));
     expect(actions.onRetryPersistence).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
+    expect(await screen.findByText(/源文件不可读/)).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: '放弃修改并重新加载' }),
+    ).toBeNull();
+    expect(actions.onReload).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '重新核对' }));
+    expect(await screen.findByText('画布模型与磁盘内容一致。')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '放弃修改并重新加载' }));
-    expect(actions.onReload).toHaveBeenCalledOnce();
+    expect(inspect).toHaveBeenCalledTimes(2);
+    expect(actions.onReload).toHaveBeenCalledExactlyOnceWith('checked');
+    expect(api.calls.persistence).toEqual([]);
   });
 });

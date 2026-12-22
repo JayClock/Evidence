@@ -136,6 +136,7 @@ describe('editor live persistence', () => {
           issues: [],
           persistenceId: 'reloaded',
           snapshot: {
+            sessionId: 'reloaded',
             revision: 0,
             persistedRevision: 0,
             document: external,
@@ -157,11 +158,11 @@ describe('editor live persistence', () => {
     );
     expect(api.projects.open).not.toHaveBeenCalled();
     expect(hook.result.current.state.persistence.kind).toBe('conflict');
-    await act(async () => hook.result.current.reloadFromDisk());
-    expect(api.projects.open).toHaveBeenCalledWith(
-      project.rootPath,
-      'discard-pending',
-    );
+    await act(async () => hook.result.current.reloadFromDisk('new'));
+    expect(api.projects.open).toHaveBeenCalledWith(project.rootPath, {
+      persistenceId: 'editor',
+      sourceDigest: 'new',
+    });
     expect(hook.result.current.state.document).toBe(external);
     expect(hook.result.current.state.canUndo).toBe(false);
     expect(hook.result.current.state.persistenceId).toBe('reloaded');
@@ -185,7 +186,7 @@ describe('editor live persistence', () => {
     );
 
     api.setReloadResult({ success: false, error: 'CLI 未就绪' });
-    await act(async () => hook.result.current.reloadFromDisk());
+    await act(async () => hook.result.current.reloadFromDisk('test'));
     expect(hook.result.current.state.reloadError).toBe('CLI 未就绪');
     expect(hook.result.current.state.runtimeConnected).toBe(false);
     expect(projection.handle).toBe(oldHandle);
@@ -204,10 +205,10 @@ describe('editor live persistence', () => {
       issues: [],
       persistenceId: 'recovered',
     });
-    await act(async () => hook.result.current.reloadFromDisk());
+    await act(async () => hook.result.current.reloadFromDisk('test'));
     expect(open.mock.calls).toEqual([
-      [project.rootPath, 'discard-pending'],
-      [project.rootPath, 'discard-pending'],
+      [project.rootPath, { persistenceId: oldHandle, sourceDigest: 'test' }],
+      [project.rootPath, { persistenceId: oldHandle, sourceDigest: 'test' }],
     ]);
     expect(hook.result.current.state).toMatchObject({
       runtimeConnected: true,
@@ -266,12 +267,141 @@ describe('editor live persistence', () => {
     );
   });
 
+  it.each(['reject', 'resolve'])(
+    'ignores a late flush %s after reopening at the same revision',
+    async (outcome) => {
+      const { api, hook, document, project } = await setup();
+      const pending = Promise.withResolvers<unknown>();
+      const started = Promise.withResolvers<void>();
+      const request = api.projects.request;
+      let writes = 0;
+      api.projects.request = (...args) => {
+        if (args[1] !== 'workspace.flush') return request(...args);
+        writes++;
+        started.resolve();
+        return pending.promise;
+      };
+      const stale = hook.result.current;
+      await act(async () => {
+        stale.flush();
+        stale.flush();
+        await started.promise;
+      });
+      act(() => api.disconnectRuntime());
+      expect(hook.result.current.state.persistence.kind).toBe('unknown');
+      api.setReloadResult({
+        success: true,
+        project,
+        document,
+        persistenceId: 'replacement',
+        issues: [],
+      });
+      await act(async () => hook.result.current.reloadFromDisk('test'));
+      await act(async () => {
+        api.emitPersistenceStatus({
+          persistenceId: 'replacement',
+          revision: 0,
+          seq: 5,
+          kind: 'queued',
+        });
+        api.emitPersistenceStatus({
+          persistenceId: 'replacement',
+          revision: 0,
+          seq: 4,
+          kind: 'persisted',
+        });
+        api.emitPersistenceStatus({
+          persistenceId: 'editor',
+          revision: 0,
+          seq: 6,
+          kind: 'persisted',
+        });
+        stale.flush();
+        stale.reloadFromDisk('test');
+        if (outcome === 'reject') pending.reject(Error('old failure'));
+        else
+          pending.resolve({
+            sessionId: 'editor',
+            revision: 0,
+            persistedRevision: 0,
+            sourceDigest: 'test',
+          });
+      });
+      expect(hook.result.current.state).toMatchObject({
+        persistenceId: 'replacement',
+        runtimeConnected: true,
+        persistence: { kind: 'queued' },
+        reloadError: null,
+      });
+      expect(writes).toBe(1);
+      expect(api.calls.open).toHaveLength(2);
+      expect(api.calls.persistence).toEqual([]);
+    },
+  );
+
+  it('preserves a failed draft until an explicit retry and rejects a foreign flush acknowledgement', async () => {
+    const { api, hook, edit } = await setup();
+    await edit('未保存');
+    const draft = hook.result.current.state.document;
+    const request = api.projects.request;
+    let writes = 0;
+    api.projects.request = async (...args) => {
+      if (args[1] !== 'workspace.flush') return request(...args);
+      if (++writes === 1) throw Error('磁盘已满');
+      return {
+        sessionId: 'other',
+        revision: 1,
+        persistedRevision: 1,
+        sourceDigest: 'test',
+      };
+    };
+    await act(async () => hook.result.current.flush());
+    expect(hook.result.current.state.persistence).toMatchObject({
+      kind: 'failed',
+      error: '磁盘已满',
+    });
+    expect(writes).toBe(1);
+    await act(async () => hook.result.current.flush());
+    expect(hook.result.current.state.persistence.kind).toBe('unknown');
+    expect(hook.result.current.state.document).toBe(draft);
+    expect(hook.result.current.state.session.isDocumentLocked()).toBe(true);
+    await act(async () => hook.result.current.flush());
+    expect(writes).toBe(2);
+  });
+
+  it.each(['root', 'handle', 'revision', 'digest'])(
+    'retains the locked draft for a mismatched %s',
+    async (field) => {
+      const { api, hook, project, document, projection } = await setup();
+      act(() => api.disconnectRuntime());
+      api.projects.open = async () => ({
+        success: true,
+        project:
+          field === 'root' ? projectSummary({ rootPath: '/wrong' }) : project,
+        document,
+        issues: [],
+        persistenceId: 'next',
+        snapshot: {
+          ...projection.state(),
+          sessionId: field === 'handle' ? 'wrong' : 'next',
+          persistedRevision: field === 'revision' ? 1 : 0,
+          sourceDigest: field === 'digest' ? 'changed' : 'test',
+        },
+      });
+      await act(async () => hook.result.current.reloadFromDisk('test'));
+      expect(projection.handle).toBe('editor');
+      expect(projection.client.isDocumentLocked()).toBe(true);
+      expect(hook.result.current.state.document).toBe(document);
+      expect(api.calls.persistence).toEqual([]);
+    },
+  );
+
   it('keeps the current canvas when disk reload fails', async () => {
     const { api, edit, hook } = await setup();
     await edit('本地修改');
     const before = hook.result.current.state.document;
     api.projects.open = async () => ({ success: false, error: 'Git 冲突标记' });
-    await act(async () => hook.result.current.reloadFromDisk());
+    await act(async () => hook.result.current.reloadFromDisk('test'));
     expect(hook.result.current.state.document).toBe(before);
     expect(hook.result.current.state.reloadError).toBe('Git 冲突标记');
   });

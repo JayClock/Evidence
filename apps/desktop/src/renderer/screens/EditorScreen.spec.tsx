@@ -729,7 +729,9 @@ describe('EditorScreen', () => {
       analysis: liveDeliveryPreview(0),
     });
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
-    fireEvent.click(screen.getByRole('button', { name: '放弃修改并重新加载' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: '放弃修改并重新加载' }),
+    );
     await waitFor(() =>
       expect(screen.queryByText('CLI 连接中断')).not.toBeInTheDocument(),
     );

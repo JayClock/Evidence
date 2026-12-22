@@ -790,7 +790,9 @@ describe('Editor playback', () => {
     );
     expect(screen.queryByRole('alertdialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
-    fireEvent.click(screen.getByRole('button', { name: '放弃修改并重新加载' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: '放弃修改并重新加载' }),
+    );
     await waitFor(() =>
       expect(screen.queryByRole('group', { name: '对象操作' })).toBeNull(),
     );

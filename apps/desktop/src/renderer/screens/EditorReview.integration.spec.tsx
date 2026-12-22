@@ -680,7 +680,9 @@ it.each(['reply', 'confirmation'] as const)(
       issues: [],
     });
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
-    fireEvent.click(screen.getByRole('button', { name: '放弃修改并重新加载' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: '放弃修改并重新加载' }),
+    );
     await waitFor(() =>
       expect(api.agentMock.liveModel()?.editorId).toBe('reopened'),
     );

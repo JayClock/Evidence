@@ -21,6 +21,8 @@ import type {
   RecentProjectsResult,
   PersistenceResult,
   PersistenceStatus,
+  ReloadProjectInput,
+  InspectDiskResult,
   StartDraftInput,
   SaveDraftInput,
   SaveDraftResult,
@@ -36,6 +38,7 @@ export const EVIDENCE_IPC_CHANNELS = {
   droppedDirectory: 'evidence:native:dropped-directory',
   showOpenDialog: 'evidence:project:show-open-dialog',
   open: 'evidence:project:open',
+  inspectDisk: 'evidence:project:inspect-disk',
   create: 'evidence:project:create',
   startDraft: 'evidence:project:start-draft',
   saveDraft: 'evidence:project:save-draft',
@@ -76,7 +79,7 @@ export interface EvidenceDesktopApi {
     listTemplates: () => Promise<ProjectTemplatesResult>;
     open: (
       rootPath: string,
-      reload?: 'discard-pending',
+      reload?: ReloadProjectInput,
     ) => Promise<OpenProjectResult>;
     request: (
       handle: string,
@@ -84,7 +87,7 @@ export interface EvidenceDesktopApi {
       params?: Record<string, unknown>,
     ) => Promise<unknown>;
     onRuntimeEvent: (listener: (event: unknown) => void) => () => void;
-    flushPersistence: (persistenceId: string) => Promise<PersistenceResult>;
+    inspectDisk: (rootPath: string) => Promise<InspectDiskResult>;
     readPersistenceStatus: (
       persistenceId: string,
     ) => Promise<PersistenceStatus | null>;
@@ -147,6 +150,8 @@ export type {
   RecentProjectsResult,
   PersistenceResult,
   PersistenceStatus,
+  ReloadProjectInput,
+  InspectDiskResult,
   StartDraftInput,
   SaveDraftInput,
   SaveDraftResult,

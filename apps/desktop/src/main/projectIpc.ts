@@ -16,6 +16,7 @@ import type {
   CreateProjectDialogResult,
   CreateProjectInput,
   ProjectSourceHandoff,
+  ReloadProjectInput,
   StartDraftInput,
   SaveDraftInput,
   SaveDraftResult,
@@ -293,13 +294,35 @@ export function registerProjectIpc({
 
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.open,
-    async ({ sender }, root: string, reload?: 'discard-pending') => {
+    async ({ sender }, root: string, reload?: ReloadProjectInput) => {
       if (!(await authorized(sender, root)))
         return { success: false, error: '项目路径无效。' };
+      if (
+        reload !== undefined &&
+        (!ownsProject(sender, root) ||
+          !reload ||
+          typeof reload.persistenceId !== 'string' ||
+          !reload.persistenceId ||
+          typeof reload.sourceDigest !== 'string' ||
+          !/^sha256:[0-9a-f]{64}$/.test(reload.sourceDigest))
+      )
+        return { success: false, error: '当前窗口无法重载此工作区。' };
       const result = await projects.open(sender, root, reload);
-      return result.success && result.persistenceId
+      return !reload && result.success && 'persistenceId' in result
         ? { ...result, ...takeInitialPrompt?.(sender) }
         : result;
+    },
+  );
+  ipcMain.handle(
+    EVIDENCE_IPC_CHANNELS.inspectDisk,
+    async ({ sender }, root: string) => {
+      if (
+        !isAbsolutePath(root) ||
+        sender.isDestroyed() ||
+        !ownsProject(sender, root)
+      )
+        return { success: false, error: '当前窗口无法核对此工作区。' };
+      return projects.inspectDisk(sender, root);
     },
   );
   ipcMain.handle(

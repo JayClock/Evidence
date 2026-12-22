@@ -1,5 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { BrowserWindow, dialog, ipcMain, type WebContents } from 'electron';
+import { realpathSync } from 'node:fs';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  type OpenDialogOptions,
+  type WebContents,
+} from 'electron';
+import { createActor, fromPromise, setup } from 'xstate';
 import type { Method } from '@evidence/protocol';
 import type { EditorSnapshot } from '@evidence/model-session';
 import {
@@ -12,6 +21,8 @@ import type { WorkspaceSettingsUpdate } from '@evidence/desktop-contracts/settin
 import type {
   CreateProjectInput,
   OpenProjectResult,
+  ReloadProjectInput,
+  InspectDiskResult,
 } from '@evidence/desktop-contracts/projects';
 import type {
   EvidenceMcpAppRequest,
@@ -20,21 +31,66 @@ import type {
   McpPatchResult,
 } from '@evidence/mcp';
 import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/ipc';
-import type { createCliSupervisor } from './cliSupervisor';
+import type { CliSupervisor } from './cliSupervisor';
 import type { RuntimeEvent } from './cliHost';
 import { runtimeChannels } from '../workspaceBridge';
-
-type Supervisor = ReturnType<typeof createCliSupervisor>;
+import {
+  createWindowLifecycle,
+  type CloseRecovery,
+  type OpenWorkspace,
+  type WindowLifecycle,
+} from './windowLifecycle';
 type Snapshot = EditorSnapshot & { root: string };
 type Binding = {
   id: number;
   sender: WebContents;
   handle: string;
   root: string;
+  identity: string;
   revision: number;
-  closing?: Promise<boolean>;
   turn?: { id: string; approvals: Set<string>; dialogs: AbortController };
 };
+type EditorWindow = { lifecycle: WindowLifecycle; binding?: Binding };
+const resultUnknown = 'CLI_DISCONNECTED_RESULT_UNKNOWN';
+const invalidHandle = 'INVALID_WORKSPACE_HANDLE';
+const reloadInUse = 'WORKSPACE_RELOAD_IN_USE';
+const diskChanged = 'WORKSPACE_DISK_CHANGED';
+const rootIdentity = (root: string) => {
+  const actual = realpathSync.native(root).normalize('NFC');
+  return process.platform === 'linux' ? actual : actual.toLowerCase();
+};
+const quitMachine = setup({
+  types: {
+    input: {} as () => Promise<boolean>,
+    context: {} as { shutdown: () => Promise<boolean> },
+  },
+  actors: {
+    shutdown: fromPromise<boolean, () => Promise<boolean>>(({ input }) =>
+      input(),
+    ),
+  },
+}).createMachine({
+  context: ({ input }) => ({ shutdown: input }),
+  initial: 'active',
+  states: {
+    active: { on: { quit: 'draining' } },
+    draining: {
+      invoke: {
+        src: 'shutdown',
+        input: ({ context }) => context.shutdown,
+        onDone: [
+          { guard: ({ event }) => event.output, target: 'finished' },
+          { target: 'active' },
+        ],
+        onError: {
+          target: 'active',
+          actions: () => console.warn('Workspace shutdown failed'),
+        },
+      },
+    },
+    finished: { type: 'final' },
+  },
+});
 const failure = (e: unknown) => ({
   success: false as const,
   error: e instanceof Error ? e.message : String(e),
@@ -62,30 +118,37 @@ const documentationInput = z.strictObject({
 
 /** Only the native window registry can bind a writable session. */
 export function createWorkspaceWindows(
-  supervisor: Supervisor,
+  supervisor: CliSupervisor,
   projectCatalog: ProjectCatalog,
   owns: (sender: WebContents, root: string) => boolean,
 ) {
-  const editors = new Map<WebContents, Binding>();
-  const opening = new Map<
-    WebContents,
-    { root: string; result: Promise<OpenProjectResult> }
-  >();
+  const editors = new Map<WebContents, EditorWindow>();
   const observed = new WeakSet<WebContents>();
+  const quit = createActor(quitMachine, {
+    input: async () => {
+      if (!(await drain(true))) return false;
+      await transientTail;
+      await supervisor.shutdown();
+      return true;
+    },
+  }).start();
   function retireTurn(b: Binding) {
     const turn = b.turn;
     b.turn = undefined;
     turn?.dialogs.abort();
   }
   function owner(sender: WebContents, handle?: string) {
-    const b = editors.get(sender);
+    const window = editors.get(sender);
+    const b = window?.binding;
     if (
+      !window ||
       !b ||
-      b.closing ||
+      !window.lifecycle.state().matches('idle') ||
       !owns(sender, b.root) ||
       (handle !== undefined && handle !== b.handle)
     )
-      throw Error('INVALID_WORKSPACE_HANDLE');
+      throw Error(invalidHandle);
+    if (!supervisor.connected(b.handle)) throw Error(resultUnknown);
     return b;
   }
   function request(
@@ -93,6 +156,8 @@ export function createWorkspaceWindows(
     method: Method,
     params: Record<string, unknown> = {},
   ) {
+    if (!supervisor.connected(b.handle))
+      return Promise.reject(Error(resultUnknown));
     return supervisor.request(b.id, b.handle, method, params);
   }
   async function mutate(
@@ -117,7 +182,7 @@ export function createWorkspaceWindows(
       turn.id !== event.taskId ||
       typeof approvalId !== 'string' ||
       turn.approvals.has(approvalId) ||
-      b.closing
+      editors.get(b.sender)?.lifecycle.state().matches('closing')
     )
       return;
     turn.approvals.add(approvalId);
@@ -135,7 +200,12 @@ export function createWorkspaceWindows(
           signal: turn.dialogs.signal,
         })
         .catch(() => null));
-    if (turn !== b.turn || owner(b.sender) !== b) return;
+    if (
+      turn !== b.turn ||
+      editors.get(b.sender)?.binding !== b ||
+      !owns(b.sender, b.root)
+    )
+      return;
     await request(b, 'approval.resolve', {
       approvalId,
       taskId: turn.id,
@@ -147,15 +217,14 @@ export function createWorkspaceWindows(
   }
   function notify(
     sender: WebContents,
-    event: RuntimeEvent | { type: 'disconnected' },
+    event: RuntimeEvent | { type: 'disconnected'; sessionId: string },
   ) {
-    const b = editors.get(sender);
-    if (!b) return;
+    const b = editors.get(sender)?.binding;
+    if (!b || b.handle !== event.sessionId) return;
     if (event.type === 'disconnected') {
       retireTurn(b);
-      editors.delete(sender);
     } else {
-      if (b.handle !== event.sessionId) return;
+      if (!supervisor.connected(b.handle)) return;
       if (
         b.turn &&
         b.turn.id === event.taskId &&
@@ -171,6 +240,7 @@ export function createWorkspaceWindows(
         const status = {
           ...(event.data.status as object),
           persistenceId: b.handle,
+          ...(event.type === 'persistence' && { seq: event.seq }),
         };
         if (!sender.isDestroyed())
           sender.send(
@@ -184,11 +254,15 @@ export function createWorkspaceWindows(
     }
     if (!sender.isDestroyed()) sender.send(runtimeChannels.event, event);
   }
-  async function close(b: Binding, discard = false, windowLeaving = false) {
+  async function release(b: Binding, discard: boolean, windowLeaving = false) {
+    if (!supervisor.connected(b.handle)) {
+      if (!discard) throw Error(resultUnknown);
+      return;
+    }
     if (b.turn) {
       const taskId = b.turn.id;
       retireTurn(b);
-      // Another window may keep the Runtime session alive after this one leaves.
+      // A shared Runtime session can outlive its initiating window.
       await request(b, 'agent.cancel', { taskId });
     }
     await supervisor.close(
@@ -197,129 +271,278 @@ export function createWorkspaceWindows(
       discard,
       windowLeaving ? 'workspace.detach' : 'workspace.close',
     );
-    if (editors.get(b.sender) === b) editors.delete(b.sender);
   }
-  async function finish(b: Binding, windowLeaving: boolean): Promise<boolean> {
-    try {
-      await close(b, false, windowLeaving);
-      return true;
-    } catch {
-      if (b.sender.isDestroyed()) return false;
-      const window = BrowserWindow.fromWebContents(b.sender);
-      if (!window || window.isDestroyed()) return false;
-      const { response } = await dialog.showMessageBox(window, {
-        type: 'warning',
-        message: '修改尚未保存，关闭会丢失本次修改。',
-        buttons: ['返回编辑器', '重试', '另存副本', '放弃修改'],
-        defaultId: 0,
-        cancelId: 0,
-      });
-      if (response === 1) return finish(b, windowLeaving);
-      if (response === 2) {
-        const target = await dialog.showOpenDialog(window, {
-          properties: ['openDirectory', 'createDirectory'],
-        });
-        if (target.canceled || !target.filePaths[0]) return false;
-        await mutate(b, 'workspace.saveCopy', {
-          destination: target.filePaths[0],
-        });
-      } else if (response !== 3) return false;
-      await close(b, true, windowLeaving);
-      return true;
+  function parentFor(sender: WebContents) {
+    const window =
+      !sender.isDestroyed() && BrowserWindow.fromWebContents(sender);
+    return window && !window.isDestroyed() ? window : undefined;
+  }
+  async function recover(b: Binding, error: unknown): Promise<CloseRecovery> {
+    const detail = failure(error).error;
+    const unknown =
+      !supervisor.connected(b.handle) || detail.includes(resultUnknown);
+    const conflict = /SOURCE_CHANGED|REVISION_CONFLICT/.test(detail);
+    const choices: CloseRecovery[] = ['return'];
+    const buttons = ['返回编辑器'];
+    if (!unknown && !conflict) {
+      choices.push('retry');
+      buttons.push('重试保存');
     }
+    if (!unknown) {
+      choices.push('copy');
+      buttons.push('另存副本');
+    }
+    choices.push('discard');
+    buttons.push('放弃并关闭');
+    const options = {
+      type: 'warning' as const,
+      message: unknown
+        ? '写入结果未知。返回编辑器核对磁盘，或明确放弃并关闭。'
+        : conflict
+          ? '磁盘版本已变化。请返回编辑器核对，或将修改另存为副本。'
+          : '修改尚未保存。',
+      detail,
+      buttons,
+      defaultId: 0,
+      cancelId: 0,
+    };
+    const parent = parentFor(b.sender);
+    const { response } = await (parent
+      ? dialog.showMessageBox(parent, options)
+      : dialog.showMessageBox(options));
+    return choices[response] ?? 'return';
   }
-  function drain(b: Binding, windowLeaving = false) {
-    return (b.closing ??= finish(b, windowLeaving)
-      .catch(() => false)
-      .finally(() => {
-        delete b.closing;
-      }));
+  async function closeWindow(
+    sender: WebContents,
+    editor: EditorWindow,
+    windowLeaving: boolean,
+  ) {
+    const closed = await editor.lifecycle.close(windowLeaving);
+    if (closed && editors.get(sender) === editor) {
+      if (windowLeaving) parentFor(sender)?.close();
+      if (editor.lifecycle.state().matches('released')) editors.delete(sender);
+    }
+    return closed;
   }
   function observe(sender: WebContents) {
     if (observed.has(sender)) return;
     observed.add(sender);
     const window = BrowserWindow.fromWebContents(sender);
     window?.on('close', (event) => {
-      const b = editors.get(sender);
-      if (!b) return;
+      const editor = editors.get(sender);
+      if (!editor || editor.lifecycle.state().matches('released')) return;
       event.preventDefault();
-      if (!b.closing)
-        void drain(b, true).then((ok) => {
-          if (ok && !window.isDestroyed()) window.close();
-        });
+      void closeWindow(sender, editor, true);
     });
     sender.once('destroyed', () => {
-      const b = editors.get(sender);
-      // Quitting can start while the detached window is still flushing.
-      // Share its pending result before the next window drain begins.
-      if (b && !b.closing)
-        void drain(b, true).then((ok) => {
-          if (!ok) console.warn('Workspace detach failed');
-        });
+      const editor = editors.get(sender);
+      if (editor) void closeWindow(sender, editor, true);
     });
+  }
+  async function drain(windowLeaving = false) {
+    const results = await Promise.all(
+      [...editors].map(([sender, editor]) =>
+        closeWindow(sender, editor, windowLeaving),
+      ),
+    );
+    return results.every(Boolean);
+  }
+  // The Runtime can share read-only references too. Read and release each disk
+  // snapshot before another inspection can obtain the same cached reference.
+  let transientTail = Promise.resolve();
+  function transientSnapshot(
+    method: 'workspace.open' | 'workspace.create',
+    params: Record<string, unknown>,
+  ) {
+    const operation = transientTail.then(async () => {
+      const host = await supervisor.start();
+      const { sessionId } = await host.call(method, params);
+      try {
+        const { data } = await host.call('workspace.snapshot', { sessionId });
+        return data as Snapshot;
+      } finally {
+        await host.call('workspace.close', { sessionId });
+      }
+    });
+    transientTail = operation.then(
+      () => undefined,
+      () => undefined,
+    );
+    return operation;
   }
   async function transient(
     method: 'workspace.open' | 'workspace.create',
     params: Record<string, unknown>,
   ) {
-    const host = await supervisor.start();
-    const { sessionId } = await host.call(method, params);
-    try {
-      const result = await host.call('workspace.snapshot', { sessionId });
-      const snap = result.data as Snapshot;
-      return {
-        ...projectCatalog.remember(snap),
-        sourceDigest: snap.sourceDigest,
-        issues: [],
-      };
-    } finally {
-      await host.call('workspace.close', { sessionId });
+    const snapshot = await transientSnapshot(method, params);
+    return {
+      ...projectCatalog.remember(snapshot),
+      sourceDigest: snapshot.sourceDigest,
+      issues: [],
+    };
+  }
+  async function readDisk(root: string) {
+    const snapshot = await transientSnapshot('workspace.open', {
+      root,
+      readOnly: true,
+    });
+    if (
+      !snapshot.sourceDigest ||
+      rootIdentity(snapshot.root) !== rootIdentity(root)
+    )
+      throw Error('WORKSPACE_DISK_UNAVAILABLE');
+    return {
+      success: true as const,
+      rootPath: root,
+      document: snapshot.document,
+      sourceDigest: snapshot.sourceDigest,
+    };
+  }
+  function competingOpen(
+    sender: WebContents,
+    identity: string,
+    reload: boolean,
+  ) {
+    for (const [otherSender, { lifecycle, binding }] of editors) {
+      if (otherSender === sender) continue;
+      const opening = lifecycle.state().context.opening;
+      if (opening?.identity === identity && (reload || opening.reload))
+        return true;
+      if (
+        reload &&
+        binding?.identity === identity &&
+        supervisor.connected(binding.handle)
+      )
+        return true;
     }
+    return false;
   }
   async function load(
     sender: WebContents,
-    root: string,
-    discard: boolean,
+    editor: EditorWindow,
+    { root, identity, reload }: OpenWorkspace,
   ): Promise<OpenProjectResult> {
+    const previous = editor.binding;
+    let candidate: Binding | undefined;
+    let released: Binding | undefined;
     try {
-      if (!owns(sender, root) && editors.has(sender))
-        throw Error('INVALID_WORKSPACE_HANDLE');
-      if (!owns(sender, root))
-        return await transient('workspace.open', { root, readOnly: true });
-      let b = editors.get(sender);
-      if (b && (discard || b.root !== root)) {
-        // Parse the replacement before releasing the last in-memory copy.
-        if (discard)
-          await transient('workspace.open', { root, readOnly: true });
-        await close(b, discard);
+      if (competingOpen(sender, identity, !!reload)) throw Error(reloadInUse);
+      if (reload) {
+        if (
+          !previous ||
+          previous.handle !== reload.persistenceId ||
+          previous.root !== root ||
+          previous.identity !== identity
+        )
+          throw Error(invalidHandle);
+        if (supervisor.sharesSession(previous.handle)) throw Error(reloadInUse);
+        // Validate the confirmed disk version before releasing the pending draft.
+        const disk = await readDisk(root);
+        if (disk.sourceDigest !== reload.sourceDigest) throw Error(diskChanged);
+        if (supervisor.sharesSession(previous.handle)) throw Error(reloadInUse);
+      }
+      let b = previous;
+      if (b && (reload || b.root !== root)) {
+        const wasConnected = supervisor.connected(b.handle);
+        await release(b, !!reload);
+        if (wasConnected) released = b;
         b = undefined;
       }
       if (!b) {
         const { handle } = await supervisor.attach(sender.id, root, (event) =>
           notify(sender, event),
         );
-        if (!owns(sender, root)) {
-          await supervisor.close(sender.id, handle);
-          throw Error('SESSION_CLOSED');
-        }
-        b = { id: sender.id, sender, handle, root, revision: 0 };
-        editors.set(sender, b);
-        observe(sender);
+        candidate = b = {
+          id: sender.id,
+          sender,
+          handle,
+          root,
+          identity,
+          revision: 0,
+        };
       }
-      const snapshot = (await request(b, 'workspace.snapshot'))
-        .data as Snapshot;
-      owner(sender, b.handle);
+      const { data } = await request(b, 'workspace.snapshot');
+      const snapshot = data as Snapshot;
+      if (
+        snapshot.sessionId !== b.handle ||
+        rootIdentity(snapshot.root) !== identity ||
+        !Number.isSafeInteger(snapshot.revision) ||
+        !Number.isSafeInteger(snapshot.persistedRevision) ||
+        snapshot.revision < snapshot.persistedRevision ||
+        !snapshot.sourceDigest
+      )
+        throw Error('WORKSPACE_SNAPSHOT_MISMATCH');
+      if (
+        reload &&
+        (snapshot.sourceDigest !== reload.sourceDigest ||
+          snapshot.revision !== snapshot.persistedRevision ||
+          supervisor.sharesSession(b.handle))
+      )
+        throw Error(diskChanged);
+      if (!sender.isDestroyed() && !owns(sender, root))
+        throw Error(invalidHandle);
+      if (!supervisor.connected(b.handle)) throw Error(resultUnknown);
+      const result = projectCatalog.remember(snapshot);
       b.revision = Math.max(b.revision, snapshot.revision);
+      editor.binding = b;
       return {
-        ...projectCatalog.remember(snapshot),
+        ...result,
         snapshot,
         issues: [],
         sourceDigest: snapshot.sourceDigest,
         persistenceId: b.handle,
       };
     } catch (error) {
+      if (candidate && supervisor.connected(candidate.handle)) {
+        try {
+          await release(candidate, true);
+        } catch (cleanupError) {
+          console.warn('Workspace replacement cleanup failed', cleanupError);
+        }
+      }
+      // A failure after releasing the old Runtime session leaves the renderer
+      // on its existing draft, with the old handle locked for disk inspection.
+      if (released) {
+        notify(sender, { type: 'disconnected', sessionId: released.handle });
+        return failure(Error('WORKSPACE_RELOAD_RESULT_UNKNOWN'));
+      }
       return failure(error);
     }
+  }
+  function editorFor(sender: WebContents) {
+    const editor = editors.get(sender);
+    if (editor) return editor;
+    const entry: EditorWindow = {
+      lifecycle: createWindowLifecycle({
+        open: (intent) => load(sender, entry, intent),
+        async close({ windowLeaving }, discard) {
+          if (!entry.binding) return;
+          await release(entry.binding, discard, windowLeaving);
+          delete entry.binding;
+        },
+        recover: (error) => recover(entry.binding!, error),
+        async flush() {
+          await request(entry.binding!, 'workspace.flush');
+        },
+        async copy() {
+          const parent = parentFor(sender);
+          const options: OpenDialogOptions = {
+            properties: ['openDirectory', 'createDirectory'],
+          };
+          const target = await (parent
+            ? dialog.showOpenDialog(parent, options)
+            : dialog.showOpenDialog(options));
+          if (target.canceled || !target.filePaths[0]) return false;
+          await mutate(entry.binding!, 'workspace.saveCopy', {
+            destination: target.filePaths[0],
+          });
+          return true;
+        },
+      }),
+    };
+    editors.set(sender, entry);
+    observe(sender);
+    return entry;
   }
   ipcMain.handle(
     channels.openDocumentation,
@@ -373,17 +596,56 @@ export function createWorkspaceWindows(
     },
   );
   return {
-    open(sender: WebContents, root: string, reload?: 'discard-pending') {
-      const pending = opening.get(sender);
-      if (pending)
-        return pending.root === root
-          ? pending.result
-          : Promise.resolve(failure(Error('INVALID_WORKSPACE_HANDLE')));
-      const result = load(sender, root, reload === 'discard-pending').finally(
-        () => opening.delete(sender),
-      );
-      opening.set(sender, { root, result });
-      return result;
+    async open(sender: WebContents, root: string, reload?: ReloadProjectInput) {
+      try {
+        if (!quit.getSnapshot().matches('active') || sender.isDestroyed())
+          throw Error('WORKSPACE_CLOSE_IN_PROGRESS');
+        if (!owns(sender, root)) {
+          if (reload || editors.has(sender)) throw Error(invalidHandle);
+          return await transient('workspace.open', { root, readOnly: true });
+        }
+        const identity = rootIdentity(root);
+        const editor = editorFor(sender);
+        const result = await editor.lifecycle.open({
+          type: 'open',
+          root,
+          identity,
+          reload,
+        });
+        if (
+          !editor.binding &&
+          editor.lifecycle.state().matches('idle') &&
+          editors.get(sender) === editor
+        )
+          editors.delete(sender);
+        return result;
+      } catch (error) {
+        return failure(error);
+      }
+    },
+    async inspectDisk(
+      sender: WebContents,
+      root: string,
+    ): Promise<InspectDiskResult> {
+      const editor = editors.get(sender);
+      const binding = editor?.binding;
+      try {
+        if (
+          !editor ||
+          !binding ||
+          binding.root !== root ||
+          !owns(sender, root) ||
+          !editor.lifecycle.state().matches('idle') ||
+          !quit.getSnapshot().matches('active')
+        )
+          throw Error(invalidHandle);
+        const result = await readDisk(root);
+        if (editors.get(sender)?.binding !== binding || !owns(sender, root))
+          throw Error(invalidHandle);
+        return result;
+      } catch (error) {
+        return failure(error);
+      }
     },
     async create({
       targetPath: root,
@@ -393,6 +655,8 @@ export function createWorkspaceWindows(
       createDirectory,
     }: Partial<CreateProjectInput> & { name: string }) {
       try {
+        if (!quit.getSnapshot().matches('active'))
+          throw Error('WORKSPACE_CLOSE_IN_PROGRESS');
         return await transient('workspace.create', {
           root,
           name,
@@ -446,20 +710,29 @@ export function createWorkspaceWindows(
     },
     async resetModels() {
       await Promise.all(
-        [...editors.values()].map(async (b) => {
-          await request(b, 'agent.reset');
-          await request(b, 'agent.warm');
+        [...editors.values()].map(async ({ lifecycle, binding }) => {
+          if (
+            !binding ||
+            !lifecycle.state().matches('idle') ||
+            !supervisor.connected(binding.handle)
+          )
+            return;
+          await request(binding, 'agent.reset');
+          await request(owner(binding.sender, binding.handle), 'agent.warm');
         }),
       );
     },
-    hasPending: () => editors.size > 0 || opening.size > 0,
-    async drain() {
-      await Promise.allSettled(
-        [...opening.values()].map((item) => item.result),
-      );
-      return (
-        await Promise.all([...editors.values()].map((b) => drain(b)))
-      ).every(Boolean);
+    hasPending: () => editors.size > 0,
+    drain: () => drain(),
+    registerQuit() {
+      quit.subscribe((state) => {
+        if (state.matches('finished')) app.quit();
+      });
+      app.on('before-quit', (event) => {
+        if (quit.getSnapshot().matches('finished')) return;
+        event.preventDefault();
+        quit.send({ type: 'quit' });
+      });
     },
   };
 }

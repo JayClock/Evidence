@@ -4,6 +4,12 @@ import type {
   AgentPromptResult,
 } from '@evidence/desktop-contracts/agentIpc';
 import type { remoteProjection } from './remoteProjection';
+import { createActor, type ActorRefFrom, type SnapshotFrom } from 'xstate';
+import {
+  editorPersistence,
+  errorMessage,
+  initialStatus,
+} from './editorPersistence';
 import { observeDraft } from './modelingPerformance';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DomainGraph } from '@evidence/model-core';
@@ -59,14 +65,11 @@ export interface EditorSessionState {
 
 export interface EditorSessionController {
   state: EditorSessionState;
-  flush: () => Promise<void>;
-  reloadFromDisk: () => Promise<void>;
+  flush: () => void;
+  reloadFromDisk: (sourceDigest: string) => void;
   retryLayout: () => void;
   refreshProjection: () => Promise<void>;
 }
-
-const errorMessage = (cause: unknown) =>
-  cause instanceof Error ? cause.message : String(cause);
 
 export const useEditorSession = (
   project: EvidenceProjectSummary,
@@ -76,143 +79,58 @@ export const useEditorSession = (
   const { client: session, handle: persistenceId } = projection;
   const [version, forceRender] = useState(0);
   const [layoutGeneration, setLayoutGeneration] = useState(0);
-  const [status, setStatus] = useState<PersistenceState>(() =>
-    projection.state().persistedRevision < session.revision()
-      ? { kind: 'queued' }
-      : { kind: 'persisted' },
-  );
-  const [reloadError, setReloadError] = useState<string | null>(null);
-  const [connected, setConnected] = useState(true);
-  const loading = useRef(false);
-  const disconnected = useRef(false);
-  const refreshProjection = useCallback(async () => {
-    if (disconnected.current) return;
-    const handle = projection.handle;
-    try {
-      await projection.refresh();
-      if (!disconnected.current && projection.handle === handle)
-        setReloadError(null);
-    } catch (error) {
-      if (!disconnected.current && projection.handle === handle)
-        setReloadError(errorMessage(error));
-    }
-  }, [projection]);
+  const actor = useRef<ActorRefFrom<typeof editorPersistence>>(null);
+  const [save, setSave] = useState<SnapshotFrom<typeof editorPersistence>>();
   useLayoutEffect(() => {
-    const api = window.evidenceAPI.projects;
-    let generation = 0;
-    const bound = () =>
-      !disconnected.current && projection.handle === persistenceId;
-    const refreshStatus = () => {
-      if (!bound()) return;
-      const ticket = ++generation;
-      void api
-        .readPersistenceStatus(persistenceId)
-        .then((next) => {
-          if (
-            next &&
-            bound() &&
-            generation === ticket &&
-            next.revision === session.revision()
-          )
-            setStatus(next);
-        })
-        .catch(() => undefined);
-    };
-    const offStatus = api.onPersistenceStatus((next) => {
-      if (
-        bound() &&
-        next.persistenceId === persistenceId &&
-        next.revision === session.revision()
-      ) {
-        generation++;
-        setStatus(next);
-      }
+    const next = createActor(editorPersistence, {
+      input: { projection, root: project.rootPath, handle: projection.handle },
     });
-    const offSession = session.subscribe((event) => {
-      forceRender((value) => value + 1);
-      if (event.type !== 'document-changed' || !bound()) return;
-      setStatus((prev) =>
-        prev.kind === 'conflict'
-          ? prev
-          : projection.state().persistedRevision < session.revision()
-            ? { kind: 'queued' }
-            : { kind: 'persisted' },
-      );
-      refreshStatus();
-    });
-    const offRuntime = api.onRuntimeEvent((raw) => {
-      const event = raw as {
-        type: string;
-        sessionId: string;
-        seq: number;
-        revision: number;
-      };
-      if (event.type === 'disconnected') {
-        disconnected.current = true;
-        setConnected(false);
-        projection.setLocked(true);
-        setReloadError('CLI 连接中断，未确认操作的结果未知，请重新加载项目。');
-        return;
-      }
-      if (bound() && event.sessionId === persistenceId)
-        void projection.notify(event.seq, event.revision).catch((error) => {
-          if (bound()) setReloadError(errorMessage(error));
-        });
-    });
-    refreshStatus();
-    void refreshProjection();
+    const subscription = next.subscribe(setSave);
+    const stop = session.subscribe(() => forceRender((value) => value + 1));
+    actor.current = next.start();
     return () => {
-      ++generation;
-      offRuntime();
-      offSession();
-      offStatus();
+      actor.current = null;
+      stop();
+      subscription.unsubscribe();
+      next.stop();
     };
-  }, [session, projection, persistenceId, refreshProjection]);
-  const flush = useCallback(async () => {
-    if (loading.current || session.isDocumentLocked()) return;
-    await projection.drain();
-    try {
-      const result =
-        await window.evidenceAPI.projects.flushPersistence(persistenceId);
-      if (!result.success) throw Error(result.error);
-    } catch (error) {
-      setStatus((prev) =>
-        prev.kind === 'conflict'
-          ? prev
-          : { kind: 'failed', error: errorMessage(error) },
-      );
-    }
-  }, [session, projection, persistenceId]);
-  const reloadFromDisk = useCallback(async () => {
+  }, [projection, session, project.rootPath]);
+  const status = save?.context.status ?? initialStatus(projection);
+  const connected = status.kind !== 'unknown';
+  const reloadError = save?.context.error ?? null;
+  const revision = session.revision();
+  const flush = useCallback(
+    () => actor.current?.send({ type: 'FLUSH', handle: persistenceId }),
+    [persistenceId],
+  );
+  const reloadFromDisk = useCallback(
+    (sourceDigest: string) =>
+      actor.current?.send({
+        type: 'RELOAD',
+        handle: persistenceId,
+        sourceDigest,
+        revision,
+      }),
+    [persistenceId, revision],
+  );
+  const refreshProjection = useCallback(async () => {
+    const current = actor.current;
     if (
-      loading.current ||
-      (session.isDocumentLocked() && !disconnected.current)
+      !current?.getSnapshot().matches('connected') ||
+      projection.handle !== persistenceId
     )
       return;
-    loading.current = true;
-    projection.setLocked(true);
     try {
-      await projection.drain();
-      const result = await window.evidenceAPI.projects.open(
-        project.rootPath,
-        'discard-pending',
-      );
-      if (!result.success) throw Error(result.error);
-      if (!result.persistenceId || !result.snapshot)
-        throw Error('缺少 CLI 编辑快照。');
-      projection.rebind(result.persistenceId, result.snapshot);
-      disconnected.current = false;
-      setConnected(true);
-      projection.setLocked(false);
-      setReloadError(null);
-      setStatus({ kind: 'persisted' });
+      await projection.refresh();
+      current.send({ type: 'REFRESH', handle: persistenceId, error: null });
     } catch (error) {
-      setReloadError(errorMessage(error));
-      projection.setLocked(disconnected.current);
-    } finally {
-      loading.current = false;
+      current.send({
+        type: 'REFRESH',
+        handle: persistenceId,
+        error: errorMessage(error),
+      });
     }
-  }, [projection, session, project.rootPath]);
+  }, [projection, persistenceId]);
   const prompt = useCallback(
     async (
       input: AgentPromptInput,
@@ -229,7 +147,8 @@ export const useEditorSession = (
         };
       const handle = projection.handle;
       const active = () =>
-        !disconnected.current && projection.handle === handle;
+        actor.current?.getSnapshot().matches('connected') &&
+        projection.handle === handle;
       projection.setLocked(true);
       const started = performance.now();
       let draft: ReturnType<typeof observeDraft>,
@@ -288,8 +207,7 @@ export const useEditorSession = (
         throw error;
       } finally {
         draft?.settle(response);
-        if (projection.handle === handle)
-          projection.setLocked(disconnected.current);
+        if (active()) projection.setLocked(false);
       }
     },
     [session, projection],
@@ -308,7 +226,7 @@ export const useEditorSession = (
       canRedo: session.canRedo(),
       validation: session.validate(),
     };
-  }, [connected, project, projection, session, version]);
+  }, [project, projection, session, version]);
   const { placement, canvas } = useCanvasProjection(
     snapshot.graph,
     collapsedContextIds,
@@ -326,12 +244,15 @@ export const useEditorSession = (
         projection.setLocked(true);
         await projection.drain();
         return () => {
-          if (projection.handle === handle)
-            projection.setLocked(disconnected.current);
+          if (
+            projection.handle === handle &&
+            actor.current?.getSnapshot().matches('connected')
+          )
+            projection.setLocked(false);
         };
       },
       prompt,
-      persistenceRevision: session.revision(),
+      persistenceRevision: revision,
       runtimeConnected: connected,
       reloadError,
     },
