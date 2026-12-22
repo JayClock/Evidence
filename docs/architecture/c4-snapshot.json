@@ -20,6 +20,7 @@
         "react-dom": "^19.2.8",
         "react-hook-form": "^7.94.0",
         "update-electron-app": "^3.3.0",
+        "xstate": "^5.33.5",
         "zod": "4.6.7"
       },
       "devDependencies": {
@@ -71,7 +72,8 @@
         "@tanstack/react-query": "^5.108.9",
         "lucide-react": "^1.72.0",
         "react": "^19.2.8",
-        "tslib": "^2.3.0"
+        "tslib": "^2.3.0",
+        "xstate": "^5.33.5"
       }
     },
     "desktop-feature-ledger": {
@@ -98,7 +100,8 @@
         "@tanstack/react-query": "^5.108.9",
         "lucide-react": "^1.72.0",
         "react": "^19.2.8",
-        "tslib": "^2.3.0"
+        "tslib": "^2.3.0",
+        "xstate": "^5.33.5"
       }
     },
     "desktop-native": {
@@ -318,6 +321,7 @@
         "conf": "^16.0.0",
         "tslib": "^2.3.0",
         "vscode-jsonrpc": "10.0.2",
+        "xstate": "^5.33.5",
         "zod": "4.6.7"
       }
     },

@@ -17,7 +17,11 @@
       ]
     },
     "apps/desktop": {
-      "entry": ["scripts/*.mjs", "tests/offline-documentation.mjs"],
+      "entry": [
+        "scripts/*.mjs",
+        "tests/offline-documentation.mjs",
+        "tests/fixtures/review-agent.mjs"
+      ],
       "project": [
         "src/**/*.{ts,tsx,css}!",
         "!src/**/*.spec.{ts,tsx}!",
