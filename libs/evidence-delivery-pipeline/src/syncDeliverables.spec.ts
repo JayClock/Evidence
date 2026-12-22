@@ -41,7 +41,7 @@ import {
 import { buildDelivery } from '@evidence/api';
 import { pointerTarget } from '@evidence/api/delivery';
 import { projectModelStories } from '@evidence/model-core';
-import { renderStoryReports } from './storyReferences.js';
+import { publishStoryReports } from './storyReferences.js';
 import {
   projectDeliverables,
   projectWorkspaceImplementation,
@@ -1006,7 +1006,7 @@ it('resolves an escaped story link to POST on a Path Item shared with GET', asyn
   const item = snapshot.openapi.paths['/orders']!;
   delete snapshot.openapi.paths['/orders'];
   snapshot.openapi.paths[escaped] = item;
-  const reports = renderStoryReports(
+  const reports = publishStoryReports(
     document,
     {
       ...snapshot,

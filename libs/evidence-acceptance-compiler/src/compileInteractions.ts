@@ -62,12 +62,7 @@ export function compileInteractions(
       ) ?? -1;
     const authored =
       story && stepIndex >= 0 ? story.steps[stepIndex] : undefined;
-    const roleRefs = [
-      ...new Set([
-        actingRoleRef,
-        ...(authored?.observations ?? []).map(({ observerRef }) => observerRef),
-      ]),
-    ];
+    const roleRefs = [actingRoleRef];
     const action = route.operationId;
     const branchRef = JSON.stringify([
       storyId,
@@ -121,29 +116,6 @@ export function compileInteractions(
       inputs: inputsOf(route),
       outcomes: interactionOutcomes(step, route),
       failures: [],
-      observations: (authored?.observations ?? []).map(
-        (observation, index) => ({
-          observationRef: observation.id,
-          observer: observation.observerRef,
-          trigger: observation.trigger,
-          requirement: observation.requirement,
-          ...(observation.requirement === 'visible'
-            ? {
-                factRef: `${route.entityRef}.${observation.field}`,
-                target: `/${escapeJsonPointerSegment(observation.field)}`,
-              }
-            : {
-                factRef: action,
-                expected: observation.requirement === 'available',
-              }),
-          sources: [
-            {
-              ...storySource,
-              pointer: `#/steps/${stepIndex}/observations/${index}`,
-            },
-          ],
-        }),
-      ),
       sources: [
         storySource,
         { kind: 'implementation', ref: route.routeId, pointer: route.pointer },

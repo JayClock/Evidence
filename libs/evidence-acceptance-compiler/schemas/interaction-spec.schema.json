@@ -271,7 +271,8 @@
                           "const": "field"
                         },
                         "pointer": {
-                          "$ref": "#/$defs/__schema5"
+                          "type": "string",
+                          "pattern": "^(?:\\/(?:[^~]|~[01])*)?$"
                         }
                       },
                       "required": [
@@ -321,70 +322,11 @@
                   ]
                 }
               },
-              "observations": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "observationRef": {
-                      "$ref": "#/$defs/__schema2"
-                    },
-                    "observer": {
-                      "$ref": "#/$defs/__schema2"
-                    },
-                    "trigger": {
-                      "type": "string",
-                      "enum": [
-                        "entry",
-                        "before-action",
-                        "after-action",
-                        "after-wait",
-                        "failure"
-                      ]
-                    },
-                    "requirement": {
-                      "type": "string",
-                      "enum": [
-                        "visible",
-                        "available",
-                        "unavailable",
-                        "absent",
-                        "readable"
-                      ]
-                    },
-                    "factRef": {
-                      "$ref": "#/$defs/__schema2"
-                    },
-                    "target": {
-                      "$ref": "#/$defs/__schema5"
-                    },
-                    "expected": {
-                      "$ref": "#/$defs/__schema6"
-                    },
-                    "sources": {
-                      "minItems": 1,
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/$defs/__schema7"
-                      }
-                    }
-                  },
-                  "required": [
-                    "observationRef",
-                    "observer",
-                    "trigger",
-                    "requirement",
-                    "factRef",
-                    "sources"
-                  ],
-                  "additionalProperties": false
-                }
-              },
               "sources": {
                 "minItems": 1,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema7"
+                  "$ref": "#/$defs/__schema5"
                 }
               },
               "branchRef": {
@@ -402,7 +344,6 @@
               "inputs",
               "outcomes",
               "failures",
-              "observations",
               "sources"
             ],
             "additionalProperties": false
@@ -446,41 +387,6 @@
       "type": "boolean"
     },
     "__schema5": {
-      "type": "string",
-      "pattern": "^(?:\\/(?:[^~]|~[01])*)?$"
-    },
-    "__schema6": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "number"
-        },
-        {
-          "type": "boolean"
-        },
-        {
-          "type": "null"
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema6"
-          }
-        },
-        {
-          "type": "object",
-          "propertyNames": {
-            "type": "string"
-          },
-          "additionalProperties": {
-            "$ref": "#/$defs/__schema6"
-          }
-        }
-      ]
-    },
-    "__schema7": {
       "type": "object",
       "properties": {
         "kind": {

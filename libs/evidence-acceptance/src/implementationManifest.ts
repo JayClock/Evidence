@@ -5,7 +5,6 @@ import {
   generateContractSchema,
   implementationSliceKeySchema,
   implementationTaskSchema,
-  clientObligationSchema,
   implementationSliceSchema,
   implementationSourceLocationSchema,
   readContract,
@@ -101,10 +100,6 @@ const manifestData = z.strictObject({
       verificationDigest: contractDigestSchema,
       taskIds: z.array(implementationTaskSchema.shape.taskId).nonempty(),
       serviceTaskId: implementationTaskSchema.shape.taskId,
-      clientObligationIds: z.array(
-        clientObligationSchema.shape.clientObligationId,
-      ),
-      serviceDigest: contractDigestSchema,
       toolDigests: z.record(name, contractDigestSchema),
       dependsOn: keys,
       coverage: z.enum(['exercised', 'unexercised']),
@@ -243,10 +238,6 @@ export function checkImplementationManifest(
     throw new Error('IMPLEMENTATION_MANIFEST_SOURCE: invalid API file');
 }
 
-export function serviceDigest({ data, source }: ImplementationSlice) {
-  const { interactions: _interactions, ...facts } = data;
-  return digestOf({ data: facts, policyDigest: source.policyDigest });
-}
 export function assignmentIndex(
   context: import('@evidence/acceptance-compiler').ImplementationContext,
 ) {
@@ -259,15 +250,7 @@ export function assignmentIndex(
     const serviceTaskId = tasks.find(
       (t) => t.responsibility === 'service',
     )!.taskId;
-    const client = tasks.find((t) => t.responsibility === 'client');
-    return {
-      taskIds: tasks.map((t) => t.taskId),
-      serviceTaskId,
-      clientObligationIds:
-        client?.obligationRefs.flatMap((ref) =>
-          ref.kind === 'client' ? [ref.clientObligationId] : [],
-        ) ?? [],
-    };
+    return { taskIds: tasks.map((t) => t.taskId), serviceTaskId };
   };
 }
 export function implementationVerificationDigest({
@@ -281,7 +264,6 @@ export function implementationVerificationDigest({
     derivedPrefixes,
     prefixChecks,
     skippedDerivations,
-    interactions: data.interactions,
   });
 }
 

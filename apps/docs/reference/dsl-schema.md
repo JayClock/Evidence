@@ -111,6 +111,7 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定�
 - `prerequisites` 填写 `{ storyId, stepId?, alias? }`。锚点限制前置重放的范围，别名隔离重复实例。用 `storyId#stepId` 或 `alias#stepId` 引用前置凭证。
 - 中途委托时，用本地 `role.evidence` 作为槽位。履行故事通过 `inputs: [{ id, entityRef }]` 声明入参，并在 `basedOn` 或 `pathParameters.stepRef` 引用入参 ID。
 - `fixtures` 为演练预置领域参与方。`values`、`asOf` 和 `expect` 描述业务样本与成功响应，不用来定义技术拒收。
+- 角色权限和查阅故事说明谁能读取哪些结果。旧的步骤字段 `observations` 会触发校验错误。按[迁移说明](./workspace-layout#迁移已有工作区)交接页面测试要求，征得同意后再改动模型源文件。
 
 ## 6. 领域生命周期故事（`domain-stories/domain-story--*.json`）
 

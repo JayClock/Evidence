@@ -44,7 +44,7 @@ evidence inspect --workspace ./my-project
 
 To run without a global install, use `npx @jayclock/evidence-cli --help`. Stable releases use the default `latest` tag. To try a prerelease, run `npx @jayclock/evidence-cli@next --version`.
 
-- `evidence test` uses Playwright for HTTP requests only. Do not run `npx playwright install`.
+- `evidence test` uses Playwright for HTTP requests only and requires no browser.
 - On macOS, Linux, and Windows (x64 and arm64), npm installs the matching `oasdiff` binary automatically. Keep optional dependencies enabled. On other platforms, set `EVIDENCE_OASDIFF_BIN` to an executable of the version reported in the error message.
 
 ## Option 3: Run Desktop & CLI from Source

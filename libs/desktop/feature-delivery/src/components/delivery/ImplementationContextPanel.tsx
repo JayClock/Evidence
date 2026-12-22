@@ -42,28 +42,10 @@ const inputSourceLabels = {
   service: '服务端',
 };
 const outcomeLabels = {
-  accepted: '已接受',
+  accepted: '已接受 · 可读结果',
   rejected: '已拒绝',
   pending: '待完成',
   terminal: '终态',
-};
-const observationLabels = {
-  visible: '可见',
-  available: '可操作',
-  unavailable: '不可操作',
-  absent: '不可出现',
-  readable: '可读取',
-};
-const observationKindLabels = {
-  visibility: '可见性',
-  availability: '可用性',
-  absence: '缺失',
-  value: '值',
-  request: '请求内容',
-};
-const gapSourceLabels = {
-  implementation: '实现计划',
-  'client-acceptance': '客户端验收',
 };
 
 type Reader = NonNullable<DeliveryHubController['implementationContext']>;
@@ -95,9 +77,44 @@ function ContextList({
   );
 }
 
+function FrontendCalls({
+  data,
+}: {
+  data: Extract<AvailableView, { audience: 'frontend' }>['data'];
+}) {
+  const relations = new Map<string, string[]>();
+  for (const { sourceRouteId, kind, rel } of data.navigation) {
+    const label = `${kind === 'action' ? '动作' : '链接'} ${rel}`;
+    const existing = relations.get(sourceRouteId);
+    if (existing) existing.push(label);
+    else relations.set(sourceRouteId, [label]);
+  }
+  return (
+    <ContextList title="调用与查阅">
+      {[...data.operations, ...data.supportingReads].map((route) => {
+        const links = relations.get(route.routeId);
+        return (
+          <li key={route.routeId} className="pb-1">
+            <code>
+              {route.method} {route.path}
+            </code>{' '}
+            · {route.operationId}
+            {route.allowedRoles.length > 0 ? (
+              <p>允许角色 · {route.allowedRoles.join('、')}</p>
+            ) : null}
+            {links ? (
+              <p>HAL 关系（以实际响应为准） · {links.join('、')}</p>
+            ) : null}
+          </li>
+        );
+      })}
+    </ContextList>
+  );
+}
+
 function AvailableContext({ view }: { view: AvailableView }) {
   const sources = new Map<string, InteractionSourceSummary>();
-  for (const items of [view.tasks, view.interactions, view.clientObligations]) {
+  for (const items of [view.tasks, view.interactions]) {
     for (const item of items) {
       for (const source of item.sources) {
         const key = JSON.stringify([source.kind, source.ref, source.pointer]);
@@ -122,7 +139,8 @@ function AvailableContext({ view }: { view: AvailableView }) {
           </li>
         ))}
       </ContextList>
-      <ContextList title="交互要求" empty="当前视角没有关联交互。">
+      {view.audience === 'frontend' ? <FrontendCalls data={view.data} /> : null}
+      <ContextList title="业务调用" empty="当前视角没有关联调用。">
         {view.interactions.map((interaction) => (
           <li key={interaction.interactionId} className="pb-1">
             <p className="font-medium">{interaction.intent}</p>
@@ -130,6 +148,14 @@ function AvailableContext({ view }: { view: AvailableView }) {
               动作 · {interaction.action} 角色 ·{' '}
               {interaction.roleRefs.join('、')}
             </p>
+            {interaction.occurrences.map(({ flowId, occurrenceId }) => (
+              <p key={JSON.stringify([flowId, occurrenceId])}>
+                实例 ·{' '}
+                <code>
+                  {flowId} / {occurrenceId}
+                </code>
+              </p>
+            ))}
             {interaction.prerequisites.length > 0 ? (
               <p>前置条件 · {interaction.prerequisites.join('、')}</p>
             ) : null}
@@ -162,12 +188,6 @@ function AvailableContext({ view }: { view: AvailableView }) {
                   ? ` · 恢复依据 ${failure.recoveryRefs.join('、')}`
                   : ''}
                 {failure.stop ? ' · 停止' : ''}
-              </p>
-            ))}
-            {interaction.observations.map((observation) => (
-              <p key={observation.observationRef}>
-                观察 · {observation.observer} · {observation.factRef} ·{' '}
-                {observationLabels[observation.requirement]}
               </p>
             ))}
           </li>
@@ -210,29 +230,12 @@ function AvailableContext({ view }: { view: AvailableView }) {
           )}
         </ContextList>
       ) : null}
-      <ContextList title="客户端义务">
-        {view.clientObligations.map((obligation) => (
-          <li key={obligation.clientObligationId} className="pb-1">
-            <p>
-              {observationKindLabels[obligation.observationKind]} ·{' '}
-              {obligation.factRef} · {obligation.observer}
-            </p>
-            <p className="text-muted-foreground">
-              实例 ·{' '}
-              <code>
-                {obligation.occurrence.flowId} /{' '}
-                {obligation.occurrence.occurrenceId}
-              </code>
-            </p>
-          </li>
-        ))}
-      </ContextList>
       <ContextList title="验收缺口" empty="当前快照未列出验收缺口。">
         {view.gaps.map((gap) => (
           <li
             key={JSON.stringify([gap.source, gap.kind, gap.message, gap.refs])}
           >
-            {gapSourceLabels[gap.source]} · {gap.message}
+            {sourceLabels[gap.source]} · {gap.message}
           </li>
         ))}
       </ContextList>

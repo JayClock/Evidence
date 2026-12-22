@@ -67,7 +67,7 @@ pnpm evidence export --workspace "$MODEL_DIR" --verify
 
 你可以给编码助手下达明确提示：
 
-> 「请从 `.evidence/INDEX.md` 打开 `tasks.md`，按指定实例读取能力卡。服务端按规则核算 `total_amount_minor` 并验证覆盖拒收。客户端按场景提交允许的字段。分别使用 `evidence test` 验证服务和已授权目标上的 `evidence verify client` 核对交互。」
+> 「请从 `.evidence/INDEX.md` 打开 `tasks.md`，按指定实例读取能力卡。服务端按规则核算 `total_amount_minor` 并验证覆盖拒收。客户端按场景提交允许的字段。用 `evidence test` 验证服务。在产品仓库按角色和 HAL 动作编写前端测试。」
 
 更多上下文划分技巧详见 [用 Evidence 驱动 AI Coding](../how-to/ai-coding-workflow)。
 

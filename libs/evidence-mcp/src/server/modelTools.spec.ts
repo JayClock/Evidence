@@ -105,6 +105,27 @@ const setup = (
 };
 
 describe('shared model tool registry', () => {
+  it('rejects retired step declarations on story writes and patches before committing', async () => {
+    const model = createProcurementModel();
+    const story = createPaymentStory();
+    model.stories.push(story);
+    const { tool, commitOperator } = setup(model);
+    const sign = { ...story.steps[0]!, observations: [] };
+    for (const item of [
+      { story: { ...story, steps: [sign] } },
+      {
+        storyId: story.id,
+        steps: { upsert: [{ id: sign.id, observations: [] }] },
+      },
+    ]) {
+      await expect(
+        tool(names.upsert_stories).run({
+          stories: [{ kind: 'fulfillment', ...item }],
+        }),
+      ).rejects.toThrow(/sign.*downstream tests.*remove observations/);
+    }
+    expect(commitOperator).not.toHaveBeenCalled();
+  });
   it.each([
     'missing',
     'error',

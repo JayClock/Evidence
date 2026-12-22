@@ -13,6 +13,7 @@ import {
 } from '@evidence/model-io';
 import {
   compileWorkspaceStoryContext,
+  projectStoryReports,
   renderStoryReports,
   renderStoryText,
 } from '@evidence/delivery-pipeline';
@@ -108,10 +109,13 @@ export function renderStories(
     const markdownFile = journeyId ? 'journeys.md' : 'story.md';
     const reports =
       format === 'markdown'
-        ? renderStoryReports(model, delivery, projections, {
-            compact,
-            journeyId,
-          })
+        ? renderStoryReports(
+            projectStoryReports(model, delivery, projections),
+            {
+              compact,
+              journeyId,
+            },
+          )
         : undefined;
     const content =
       format === 'json'

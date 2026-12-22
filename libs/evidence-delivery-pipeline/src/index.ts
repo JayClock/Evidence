@@ -1,5 +1,6 @@
 export type { RemovalDecision } from '@evidence/api';
 export { scaffoldWorkspace } from './scaffoldWorkspace.js';
+export { rebuildMarkdown } from './publishedMarkdown.js';
 export {
   createWorkspaceRevisionGuard,
   syncWorkspacePipeline,
@@ -37,6 +38,6 @@ export {
   renderAgentsEntryBlock,
 } from './workspaceIndex.js';
 export { renderStoryText } from './storyReporter.js';
-export { renderStoryReports } from './storyReferences.js';
+export { projectStoryReports, renderStoryReports } from './storyReferences.js';
 
 export { synthesizeReadStories } from '@evidence/api';

@@ -67,7 +67,7 @@ Hand the generated index and slice artifacts (rather than a long natural-languag
 
 Prompt your coding agent clearly:
 
-> _"Open `tasks.md` from `.evidence/INDEX.md` and read the card for the specified occurrence. Compute `total_amount_minor` server-side and verify rejection of overrides. Have the client submit the allowed fields for that scenario. Use `evidence test` for the service and `evidence verify client` on the authorized client deployment."_
+> _"Open `tasks.md` from `.evidence/INDEX.md` and read the card for the specified occurrence. Compute `total_amount_minor` server-side and verify rejection of overrides. Have the client submit the allowed fields for that scenario. Verify the service with `evidence test`. Write frontend tests for the role and its HAL actions in the product repository."_
 
 See [Driving AI Coding with Evidence](../how-to/ai-coding-workflow) for detailed context slicing patterns.
 

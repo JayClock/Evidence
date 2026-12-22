@@ -27,7 +27,7 @@ it('rejects missing contract resources even when the host manifest is rehashed',
     const hostManifest = path.join(dist, 'host.json');
     const original = await readFile(hostManifest, 'utf8');
     for (const file of [
-      'schemas/client-binding.schema.json',
+      'schemas/acceptance-plan.schema.json',
       'schemas/default-product-inventory.json',
     ]) {
       const bundled = path.join(dir, file);

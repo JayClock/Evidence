@@ -74,7 +74,7 @@ for (const flow of plan.data.flows) {
 }
 ```
 
-Readers in other languages can use the [AcceptancePlan JSON Schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance-compiler/schemas/acceptance-plan.schema.json) and follow the same fields. Regenerate older derived files from the saved model. The separate `InteractionAcceptancePlan` records client scenarios and observable obligations for `evidence verify client`. See the [Bruno handoff](../how-to/ai-coding-workflow) for the occurrence-to-request mapping.
+Readers in other languages can use the [AcceptancePlan JSON Schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance-compiler/schemas/acceptance-plan.schema.json) and follow the same fields. Regenerate older derived files from the saved model. See the [Bruno handoff](../how-to/ai-coding-workflow) for the occurrence-to-request mapping.
 
 ### 3.2 HTTP Runner & Drift Detection (`@evidence/acceptance/runner` & `.`)
 

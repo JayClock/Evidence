@@ -111,6 +111,7 @@ Acceptance replays the prefix and checks that the named rule rejects the write. 
 - `prerequisites` contains `{ storyId, stepId?, alias? }`. A step anchor limits replay to a prefix; an alias isolates another instance. Use `storyId#stepId` or `alias#stepId` for preceding evidence.
 - Use a local `role.evidence` as a delegation slot. A provider declares `inputs: [{ id, entityRef }]` and references the input ID in `basedOn` or `pathParameters.stepRef`.
 - `fixtures` seed Domain participants before replay. `values`, `asOf`, and `expect` describe the business example and successful response; they do not define technical rejections.
+- Role permissions and read stories describe who can read each result. Steps with the retired `observations` field fail validation. Follow the [migration guide](./workspace-layout#migrate-an-existing-workspace) to hand off UI requirements and obtain approval before editing source files.
 
 ## 6. Domain lifecycle stories (`domain-stories/domain-story--*.json`)
 

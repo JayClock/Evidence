@@ -502,16 +502,6 @@
           "serviceTaskId": {
             "$ref": "#/$defs/__schema20"
           },
-          "clientObligationIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^client-obligation-[0-9a-f]{64}$"
-            }
-          },
-          "serviceDigest": {
-            "$ref": "#/$defs/__schema1"
-          },
           "toolDigests": {
             "type": "object",
             "propertyNames": {
@@ -555,8 +545,6 @@
           "verificationDigest",
           "taskIds",
           "serviceTaskId",
-          "clientObligationIds",
-          "serviceDigest",
           "toolDigests",
           "dependsOn",
           "coverage",

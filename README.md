@@ -65,16 +65,15 @@ flowchart LR
   B --> C[React Flow 导览 & 对话审阅]
   C -->|自动生效并审阅故事| D[静态检查与业务演练]
   C -->|批注或回退 Checkpoint| B
-  D --> E[导出 OpenAPI 3.1、实现任务和验收计划]
+  D --> E["发布 OpenAPI 3.1、实现任务和 HTTP 验收计划"]
   E --> F[按卡片与交互说明实现前后端]
   E --> G[核对 API 兼容性]
   F --> H[测试部署上的 HTTP 验收]
-  F --> I[测试部署上的 Web 客户端验收]
   H -->|服务端失败断言| F
-  I -->|客户端失败断言| F
+  E --> I[从发布的 JSON 离线重建 Markdown]
 ```
 
-> Evidence 把同一份模型里的数据、引用、核算和观察要求交给前端、后端和验证人员。研发团队自由选择语言、框架和数据存储。服务端与 Web 客户端各自在授权测试部署上证明所选业务行为。
+> 前后端共用一份业务模型。Evidence 通过 HTTP 验证服务的权限、核算结果和拒绝条件。产品团队自行选择技术栈，在自己的仓库维护界面与 UI 自动化测试。
 >
 > 延伸阅读：[宏观确定性，微观灵活性（理念总览）](https://jayclock.github.io/Evidence/concepts/ai-coding-paradigm) · [用 Evidence 驱动 AI Coding（实战工作流）](https://jayclock.github.io/Evidence/how-to/ai-coding-workflow)
 
@@ -84,7 +83,7 @@ flowchart LR
 - **AI 原生工作台与受控算子**：支持内置 Pi（云端模型或无 Key 本地 Ollama 等 OpenAI 兼容端点）、本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`），以及 Cursor / Claude Desktop 通过桌面 MCP 桥 连接当前选区。所有写入均为原子补丁，支持逐轮审阅与撤销。[配置 AI 与 MCP](https://jayclock.github.io/Evidence/how-to/ai-and-mcp)
 - **故事回放与 What-If 异常推演**：离线重放带业务时钟和旁白（`narration`）的领域故事；在任意履约请求处推演 5 类本地异常假设（到期未交 / 超时确认 / 量额不足 / 结果不达标 / 缺少佐证），直观查看被冻结的下游步骤并与 AI 续写补救分支。[故事与异常推演](https://jayclock.github.io/Evidence/how-to/story-and-whatif)
 - **CEL 派生与能力输出纪律**：用 `fact` 记录凭证自身形成的事实，用 `reference` 追溯上游字段。通过 Google CEL 或边界角色 `capability-output` 声明金额、期限、数量和状态规则。模型投影自动将派生与能力输出字段移出接口入参，自动派生 HTTP 422 / 409 与能力错误负向校验，并支持在规则上声明 `counterexamples` 反例。[锁定派生与能力输出](https://jayclock.github.io/Evidence/how-to/cel-derivation)
-- **前后端交付与验收**。从 `.evidence/INDEX.md` 领取任务，按能力卡和客户端交互说明实现。通过标准 HAL OpenAPI 3.1、离线 Scalar 和官方 Bruno CLI 查阅接口与复测。`evidence test` 验收服务，`evidence verify client` 从真实 Web 部署取证。桌面保存与 `evidence export --watch` 会同步发布物。[工作区布局与迁移](https://jayclock.github.io/Evidence/reference/workspace-layout)
+- **前后端交接与服务验收**。从 `.evidence/INDEX.md` 领取任务，按能力卡和业务调用说明实现。用离线 Scalar 查阅 HAL OpenAPI 3.1 契约，用官方 Bruno CLI 回放已映射的请求，用 `evidence test` 验收服务。桌面保存与 `evidence export --watch` 会同步发布物。[工作区布局与迁移](https://jayclock.github.io/Evidence/reference/workspace-layout)
 - **可选 OTLP / Langfuse 观测与 Promptfoo 评测**：默认关闭遥测，支持按 `gen_ai.conversation.id` 与 `evidence.turn.id` 追踪内置 Pi 用量和工具轨迹，将审阅撤回、撤销、覆盖等隐式反馈回流至 Promptfoo 评测套件。[可观测性说明](https://jayclock.github.io/Evidence/how-to/observability)
 
 ---
@@ -136,9 +135,9 @@ PASSED: static model checks (not HTTP acceptance)
 Deliverables synchronized (exact byte comparison; no files written).
 ```
 
-修改模型后，运行 `pnpm evidence export --workspace examples/commodity-rfp` 重新生成交付物并审阅 Git 差异。查看或刷新故事报告可用 `pnpm evidence story --workspace examples/commodity-rfp --export`。
+修改模型后，运行 `pnpm evidence export --workspace examples/commodity-rfp` 重新生成交付物并审阅 Git 差异。完整导出会把故事和旅程写入 `.evidence/stories/stories.json`，在 `.evidence/markdown.json` 记录导出范围和输入摘要。保留同次发布的 JSON 及其相对路径，即可用 `evidence render --workspace <dir>` 离线重建该范围的 Markdown。用 `evidence render --workspace <dir> --report <stage>` 从已脱敏的报告 JSON 重建单份报告，无需访问模型或服务。[重建与回退说明](https://jayclock.github.io/Evidence/reference/workspace-layout#迁移已有工作区)
 
-完整导出默认生成三个受管 GitHub Actions 工作流。只更新工作流时用 `evidence export --github-only`。CI 在已授权的测试部署上运行相应阶段。HTTP 验收和显式授权的客户端验收各有报告，默认写入 `.evidence/reports/`。[CI 门禁与授权参数](https://jayclock.github.io/Evidence/how-to/ci-gates)
+完整导出默认生成三个受管 GitHub Actions 工作流。只更新工作流时用 `evidence export --github-only`。CI 在已授权的测试服务上运行 HTTP 验收，报告默认写入 `.evidence/reports/`。[CI 门禁与授权参数](https://jayclock.github.io/Evidence/how-to/ci-gates)
 
 ### 运行 HTTP 黑盒验收
 
@@ -158,7 +157,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 
 运行 `pnpm example:commodity-rfp:accept` 可在临时端口回放 HTTP 验收。执行器沿 `Location` 和 HAL 链接推进，核对两次签约的状态与金额。测试自己的后端时，用 `--target` 指定服务基址。
 
-从 `.evidence/INDEX.md` 进入 `delivery/implementation/tasks.md`，按 `plan.json` 分派任务，按 `interactions.md` 查客户端行为。`acceptance/interaction-acceptance.json` 给出客户端义务，`acceptance/client-binding.example.json` 用于制作下游的正式绑定。准备好 Chromium 后，[采购参考客户端验收](examples/commodity-rfp/README.md#运行-web-客户端验收)会独立核对实际页面和请求。HTTP 通过只证明服务侧的所选义务。
+从 `.evidence/INDEX.md` 进入 `delivery/implementation/tasks.md`，按 `plan.json` 分派任务。前端可查 `interactions.md`，也可运行 `pnpm evidence context 'direct-order#sign' --flow direct-order --workspace examples/commodity-rfp --audience frontend`，核对采购方能提交的字段、可读取的总价和后续操作。以当前响应中的 HAL 关系判断可用动作。页面何时、如何显示总价，由[产品团队自己的测试](apps/docs/how-to/ai-coding-workflow.md)确认。
 
 ---
 

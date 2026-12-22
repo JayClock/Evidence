@@ -23,6 +23,7 @@ my-business-project/
 ├── AGENTS.md                           # 受管 Evidence 区块；CLAUDE.md 仅在已有时同步
 ├── .evidence/
 │   ├── INDEX.md                        # 生成的工作区导航
+│   ├── markdown.json                   # Markdown 重建范围与输入摘要
 │   ├── config.json                     # 工作区配置
 │   ├── model/                          # 领域模型唯一真相源（Git 必提交）
 │   │   ├── model.json                  # 清单、entryContextRefs 与来源文本
@@ -39,31 +40,33 @@ my-business-project/
 │   │   └── implementation/             # manifest.json、slices/、共用协议和排查依据
 │   │       ├── plan.json               # 任务、批次与场景前置
 │   │       ├── tasks.md                # 分派任务
-│   │       └── interactions.md         # 客户端交互说明
+│   │       └── interactions.md         # 按角色和调用实例组织的业务说明
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json     # HTTP 验收计划
-│   │   ├── interaction-acceptance.json # 客户端验收计划
-│   │   ├── client-binding.example.json # 受管客户端绑定模板
 │   │   ├── evidence-output-digests.json # 受管验收产物摘要
 │   │   ├── bruno-tool-binding.json      # 流程、调用实例和义务映射
 │   │   └── bruno.json / *.bru           # Bruno 集合和生成的 README.md
-│   ├── stories/                        # 生成的 story.md 与 journeys.md
+│   ├── stories/                        # stories.json 及据此重建的 story.md、journeys.md
 │   ├── derived/                        # compile / lineage 生成的快照与溯源图
 │   ├── reports/                        # verify 与 test --write-reports 写出的运行报告
 │   └── cache/                          # 本地缓存与内置会话日志（应由 .gitignore 忽略）
 └── .github/workflows/
     ├── evidence-contract-gate.yml      # 受管静态检查与 oasdiff 门禁
-    ├── evidence-acceptance.yml         # 受管 HTTP 与授权部署的客户端验收工作流
+    ├── evidence-acceptance.yml         # 受管 HTTP 服务验收工作流
     └── evidence-contract-fuzz.yml      # 受管 OpenAPI 契约模糊测试工作流
 ```
 
 ## 迁移已有工作区
 
-升级前备份当前模型、发布版本与本地编辑过的文件。若 `.evidence/config.json` 还含有退役的 `delivery.bruno` 或 `delivery.hypermediaFormat`，先移除这些字段。关闭桌面工作区或停止监听，执行完整的 `evidence export`，再运行 `evidence export --verify`。若文件归属检查阻止导出，先审阅冲突文件，将其移到受管目录之外的备份位置再重试，保留用户改动。若发布基线仍采用拆分 OpenAPI，先在独立工作区用该版本保存的模型重建基线，再运行 `evidence diff`。
+1. 停止 `export --watch`，关闭桌面工作区。将模型、配置、发布目录、工作流、用户维护的绑定和历史报告备份到同一份快照，记录配套的 CLI、桌面端和 CI 版本。凭据仍放在原有的安全存储中。
+2. 新版本严格拒绝故事步骤的 `observations`。按错误指出的文件和步骤定位旧声明，连同故事 ID、步骤 ID、角色和时机交给产品测试团队。用角色权限和查阅故事表达读取要求，用 `expect` 保留业务结果断言。**先征得模型维护者同意，再从源文件中移除旧字段。** 对 `.evidence/config.json` 中已退役的 `delivery.bruno`、`delivery.hypermediaFormat` 也先审阅再移除。
+3. 同步升级 CLI、桌面端与 CI，更新下游读取脚本和调用工作流。先执行 `evidence check`。只清理可验证归属且内容未改动的旧受管文件。发现无效模型、局部改动、归属不明或 `WORKFLOW_NOT_MANAGED` 时，列出冲突并停止，避免部分覆盖。若旧清单无法识别，经确认后将旧发布目录整体移到备份处，保留模型和配置。不要删除自定义工作流、用户绑定、凭据或历史报告。
+4. 在工作区根目录执行完整的 `evidence export`，再执行 `evidence export --verify`。审阅差异，并用 [`render`](./cli#render) 在仅含本次发布 JSON 的副本上重建文档。只更新工作流时，用 `evidence export --github-only`，确认只有受管 YAML 变化。详见 [CI 门禁](../how-to/ci-gates)。
+5. 用 `evidence diff` 对比接口，在授权的隔离测试环境中运行 HTTP 验收。若基线仍使用拆分 OpenAPI，先在独立工作区从基线自己的模型版本重建。检查实际执行数和报告结论。历史报告仅供查阅。
 
-将读者切换到自包含的 `release/openapi.json`、`acceptance/evidence-acceptance.json` 的 `data.flows[].steps` 和 `data.execution`，以及 `delivery/implementation/manifest.json` 索引的能力卡。从 `.evidence/INDEX.md` 进入 `tasks.md`，用 `plan.json` 查任务批次。Bruno 映射统一从 `acceptance/bruno-tool-binding.json` 读取。由客户端项目保管实际绑定，按导出的模板和当前规格摘要更新。旧报告作为历史证据保留，旧工具回退时使用配套产物和模型快照。范围与命令见 [CLI 参考](./cli#export)，分派与取证见 [AI 编码工作流](../how-to/ai-coding-workflow)。
+**更新读取脚本。** 从 `delivery/release/openapi.json` 读取自包含契约，按 `delivery/implementation/manifest.json` 找到能力卡。`plan.json` 的前端任务通过 `operationRefs` 指向业务操作。服务和验证任务的 `obligationRefs` 只引用 HTTP 义务。执行步骤和策略见 `acceptance/evidence-acceptance.json` 的 `data.flows[].steps` 与 `data.execution`，Bruno 映射见 `acceptance/bruno-tool-binding.json`。前端测试由[产品仓库维护](../how-to/ai-coding-workflow)。
 
-只升级工作流时，运行 `evidence export --github-only` 并审阅 YAML。受管文件按生成内容摘要检查归属，可识别且未经编辑的旧工作流也可升级。遇到 `WORKFLOW_NOT_MANAGED` 时，先备份并移开改动过的文件。部署前同步升级 CI 使用的 CLI 版本。详见 [CI 门禁](../how-to/ci-gates)。
+**中断与回退。** 先在备份副本上演练中断和恢复。如果升级中断，或文档重建、接口对比、服务验收失败，停止所有写入，保留失败记录。从同一快照一起恢复工具版本、模型、配置、交付物和 CI 工作流。用旧版工具确认工作区可读、原交付物可核验后再恢复监听。不要混用新旧版本。
 
 ## 共享设置
 

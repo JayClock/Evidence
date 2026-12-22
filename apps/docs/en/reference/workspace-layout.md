@@ -23,6 +23,7 @@ my-business-project/
 ├── AGENTS.md                           # Managed Evidence block; CLAUDE.md only if already present
 ├── .evidence/
 │   ├── INDEX.md                        # Generated workspace navigation
+│   ├── markdown.json                   # Markdown rebuild scope and input digests
 │   ├── config.json                     # Workspace configuration
 │   ├── model/                          # Authoritative model sources (commit to Git)
 │   │   ├── model.json                  # Manifest, entryContextRefs, and source clauses
@@ -39,31 +40,33 @@ my-business-project/
 │   │   └── implementation/             # manifest.json, slices/, shared protocol and triage
 │   │       ├── plan.json               # Tasks, batches, and scenario prerequisites
 │   │       ├── tasks.md                # Task assignments
-│   │       └── interactions.md         # Client interaction guide
+│   │       └── interactions.md         # Operations by role and occurrence
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # HTTP acceptance plan
-│   │   ├── interaction-acceptance.json # Client acceptance plan
-│   │   ├── client-binding.example.json # Managed client binding template
 │   │   ├── evidence-output-digests.json # Managed acceptance output digests
 │   │   ├── bruno-tool-binding.json     # Flow, occurrence and obligation mapping
 │   │   └── bruno.json / *.bru          # Bruno collection and generated README.md
-│   ├── stories/                        # Generated story.md and journeys.md
+│   ├── stories/                        # stories.json feeds story.md and journeys.md
 │   ├── derived/                        # Snapshots & lineage from `compile` / `lineage`
 │   ├── reports/                        # Run reports from verify and test --write-reports
 │   └── cache/                          # Local cache & built-in session logs (gitignored)
 └── .github/workflows/
     ├── evidence-contract-gate.yml      # Managed static check & oasdiff gate
-    ├── evidence-acceptance.yml         # Managed HTTP and authorized client acceptance
+    ├── evidence-acceptance.yml         # Managed HTTP service acceptance
     └── evidence-contract-fuzz.yml      # Managed OpenAPI contract fuzz workflow
 ```
 
 ## Migrate an existing workspace
 
-Keep a backup of the current model, release and any locally edited files before upgrading. Remove retired `delivery.bruno` and `delivery.hypermediaFormat` entries from `.evidence/config.json` if present. Close the desktop workspace or stop the watcher before running a full `evidence export`, then `evidence export --verify`. If ownership checks block export, review and move the conflicting files to a backup outside the managed directories before retrying. Keep any user-authored changes. When a release baseline still uses split OpenAPI, regenerate that version from its saved model in a separate workspace before using `evidence diff`.
+1. Stop `export --watch` and close the desktop workspace. Take one snapshot of the model, configuration, publication, workflows, user-maintained bindings and historical reports. Record the matching CLI, desktop and CI versions. Keep credentials in secure storage.
+2. Story steps now reject `observations`. Use the reported file and step to find each declaration. Hand it to the product test team with the story ID, step ID, role and timing. Express read access through role permissions and read stories. Keep business result assertions in `expect`. **Get the model owner’s approval before removing old fields from source files.** Also review any retired `delivery.bruno` and `delivery.hypermediaFormat` entries in `.evidence/config.json` before removing them.
+3. Upgrade the CLI, desktop and CI together. Update downstream readers and workflow callers. Run `evidence check` first. Clean up only unchanged managed files whose ownership can be verified. If the model is invalid, files have local edits, ownership is unclear or you encounter `WORKFLOW_NOT_MANAGED`, list the conflicts and stop before overwriting anything. If the old manifest is unrecognized, agree on a backup location and move the old publication directories there intact, keeping model and configuration in place. Preserve custom workflows, user bindings, credentials and historical reports.
+4. From the workspace root, run a full `evidence export` followed by `evidence export --verify`. Review the changes and use [`render`](./cli#render) in a copy containing only JSON from that publication. For workflow-only updates, run `evidence export --github-only` and confirm that only managed YAML changed. See [CI gates](../how-to/ci-gates).
+5. Compare the API with `evidence diff` and run HTTP acceptance on an authorized, isolated test deployment. For a split OpenAPI baseline, rebuild that version from its own saved model in a separate workspace first. Check the executed count and verdict. Keep historical reports for reference only.
 
-Update readers to use the self-contained `release/openapi.json`, `data.flows[].steps` and `data.execution` in `acceptance/evidence-acceptance.json`, and the cards indexed in `delivery/implementation/manifest.json`. Follow `tasks.md` from `.evidence/INDEX.md`, and read `plan.json` for implementation batches. The Bruno mapping lives at `acceptance/bruno-tool-binding.json`. Keep the executable binding in the client project and update it from the exported template and current specification digest. Keep historical reports as recorded. Roll back older tools with their matching artifacts and model snapshots. See the [CLI reference](./cli#export) for export options and the [AI coding workflow](../how-to/ai-coding-workflow) for assignments and verification.
+**Update readers.** Read the self-contained `delivery/release/openapi.json` and find cards in `delivery/implementation/manifest.json`. In `plan.json`, frontend tasks identify operations through `operationRefs`. Service and verification tasks use `obligationRefs` for HTTP obligations only. Read `data.flows[].steps` and `data.execution` in `acceptance/evidence-acceptance.json` and use `acceptance/bruno-tool-binding.json` for the Bruno mapping. Maintain frontend tests in the [product repository](../how-to/ai-coding-workflow).
 
-For a workflow-only upgrade, run `evidence export --github-only` and review the YAML. Ownership checks use generated content digests and recognize supported, unedited legacy workflows. If export reports `WORKFLOW_NOT_MANAGED`, back up and move the edited file first. Upgrade the CLI version used by CI at the same time. See the [CI gates guide](../how-to/ci-gates).
+**Interruption and rollback.** Rehearse interruption and recovery on a disposable copy. If the upgrade is interrupted or rendering, API comparison or service acceptance fails, stop all writers and keep the failure record. Restore tool versions, model, configuration, deliverables and CI workflows together from the same snapshot. Confirm the old tools can read the workspace and verify the original publication before restarting watchers. Avoid mixing versions.
 
 ## Shared settings
 

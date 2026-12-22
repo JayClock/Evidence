@@ -21,7 +21,7 @@ Evidence 处于快速迭代期。模型源文件、工作区配置、检查报�
 
 升级工具链后，按当前 Schema 修正旧工作区的源文件，再运行 `evidence export` 重新生成交付产物。运行 `evidence export --verify` 逐字节比较磁盘内容与当前模型和配置的确定性导出结果。
 
-`AcceptancePlan`、`ImplementationManifest`、`ImplementationPlan` 等 Evidence 自有交付契约使用 `kind`、`source` 和 `data`，每种契约按唯一的 `*.schema.json` 读取。旧派生产物从对应模型与配置重新导出，正式客户端绑定由下游按当前模板更新，历史报告保留原件。[迁移工作区](./workspace-layout#迁移已有工作区)时同时更新这些文件的读者。
+`AcceptancePlan`、`ImplementationManifest`、`ImplementationPlan` 等 Evidence 自有交付契约使用 `kind`、`source` 和 `data`，每种契约按唯一的 `*.schema.json` 读取。旧派生产物从对应模型与配置重新导出，历史报告保留原件。[迁移工作区](./workspace-layout#迁移已有工作区)时同时更新这些文件的读者。
 
 CLI 与桌面安装包继续使用工程发布版本。`openapi`、OpenAPI 的 `info.version` 和 Bruno 清单中的协议版本遵循外部规范。Evidence 导出的 OpenAPI 文档统一使用 `info.version: "0.0.0"`。用 `evidence diff` 比较实际 API 契约的兼容性。
 
@@ -68,7 +68,7 @@ pnpm nx test evidence-schema
 pnpm examples:verify
 ```
 
-- `evidence export --verify` 若报告缺失或差异，请用匹配的 CLI 重新导出并审阅 Git diff。如果只需刷新模板，用 `evidence export --github-only`。CI 的 CLI 需支持 `verify contract`、`verify acceptance`、`verify client` 和 `verify contract-fuzz`。详见 [CI 工作流升级](../how-to/ci-gates)。
+- `evidence export --verify` 若报告缺失或差异，请用匹配的 CLI 重新导出并审阅 Git diff。如果只需刷新模板，用 `evidence export --github-only`。CI 的 CLI 需支持 `verify contract`、`verify acceptance` 和 `verify contract-fuzz`。详见 [CI 工作流升级](../how-to/ci-gates)。
 - 若发布会移除接口，请运行 `evidence diff --review-removals` 核对清单，再设置废弃期限或确认下线。
 
 ## 延伸阅读

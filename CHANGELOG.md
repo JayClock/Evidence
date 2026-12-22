@@ -9,6 +9,9 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 
 ### Breaking changes
 
+- Evidence now verifies service behavior over HTTP. Built-in UI acceptance, its binding templates, browser runner, CI jobs and reports have been removed. Story steps reject `observations`. Hand these requirements to the product team by story and step, then obtain approval before changing model sources. Keep read permissions and expected results in the model. Upgrade CLI, desktop and CI together and follow the [workspace migration and rollback guide](apps/docs/en/reference/workspace-layout.md#migrate-an-existing-workspace).
+- `client` remains a frontend integration responsibility. Only service and verification tasks reference HTTP obligations. Update readers of implementation plans, manifests and impact reports, then regenerate and verify the full publication.
+
 - Attribute `source.kind` now accepts `fact`, `reference`, and `capability-output`. Migrate saved models before opening them with this version. For MCP `bind_key_data_source`, use the same values in `decision.source`. Traceability reports now use `sourceKind: "reference"` for direct references. See the [attribute source migration](#attribute-source-migration).
 - Collection reads now return strict `*Summary` records. Fetch `_links.self` for omitted details. Regenerate clients to pick up field titles, numeric bounds derived from CEL and literal numeric defaults. JavaScript safe-integer limits no longer appear as business constraints.
 - `evidence export` and `--openapi` now publish and verify `stories/story.md` and `stories/journeys.md`. Move hand-edited reports out of those paths before regenerating. Direct journey links replace folded prerequisite summaries.
@@ -20,6 +23,8 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 - HTTP errors now use RFC 9457 `application/problem+json`. Replace `ErrorResponse` with `ProblemDetails`, display `detail` and map `errors[].pointer` to form fields. Unsupported methods on known resources return 405 with `Allow`. See the [migration guide](docs/api-projection.md#client-migration).
 
 ### Added
+
+- Rebuild delivery Markdown offline from published JSON using `evidence render --workspace <dir>`. `.evidence/markdown.json` records scope and input digests, and `.evidence/stories/stories.json` carries story and journey results. Add `--report <stage>` to render a saved, redacted report without rerunning verification.
 
 - Business fixtures now issue preflight GETs. The native runner and Bruno check missing resources, disabled methods, authentication and conditional reads. Ensure the target has the fixture data before running acceptance.
 - Model aggregate lifecycles in `domain-stories/`, select nested write routes and reference them from journeys. Each aggregate uses a shared strong ETag, owner roles and transactional CEL checks. The [publishing example](examples/column-subscription/README.md) exercises publication through subscription.

@@ -170,16 +170,41 @@ function buildBrunoProjection(
 
 export const brunoHandoffFiles = ['README.md', brunoToolBindingFile] as const;
 
+export function renderBrunoReadme(rawPlan: unknown, rawBinding: unknown) {
+  const { plan, suite } = consumeAcceptancePlan(rawPlan);
+  const binding = readContract(
+    brunoToolBindingSchema,
+    rawBinding,
+    'bruno-tool-binding.json',
+  );
+  if (
+    !equalJsonData(binding.source, plan.source) ||
+    binding.data.planDigest !== acceptancePlanDigest(plan)
+  )
+    throw new Error(
+      'bruno-tool-binding.json: HTTP acceptance plan identity differs',
+    );
+  const projection = brunoProjectionOf(suite);
+  return renderBrunoHandoff(
+    binding,
+    brunoCredentialPlaceholders(
+      layoutBrunoFlows(projection.flows),
+      projection.execution,
+    ),
+  )['README.md'];
+}
 function renderBrunoHandoff(
   binding: BrunoToolBinding,
   credentials: readonly BrunoCredential[],
 ) {
   const { planDigest, environmentFile, isolation, limitations, gates, flows } =
     binding.data;
-  const tiers = Object.entries(gates).map(
-    ([name, gate]) =>
-      `- ${name} (${gate.flowCount} flows, ${gate.requestCount} mapped requests)\n${gate.command ? `\n  \`\`\`sh\n  ${gate.command}\n  \`\`\`\n` : '  No runnable flows.\n'}`,
-  );
+  const tiers = (['smoke', 'happy', 'ruleCounterexamples', 'full'] as const)
+    .map((name) => [name, gates[name]] as const)
+    .map(
+      ([name, gate]) =>
+        `- ${name} (${gate.flowCount} flows, ${gate.requestCount} mapped requests)\n${gate.command ? `\n  \`\`\`sh\n  ${gate.command}\n  \`\`\`\n` : '  No runnable flows.\n'}`,
+    );
   const nativeOnly = flows.filter(
     ({ entry }) => entry.status === 'native-only',
   ).length;
@@ -226,7 +251,6 @@ function renderBrunoHandoff(
       `${nativeOnly} flows require the native runner.`,
       ...limitations.map((limit) => `- ${limit}`),
       '',
-      'For client verification, read interaction-acceptance.json and copy client-binding.example.json outside the managed directory into the client project. Set kind to ClientBinding, supply build identity and locators, and check stable IDs after each export. Keep credentials separate.',
       `Use the failed request name and its assertion to locate the occurrence. From the project root, open \`${indexPaths.manifestFile}\` to find a capability's slice key. Look up that key under \`bySlice\` in \`${brunoHandoffFiles[1]}\` for runnable prefixes and negative cases. \`${indexPaths.triageFile}\` lists common failure causes.`,
       '',
     ].join('\n'),

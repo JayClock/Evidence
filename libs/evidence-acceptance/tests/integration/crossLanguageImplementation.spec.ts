@@ -1,17 +1,19 @@
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { buildAcceptancePlan } from '@evidence/acceptance-compiler';
+import { pointerTarget } from '@evidence/api/delivery';
 import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
 import { expect, it } from 'vitest';
-import type { ClientBindingTemplate } from '../../src/clientBinding.js';
 import {
   implementationByteDigest,
   projectImplementationArtifacts,
   readPublishedImplementation,
+  renderAcceptanceManifest,
+  suiteManifest,
   type ImplementationArtifacts,
 } from '../../src/index.js';
 import { exampleRoot, loadExample } from '../support/fulfillmentExamples.js';
@@ -23,7 +25,6 @@ const reader = fileURLToPath(
 const field = 'total_amount_minor';
 const totalPath = '$["total_amount_minor"]';
 const problemType = 'https://evidence.local/problems/input.forbiddenField';
-const bindingFile = 'client-binding.example.json';
 const { acceptanceDir, implementationDir, modelDir, releaseDir } =
   WORKSPACE_RELATIVE_PATHS;
 
@@ -56,9 +57,7 @@ async function publishFixture(name: string, root: string) {
     ...Object.entries(publication.files).map(([file, bytes]) =>
       writeFile(join(implementation, file), bytes),
     ),
-    ...['interaction-acceptance.json', bindingFile].map((file) =>
-      writeFile(join(acceptance, file), publication.acceptanceFiles[file]!),
-    ),
+    writeFile(join(acceptance, suiteManifest), renderAcceptanceManifest(plan)),
     writeFile(join(release, openApi.file), publication.openApi),
   ]);
   return publication;
@@ -127,7 +126,6 @@ it('reads signing handoff, rejection, HAL and polling evidence offline in Python
         new URL('../support/read_implementation_sample.py', import.meta.url),
       ),
       commodityRoot,
-      join(exampleRoot('commodity-rfp'), modelDir),
       labRoot,
     ];
     const { stdout } = await run(python, args);
@@ -135,6 +133,28 @@ it('reads signing handoff, rejection, HAL and polling evidence offline in Python
     const direct = nativeSigning(commodity, 'direct-order');
     const quoted = nativeSigning(commodity, 'order-from-quotation');
     expect(evidence.signing).toMatchObject([direct, quoted]);
+    // Resolve the reader's published pointers here so the Python process needs no model.
+    const model = join(exampleRoot('commodity-rfp'), modelDir);
+    const sourceNode = async ({
+      file,
+      pointer,
+    }: {
+      file: string;
+      pointer: string;
+    }) => {
+      const document = JSON.parse(await readFile(join(model, file), 'utf8'));
+      return pointer === '#' ? document : pointerTarget(document, pointer);
+    };
+    const card = commodity.context.slices.find(
+      ({ data }) => data.sliceKey === direct.sliceKey,
+    )!;
+    const rule = card.data.rules.find(({ id }) => id === 'rule.order-total')!;
+    const [signing] = evidence.signing;
+    expect(await sourceNode(signing.ruleSource)).toEqual(rule.definition);
+    expect(await sourceNode(signing.fieldSource)).toMatchObject({
+      name: field,
+      derivedByRuleRef: rule.id,
+    });
     expect(evidence.source).toEqual({
       kind: 'publication',
       modelId: commodity.manifest.source.modelId,
@@ -206,9 +226,6 @@ it('reads signing handoff, rejection, HAL and polling evidence offline in Python
       verificationTaskId: directHandoff.verificationTaskId,
     });
     expect(directHandoff.interactionId).not.toBe(quotedHandoff.interactionId);
-    expect(directHandoff.clientObligationId).not.toBe(
-      quotedHandoff.clientObligationId,
-    );
     for (const row of evidence.signing) {
       expect(row).toMatchObject({
         required: ['quantity', 'sku', 'unit_price_minor'],
@@ -222,13 +239,12 @@ it('reads signing handoff, rejection, HAL and polling evidence offline in Python
         ruleSource: { file: 'rules/rule--order-total.json', pointer: '#' },
         rejectedInput: 'forbidden request field',
         handoff: {
-          inputPointers: ['/quantity', '/sku', '/unit_price_minor'],
+          inputFields: ['quantity', 'sku', 'unit_price_minor'],
           forbidden: {
             id: 'service-id',
             signed_at: 'service-time',
             total_amount_minor: 'derived',
           },
-          observations: [],
         },
       });
     }
@@ -275,35 +291,28 @@ it('reads signing handoff, rejection, HAL and polling evidence offline in Python
     ]);
     const implementation = join(commodityRoot, implementationDir);
     const manifestPath = join(implementation, 'manifest.json');
-    const bindingPath = join(commodityRoot, acceptanceDir, bindingFile);
-    const template: ClientBindingTemplate = JSON.parse(
-      commodity.acceptanceFiles[bindingFile]!,
-    );
-    const [directBinding, quotedBinding] = [direct, quoted].map(
-      ({ identity }) =>
-        template.data.bindings.find(
-          (row) =>
-            row.flowId === identity.flowId &&
-            row.occurrenceId === identity.occurrenceId,
-        )!,
-    );
-    directBinding.clientObligationIds = quotedBinding.clientObligationIds;
-    const reboundBytes = JSON.stringify(template);
-    await writeFile(bindingPath, reboundBytes);
+    const planPath = join(implementation, 'plan.json');
+    const reboundPlan = structuredClone(commodity.context.implementationPlan);
+    const verification = reboundPlan.data.tasks.find(
+      ({ taskId }) => taskId === directHandoff.verificationTaskId,
+    )!;
+    verification.requires.push(directHandoff.clientTaskId);
+    const reboundBytes = JSON.stringify(reboundPlan);
+    await writeFile(planPath, reboundBytes);
     await expect(run(python, args)).rejects.toThrow('file bytes');
 
     const reboundManifest = structuredClone(commodity.manifest);
-    const product = Object.values(reboundManifest.data.products).find(
-      ({ files }) => bindingFile in files,
-    )!;
-    product.files[bindingFile] = implementationByteDigest(reboundBytes);
-    await writeFile(manifestPath, JSON.stringify(reboundManifest));
-    await expect(run(python, args)).rejects.toThrow('binding obligations');
-
-    delete product.files[bindingFile];
+    const product = reboundManifest.data.products['implementation.plan']!;
+    product.files['plan.json'] = implementationByteDigest(reboundBytes);
     await writeFile(manifestPath, JSON.stringify(reboundManifest));
     await expect(run(python, args)).rejects.toThrow(
-      `product reference for ${bindingFile}`,
+      'verification dependencies',
+    );
+
+    delete product.files['plan.json'];
+    await writeFile(manifestPath, JSON.stringify(reboundManifest));
+    await expect(run(python, args)).rejects.toThrow(
+      'product reference for plan.json',
     );
 
     const manifest = structuredClone(commodity.manifest);
@@ -327,7 +336,7 @@ it('reads signing handoff, rejection, HAL and polling evidence offline in Python
     await Promise.all([
       writeFile(join(implementation, entry.file), cardBytes),
       writeFile(manifestPath, manifestBytes),
-      writeFile(bindingPath, commodity.acceptanceFiles[bindingFile]!),
+      writeFile(planPath, commodity.files['plan.json']!),
     ]);
     await expect(run(python, args)).rejects.toThrow('card identity');
   } finally {

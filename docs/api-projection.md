@@ -24,10 +24,17 @@ export, run `evidence context <capability> --audience frontend`.
 
 Start with `tasks.md` beside the manifest. Each client task links to the
 corresponding entry in `interactions.md`. Tools can read the batches and task
-references in `plan.json` and the independent client obligations in
-`.evidence/acceptance/interaction-acceptance.json`. Keep a real `ClientBinding`
-outside the export tree. The adjacent `client-binding.example.json` is a template.
-Run `evidence verify client` only on an authorized test deployment with isolated data.
+references in `plan.json`. Frontend tasks use `operationRefs` to identify calls.
+Use story prerequisites, request field ownership, role-specific readable results
+and current HAL links to write UI tests in your product repository. The product
+team decides when and how to display values. Service and verification tasks
+reference HTTP obligations in `.evidence/acceptance/evidence-acceptance.json`.
+Verify the service on an authorized test deployment with isolated data.
+
+Keep the publication JSON at its original relative paths. The scope and input
+digests in `.evidence/markdown.json` identify what `evidence render --workspace <dir>`
+can rebuild offline. Story and journey Markdown comes from `.evidence/stories/stories.json`.
+Use `evidence render --workspace <dir> --report <stage>` for a saved report.
 
 For incremental changes, compare `data.slices[].semanticDigest` by `sliceKey`
 and follow reverse `dependsOn` edges in both manifests. `verificationDigest`

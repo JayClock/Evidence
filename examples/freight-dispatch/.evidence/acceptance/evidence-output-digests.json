@@ -2096,12 +2096,10 @@
   "30-derived-neg/waybill-fulfillment__neg__waybill__input-missing-required-base_minor/004-discover.bru": "598dbf7f59f7c55b7d1471012399abd04b4d175bc4b1874b7ccba556d81a5e50",
   "30-derived-neg/waybill-fulfillment__neg__waybill__input-missing-required-base_minor/005-reject.bru": "ed6158faf57d3b5926e0faa7e11a9545f92989fa82b039fb064d944c16952f02",
   "30-derived-neg/waybill-fulfillment__neg__waybill__input-missing-required-base_minor/folder.bru": "a4607ef05ebcf9c41fa6e40933932fecd487d3730e915fb570d6341afae7fe86",
-  "README.md": "0ac5b5c548fff831eb73a9ef35381641b54cabc32043e7f8d48b88584a0774f0",
+  "README.md": "5fdcb63c16ef6a72371e1c0e206392e28685eccd9d927f7dd509bca97f7ec83e",
   "bruno-tool-binding.json": "f5bbf1bea9452ca9ac14df5db7c3491f7b16ef70b1850a09dce9ad90c2c4bb75",
   "bruno.json": "72b58dfdec39923885f1d1159c850ded2ba53531cbaf424cae40e142e4a0f4b8",
-  "client-binding.example.json": "e2c5f0619c28733631bc49781487666eb6f7c0a6105f7af08737cf227005bc26",
   "collection.bru": "2cc31a2a12029acb5c4e97a9f849fd13f44e4eecee4dcdd345fa78963068e81b",
   "environments/test.bru": "14171d9a51cf094646ad4c9d5d1ff06862f8bd3ba4ea82f492e62849b4be8ab8",
-  "evidence-acceptance.json": "f191a91c0d5041cd902ddb1f8973c453415570ce0d3681f105938f6662d01212",
-  "interaction-acceptance.json": "c4b612b3cd99af61bf8df7b2bfbc84275db2f0c161bf0dfad116b860aa08f57f"
+  "evidence-acceptance.json": "f191a91c0d5041cd902ddb1f8973c453415570ce0d3681f105938f6662d01212"
 }

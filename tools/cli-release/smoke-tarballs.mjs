@@ -279,8 +279,8 @@ log: { type: stdout, format: pretty, level: warn }
   const evidenceDir = path.join(project, '.evidence');
   for (const [file, kind] of [
     ['delivery/implementation/plan.json', 'ImplementationPlan'],
-    ['acceptance/interaction-acceptance.json', 'InteractionAcceptancePlan'],
-    ['acceptance/client-binding.example.json', 'ClientBindingTemplate'],
+    ['acceptance/evidence-acceptance.json', 'AcceptancePlan'],
+    ['acceptance/bruno-tool-binding.json', 'BrunoToolBinding'],
   ]) {
     assert.equal((await readJson(path.join(evidenceDir, file))).kind, kind);
   }
@@ -299,6 +299,11 @@ log: { type: stdout, format: pretty, level: warn }
   }
   await evidence(...exportArgs, '--verify');
   await evidence('verify', 'contract', '--no-agents-md');
+  const markdownFile = path.join(evidenceDir, 'reports/contract.md');
+  const originalMarkdown = await readFile(markdownFile);
+  await rm(markdownFile);
+  await evidence('render', '--report', 'contract');
+  assert.deepEqual(await readFile(markdownFile), originalMarkdown);
   for (const file of [
     'evidence-contract-gate.yml',
     'evidence-acceptance.yml',
@@ -339,51 +344,6 @@ log: { type: stdout, format: pretty, level: warn }
   await once(server, 'listening');
   try {
     const targetUrl = `http://127.0.0.1:${server.address().port}`;
-    const occurrence = {
-      flowId: 'direct-order',
-      occurrenceId: 'direct-order#sign',
-    };
-    await assert.rejects(
-      evidence(
-        'verify',
-        'client',
-        '--target',
-        targetUrl,
-        '--flow',
-        occurrence.flowId,
-        '--occurrence',
-        occurrence.occurrenceId,
-        '--json',
-      ),
-      (error) => {
-        assert.equal(error.code, 1);
-        const { plan, validation } = JSON.parse(error.stdout);
-        assert.equal(plan.data.stage, 'client');
-        const { coverage, conclusion, disposition, items, findings } =
-          validation.data;
-        assert.equal(conclusion, 'incomplete');
-        assert.equal(disposition.allowContinue, false);
-        assert.ok(items.length > 0, 'Expected selected client obligations');
-        assert.deepEqual(coverage, {
-          required: items.length,
-          executed: 0,
-          passed: 0,
-        });
-        assert.deepEqual(validation.data.evidence, []);
-        assert.ok(findings.some(({ code }) => code === 'MISSING_BINDING'));
-        for (const item of items) {
-          assert.deepEqual(item.occurrence, occurrence);
-          assert.equal(item.observation, 'missing');
-        }
-        return true;
-      },
-    );
-    assert.equal(
-      requests,
-      0,
-      'Missing client inputs must prevent all requests',
-    );
-
     const profiles = path.join(scratch, 'profiles.json');
     await writeFile(profiles, JSON.stringify(fixtureProfiles()));
     const testArgs = [

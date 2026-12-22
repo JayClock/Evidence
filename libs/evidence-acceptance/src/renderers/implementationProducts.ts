@@ -5,15 +5,8 @@ import type {
   ImplementationContextInput,
 } from '@evidence/acceptance-compiler';
 import { requireDefaultProduct } from '@evidence/acceptance-compiler';
-import {
-  renderInteractionDelivery,
-  validateInteractionDelivery,
-} from '../interactionDelivery.js';
-import {
-  digestBytes,
-  compactCanonicalJson,
-  prettyCanonicalJson,
-} from '@evidence/schema';
+import { renderInteractionDelivery } from '../interactionDelivery.js';
+import { digestBytes, compactCanonicalJson } from '@evidence/schema';
 import { validateBrunoToolBinding } from './bruno/brunoToolBinding.js';
 import { brunoSliceDigest } from './bruno/brunoSlices.js';
 import {
@@ -22,15 +15,13 @@ import {
 } from './bruno/projectionResult.js';
 
 const planProduct = 'implementation.plan';
-const clientProduct = 'interaction.acceptance';
-for (const product of [planProduct, clientProduct])
-  requireDefaultProduct(
-    'export',
-    product,
-    'implementation-slices',
-    undefined,
-    '2',
-  );
+requireDefaultProduct(
+  'export',
+  planProduct,
+  'implementation-slices',
+  undefined,
+  '2',
+);
 function digests(files: Readonly<Record<string, string>>) {
   return Object.fromEntries(
     Object.entries(files).map(([file, bytes]) => [
@@ -47,17 +38,11 @@ export function projectImplementationProducts(
   context: ImplementationContext,
   tool?: ProjectionResult,
 ) {
-  const { tasks, interactions, template } = renderInteractionDelivery(context);
-  validateInteractionDelivery(context, template);
+  const { tasks, interactions } = renderInteractionDelivery(context);
   const implementationFiles = {
     'plan.json': compactCanonicalJson(context.implementationPlan) + '\n',
     'tasks.md': tasks,
     'interactions.md': interactions,
-  };
-  const clientFiles = {
-    'interaction-acceptance.json':
-      compactCanonicalJson(context.interactionAcceptancePlan) + '\n',
-    'client-binding.example.json': prettyCanonicalJson(template),
   };
   const product = 'bruno.collection';
   const { planDigest } = context;
@@ -83,19 +68,14 @@ export function projectImplementationProducts(
   ).data;
   if (tool) validateBrunoToolBinding(binding, plan, delivery, context);
   const byteDigests = digests(files);
-  const clientDigests = digests(clientFiles);
   return {
-    files: { ...files, ...clientFiles },
+    files,
     implementationFiles,
-    byteDigests: { ...byteDigests, ...clientDigests },
+    byteDigests,
     inventory: {
       [planProduct]: {
         base: 'implementation-root' as const,
         files: digests(implementationFiles),
-      },
-      [clientProduct]: {
-        base: 'acceptance-root' as const,
-        files: clientDigests,
       },
       [product]: { base: 'acceptance-root' as const, files: byteDigests },
     },

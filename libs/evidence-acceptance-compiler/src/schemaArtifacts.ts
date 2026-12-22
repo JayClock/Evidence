@@ -1,4 +1,3 @@
-import { generateInteractionAcceptancePlanSchema } from './interactionAcceptancePlan.js';
 import { generateImplementationPlanSchema } from './implementationPlan.js';
 import { generateInteractionSpecSchema } from './interactionSpec.js';
 import { prettyCanonicalJson, contractSchemaArtifacts } from '@evidence/schema';
@@ -14,7 +13,6 @@ import {
 
 export const generateSchemaArtifacts = () => ({
   ...contractSchemaArtifacts(
-    generateInteractionAcceptancePlanSchema(),
     generateImplementationPlanSchema(),
     generateInteractionSpecSchema(),
     generateAcceptancePlanSchema(),

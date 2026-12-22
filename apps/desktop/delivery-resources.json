@@ -37,15 +37,12 @@
       "extension-descriptor.schema.json",
       "implementation-plan.schema.json",
       "implementation-slice.schema.json",
-      "interaction-acceptance-plan.schema.json",
       "interaction-spec.schema.json",
       "validation-report.schema.json",
       "verification-plan.schema.json"
     ],
     "evidence-acceptance": [
       "bruno-tool-binding.schema.json",
-      "client-binding.schema.json",
-      "client-binding-template.schema.json",
       "implementation-domain-resources.schema.json",
       "implementation-manifest.schema.json",
       "implementation-protocol.schema.json",

@@ -28,8 +28,8 @@ pnpm-lock.yaml
 **/.evidence/delivery/
 **/.evidence/acceptance/30-derived-neg/
 **/.evidence/acceptance/evidence-acceptance.json
-**/.evidence/acceptance/interaction-acceptance.json
-**/.evidence/acceptance/client-binding.example.json
+**/.evidence/markdown.json
+**/.evidence/stories/stories.json
 **/.evidence/acceptance/evidence-output-digests.json
 **/.evidence/acceptance/index/
 **/.evidence/acceptance/bruno-tool-binding.json

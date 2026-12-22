@@ -49,10 +49,8 @@ import {
   type ValidationReport,
 } from '@evidence/acceptance-compiler';
 import type { githubActionsProjector } from './githubActionsProjector.js';
-import {
-  mergeManagedSection,
-  verifyManagedSection,
-} from './publication/managedSections.js';
+import { agentEntriesOf } from './publication/agentEntries.js';
+import { includesPublication, markdownFile } from './publishedMarkdown.js';
 import { renderDeliverables } from './renderDeliverables.js';
 import {
   documentationDigests,
@@ -127,6 +125,7 @@ export interface WorkspaceDeliverablesPlan {
   workflows?: Files;
   products: readonly ExportProduct[];
   workspaceIndex?: Rendered['workspaceIndex'];
+  markdownManifest?: string;
   agentEntryBlock?: string;
   fullNavigation?: { workspaceIndex: string; agentEntryBlock: string };
   effectiveConfig: Inputs['effectiveConfig'];
@@ -343,6 +342,7 @@ export async function planWorkspaceDeliverables(
       : undefined,
     products,
     workspaceIndex: rendered?.workspaceIndex,
+    markdownManifest: rendered?.markdownManifest,
     agentEntryBlock: agents ? rendered?.agentsEntryBlock : undefined,
     fullNavigation:
       verify &&
@@ -455,49 +455,11 @@ function checkOutputs(
     checkWorkspacePath(root, file, 'file');
   if (plan.workspaceIndex)
     checkWorkspacePath(root, path.join(root, plan.workspaceIndex.path), 'file');
+  if (plan.markdownManifest)
+    checkWorkspacePath(root, path.join(root, markdownFile), 'file');
   return (
     plan.workflows && checkManagedFiles(root, plan.workflows, { forWrite })
   );
-}
-
-function agentEntriesOf(
-  workspace: Workspace,
-  block: string | undefined,
-  forWrite: boolean,
-) {
-  if (block === undefined) return [];
-  return ['AGENTS.md', 'CLAUDE.md'].map((name) => {
-    const file = path.join(workspace.root, name);
-    const bytes = readWorkspaceFile(workspace.root, file);
-    if (!bytes && name === 'CLAUDE.md')
-      return {
-        name,
-        file,
-        status: 'synchronized' as const,
-        previous: undefined,
-        content: undefined,
-      };
-    const previous = bytes ?? Buffer.alloc(0);
-    const status = verifyManagedSection(previous, block);
-    try {
-      return {
-        name,
-        file,
-        status,
-        previous: bytes,
-        content: forWrite
-          ? status === 'synchronized'
-            ? previous
-            : mergeManagedSection(previous, block)
-          : undefined,
-      };
-    } catch (error) {
-      throw new Error(
-        `${name}: ${error instanceof Error ? error.message : String(error)}`,
-        { cause: error },
-      );
-    }
-  });
 }
 
 export interface DeliverableDifference {
@@ -565,6 +527,20 @@ export const verifyWorkspaceDeliverables = bindDefaultProduct(
         } else add('modified', [file]);
       }
     }
+    if (plan.markdownManifest) {
+      const file = path.join(workspace.root, markdownFile);
+      const bytes = readWorkspaceFile(workspace.root, file);
+      if (!bytes) add('missing', [file]);
+      else if (
+        !bytes.equals(Buffer.from(plan.markdownManifest)) &&
+        !includesPublication(
+          bytes,
+          plan.markdownManifest,
+          !!plan.fullNavigation,
+        )
+      )
+        add('modified', [file]);
+    }
     for (const { name, status } of agentEntriesOf(
       workspace,
       agentEntryBlock,
@@ -621,6 +597,14 @@ function publicationFiles(
   const { root } = workspace;
   const generated = [
     ...reportsOf(workspace, plan),
+    ...(plan.markdownManifest
+      ? [
+          {
+            file: path.join(root, markdownFile),
+            content: plan.markdownManifest,
+          },
+        ]
+      : []),
     ...(plan.workspaceIndex
       ? [
           {

@@ -3,6 +3,7 @@ import {
   resolveDefaultProducts,
 } from '@evidence/acceptance-compiler';
 import type { AcceptanceReport } from './acceptanceReport.js';
+import { acceptanceEvidence, withReportDigest } from './reportJson.js';
 import { junitReport, markdownReport } from './markdownReporter.js';
 import {
   trafficLightReport,
@@ -17,7 +18,12 @@ const formats = {
     render: (
       report: AcceptanceReport,
       options: TerminalReportOptions & { pretty?: boolean },
-    ) => JSON.stringify(report, null, options.pretty ? 2 : undefined),
+    ) =>
+      JSON.stringify(
+        withReportDigest(report),
+        null,
+        options.pretty ? 2 : undefined,
+      ),
   },
   markdown: {
     implementation: 'runtime.markdownReport',
@@ -75,13 +81,19 @@ export function renderAcceptanceReport(
   format: AcceptanceReportFormat,
   options: TerminalReportOptions = terminalDefaults,
 ) {
-  return requireAcceptanceReportFormats()[format].render(report, options);
+  return requireAcceptanceReportFormats()[format].render(
+    acceptanceEvidence(report, true),
+    options,
+  );
 }
 
 export function renderAcceptanceReportFiles(report: AcceptanceReport) {
   const options = { ...terminalDefaults, pretty: true };
+  const evidence = acceptanceEvidence(report, true);
   return Object.values(requireAcceptanceReportFormats()).flatMap(
     ({ extension, render }) =>
-      extension ? [{ extension, content: render(report, options) + '\n' }] : [],
+      extension
+        ? [{ extension, content: render(evidence, options) + '\n' }]
+        : [],
   );
 }

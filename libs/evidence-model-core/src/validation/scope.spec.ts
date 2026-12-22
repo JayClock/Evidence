@@ -109,7 +109,7 @@ describe('selectScope', () => {
       [rehearsal],
     );
   });
-  it('keeps an observed story only where its observer roles are in scope', async () => {
+  it('keeps a story only where the target actor is in scope', async () => {
     const { document } = await load(
       'multi-context-procurement/.evidence/model',
     );
@@ -120,19 +120,11 @@ describe('selectScope', () => {
       ({ id }) => id === 'procurement-signing-ctx-sourcing',
     )!;
     const contract = document.stories.find(({ id }) => id === 'happy-path')!;
-    const observerRef = contract.steps[0]!.actorRef;
     const scope = [channel.primaryContextRef];
     const ids = (refs: string[]) =>
       selectScope(document, refs).stories.map(({ id }) => id);
     expect(ids(scope)).toContain(channel.id);
-    channel.steps[0]!.observations = [
-      {
-        id: 'entry-unavailable',
-        observerRef,
-        requirement: 'unavailable',
-        trigger: 'entry',
-      },
-    ];
+    channel.steps[0]!.targetActorRef = contract.steps[0]!.actorRef;
     expect(ids(scope)).not.toContain(channel.id);
     expect(ids([...scope, contract.primaryContextRef])).toContain(channel.id);
   });

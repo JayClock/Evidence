@@ -34,15 +34,11 @@ import type {
   AcceptancePlanStep,
 } from './acceptancePlanSchema.js';
 import { compileInteractions } from './compileInteractions.js';
-import { compileImplementationPlans } from './compileImplementationPlan.js';
+import { compileImplementationPlan } from './compileImplementationPlan.js';
 import {
   validateImplementationPlan,
   type ImplementationPlan,
 } from './implementationPlan.js';
-import {
-  validateInteractionAcceptancePlan,
-  type InteractionAcceptancePlan,
-} from './interactionAcceptancePlan.js';
 import {
   implementationOccurrenceKey,
   type ImplementationOccurrence,
@@ -206,7 +202,6 @@ export interface ImplementationContext {
     'routeId' | 'operationId' | 'path' | 'method' | 'pointer'
   > & { reason: string })[];
   implementationPlan: ImplementationPlan;
-  interactionAcceptancePlan: InteractionAcceptancePlan;
   contexts: Pick<
     ImplementationContextInput['delivery']['contexts'][number],
     'id' | 'kind' | 'name'
@@ -817,10 +812,7 @@ export function buildImplementationContext({
     ...(model.domainStories ?? []),
     ...model.journeys,
   ];
-  const context: Omit<
-    ImplementationContext,
-    'implementationPlan' | 'interactionAcceptancePlan'
-  > = {
+  const context: Omit<ImplementationContext, 'implementationPlan'> = {
     source: plan.source,
     planDigest: acceptancePlanDigest(plan),
     storyReadiness: plan.data.storyReadiness,
@@ -862,12 +854,10 @@ export function buildImplementationContext({
         .sort((a, b) => compareText(a.routeId, b.routeId)),
     },
   };
-  const plans = compileImplementationPlans(model, context, plan);
   return {
     ...context,
-    implementationPlan: validateImplementationPlan(plans.implementationPlan),
-    interactionAcceptancePlan: validateInteractionAcceptancePlan(
-      plans.interactionAcceptancePlan,
+    implementationPlan: validateImplementationPlan(
+      compileImplementationPlan(context, plan, obligationGroups),
     ),
   };
 }

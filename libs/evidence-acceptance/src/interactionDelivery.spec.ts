@@ -1,20 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type {
-  ClientAcceptanceScene,
-  ClientObligation,
   ImplementationCase,
   ImplementationOperation,
   ImplementationPlan,
   ImplementationSlice,
   Interaction,
-  InteractionAcceptancePlan,
 } from '@evidence/acceptance-compiler';
 import { digestOf } from '@evidence/model-core';
-import type { ClientBindingTemplate } from './clientBinding.js';
-import {
-  renderInteractionDelivery,
-  validateInteractionDelivery,
-} from './interactionDelivery.js';
+import { compactCanonicalJson } from '@evidence/schema';
+import { renderInteractionDelivery } from './interactionDelivery.js';
 
 const source = {
   kind: 'workspace' as const,
@@ -39,7 +33,6 @@ const directOperation = 'signDirectOrder';
 const quotedOperation = 'signOrderFromQuotation';
 const itemRead = 'readCommodityOrder';
 const forbiddenField = 'total_amount_minor';
-const displayPointer = `/${forbiddenField}`;
 const approvalGap = '审批步骤缺少角色依据，尚未编译。';
 
 function operation(
@@ -167,59 +160,6 @@ function orderCase(
   };
 }
 
-function obligation(
-  occurrence: typeof direct,
-  observationKind: ClientObligation['observationKind'],
-  target: string,
-  expected: ClientObligation['expected'],
-): ClientObligation {
-  return {
-    interactionId,
-    occurrence,
-    clientObligationId: `client-obligation-${digestOf([occurrence, observationKind, target]).slice(7)}`,
-    observer: 'buyer',
-    observationRef: `${observationKind}-${target}`,
-    observationKind,
-    timing: 'after-action',
-    factRef: target,
-    target,
-    expected,
-    sourceObligationRefs: [`http-${occurrence.flowId}-total`],
-    evidence: 'real-client',
-    sources: [{ kind: 'story', ref: occurrence.flowId }],
-  };
-}
-
-function scene(
-  item: ImplementationCase,
-  obligations: ClientObligation[],
-): ClientAcceptanceScene {
-  return {
-    sceneId: `${item.flowId}-scene`,
-    interactionId,
-    occurrence: { flowId: item.flowId, occurrenceId: item.occurrenceId },
-    roleRefs: ['buyer'],
-    prerequisites: item.step.dependencies,
-    inputs: Object.entries(item.step.inputs).map(([fieldRef, value]) => ({
-      fieldRef,
-      value,
-      source: 'user',
-    })),
-    actions: [
-      { kind: 'invoke', actionRef: 'sign' },
-      ...obligations.map(({ clientObligationId: clientObligationRef }) => ({
-        kind: 'observe' as const,
-        clientObligationRef,
-      })),
-    ],
-    clientObligationRefs: obligations.map(
-      ({ clientObligationId }) => clientObligationId,
-    ),
-    terminationConditions: ['订单签约完成'],
-    sources: [{ kind: 'story', ref: item.flowId }],
-  };
-}
-
 function fixture() {
   const directRoute = operation(directOperation, 'POST', '/commodity-orders');
   const quotedRoute = operation(
@@ -248,7 +188,6 @@ function fixture() {
       'sku/~': 'cotton',
       quantity: 12,
       unit_price_minor: 1250,
-      [forbiddenField]: null,
     },
     [quotedPrerequisite.occurrenceId],
   );
@@ -289,7 +228,7 @@ function fixture() {
         fieldRef: forbiddenField,
         source: 'service',
         valueType: 'integer',
-        required: true,
+        required: false,
         writable: false,
         forbiddenReason: '由服务端核算',
       },
@@ -313,7 +252,7 @@ function fixture() {
       {
         kind: 'field',
         failureRef: 'forbidden-total',
-        pointer: displayPointer,
+        pointer: `/${forbiddenField}`,
         reason: '禁止提交计算结果',
         recoveryRefs: ['删除禁填值'],
         stop: false,
@@ -326,32 +265,11 @@ function fixture() {
         stop: true,
       },
     ],
-    observations: [
-      {
-        observationRef: 'show-total',
-        observer: 'buyer',
-        trigger: 'after-action',
-        requirement: 'visible',
-        factRef: 'order-total',
-        target: displayPointer,
-        expected: 4500,
-        sources: [{ kind: 'story', ref: direct.flowId }],
-      },
-    ],
     sources: [
       { kind: 'story', ref: direct.flowId, pointer: '#/steps/0' },
       { kind: 'story', ref: quoted.flowId },
     ],
   };
-  const directObligations = [
-    obligation(direct, 'value', displayPointer, 4500),
-    obligation(direct, 'visibility', displayPointer, true),
-    obligation(direct, 'visibility', '/receipt', true),
-  ];
-  const quotedObligations = [
-    obligation(quoted, 'request', displayPointer, false),
-    obligation(quoted, 'availability', '/sign', true),
-  ];
   const interactionRef = {
     interactionId,
     sliceKey,
@@ -377,13 +295,8 @@ function fixture() {
           scenarioPrerequisites: [
             { occurrence: quoted, requires: [quotedPrerequisite] },
           ],
-          completionCriteria: ['完成两种入口的签约'],
-          obligationRefs: [...directObligations, ...quotedObligations].map(
-            ({ clientObligationId }) => ({
-              kind: 'client',
-              clientObligationId,
-            }),
-          ),
+          completionCriteria: interaction.operationRefs,
+          obligationRefs: [],
           gaps: [],
           sources: interaction.sources,
         },
@@ -427,30 +340,12 @@ function fixture() {
       sources: [],
     },
   };
-  const interactionAcceptancePlan: InteractionAcceptancePlan = {
-    kind: 'InteractionAcceptancePlan',
-    source,
-    data: {
-      interactions: [interactionRef],
-      scenes: [
-        scene(directCase, directObligations),
-        scene(quotedCase, quotedObligations),
-      ],
-      clientObligations: [...directObligations, ...quotedObligations],
-      obligationIds: [
-        directCase.obligations[0]!.obligationId,
-        quotedCase.obligations[0]!.obligationId,
-      ],
-      gaps: [],
-      sources: [],
-    },
-  };
   return {
     source,
     implementationPlan,
-    interactionAcceptancePlan,
     slices: [
       {
+        source: { modelId: source.modelId },
         data: {
           sliceKey,
           summary: '采购签约能力',
@@ -468,16 +363,12 @@ function fixture() {
   };
 }
 
-const inputSlots = ['/sku~1~0', '/quantity', '/unit_price_minor'].map(
-  (pointer) => ({ pointer, locator: null }),
-);
-
 function linkedSection(
   tasks: string,
   interactions: string,
   occurrence: typeof direct,
 ) {
-  const label = `\`${occurrence.flowId}\` / \`${occurrence.occurrenceId}\``;
+  const label = `\`${occurrence.occurrenceId}\``;
   const anchor = tasks
     .match(/\(interactions\.md#([^)]+)\)/g)
     ?.find((match) => tasks.includes(`[${label}]${match}`))
@@ -491,12 +382,13 @@ function linkedSection(
 describe('interaction delivery', () => {
   it('links both authored entry points to one offline card and preserves their distinct facts', () => {
     const context = fixture();
-    const { tasks, interactions, template } =
-      renderInteractionDelivery(context);
+    const { tasks, interactions } = renderInteractionDelivery(context);
     const directSection = linkedSection(tasks, interactions, direct);
     const quotedSection = linkedSection(tasks, interactions, quoted);
     expect(tasks).toContain(`slices/${sliceKey}.json`);
-    expect(tasks).toContain('## 采购签约\n\n### 客户端');
+    expect(tasks).toContain('### 前端对接');
+    expect(tasks).toContain('**完成判据**');
+    expect(tasks).toContain('`POST /commodity-orders`');
     expect(interactions).toContain(`(tasks.md#${taskId})`);
     expect(directSection).toContain(`\`${directOperation}\``);
     expect(directSection).toContain('4500');
@@ -505,49 +397,56 @@ describe('interaction delivery', () => {
     expect(quotedSection).toContain(quotedPrerequisite.occurrenceId);
     expect(quotedSection).toContain('ev:sign-commodity-order');
     expect(quotedSection).toContain('15000');
-    expect(quotedSection).toContain('的界面展示要求尚未声明');
+    expect(quotedSection).toContain(
+      '**可读取的响应事实** `$.total_amount_minor` = `15000`',
+    );
+    expect(interactions).not.toMatch(/界面|展示要求|客户端验收/);
     expect(interactions).toContain('由服务端核算');
     expect(interactions).toContain('缺少签约资格 · 停止当前操作');
     expect(interactions).toContain(approvalGap);
     expect(tasks).toContain(approvalGap);
-    expect(template.data.specificationDigest).toBe(
-      digestOf(context.interactionAcceptancePlan),
+  });
+
+  it('rebuilds the same Markdown from canonical JSON with reordered request and response fields', () => {
+    const context = fixture();
+    const { step, obligations } = context.slices[0]!.data.cases[0]!;
+    step.parameters = { z: 'last', a: 'first' };
+    step.inputs = { z: { z: 1, a: 2 }, a: 'first' };
+    obligations[0]!.assertion.expected = { z: 2, a: 1 };
+    const serialized = compactCanonicalJson(context);
+    const publication = JSON.parse(serialized);
+    expect(renderInteractionDelivery(publication)).toEqual(
+      renderInteractionDelivery(context),
     );
-    expect(template.source).toEqual(context.source);
-    expect(template.data.bindings).toEqual([
-      {
-        ...direct,
-        interactionId,
-        implementationTaskRef: taskId,
-        clientObligationIds:
-          context.interactionAcceptancePlan.data.scenes[0]!
-            .clientObligationRefs,
-        action: null,
-        inputs: inputSlots,
-        observations: [displayPointer, '/receipt'].map((pointer) => ({
-          pointer,
-          locator: null,
-          interpretation: null,
-        })),
-      },
-      {
-        ...quoted,
-        interactionId,
-        implementationTaskRef: taskId,
-        clientObligationIds:
-          context.interactionAcceptancePlan.data.scenes[1]!
-            .clientObligationRefs,
-        action: null,
-        inputs: inputSlots,
-        observations: [],
-      },
-    ]);
-    expect(
-      validateInteractionDelivery(
-        context,
-        JSON.parse(JSON.stringify(template)),
-      ),
-    ).toEqual(template);
+    expect(compactCanonicalJson(context)).toEqual(serialized);
+  });
+
+  it('keeps HTTP references in JSON and renders linked verification criteria', () => {
+    const context = fixture();
+    const { data } = context.implementationPlan;
+    const ids = context.slices[0]!.data.cases.map(
+      ({ obligations }) => obligations[0]!.obligationId,
+    );
+    const verify = {
+      ...data.tasks[0]!,
+      taskId: `implementation-task-${'f'.repeat(64)}`,
+      responsibility: 'verification' as const,
+      objective: '验收采购签约',
+      requires: [approvalTaskId],
+      completionCriteria: ids,
+      obligationRefs: ids.map((obligationId) => ({
+        kind: 'acceptance' as const,
+        obligationId,
+      })),
+    };
+    data.tasks.push(verify);
+    data.batches[0]!.taskIds.push(verify.taskId);
+    const { tasks, interactions } = renderInteractionDelivery(context);
+    expect(tasks).toContain(`[完成审批](#${approvalTaskId})`);
+    expect(tasks).toContain(
+      '[2 项 HTTP 断言](../../acceptance/evidence-acceptance.json)',
+    );
+    for (const id of ids) expect(tasks + interactions).not.toContain(id);
   });
 
   it('retains distinct interaction identities for the two operations on one card', () => {
@@ -563,81 +462,40 @@ describe('interaction delivery', () => {
       occurrences: [quoted],
       operationRefs: [quotedOperation],
       prerequisites: [quotedPrerequisite.occurrenceId],
-      observations: [],
     });
     context.implementationPlan.data.tasks[0]!.interactionRefs.push(
       quoteInteractionId,
     );
-    const plan = context.interactionAcceptancePlan.data;
-    plan.scenes[1]!.interactionId = quoteInteractionId;
-    for (const obligation of plan.clientObligations)
-      if (obligation.occurrence.flowId === quoted.flowId)
-        obligation.interactionId = quoteInteractionId;
-    for (const refs of [
-      context.implementationPlan.data.interactions,
-      plan.interactions,
-    ]) {
-      refs[0]!.occurrences = [direct];
-      refs.push({
-        interactionId: quoteInteractionId,
-        sliceKey,
-        occurrences: [quoted],
-      });
-    }
-
-    const { tasks, interactions, template } =
-      renderInteractionDelivery(context);
+    const refs = context.implementationPlan.data.interactions;
+    refs[0]!.occurrences = [direct];
+    refs.push({
+      interactionId: quoteInteractionId,
+      sliceKey,
+      occurrences: [quoted],
+    });
+    const { tasks, interactions } = renderInteractionDelivery(context);
     expect(linkedSection(tasks, interactions, direct)).toContain(
       directOperation,
     );
     expect(linkedSection(tasks, interactions, quoted)).toContain(
       quotedOperation,
     );
-    expect(
-      template.data.bindings.map(({ interactionId }) => interactionId),
-    ).toEqual([interactionId, quoteInteractionId]);
-    expect(validateInteractionDelivery(context, template)).toEqual(template);
-  });
-
-  it('retains a reason and no slots when approval has no executable authored scenario', () => {
-    const context = fixture();
-    const { data } = context.interactionAcceptancePlan;
-    data.scenes = [];
-    data.clientObligations = [];
-    data.gaps.push({
-      kind: 'uncompiled',
-      refs: ['purchase-approval#approve'],
-      message: approvalGap,
-    });
-    const { interactions, template } = renderInteractionDelivery(context);
-    expect(template.data.bindings).toEqual([]);
-    expect(template.data.emptyReason).toBe(approvalGap);
-    expect(interactions).toContain(approvalGap);
-    expect(interactions).toContain('没有可执行的客户端场景');
-    expect(validateInteractionDelivery(context, template)).toEqual(template);
-    const tampered = structuredClone(template);
-    delete tampered.data.emptyReason;
-    expect(() => validateInteractionDelivery(context, tampered)).toThrow(
-      /empty reason/,
+    expect(tasks).toContain(
+      `(interactions.md#${sliceKey}--${quoteInteractionId}--`,
     );
   });
 
-  it('does not turn a derived HTTP case into a client scenario', () => {
+  it('preserves uncompiled steps without claiming empty coverage passed', () => {
     const context = fixture();
-    context.slices[0]!.data.cases[1]!.origin = 'derived';
-    const { interactions, template } = renderInteractionDelivery(context);
-    expect(template.data.bindings.map(({ flowId }) => flowId)).toEqual([
-      direct.flowId,
-    ]);
-    expect(interactions).not.toContain(`#### \`${quoted.flowId}\``);
-    const withDerivedBinding = structuredClone(template);
-    withDerivedBinding.data.bindings.push({
-      ...withDerivedBinding.data.bindings[0]!,
-      ...quoted,
-    });
-    expect(() =>
-      validateInteractionDelivery(context, withDerivedBinding),
-    ).toThrow(/unexpected binding/);
+    const plan = context.implementationPlan.data;
+    plan.tasks.shift();
+    plan.batches[0]!.taskIds.shift();
+    plan.interactions = [];
+    context.slices[0]!.data.interactions = [];
+    const { tasks, interactions } = renderInteractionDelivery(context);
+    expect(tasks).toContain(approvalGap);
+    expect(interactions).toContain(approvalGap);
+    expect(tasks).not.toContain('全部通过');
   });
 
   it('shows the pending async response, named results and stopping conditions in that instance', () => {
@@ -666,194 +524,38 @@ describe('interaction delivery', () => {
       terminalStates: ['completed', 'breached'],
       transitions: [],
     });
-    const directScene = context.interactionAcceptancePlan.data.scenes[0]!;
-    directScene.actions.splice(1, 0, {
-      kind: 'wait',
-      conditionRef: 'receipt-or-deadline',
-    });
-    directScene.terminationConditions = [
-      '已读取订单回执',
-      '已经到达业务截止点',
-    ];
     const { tasks, interactions } = renderInteractionDelivery(context);
     const pending = linkedSection(tasks, interactions, direct);
     expect(pending).toContain('**响应状态** `202`');
     expect(pending).toContain('`open` · `completed` · `breached`');
     expect(pending).toContain('最多读取 20 次 · `ev:result`');
     expect(pending).toContain('`order-receipt` · `read-receipt` · `buyer`');
-    expect(pending).toContain('等待 `receipt-or-deadline`');
-    expect(pending).toContain('已经到达业务截止点');
+    expect(pending).toContain('间隔 100 毫秒');
     expect(linkedSection(tasks, interactions, quoted)).not.toContain(
       '`order-receipt`',
     );
   });
 
-  it('rejects a template containing a populated locator', () => {
+  it('identifies missing, foreign and incorrectly referenced inputs before producing links', () => {
     const context = fixture();
-    const template = structuredClone(
-      renderInteractionDelivery(context).template,
+    const [card] = context.slices;
+    expect(() => renderInteractionDelivery({ ...context, slices: [] })).toThrow(
+      `slices/${sliceKey}.json`,
     );
-    const invalid = {
-      ...template,
-      data: {
-        ...template.data,
-        bindings: template.data.bindings.map((binding) => ({
-          ...binding,
-          action: { testId: 'sign' },
-        })),
-      },
-    };
-    expect(() => validateInteractionDelivery(context, invalid)).toThrow(
-      /CLIENT_BINDING_TEMPLATE_SHAPE/,
+    expect(() =>
+      renderInteractionDelivery({
+        ...context,
+        source: { ...source, modelDigest: digestOf('other') },
+      }),
+    ).toThrow('plan.json');
+    card!.source.modelId = 'other';
+    expect(() => renderInteractionDelivery(context)).toThrow(
+      `slices/${sliceKey}.json`,
+    );
+    card!.source.modelId = source.modelId;
+    card!.data.cases[0]!.origin = 'derived';
+    expect(() => renderInteractionDelivery(context)).toThrow(
+      direct.occurrenceId,
     );
   });
-
-  const tampering: [
-    string,
-    (template: ClientBindingTemplate) => void,
-    RegExp,
-  ][] = [
-    [
-      'a stale source',
-      (template) => {
-        template.source.modelDigest = digestOf('older model');
-      },
-      /source or specification digest/,
-    ],
-    [
-      'a stale specification',
-      (template) => {
-        template.data.specificationDigest = digestOf('older plan');
-      },
-      /source or specification digest/,
-    ],
-    [
-      'an omitted scenario',
-      (template) => {
-        template.data.bindings.shift();
-      },
-      /missing binding/,
-    ],
-    [
-      'a duplicate scenario',
-      (template) => {
-        template.data.bindings.push(template.data.bindings[0]!);
-      },
-      /duplicate reference/,
-    ],
-    [
-      'a mismatched flow',
-      (template) => {
-        template.data.bindings[0]!.flowId = quoted.flowId;
-      },
-      /missing binding/,
-    ],
-    [
-      'a mismatched interaction',
-      (template) => {
-        template.data.bindings[0]!.interactionId = 'other-interaction';
-      },
-      /missing binding/,
-    ],
-    [
-      'an occurrence swap',
-      (template) => {
-        const [first, second] = template.data.bindings;
-        [first!.occurrenceId, second!.occurrenceId] = [
-          second!.occurrenceId,
-          first!.occurrenceId,
-        ];
-      },
-      /missing binding/,
-    ],
-    [
-      'a service task',
-      (template) => {
-        template.data.bindings[0]!.implementationTaskRef = approvalTaskId;
-      },
-      /wrong implementation task/,
-    ],
-    [
-      'an obligation from another scene',
-      (template) => {
-        template.data.bindings[0]!.clientObligationIds[0] =
-          template.data.bindings[1]!.clientObligationIds[0]!;
-      },
-      /unknown or duplicate client obligation/,
-    ],
-    [
-      'an omitted obligation',
-      (template) => {
-        template.data.bindings[0]!.clientObligationIds.pop();
-      },
-      /missing client obligation/,
-    ],
-    [
-      'an omitted input',
-      (template) => {
-        template.data.bindings[0]!.inputs.shift();
-      },
-      /missing input pointer/,
-    ],
-    [
-      'a server-owned input',
-      (template) => {
-        template.data.bindings[0]!.inputs.push({
-          pointer: displayPointer,
-          locator: null,
-        });
-      },
-      /unknown or duplicate input pointer/,
-    ],
-    [
-      'a duplicate input',
-      (template) => {
-        template.data.bindings[0]!.inputs.push(
-          template.data.bindings[0]!.inputs[0]!,
-        );
-      },
-      /unknown or duplicate input pointer/,
-    ],
-    [
-      'an omitted observation',
-      (template) => {
-        template.data.bindings[0]!.observations = [];
-      },
-      /missing observation pointer/,
-    ],
-    [
-      'a duplicate observation',
-      (template) => {
-        template.data.bindings[0]!.observations.push(
-          template.data.bindings[0]!.observations[0]!,
-        );
-      },
-      /unknown or duplicate observation pointer/,
-    ],
-    [
-      'an undeclared observation',
-      (template) => {
-        template.data.bindings[1]!.observations.push({
-          pointer: displayPointer,
-          locator: null,
-          interpretation: null,
-        });
-      },
-      /unknown or duplicate observation pointer/,
-    ],
-  ];
-
-  it.each(tampering)(
-    'rejects %s during export validation',
-    (_label, mutate, error) => {
-      const context = fixture();
-      const template = structuredClone(
-        renderInteractionDelivery(context).template,
-      );
-      mutate(template);
-      expect(() => validateInteractionDelivery(context, template)).toThrow(
-        error,
-      );
-    },
-  );
 });

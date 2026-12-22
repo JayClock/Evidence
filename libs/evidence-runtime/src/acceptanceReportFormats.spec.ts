@@ -3,8 +3,10 @@ import { resolveDefaultProducts } from '@evidence/acceptance-compiler';
 import {
   requireAcceptanceReportFormats,
   renderAcceptanceReport,
+  renderAcceptanceReportFiles,
 } from './acceptanceReportFormats.js';
 import type { AcceptanceReport } from './acceptanceReport.js';
+import { renderReportMarkdown } from './verificationReports.js';
 
 it('rejects a report renderer bound to the wrong implementation', () => {
   const inventory = resolveDefaultProducts('report').map((product) =>
@@ -88,6 +90,12 @@ it('preserves escaped failure evidence and counts execution separately from skip
     ],
   };
 
+  const files = renderAcceptanceReportFiles(report);
+  const json = files.find(({ extension }) => extension === 'json')!.content;
+  expect(renderReportMarkdown(JSON.parse(json))).toBe(
+    files.find(({ extension }) => extension === 'md')!.content,
+  );
+  expect(json).not.toContain('private=unreported');
   const markdown = renderAcceptanceReport(report, 'markdown');
   expect(markdown).toContain('**PENDING');
   expect(markdown).toContain('Executed HTTP steps: 1');
@@ -105,4 +113,66 @@ it('preserves escaped failure evidence and counts execution separately from skip
   expect(junit).toContain('name="flow#sign | &lt;step&gt; 🧾"');
   expect(junit).toContain('&lt;amount&gt; &amp; *total*');
   expect(junit).not.toContain('unreported');
+});
+
+it('excludes raw transport data and secrets from persisted test evidence and offline Markdown', () => {
+  const counts = { passed: 0, failed: 1, skipped: 0, total: 1 };
+  const run = {
+    passed: false,
+    targetUrl: 'https://example.test',
+    totalDurationMs: 10,
+  };
+  const step = {
+    id: 'orders/1',
+    flow: 'orders',
+    tier: 'smoke',
+    name: 'sign',
+    method: 'POST',
+    url: 'https://example.test/orders?token=query-secret',
+    passed: false,
+    skipped: false,
+    durationMs: 10,
+    body: { private: 'body-secret' },
+    captures: { raw: 'capture-secret' },
+    failureDetails: 'Access denied. Authorization: Bearer header-secret',
+    assertions: [
+      {
+        path: 'response.headers.authorization',
+        expected: 'expected-secret',
+        actual: 'actual-secret',
+        passed: false,
+      },
+      {
+        path: '$.data',
+        expected: { total: 4500 },
+        actual: { total: 4499, token: 'nested-secret' },
+        passed: false,
+      },
+    ],
+  } as const;
+  const report: AcceptanceReport = {
+    ...run,
+    suites: [
+      {
+        ...run,
+        suitePath: 'orders',
+        steps: [step],
+        tiers: {
+          smoke: counts,
+          happy: counts,
+          rule_counterexample: counts,
+          derived_negative: counts,
+        },
+      },
+    ],
+  };
+  const json = renderAcceptanceReport(report, 'json');
+  const saved = JSON.parse(json);
+  const rebuilt = renderReportMarkdown(saved);
+  expect(rebuilt).toBe(renderAcceptanceReport(report, 'markdown') + '\n');
+  expect(json + rebuilt).not.toContain('-secret');
+  expect(rebuilt).toContain('4499');
+  expect(rebuilt).toContain('REDACTED');
+  saved.suites[0].steps[0].assertions[1].actual.total = 4500;
+  expect(() => renderReportMarkdown(saved)).toThrow('reportDigest');
 });

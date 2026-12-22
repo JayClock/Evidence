@@ -110,6 +110,10 @@
       "requires": [],
       "resources": [
         {
+          "path": ".evidence/stories/stories.json",
+          "when": "always"
+        },
+        {
           "path": ".evidence/stories/story.md",
           "when": "always"
         },
@@ -383,41 +387,6 @@
     },
     {
       "availability": "current",
-      "cutover": "C3",
-      "id": "interaction.acceptance",
-      "implementation": {
-        "id": "implementation-slices",
-        "version": "2"
-      },
-      "inputs": [
-        {
-          "kind": "ImplementationContext"
-        },
-        {
-          "kind": "AcceptancePlan"
-        }
-      ],
-      "output": {
-        "kind": "InteractionAcceptancePlan"
-      },
-      "phase": "export",
-      "requires": [
-        "implementation.plan"
-      ],
-      "resources": [
-        {
-          "path": ".evidence/acceptance/interaction-acceptance.json",
-          "when": "always"
-        },
-        {
-          "path": ".evidence/acceptance/client-binding.example.json",
-          "when": "always"
-        }
-      ],
-      "scope": "tests"
-    },
-    {
-      "availability": "current",
       "cutover": "P4",
       "id": "acceptance.plan-digests",
       "implementation": {
@@ -438,8 +407,7 @@
       "phase": "export",
       "requires": [
         "acceptance.plan",
-        "bruno.handoff",
-        "interaction.acceptance"
+        "bruno.handoff"
       ],
       "resources": [
         {
@@ -534,7 +502,7 @@
       },
       "inputs": [
         {
-          "kind": "FMSnapshot"
+          "kind": "PublishedAssets"
         },
         {
           "kind": "DeliveryScope"
@@ -546,6 +514,10 @@
       "phase": "export",
       "requires": [],
       "resources": [
+        {
+          "path": ".evidence/markdown.json",
+          "when": "always"
+        },
         {
           "path": ".evidence/INDEX.md",
           "when": "always"
@@ -733,55 +705,6 @@
       "task": "acceptance"
     },
     {
-      "applicability": "acceptance-selection",
-      "authorization": "explicit-execution",
-      "availability": "current",
-      "cutover": "C4",
-      "extension": {
-        "authorized": true,
-        "capabilities": [
-          "client.request",
-          "client.value",
-          "client.availability"
-        ],
-        "dependencies": [],
-        "input": {
-          "kind": "ClientObservation"
-        },
-        "kind": "validator",
-        "outputPaths": []
-      },
-      "id": "verify.client",
-      "implementation": {
-        "id": "client.playwright",
-        "version": "1"
-      },
-      "inputs": [
-        {
-          "kind": "InteractionAcceptancePlan"
-        },
-        {
-          "kind": "ClientBinding"
-        },
-        {
-          "kind": "AuthorizedTarget"
-        },
-        {
-          "kind": "ExecutionIdentity"
-        }
-      ],
-      "output": {
-        "kind": "ValidationReport"
-      },
-      "phase": "verify",
-      "requires": [],
-      "resources": [],
-      "stages": [
-        "client"
-      ],
-      "task": "client"
-    },
-    {
       "applicability": "authorized-target",
       "authorization": "explicit-execution",
       "availability": "current",
@@ -884,7 +807,6 @@
       "stages": [
         "contract",
         "acceptance",
-        "client",
         "regression",
         "dod",
         "contract-fuzz",

@@ -1,3 +1,4 @@
+import { renderCommand } from './commands/render.js';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { cac, type CAC, type Command } from 'cac';
@@ -163,8 +164,6 @@ function createCli(context: CommandContext): CAC {
   cli
     .command('impact', 'Compare implementation slices from two saved models')
     .option('--baseline-workspace <dir>', 'Workspace with the earlier model')
-    .option('--baseline-binding <file>', 'Client binding for the earlier model')
-    .option('--binding <file>', 'Client binding for the current model')
     .action(async (options: CommandOptions) =>
       (await import('./commands/context.js')).impactCommand(options, context),
     );
@@ -205,7 +204,7 @@ function createCli(context: CommandContext): CAC {
       .option(
         '--target <url>',
         command.name === 'verify'
-          ? 'Authorized service or client deployment URL'
+          ? 'Authorized service deployment URL'
           : 'Backend service base URL (required unless acceptance.targetHost is configured)',
       )
       .option(
@@ -261,15 +260,9 @@ function createCli(context: CommandContext): CAC {
   acceptanceOptions(
     cli.command(
       'verify <stage>',
-      'Run contract, acceptance, client or contract-fuzz and write applicable reports',
+      'Run contract, acceptance or contract-fuzz and write applicable reports',
     ),
   )
-    .option(
-      '--binding <file>',
-      'Downstream ClientBinding file for verify client',
-    )
-    .option('--flow <id>', 'Select one client flow by exact ID')
-    .option('--occurrence <id>', 'Select one client occurrence within --flow')
     .option('--mode <mode>', 'Contract fuzz input mode: negative | all')
     .option('--max-examples <n>', 'Contract fuzz examples per operation')
     .option('--seed <n>', 'Contract fuzz reproduction seed')
@@ -289,6 +282,13 @@ function createCli(context: CommandContext): CAC {
         context,
       ),
     );
+  cli
+    .command('render', 'Rebuild Markdown offline from published JSON')
+    .option(
+      '--report <stage>',
+      'Render one saved report instead of the publication',
+    )
+    .action((options: CommandOptions) => renderCommand(options, context));
   cli
     .command('export', 'Export OpenAPI 3.1 and HTTP acceptance suites')
     .ignoreOptionDefaultValue()

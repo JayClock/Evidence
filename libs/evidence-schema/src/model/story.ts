@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { EntityIdSchema } from './entity.js';
+import { DomainIdSchema } from '../primitives/identifiers.js';
 import {
-  AttributeNameSchema,
-  DomainIdSchema,
-} from '../primitives/identifiers.js';
-import { JsonObjectSchema, TimestampSchema } from '../primitives/json.js';
+  isRecord,
+  JsonObjectSchema,
+  TimestampSchema,
+} from '../primitives/json.js';
 import { vocabularyIds } from '../primitives/vocabulary.js';
 
 const nonEmptyText = z.string().regex(/\S/u, 'must be a non-empty string');
@@ -23,25 +24,6 @@ export const StoryStepIdSchema = z.string().regex(/^[a-z0-9][a-z0-9._-]*$/u);
 export const StoryStepRefSchema = z
   .string()
   .regex(/^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$/u);
-
-const storyObservationIdentity = {
-  id: StoryStepIdSchema,
-  observerRef: EntityIdSchema,
-};
-export const StoryObservationSchema = z.discriminatedUnion('requirement', [
-  z.strictObject({
-    ...storyObservationIdentity,
-    requirement: z.literal('visible'),
-    trigger: z.literal('after-action'),
-    field: AttributeNameSchema,
-  }),
-  z.strictObject({
-    ...storyObservationIdentity,
-    requirement: z.enum(['available', 'unavailable']),
-    trigger: z.enum(['after-action', 'entry']),
-  }),
-]);
-export type StoryObservation = z.infer<typeof StoryObservationSchema>;
 
 const storyDependencies = z
   .array(StoryStepRefSchema)
@@ -131,8 +113,8 @@ export const StoryPrerequisiteSchema = z.strictObject({
 export type StoryPrerequisite = z.infer<typeof StoryPrerequisiteSchema>;
 
 /** One Domain Storytelling sentence bound to formal evidence facts and HTTP assertions. */
-export const StoryStepASTSchema = z
-  .object({
+export const StoryStepASTSchema = z.strictObject(
+  {
     id: StoryStepIdSchema,
     sequence: z.number().int().min(1),
     actorRef: EntityIdSchema,
@@ -147,23 +129,21 @@ export const StoryStepASTSchema = z
     narration: StoryNarrationSchema.optional(),
     pathParameters: storyPathParameters.optional(),
     expect: StoryExpectationSchema.optional(),
-    observations: z
-      .array(StoryObservationSchema)
-      .superRefine((observations, ctx) => {
-        const ids = new Set<string>();
-        for (const [index, { id }] of observations.entries()) {
-          if (ids.has(id))
-            ctx.addIssue({
-              code: 'custom',
-              path: [index, 'id'],
-              message: `duplicate observation id '${id}' within step`,
-            });
-          ids.add(id);
-        }
-      })
-      .optional(),
-  })
-  .strict();
+  },
+  {
+    error: (issue) => {
+      if (
+        issue.code !== 'unrecognized_keys' ||
+        !issue.keys.includes('observations')
+      )
+        return undefined;
+      const id = isRecord(issue.input) ? issue.input['id'] : undefined;
+      const step =
+        typeof id === 'string' ? `story step '${id}'` : 'this story step';
+      return `Unrecognized keys ${issue.keys.join(', ')} on ${step}. Move UI checks to downstream tests and remove observations. Use expect for HTTP results and role permissions or read stories for business access.`;
+    },
+  },
+);
 export type StoryStepAST = z.infer<typeof StoryStepASTSchema>;
 
 export const StoryInputSlotSchema = z.strictObject({

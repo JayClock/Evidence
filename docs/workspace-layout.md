@@ -43,17 +43,26 @@ Runtime owns workspace writes and delivery publication.
 ## Published workspace files
 
 The model adapter stores Story and Journey sources in `.evidence/model/stories/`
-and `.evidence/model/journeys/`. The delivery pipeline uses the resolved steps
-and the selected routes to publish `.evidence/stories/story.md` and
-`.evidence/stories/journeys.md` alongside the OpenAPI release. Both reports link
-to the same Path Items. `evidence export --verify` checks both files and leaves
-other files in the report directory alone.
+and `.evidence/model/journeys/`. The delivery pipeline publishes resolved
+steps, calculations and operation references in `.evidence/stories/stories.json`.
+That JSON supplies both `story.md` and `journeys.md` alongside the OpenAPI release.
 
-`.evidence/delivery/release/` contains `openapi.json`, its relative references,
-`topology.json` and `interaction-map.json`. The interaction map describes role
-entry points, lifecycle transitions, HAL relations and problem categories.
-`.evidence/acceptance/` holds the native HTTP manifest, Bruno collection,
-contract index and output digests. Start at `.evidence/INDEX.md`.
+Start at `.evidence/INDEX.md`. `.evidence/delivery/release/` contains the
+self-contained `openapi.json`, `topology.json`, `interaction-map.json` and
+`delivery-status.json`. The interaction map describes role entry points,
+lifecycle transitions, HAL relations and problem categories. The implementation
+cards and `plan.json` describe service, frontend integration and verification
+work. `.evidence/acceptance/` holds the HTTP plan, Bruno collection, mapping,
+contract index and output digests.
+
+`.evidence/markdown.json` records the scope and input digests of a full,
+`--openapi` or `--tests` export. Keep it and its JSON inputs at their published
+paths. `evidence render --workspace <dir>` rebuilds managed Markdown offline,
+including the navigation blocks. `evidence render --workspace <dir> --report <stage>`
+reads the redacted JSON for one saved run and writes that report's Markdown.
+Use `evidence export --verify` to check the publication against the saved model.
+See [migration and rollback](../apps/docs/en/reference/workspace-layout.md#migrate-an-existing-workspace)
+when updating older publications.
 
 ## Desktop canvas and playback
 
@@ -67,8 +76,8 @@ canvas renders these alongside the structural model and follows the selected
 step. The story feature supplies playback, narration and What-If evaluations.
 The editor shares one flow and step selection between the canvas and details rail.
 
-`evidence-api` publishes one OpenAPI entry with relative references to Path Item,
-Schema and Example files. Its companion `topology.json` records context
+`evidence-api` publishes one OpenAPI document with internal references.
+Its companion `topology.json` records context
 ownership, business async seams and variation points, independently of deployment. See the [API delivery guide](api-projection.md) for the file
 layout and the [desktop navigation guide](../apps/desktop/README.md#editor-navigation)
 for the current controls.
