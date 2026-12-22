@@ -77,6 +77,7 @@ interface Stage {
   stage: string;
   backup?: string;
   published?: boolean;
+  remove?: boolean;
 }
 
 function beginStage(destination: string, kind: Stage['kind']): Stage {
@@ -109,8 +110,11 @@ function swapOutputs(staged: Stage[]) {
         renameSync(destination, backup);
         entry.backup = backup;
       }
-      renameSync(stage, destination);
-      entry.published = true;
+      // A retired file stays in the backup until every other swap succeeds.
+      if (!entry.remove) {
+        renameSync(stage, destination);
+        entry.published = true;
+      }
     }
   } catch (error) {
     const failures: unknown[] = [];
@@ -166,7 +170,8 @@ export async function withStagedOutputs(
     files = [],
   }: {
     directories?: readonly DirectoryOutput[];
-    files?: readonly { file: string; content: string | Buffer }[];
+    /** A null payload retires an owned file in the same rollback boundary. */
+    files?: readonly { file: string; content: string | Buffer | null }[];
   },
   publish: (swap: () => void) => Promise<boolean>,
 ): Promise<boolean> {
@@ -219,6 +224,10 @@ export async function withStagedOutputs(
     for (const { file, content } of files) {
       const entry = beginStage(file, 'file');
       staged.push(entry);
+      if (content === null) {
+        entry.remove = true;
+        continue;
+      }
       const expected = { content: digestBytes(content) };
       await writeFile(entry.stage, content, { flag: 'wx', flush: true });
       checks.push(

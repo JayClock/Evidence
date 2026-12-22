@@ -282,12 +282,14 @@ it('uses the projected GET cache contract in the generated Bruno tests', () => {
     cacheControl: string,
     vary = 'Accept, Authorization',
     etag = 'W/"tag"',
+    mock = false,
   ) => {
     const headers: Record<string, string> = {
       'content-type': 'application/hal+json',
       'cache-control': cacheControl,
       vary,
       etag,
+      ...(mock && { 'x-evidence-mock': '1' }),
     };
     runBrunoTests(files, file, {
       test: (_name: string, callback: () => void) => callback(),
@@ -296,6 +298,7 @@ it('uses the projected GET cache contract in the generated Bruno tests', () => {
     });
   };
   expect(() => run('Private, NO-CACHE')).not.toThrow();
+  expect(() => run('Private, NO-CACHE', undefined, undefined, true)).toThrow();
   expect(() => run('public, private, no-cache')).toThrow();
   expect(() => run('private, no-cache', 'Accept-Language')).toThrow();
   expect(() => run('private, no-cache', undefined, '')).toThrow();
@@ -618,7 +621,8 @@ it('renders deep equality, literal strings, 202 Location and exact decimal value
     },
   );
   expect(verified.sort()).toEqual(custom.map(([name]) => name).sort());
-  expect(registered.slice(0, 3)).toEqual([
+  expect(registered.slice(0, 4)).toEqual([
+    'Real service target (no X-Evidence-Mock)',
     'Response media type',
     '202 requires a valid Location header',
     'Generated ID matches Location and self',

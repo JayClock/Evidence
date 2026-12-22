@@ -51,6 +51,20 @@ describe('app server protocol', () => {
     const input = { ...request, ...changes };
     expect(() => parseRequest(input.method, input.params)).toThrow();
   });
+  it('validates workspace development targets at the configuration boundary', () => {
+    const configure = (development: unknown) =>
+      parameters['workspace.configure'].parse({
+        sessionId: 'session',
+        expectedRevision: 1,
+        operationId: 'settings',
+        configRevision: 'config',
+        config: { delivery: { development } },
+      });
+    const targets = { types: ['typescript'], mock: ['msw'] };
+    expect(configure(targets).config.delivery.development).toEqual(targets);
+    expect(() => configure({ mock: ['http', 'http'] })).toThrow();
+    expect(() => configure({ types: ['msw'] })).toThrow();
+  });
   it('requires method-specific parameters', () => {
     for (const name of methods)
       if (name !== 'shutdown')

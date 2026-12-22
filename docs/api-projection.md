@@ -58,8 +58,17 @@ before enabling autosync.
 
 ## Client migration
 
-Run `evidence export` and regenerate client types with `openapi-typescript` or
-Orval from `.evidence/delivery/release/openapi.json`. Its `$ref` targets are
+Set `delivery.development.types` to `["typescript"]` and run `evidence export`
+to publish `.evidence/delivery/development/types/api.d.ts`. The [procurement
+walkthrough](../apps/docs/en/guide/examples.md#procurement-with-typescript-http-and-msw) shows how to
+consume the declarations and replay published scenarios over HTTP or MSW.
+OpenAPI examples illustrate request and response shapes. For sequence, clock
+and prerequisites, use `mock/scenarios.json` from that development directory.
+[Plan readers](../apps/docs/en/libraries/evidence-acceptance.md) select the flow
+and occurrence before resolving a step’s `exampleRef` in `data.examples`.
+
+External generators such as `openapi-typescript` or Orval can always read
+`.evidence/delivery/release/openapi.json` directly. Its `$ref` targets are
 within the same file. The OpenAPI 3.1 contract sets `info.version` to `0.0.0` and
 uses standard `tags` with `name` and `description`. It has no `x-*` extensions.
 Remove dependencies on Redoc tag groups and affordance field metadata. Use the

@@ -1,4 +1,5 @@
 {
+  "developmentFiles": ["src/developmentReplayCore.ts"],
   "workflowFiles": [
     "github-actions/evidence-contract-gate.yml",
     "github-actions/evidence-acceptance.yml",

@@ -114,20 +114,10 @@ function prerequisites(
   seeds: ReadonlyMap<string, ImplementationSeed>,
   seedByCapture: ReadonlyMap<string, string>,
   byRoute: ReadonlyMap<string, string>,
-  dependencySteps: readonly ReadonlyMap<string, AcceptancePlanStep>[],
 ) {
   const owner = byRoute.get(step.route.id);
   const keys = new Set<string>();
   const usedSeeds = new Set<string>();
-  const resolveStep = (ref: string) => {
-    const own = byOccurrence.get(ref);
-    if (own) return own;
-    for (const steps of dependencySteps) {
-      const prior = steps.get(ref);
-      if (prior) return prior;
-    }
-    return undefined;
-  };
   function addInputs(
     {
       occurrenceId,
@@ -164,7 +154,7 @@ function prerequisites(
     [step],
     (ref) => {
       // A domain preflight supersedes the fixture of the same name for step dependencies.
-      const prior = resolveStep(ref);
+      const prior = byOccurrence.get(ref);
       if (!prior) {
         if (!seeds.has(ref))
           throw new Error(`SLICE_DEPENDENCY: ${step.occurrenceId} -> ${ref}`);
@@ -342,7 +332,6 @@ export function buildImplementationContext({
       tier,
       origin,
       parentFlowId,
-      dependsOnFlows,
       derivation,
       counterexample,
     } = flow;
@@ -365,7 +354,6 @@ export function buildImplementationContext({
     const byOccurrence = new Map(
       steps.map((step) => [step.occurrenceId, step]),
     );
-    const dependencySteps = dependsOnFlows.map((id) => stepsByFlow.get(id)!);
     const credentials = new Map<
       string,
       AcceptancePlanFlow['initialCredentials'][number]
@@ -423,13 +411,12 @@ export function buildImplementationContext({
         seeds,
         seedByCapture,
         byRoute,
-        dependencySteps,
       );
       const calculations: ImplementationCase['calculations'] = [];
       if (origin === 'authored' && route.entityRef) {
         const entityRef = route.entityRef;
         const facts = {
-          ...plan.data.exampleValues[occurrenceId],
+          ...(step.exampleRef && plan.data.examples[step.exampleRef]!.value),
           ...step.inputs,
         };
         for (const {

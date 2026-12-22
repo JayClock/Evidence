@@ -513,20 +513,12 @@ export function resolveDeliveryOccurrence(
 
 export function deliveryOccurrenceExample(
   route: DeliveryReviewRoute,
-  activeStepId: string | null,
-  authoredStepRef?: string,
+  flowId: string | null,
+  occurrenceId: string | null,
 ) {
   const exact = route.examples.filter(
-    (example) => example.label === activeStepId,
+    (example) =>
+      example.flowId === flowId && example.occurrenceId === occurrenceId,
   );
-  if (exact.length) return exact.length === 1 ? exact[0] : undefined;
-  const authored =
-    authoredStepRef === undefined
-      ? []
-      : route.examples.filter(
-          (example) =>
-            canonicalStepRef(example.storyId, example.stepId) ===
-            authoredStepRef,
-        );
-  return authored.length === 1 ? authored[0] : undefined;
+  return exact.length === 1 ? exact[0] : undefined;
 }

@@ -292,9 +292,25 @@ function createCli(context: CommandContext): CAC {
       (await import('./commands/render.js')).renderCommand(options, context),
     );
   cli
-    .command('export', 'Export OpenAPI 3.1 and HTTP acceptance suites')
+    .command(
+      'mock',
+      'Replay one published HTTP development scenario on 127.0.0.1. Send X-Evidence-Session and X-Evidence-Role. POST /__evidence/reset resets a session.',
+    )
+    .option('--flow <id>', 'Published scenario flow ID (required)')
+    .option('--port <number>', 'Loopback port, or 0 for an available port', {
+      default: 4010,
+    })
+    // Keep mock runtime dependencies out of all unrelated commands.
+    .action(async (options: CommandOptions) =>
+      (await import('./commands/mock.js')).mockCommand(options, context),
+    );
+  cli
+    .command(
+      'export',
+      'Export OpenAPI 3.1, HTTP acceptance suites and selected development types and mocks',
+    )
     .ignoreOptionDefaultValue()
-    .option('--openapi', 'Export only the contract')
+    .option('--openapi', 'Export the contract and selected types only')
     .option(
       '--confirm-removal <digest>',
       'Approve the exact removal reviewed with diff',
@@ -303,7 +319,7 @@ function createCli(context: CommandContext): CAC {
       '--deprecate-removed <sunset>',
       'Retain deprecated operations until the specified ISO sunset date',
     )
-    .option('--tests', 'Export the HTTP acceptance suite without OpenAPI')
+    .option('--tests', 'Export acceptance and implementation files only')
     .option(
       '--agents-md, --no-agents-md',
       'Synchronize the root AGENTS.md evidence entry (default: enabled)',
@@ -320,7 +336,7 @@ function createCli(context: CommandContext): CAC {
     )
     .option(
       '--watch',
-      'Continuously sync OpenAPI and acceptance from the saved model',
+      'Sync selected deliverables on save without starting a mock server',
     )
     .action(async (options: CommandOptions) =>
       (await import('./commands/export.js')).exportCommand(options, context),

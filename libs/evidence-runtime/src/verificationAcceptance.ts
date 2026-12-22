@@ -7,6 +7,7 @@ import {
 import {
   acceptanceRevision,
   BlockedAcceptance,
+  MockTargetError,
   validateTargetUrl,
 } from '@evidence/acceptance/runner';
 import { digestOf } from '@evidence/model-core';
@@ -58,17 +59,20 @@ export async function verifyAcceptance(
   } catch (error) {
     input.signal?.throwIfAborted();
     const blocked = error instanceof BlockedAcceptance;
-    const code = blocked
-      ? error.invalid
-        ? 'ACCEPTANCE_INPUT_INVALID'
-        : 'ACCEPTANCE_INPUT_MISSING'
-      : error instanceof AcceptanceInputError
-        ? error.code
-        : plan
-          ? 'ACCEPTANCE_EXECUTION_ERROR'
-          : 'ACCEPTANCE_INPUT_INVALID';
+    const invalidTarget = error instanceof MockTargetError;
+    const code = invalidTarget
+      ? MockTargetError.code
+      : blocked
+        ? error.invalid
+          ? 'ACCEPTANCE_INPUT_INVALID'
+          : 'ACCEPTANCE_INPUT_MISSING'
+        : error instanceof AcceptanceInputError
+          ? error.code
+          : plan
+            ? 'ACCEPTANCE_EXECUTION_ERROR'
+            : 'ACCEPTANCE_INPUT_INVALID';
     const reason =
-      blocked || error instanceof AcceptanceInputError
+      invalidTarget || blocked || error instanceof AcceptanceInputError
         ? error.message
         : plan
           ? 'Acceptance execution failed. Inspect target reachability and execution inputs before retrying.'

@@ -104,5 +104,31 @@ export async function exportCommand(
   if (plan.releaseFiles) context.stdout(workspace.release);
   if (plan.acceptanceFiles) context.stdout(workspace.acceptance);
   if (plan.workflows) context.stdout(workspace.workflows);
+  if (plan.development) {
+    const { types, mock, flows, unsupported, stale } = plan.development;
+    context.stdout(`Development targets: ${[...types, ...mock].join(', ')}`);
+    if (types.includes('typescript'))
+      context.stdout(
+        'TypeScript: .evidence/delivery/development/types/api.d.ts',
+      );
+    if (stale) {
+      context.stdout('Development files are stale. Run evidence export.');
+    } else if (mock.length) {
+      context.stdout(
+        'Scenarios: .evidence/delivery/development/mock/scenarios.json',
+      );
+      context.stdout(`Replayable flows (${flows.length}): ${flows.join(', ')}`);
+      for (const { flowId, occurrenceId, reason } of unsupported)
+        context.stdout(`Unsupported ${flowId} / ${occurrenceId}: ${reason}`);
+      if (mock.includes('http') && flows.length)
+        context.stdout(
+          `From the workspace root, run evidence mock --flow ${flows[0]} --port 4010`,
+        );
+      if (mock.includes('msw'))
+        context.stdout(
+          'MSW: .evidence/delivery/development/mock/msw/handlers.ts',
+        );
+    }
+  }
   return 0;
 }

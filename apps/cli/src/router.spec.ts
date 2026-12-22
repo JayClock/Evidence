@@ -68,6 +68,33 @@ describe('unified CLI dispatch', () => {
     expect(JSON.parse(output[1]!).error).toContain('Duplicate');
   });
 
+  it('describes how to start and reset a local development mock', async () => {
+    const { context, output } = captureContext();
+    expect(await dispatch(['mock', '--help'], context)).toBe(0);
+    const help = output.join('\n');
+    for (const term of [
+      '--flow <id>',
+      '--port <number>',
+      '4010',
+      '127.0.0.1',
+      'X-Evidence-Session',
+      'X-Evidence-Role',
+      '/__evidence/reset',
+    ])
+      expect(help).toContain(term);
+  });
+
+  it.each([
+    [[], '--flow'],
+    [['--flow', 'orders', '--port', '65536'], '--port'],
+    [['--flow', 'orders', '--port', '1.5'], '--port'],
+    [['--flow', 'orders', '--port', 'unknown'], '--port'],
+    [['--flow', 'orders', '--host', '0.0.0.0'], 'Unknown option'],
+  ] as const)('rejects invalid mock arguments %j', async (args, message) => {
+    const { context, errors } = captureContext();
+    expect(await dispatch(['mock', ...args], context)).toBe(1);
+    expect(errors.join('')).toContain(message);
+  });
   it('no longer exposes a local fuzz command', async () => {
     const { context, output } = captureContext();
     expect(await dispatch(['fuzz', '--json'], context)).toBe(1);

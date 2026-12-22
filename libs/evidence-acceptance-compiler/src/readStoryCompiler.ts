@@ -15,7 +15,8 @@ function prefixOf(
 ) {
   const steps: AcceptanceStep[] = [];
   const seeds = new Map<string, AcceptanceFlow['domainSeeds'][number]>();
-  const originals = new Map<string, AcceptanceStep>();
+  const occurrences = new Set<string>();
+  const sources = new Map<string, AcceptanceStep>();
   for (const p of story.prerequisites ?? []) {
     const flow = providers.get(p.storyId);
     if (!flow)
@@ -24,7 +25,12 @@ function prefixOf(
         `Missing executable prerequisite ${p.storyId}`,
       );
     const length = p.stepId
-      ? flow.steps.findIndex((s) => s.ref === `${p.storyId}#${p.stepId}`) + 1
+      ? flow.steps.findIndex(
+          ({ provenance }) =>
+            provenance?.storyId === p.storyId &&
+            provenance.stepRef === p.stepId &&
+            (!provenance.purpose || provenance.purpose === 'preflight'),
+        ) + 1
       : flow.steps.length;
     if (!length)
       return compilerFail(story.id, `Missing prerequisite step ${p.stepId}`);
@@ -35,12 +41,15 @@ function prefixOf(
     const variables = new Map<string, string>();
     for (const item of [...structuredClone(flow.domainSeeds), ...prefix]) {
       const ref = rename(item.ref);
-      const prior = originals.get(ref);
+      // An overlapping prerequisite needs its own alias. Only a seed and its
+      // preflight are allowed to share the same ref, in distinct namespaces.
+      if ('dependsOn' in item ? seeds.has(ref) : occurrences.has(ref))
+        return compilerFail(
+          story.id,
+          `Conflicting prerequisite ${ref}. Use separate aliases.`,
+        );
       for (const [name, path] of Object.entries(item.captures)) {
-        const variable =
-          (prior &&
-            Object.entries(prior.captures).find(([, v]) => v === path)?.[0]) ||
-          capture(name);
+        const variable = capture(name);
         variables.set(name, variable);
         delete item.captures[name];
         item.captures[variable] = path;
@@ -49,7 +58,15 @@ function prefixOf(
         seeds.set(ref, { ...item, ref, dependsOn: item.dependsOn.map(rename) });
         continue;
       }
-      if (prior) continue;
+      const origin = item.provenance!;
+      if (
+        origin.storyId === p.storyId &&
+        (!origin.purpose || origin.purpose === 'preflight')
+      ) {
+        sources.set(`${p.alias ?? p.storyId}#${origin.stepRef}`, item);
+        if (story.prerequisites?.length === 1)
+          sources.set(origin.stepRef, item);
+      }
       item.ref = ref;
       item.dependencies = item.dependencies.map(rename);
       if (item.navigation.kind !== 'entry')
@@ -63,7 +80,7 @@ function prefixOf(
             afterStepRef: rename(result.afterStepRef),
           })),
         };
-      originals.set(ref, item);
+      occurrences.add(ref);
       steps.push(item);
     }
     for (const item of prefix) {
@@ -75,7 +92,7 @@ function prefixOf(
           params[name] = variables.get(value) ?? value;
     }
   }
-  return { steps, domainSeeds: [...seeds.values()] };
+  return { steps, domainSeeds: [...seeds.values()], sources };
 }
 export function compileReadStories(
   model: DomainModelDocument,
@@ -92,31 +109,23 @@ export function compileReadStories(
   const output: AcceptanceFlow[] = [];
   for (const story of model.readStories) {
     if (storyId && storyId !== story.id) continue;
+    const { sources, ...prefix } = prefixOf(story, byId);
     const flow: AcceptanceFlow = {
       id: story.id,
       storyKind: 'primary',
       tier: 'happy',
       origin: 'authored',
       primaryContextRef: story.primaryContextRef,
-      ...prefixOf(story, byId),
+      ...prefix,
     };
     const { steps } = flow;
-    const findSource = (ref: string) =>
-      steps.find(
-        (s) =>
-          s.ref === ref ||
-          s.ref === `${story.id}#${ref}` ||
-          s.ref.endsWith(`#${ref}`) ||
-          (s.ref.startsWith(`${ref.split('#')[0]}#`) &&
-            s.ref.endsWith(`.${ref.split('#')[1]}`)),
-      );
     for (const step of [...story.steps].sort(
       (a, b) => a.sequence - b.sequence,
     )) {
       const ref = `${story.id}#${step.id}`;
       const route = bindings.get(ref) ?? compilerFail(ref, 'Unbound GET');
       const source = step.sourceStepRef
-        ? findSource(step.sourceStepRef)
+        ? sources.get(step.sourceStepRef)
         : undefined;
       if (step.sourceStepRef && !source)
         return compilerFail(
@@ -163,7 +172,9 @@ export function compileReadStories(
         dependencies.add(provider.ref);
       }
       const query = new URLSearchParams(
-        Object.entries(step.queryParams ?? {}).map(([k, v]) => [k, String(v)]),
+        Object.entries(step.queryParams ?? {}).map(
+          ([k, v]) => [k, String(v)] as [string, string],
+        ),
       ).toString();
       const path = route.path + (query ? `?${query}` : '');
       const get: AcceptanceStep = {
@@ -223,6 +234,7 @@ export function compileReadStories(
           });
         }
       }
+      sources.set(step.id, get);
       steps.push(get);
     }
     output.push(flow);

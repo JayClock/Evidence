@@ -29,6 +29,7 @@ it('rejects missing contract resources even when the host manifest is rehashed',
     for (const file of [
       'schemas/acceptance-plan.schema.json',
       'schemas/default-product-inventory.json',
+      'src/developmentReplayCore.ts',
     ]) {
       const bundled = path.join(dir, file);
       const bytes = await readFile(bundled);

@@ -104,12 +104,21 @@ export const targetHostSchema = z
     );
   }, 'Expected an HTTP(S) origin without credentials, path, query or fragment');
 
+const development = z.strictObject({
+  types: z.array(z.literal('typescript')).max(1).optional(),
+  mock: z
+    .array(z.enum(['http', 'msw']))
+    .refine((items) => new Set(items).size === items.length, 'Duplicate target')
+    .optional(),
+});
+
 export const workspaceConfigSchema = z
   .strictObject({
     delivery: z
       .strictObject({
         agentsMd: z.boolean().default(true),
         githubWorkflows: z.boolean().default(true),
+        development: development.optional(),
         auth: deliveryAuthSchema.prefault({}),
         idempotency: deliveryIdempotencySchema.prefault({}),
         cache: deliveryCacheSchema.prefault({}),

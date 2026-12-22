@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { deliveryOccurrenceExample } from '@evidence/acceptance-compiler';
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { Badge, Button, httpMethodStyle } from '@evidence/desktop-ui-kit';
@@ -32,7 +33,8 @@ export function ChainStepSample({
         method === route?.method &&
         path === route.path,
     );
-  const example = route?.examples.find(({ label }) => label === target.stepRef);
+  const example =
+    route && deliveryOccurrenceExample(route, flowId ?? null, target.stepRef);
   const path =
     compiled?.navigation.kind === 'entry'
       ? compiled.navigation.path

@@ -224,8 +224,7 @@ function CallFields({
   hasAttribute?: (name: string) => boolean;
 }) {
   const { step } = call;
-  const authoredRef = canonicalStepRef(step.storyId, step.stepId);
-  const example = contractExample(route, step.ref, authoredRef);
+  const example = contractExample(route, call.flow.storyId, step.ref);
   if (!example || example.expectedStatus >= 400) return null;
 
   const values = { ...example.value, ...example.requestBody };
@@ -528,8 +527,8 @@ export function StoryGapRadar({
     selectedExample &&
     routeCalls.filter(
       ({ flow, step }) =>
-        flow.storyId === selectedExample.storyId &&
-        step.ref === selectedExample.label,
+        flow.storyId === selectedExample.flowId &&
+        step.ref === selectedExample.occurrenceId,
     );
   const sourceLocation = call
     ? call.location

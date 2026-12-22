@@ -15,6 +15,9 @@
       "path": "../evidence-api/tsconfig.lib.json"
     },
     {
+      "path": "../evidence-fulfillment/tsconfig.lib.json"
+    },
+    {
       "path": "../evidence-acceptance-compiler/tsconfig.lib.json"
     },
     {

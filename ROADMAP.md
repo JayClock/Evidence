@@ -40,7 +40,7 @@ P0 至 P2 表示优先级。跟踪 Issue 记录范围、决策和验收标准。
 - **业务决策历史** [#8](https://github.com/evidence-modeling/Evidence/issues/8)。从一条规则回查当时的争议、备选方案与选择依据。规则修订后，可以定位受影响的故事、实现任务和验收义务。
 - **对照业务约定与运行结果** [#9](https://github.com/evidence-modeling/Evidence/issues/9)。对照同一次调用的故事预期、服务端返回值和 HTTP 断言。指出核算偏差，无法关联时说明缺少哪项证据。结论仅适用于本次调用。
 - **外部编码助手交接案例** [#10](https://github.com/evidence-modeling/Evidence/issues/10)。用[商品询价与订单签约](https://github.com/evidence-modeling/example-commodity-rfp)演示新会话如何独立读取验收规格。修改一条业务规则后，仅凭两版交付物定位受影响的条件，在授权测试部署上复现偏差、修复并复测。
-- **OpenAPI 类型与 Mock 服务生成** [#11](https://github.com/evidence-modeling/Evidence/issues/11)。作为可选的下游集成，从已审阅的 OpenAPI 3.1 契约和故事样例生成前后端类型与本地 Mock 服务，保留只读派生字段和 `422`、`409` 等错误场景。通过 `evidence export --verify` 检查所选生成物是否同步。Mock 结果仅供开发调试。
+- **OpenAPI 类型与场景回放** [#11](https://github.com/evidence-modeling/Evidence/issues/11)。按需从 OpenAPI 3.1 导出 TypeScript 类型，按同版 HTTP 验收计划发布可供本地 HTTP 和 MSW 回放的场景。用[采购案例](apps/docs/guide/examples.md#采购签约与场景回放)检查只读总价、`422` 禁填和 `409` 重复请款。`evidence export --verify` 核验产物，服务验收只认可真实测试部署。
 
 ### P2 · 简化下游工程起步
 
@@ -89,7 +89,7 @@ Add a scenario to a [tracking issue](https://github.com/evidence-modeling/Eviden
 - **Business decision history** [#8](https://github.com/evidence-modeling/Evidence/issues/8). Trace a rule back to the original disagreement, alternatives and rationale. When the rule changes, identify affected stories, implementation tasks and acceptance obligations.
 - **Expected and observed behavior** [#9](https://github.com/evidence-modeling/Evidence/issues/9). Compare story expectations, service responses and HTTP assertions for a single invocation. Identify calculation errors and explain any missing or unmatched evidence. Limit the conclusion to that invocation.
 - **External coding agent handoff example** [#10](https://github.com/evidence-modeling/Evidence/issues/10). Use the [commodity procurement example](https://github.com/evidence-modeling/example-commodity-rfp) to show how a fresh session can read the acceptance specification independently. After a rule changes, identify affected criteria from the two sets of deliverables alone, then reproduce the discrepancy, fix it and rerun checks on an authorized test deployment.
-- **OpenAPI types and mock services** [#11](https://github.com/evidence-modeling/Evidence/issues/11). Offer optional downstream generation of frontend and backend types and a local mock service from reviewed OpenAPI 3.1 contracts and story examples. Preserve read-only derived fields and error cases such as `422` and `409`. Detect stale outputs selected for generation with `evidence export --verify`. Mock results are for development and debugging only.
+- **OpenAPI types and scenario replay** [#11](https://github.com/evidence-modeling/Evidence/issues/11). Opt into TypeScript types from OpenAPI 3.1 and local HTTP or MSW replay from the matching HTTP acceptance plan. The [procurement example](apps/docs/en/guide/examples.md#procurement-with-typescript-http-and-msw) covers the read-only total, `422` forbidden input and `409` duplicate billing. Use `evidence export --verify` to check the publication. Service acceptance requires a real test deployment.
 
 ### P2 · Simplify downstream implementation
 

@@ -730,6 +730,35 @@ it('previews delivery policy, warns before saving and notifies the workspace aft
   expect(screen.queryByText(/Breaking Change/)).not.toBeInTheDocument();
 });
 
+it('independently saves and disables development products without a contract warning', async () => {
+  const { update } = setupWorkspace();
+  const types = await screen.findByRole('switch', { name: 'TypeScript 类型' });
+  const http = screen.getByRole('switch', { name: '本地 HTTP Mock' });
+  const msw = screen.getByRole('switch', { name: 'MSW 处理器' });
+  for (const input of [types, http, msw]) {
+    expect(input).not.toBeChecked();
+    fireEvent.click(input);
+  }
+  fireEvent.click(http);
+  expect(screen.queryByText(/Breaking Change/)).toBeNull();
+  fireEvent.click(save());
+  await waitFor(() => expect(update).toHaveBeenCalledOnce());
+  expect(update.mock.calls[0]![0].config.delivery.development).toEqual({
+    types: ['typescript'],
+    mock: ['msw'],
+  });
+  await screen.findByText(/工作区设置已保存/);
+  expect(msw).toBeChecked();
+  expect(http).not.toBeChecked();
+  fireEvent.click(types);
+  fireEvent.click(msw);
+  fireEvent.click(save());
+  await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+  expect(update.mock.calls[1]![0].config.delivery).not.toHaveProperty(
+    'development',
+  );
+});
+
 it('saves delivery policy and polling changes together with a contract warning', async () => {
   const { update } = setupWorkspace();
   await selectSetting('认证方案', 'Bearer');

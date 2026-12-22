@@ -95,6 +95,8 @@ For manual dispatch or reuse from a deployment workflow, supply `target_url` and
 
 ### Isolate test deployments
 
+Allow an unauthenticated `HEAD` request to the configured target, even for a scoped run or a selection with zero flows. This check does not count as an executed business step. If `test`, `verify acceptance` or `verify contract-fuzz` detects `X-Evidence-Mock: 1`, it exits with a diagnostic and leaves saved reports untouched. Check the exit status before collecting reports so an earlier run cannot supply evidence for this job.
+
 Send requests only to an authorized test service. Use a resettable ledger and isolate test credentials by role and actor. The service gate runs with its service target and applicable business prerequisites. It requires no UI deployment, browser or frontend report. When upgrading, remove obsolete UI inputs and secret forwarding from callers of the reusable workflow. Product teams run [frontend tests](./ai-coding-workflow) in their own pipelines.
 
 ## Step 3: Per-Service Testing, Stub Maps, and Reports
@@ -130,12 +132,11 @@ evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL" --mo
 
 When the runner returns valid reports, `.evidence/reports/schemathesis.json` preserves the native summary and `schemathesis.xml` preserves JUnit results per operation. The workflow uploads both after redaction.
 
-## Bridging Frontend & Backend Coding: From OpenAPI 3.1 to the E2E Repair Loop
+## Separate mock tests from service acceptance
 
-Evidence intentionally does not write application code; instead, it connects parallel client/server development and backend verification into a single automated pipeline:
-
-1. **Shared Types & Mock Starting Points**: `.evidence/delivery/release/openapi.json` is a **standard OpenAPI 3.1 specification with zero `x-evidence-*` extensions**, pre-populated with story-derived request and read-only response examples. Until native generators on the [Roadmap](https://github.com/evidence-modeling/Evidence/blob/main/ROADMAP.md) land, teams can plug `openapi.json` straight into standard OpenAPI ecosystem tools such as `openapi-typescript`, `orval`, Prism, or MSW to derive frontend/backend types and mock servers—unblocking UI work before backend persistence exists.
-2. **Hurl-Inspired Black-Box HTTP E2E Pipeline**: `.evidence/acceptance/evidence-acceptance.json` (containing AcceptancePlan and paired with the generated Bruno `.bru` collection) compiles domain stories into a repeatable HTTP pipeline. Sharing the declarative spirit of tools like Hurl, `evidence test` adds dynamic `Location` and HAL hypermedia link following, async `ev:result` polling, `readOnly` override rejections (`422` / `409`), and response schema drift checks. For incremental slice-based local coding, see [Driving AI Coding with Evidence](./ai-coding-workflow).
+1. **Verify the publication offline.** Commit [selected development outputs](../reference/workspace-layout#optional-development-outputs) with the contract and plan. Run `evidence export --verify` before consuming them. It recomputes the publication without writing files, starting a server or contacting a registry. Missing, edited, stale or retired managed files and changes to generation settings require review and a full export.
+2. **Run client tests separately.** Type-check against `types/api.d.ts` and use [HTTP or MSW](../guide/examples#procurement-with-typescript-http-and-msw) for declared scenarios. Keep client results and coverage outside `.evidence/reports/acceptance.json`. OpenAPI examples illustrate payloads. Only the scenario package supplies the ordered replay, including prerequisites and rejection cases.
+3. **Verify an authorized deployment.** Disable interception and set `--target` to the controlled test deployment. Keep Prism response checks enabled. Run Bruno and `evidence test` or `evidence verify acceptance` against isolated data. `X-Evidence-Mock: 1` invalidates the target. The CLI exits nonzero even with `--allow-drift` or a policy permitting zero executions. The generated Bruno checks reject marked responses too. The header guards against accidental use. Pin the target independently in CI.
 
 <span id="walkthrough-·-sync-check-overdue-payment-rejection"></span>
 

@@ -103,8 +103,8 @@ export function DomainBoundaryZoomView({
     const stepRef = canonicalStepRef(story.id, step.id);
     const exactRoutes = matchingRoutes.filter(({ examples }) =>
       examples.some(
-        ({ label, storyId, stepId }) =>
-          label === stepRef || (storyId === story.id && stepId === step.id),
+        ({ flowId, occurrenceId }) =>
+          flowId === story.id && occurrenceId === stepRef,
       ),
     );
     const route =

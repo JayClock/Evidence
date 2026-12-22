@@ -50,6 +50,7 @@ import type { HealthAction } from '../../model/modelHealthFindings';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import type { DocumentationOperation } from '@evidence/desktop-contracts/delivery';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
+import { DevelopmentProducts } from './DevelopmentProducts';
 import { DeliveryStatusDetails } from './DeliveryStatusDetails';
 import { StoryGapRadar } from './StoryGapRadar';
 import { FlowReviewWorkspace } from './FlowReviewWorkspace';
@@ -702,6 +703,12 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                 Bruno 黑盒验收
               </TabsTrigger>
             </TabsList>
+            {sync?.kind === 'synced' && sync.development && (
+              <DevelopmentProducts
+                publication={sync.development}
+                current={allowDebug}
+              />
+            )}
             <Popover>
               <PopoverTrigger asChild>
                 <Button

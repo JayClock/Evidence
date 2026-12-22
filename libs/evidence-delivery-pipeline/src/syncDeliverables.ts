@@ -53,6 +53,14 @@ import { agentEntriesOf } from './publication/agentEntries.js';
 import { includesPublication, markdownFile } from './publishedMarkdown.js';
 import { renderDeliverables } from './renderDeliverables.js';
 import {
+  developmentChanges,
+  developmentNavigation,
+  readDevelopmentManifest,
+  retiredDevelopmentFiles,
+  type DevelopmentManifest,
+  type DevelopmentSummary,
+} from './development.js';
+import {
   documentationDigests,
   type DocumentationProjector,
 } from './documentationProjector.js';
@@ -122,6 +130,10 @@ export interface WorkspaceDeliverablesPlan {
   documentationFiles?: Files;
   acceptanceFiles?: Files;
   implementationFiles?: Files;
+  developmentFiles?: Files;
+  development?: DevelopmentSummary;
+  previousDevelopment?: DevelopmentManifest;
+  retireDevelopment?: boolean;
   workflows?: Files;
   products: readonly ExportProduct[];
   workspaceIndex?: Rendered['workspaceIndex'];
@@ -248,6 +260,9 @@ export async function planWorkspaceDeliverables(
     tests && !openapi
       ? partialRelease(workspace, document.manifest.id, verify)
       : undefined;
+  const retireDevelopment = openapi && (tests || clearAcceptance);
+  const previousDevelopment =
+    openapi || tests ? readDevelopmentManifest(workspace.root) : undefined;
   const rendered =
     openapi || tests
       ? await render(document, {
@@ -259,6 +274,9 @@ export async function planWorkspaceDeliverables(
             | DeliveryContract
             | undefined,
           existingRelease,
+          previousDevelopment: retireDevelopment
+            ? undefined
+            : previousDevelopment,
           removal: options.removal,
           documentationProjector: options.documentationProjector,
         })
@@ -303,6 +321,10 @@ export async function planWorkspaceDeliverables(
   }
   const plan: WorkspaceDeliverablesPlan = {
     modelId: document.manifest.id,
+    developmentFiles: rendered?.developmentFiles,
+    development: rendered && developmentNavigation(rendered.developmentFiles),
+    previousDevelopment,
+    retireDevelopment,
     implementationInput: verify ? rendered?.implementationInput : undefined,
     storyFiles: rendered?.storyFiles,
     releaseFiles: openapi ? rendered?.releaseFiles : undefined,
@@ -359,6 +381,8 @@ export async function planWorkspaceDeliverables(
                 documentation:
                   !!rendered?.documentationFiles ||
                   existingRelease?.documentation,
+                development:
+                  rendered && developmentNavigation(rendered.developmentFiles),
               },
             ),
             agentEntryBlock: renderAgentsEntryBlock(),
@@ -506,6 +530,26 @@ export const verifyWorkspaceDeliverables = bindDefaultProduct(
       if (!bytes) add('missing', [file]);
       else if (!bytes.equals(Buffer.from(content))) add('modified', [file]);
     }
+    if (plan.developmentFiles) {
+      const directory = path.join(
+        workspace.root,
+        WORKSPACE_RELATIVE_PATHS.developmentDir,
+      );
+      for (const [name, content] of Object.entries(plan.developmentFiles)) {
+        const file = path.join(directory, name);
+        const bytes = readWorkspaceFile(workspace.root, file);
+        if (!bytes) add('missing', [file]);
+        else if (!bytes.equals(Buffer.from(content))) add('modified', [file]);
+      }
+      if (plan.retireDevelopment && plan.previousDevelopment)
+        for (const name of retiredDevelopmentFiles(
+          plan.previousDevelopment,
+          plan.developmentFiles,
+        )) {
+          const file = path.join(directory, name);
+          if (entryAt(file)) add('extra', [file]);
+        }
+    }
     if (managed) {
       add('missing', managed.missing);
       add('modified', managed.stale);
@@ -625,6 +669,15 @@ function publicationFiles(
       previous: readWorkspaceFile(root, file),
     })),
     ...agentEntriesOf(workspace, plan.agentEntryBlock, true),
+    ...(plan.developmentFiles
+      ? developmentChanges(
+          root,
+          plan.modelId,
+          plan.developmentFiles,
+          !!plan.retireDevelopment,
+          plan.previousDevelopment,
+        )
+      : []),
   ];
 }
 
@@ -684,7 +737,8 @@ export async function commitWorkspaceDeliverables(
     );
   const files = publicationFiles(workspace, plan);
   const changedFiles = files.flatMap(({ file, content, previous }) =>
-    content !== undefined && !previous?.equals(content)
+    content !== undefined &&
+    (content === null ? !!previous : !previous?.equals(content))
       ? [{ file, content }]
       : [],
   );

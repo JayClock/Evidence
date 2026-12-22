@@ -153,6 +153,128 @@
     {
       "availability": "current",
       "cutover": "K2.1",
+      "id": "development.typescript",
+      "implementation": {
+        "id": "pipeline.typescript",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "OpenAPI",
+          "version": "3.1"
+        }
+      ],
+      "output": {
+        "kind": "TypeScriptDeclarations"
+      },
+      "phase": "export",
+      "requires": [
+        "openapi.single"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/delivery/development/types/api.d.ts",
+          "when": "always"
+        }
+      ],
+      "scope": "typescript"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "development.scenarios",
+      "implementation": {
+        "id": "pipeline.scenarios",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "OpenAPI",
+          "version": "3.1"
+        },
+        {
+          "kind": "AcceptancePlan"
+        }
+      ],
+      "output": {
+        "kind": "DevelopmentScenarios"
+      },
+      "phase": "export",
+      "requires": [
+        "openapi.single",
+        "acceptance.plan"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/delivery/development/mock/scenarios.json",
+          "when": "always"
+        }
+      ],
+      "scope": "scenarios"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "development.msw",
+      "implementation": {
+        "id": "pipeline.msw",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "DevelopmentScenarios"
+        }
+      ],
+      "output": {
+        "kind": "MswHandlers"
+      },
+      "phase": "export",
+      "requires": [
+        "development.scenarios"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/delivery/development/mock/msw/handlers.ts",
+          "when": "always"
+        }
+      ],
+      "scope": "msw"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
+      "id": "development.manifest",
+      "implementation": {
+        "id": "pipeline.developmentManifest",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "OpenAPI",
+          "version": "3.1"
+        },
+        {
+          "kind": "DevelopmentProducts"
+        }
+      ],
+      "output": {
+        "kind": "DevelopmentManifest"
+      },
+      "phase": "export",
+      "requires": [
+        "openapi.single"
+      ],
+      "resources": [
+        {
+          "path": ".evidence/delivery/development/manifest.json",
+          "when": "always"
+        }
+      ],
+      "scope": "development"
+    },
+    {
+      "availability": "current",
+      "cutover": "K2.1",
       "extension": {
         "authorized": true,
         "capabilities": [
@@ -1042,6 +1164,7 @@
   "selection": {
     "agents": "default-with-navigation-unless-disabled",
     "autoSyncWithoutStories": "retire-owned-acceptance-assets",
+    "development": "explicit-targets-only",
     "github": "default-unless-disabled",
     "navigation": "selected-model-outputs",
     "openapi": "default-unless-tests-only",

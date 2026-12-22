@@ -33,6 +33,22 @@ const schemaChildren = new Set([
   'unevaluatedItems',
   'contentSchema',
 ]);
+const schemaKeywords = new Set([
+  '$ref',
+  '$dynamicRef',
+  'type',
+  'const',
+  'enum',
+  'properties',
+  'items',
+  'required',
+  'allOf',
+  'anyOf',
+  'oneOf',
+]);
+const looksLikeSchema = (value: unknown) =>
+  isRecord(value) && Object.keys(value).some((key) => schemaKeywords.has(key));
+
 const oasMaps = new Set([
   'paths',
   'responses',
@@ -46,6 +62,50 @@ const oasMaps = new Set([
   'requestBodies',
   'securitySchemes',
 ]);
+
+/** Exclude example annotations from execution identity. Preserve property names,
+ * schema literals and extensions, even when they contain an `examples` key. */
+export function withoutContractExamples(
+  input: unknown,
+  position: 'oas' | 'map' | 'schema' | 'schemaMap' | 'schemaProperty' = 'oas',
+): unknown {
+  if (Array.isArray(input)) {
+    let result: unknown[] | undefined;
+    for (const [index, item] of input.entries()) {
+      const projected = withoutContractExamples(item, position);
+      if (projected !== item) (result ??= input.slice())[index] = projected;
+    }
+    return result ?? input;
+  }
+  if (!isRecord(input)) return input;
+  let result: Record<string, unknown> | undefined;
+  for (const [key, value] of Object.entries(input)) {
+    let child: typeof position;
+    if (position === 'schemaMap') child = 'schemaProperty';
+    else if (position === 'map') child = 'oas';
+    else if (
+      (key === 'example' || key === 'examples') &&
+      !looksLikeSchema(value)
+    ) {
+      delete (result ??= { ...input })[key];
+      continue;
+    } else if (position === 'schema' || position === 'schemaProperty') {
+      if (schemaMaps.has(key)) child = 'schemaMap';
+      else if (schemaLists.has(key) || schemaChildren.has(key))
+        child = 'schema';
+      else continue;
+    } else {
+      if (key.startsWith('x-') || key === 'default' || key === 'security')
+        continue;
+      if (key === 'schema') child = 'schema';
+      else if (key === 'schemas') child = 'schemaMap';
+      else child = oasMaps.has(key) && !Array.isArray(value) ? 'map' : 'oas';
+    }
+    const projected = withoutContractExamples(value, child);
+    if (projected !== value) (result ??= { ...input })[key] = projected;
+  }
+  return result ?? input;
+}
 
 /** Visit OpenAPI reference positions without traversing literal example or schema instance data. */
 export function visitContractReferences(

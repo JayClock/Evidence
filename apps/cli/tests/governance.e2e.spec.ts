@@ -212,7 +212,7 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
       steps: [],
       emptyReason: expect.stringContaining('No incremental flows'),
     });
-    expect(requests).toEqual([]);
+    expect(requests.splice(0)).toEqual(['HEAD /']);
 
     writeFileSync(
       manifest,

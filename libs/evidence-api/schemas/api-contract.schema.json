@@ -862,6 +862,12 @@
                 "items": {
                   "type": "object",
                   "properties": {
+                    "flowId": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "occurrenceId": {
+                      "$ref": "#/$defs/__schema2"
+                    },
                     "storyId": {
                       "$ref": "#/$defs/__schema2"
                     },
@@ -895,6 +901,8 @@
                     }
                   },
                   "required": [
+                    "flowId",
+                    "occurrenceId",
                     "storyId",
                     "storyKind",
                     "stepId",

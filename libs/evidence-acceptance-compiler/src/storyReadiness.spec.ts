@@ -195,12 +195,14 @@ it.each([1, 2, 4, 7])(
     const { steps } = result.flows[0]!;
     for (const [index, step] of story.steps.entries()) {
       const example = includeExample({
+        flowId: story.id,
+        occurrenceId: `${story.id}#${step.id}`,
         storyId: story.id,
         stepId: step.id,
         storyKind: story.kind,
         label: step.id,
         expectedStatus: 201,
-        value: step.values,
+        value: { ...step.values, id: 'uncompiled', invented: 'foreign' },
       });
       if (index >= frontier) {
         expect(example).toBe(false);
@@ -211,6 +213,7 @@ it.each([1, 2, 4, 7])(
       expect(example).toMatchObject({
         value: { id: actual.generatedId, signed_at: step.asOf },
       });
+      expect(example).not.toHaveProperty('value.invented');
     }
   },
 );
@@ -267,7 +270,7 @@ it('stops at the first failure when a draft depends on a later step', () => {
         );
       return {
         flow: compiled.flows[0]!,
-        exampleValues: compiled.exampleValues,
+        examples: compiled.examples,
       };
     },
     () => true,

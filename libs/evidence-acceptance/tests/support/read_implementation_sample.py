@@ -129,6 +129,22 @@ class Publication:
         require(plan['kind'] == 'AcceptancePlan'
                 and set(plan) == {'kind', 'source', 'data'}
                 and plan['source'] == self.manifest['source'], 'plan source or shape')
+        data = plan['data']
+        require('examples' in data and 'exampleValues' not in data, 'Obsolete plan. Run evidence export.')
+        examples = data['examples']
+        for ref, fact in examples.items():
+            require(plan_digest(fact) == ref, 'example digest')
+        seen = set()
+        for flow in data['flows']:
+            require(flow['id'] not in seen and set(flow['dependsOnFlows']) <= seen, 'flow dependency')
+            seen.add(flow['id'])
+            occurrences = set()
+            for step in flow['steps']:
+                require(step['occurrenceId'] not in occurrences, 'duplicate occurrence')
+                occurrences.add(step['occurrenceId'])
+                if 'exampleRef' in step:
+                    fact = examples.get(step['exampleRef'])
+                    require(fact and fact['origin'] == step['provenance'], 'example origin')
         require(plan_digest(plan) == self.inventory['planDigest'], 'acceptance plan digest')
         self.flows = {flow['id']: flow for flow in plan['data']['flows']}
         self.obligations = {item['obligationId']: item for item in plan['data']['obligations']}

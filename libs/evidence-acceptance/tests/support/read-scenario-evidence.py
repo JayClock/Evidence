@@ -30,6 +30,20 @@ def step_of(flow, occurrence_id):
     )
 
 
+def example_of(data, step):
+    example = data['examples'].get(step.get('exampleRef'))
+    if not example or example['origin'] != step['provenance']:
+        raise ValueError(f"{step['occurrenceId']}: missing or mismatched example")
+    return example['value']
+
+
+def unique_members(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError('Duplicate JSON member')
+    return result
+
+
 def obligations_of(data, flow, step):
     return [
         obligation for obligation in data["obligations"]
@@ -59,6 +73,9 @@ def signing_scenario(data, flow_id):
     detail = step_of(flow, f"{flow_id}#bill#discover")
     if detail["navigation"] != {"kind": "follow-location", "fromStepRef": occurrence_id}:
         raise ValueError(f"{occurrence_id}: detail read has the wrong source")
+    sample = example_of(data, step)
+    if example_of(data, detail) != sample or sample[AMOUNT] != amount['assertion']['expected']:
+        raise ValueError(f"{occurrence_id}: detail or amount disagrees with the signing fact")
     navigation = step["navigation"]
     if navigation["kind"] == "follow-hal":
         action_source = step_of(flow, navigation["fromStepRef"])
@@ -90,6 +107,7 @@ def signing_scenario(data, flow_id):
         "request": select(step, "occurrenceId", "inputs", "actingRoleRef", "navigation", "status"),
         "operation": select(step["route"], "operationId", "method", "path"),
         "amount": amount,
+        "example": sample,
         "detail": select(detail, "occurrenceId", "navigation", "actingRoleRef", "status")
         | select(detail["route"], "method", "path"),
         "rejection": {
@@ -127,9 +145,10 @@ def async_payment(data):
 
 
 def main():
-    plan = json.load(sys.stdin)
-    if plan["kind"] != "AcceptancePlan" or "schemaVersion" in plan:
-        raise ValueError("Expected current AcceptancePlan shape")
+    plan = json.load(sys.stdin, object_pairs_hook=unique_members)
+    if (plan['kind'] != 'AcceptancePlan' or set(plan) != {'kind', 'source', 'data'}
+            or 'exampleValues' in plan['data'] or 'examples' not in plan['data']):
+        raise ValueError('Expected current AcceptancePlan. Run evidence export.')
     data = plan["data"]
     if sys.argv[1:] == ["procurement"]:
         scenarios = [

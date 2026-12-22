@@ -8,8 +8,10 @@ import {
   authProfilesEnv,
   BlockedAcceptance,
   MissingAuthProfileError,
+  MockTargetError,
   parseAuthProfiles,
   prepareAcceptancePlan,
+  probeTarget,
   validateTargetUrl,
   type AcceptanceRunOptions,
 } from '@evidence/acceptance/runner';
@@ -24,29 +26,6 @@ import {
   renderAcceptanceReportFiles,
   requireAcceptanceReportFormats,
 } from './acceptanceReportFormats.js';
-async function healthProbe(
-  target: string,
-  timeoutMs: number,
-  signal?: AbortSignal,
-): Promise<void> {
-  try {
-    // Any HTTP response (including 404/405) proves reachability. Never require a
-    // private health endpoint, follow redirects, or mutate state with a POST.
-    const response = await fetch(target, {
-      method: 'HEAD',
-      redirect: 'manual',
-      signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])
-        : AbortSignal.timeout(timeoutMs),
-    });
-    await response.body?.cancel();
-  } catch (error) {
-    signal?.throwIfAborted();
-    throw new Error(
-      `Target ${target} is unreachable. Ensure your backend service is running.\n${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
-}
 
 export interface AcceptanceInput
   extends Pick<
@@ -82,7 +61,15 @@ export function acceptWorkspace(root: string, input: AcceptanceInput) {
       input.binding,
       input.signal,
     );
-    return (await prepareWorkspaceAcceptance(inputs, input)).execute();
+    const prepared = await prepareWorkspaceAcceptance(inputs, input);
+    return prepared.execute().catch((error: unknown) => {
+      if (error instanceof MockTargetError)
+        throw new AcceptanceInputError(
+          'ACCEPTANCE_INPUT_INVALID',
+          error.message,
+        );
+      throw error;
+    });
   };
   return input.writeReports ? withWorkspaceLease([root], run) : run();
 }
@@ -160,10 +147,9 @@ export async function prepareWorkspaceAcceptance(
       baseline,
       strictDrift,
       concurrency: input.concurrency ?? acceptance.concurrency,
-      preflight:
-        scope || !targetUrl
-          ? undefined
-          : () => healthProbe(targetUrl, timeoutMs, signal),
+      preflight: targetUrl
+        ? () => probeTarget(targetUrl, timeoutMs, signal)
+        : undefined,
     });
   const prepared = await prepare().catch((error: unknown) => {
     signal?.throwIfAborted();

@@ -143,6 +143,8 @@ const route = z.strictObject({
     .min(1),
   examples: z.array(
     z.strictObject({
+      flowId: id,
+      occurrenceId: id,
       storyId: id,
       storyKind: z.enum(STORY_KINDS),
       stepId: id,

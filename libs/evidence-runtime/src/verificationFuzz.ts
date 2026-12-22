@@ -1,11 +1,17 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 import { readPublishedOpenApi } from '@evidence/api';
-import { validateTargetUrl } from '@evidence/acceptance/runner';
+import {
+  MockTargetError,
+  probeTarget,
+  validateTargetUrl,
+} from '@evidence/acceptance/runner';
+import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
 import {
   buildValidationReport,
   buildVerificationPlan,
@@ -59,6 +65,29 @@ async function runSchemathesis(
       path.join(cwd, 'schemathesis.toml'),
       header ? '[headers]\nAuthorization = "${EVIDENCE_AUTHORIZATION}"\n' : '',
     );
+    // Schemathesis sees the operation responses, including paths served by
+    // a different backend than the root probe. Retain only the marker.
+    await writeFile(
+      path.join(cwd, 'evidence_target.py'),
+      `from pathlib import Path
+import schemathesis
+
+invalid_target = False
+
+@schemathesis.hook
+def before_call(ctx, case, kwargs):
+    if invalid_target:
+        raise RuntimeError("Invalid development mock target")
+
+@schemathesis.hook
+def after_call(ctx, case, response):
+    global invalid_target
+    if "x-evidence-mock" in response.headers:
+        invalid_target = True
+        Path("mock-target").touch()
+        raise RuntimeError("Invalid development mock target")
+`,
+    );
     const args = [
       '--config-file',
       'schemathesis.toml',
@@ -88,10 +117,12 @@ async function runSchemathesis(
       PATH: process.env.PATH,
       SystemRoot: process.env.SystemRoot,
       HOME: cwd,
+      SCHEMATHESIS_HOOKS: 'evidence_target',
       EVIDENCE_AUTHORIZATION: header?.slice(15),
     };
     const child = spawn('st', args, { cwd, stdio: 'ignore', env });
     const [exit] = await once(child, 'close');
+    if (existsSync(path.join(cwd, 'mock-target'))) throw new MockTargetError();
     const native = JSON.parse(
       await readFile(path.join(cwd, 'summary.json'), 'utf8'),
     ) as unknown;
@@ -169,9 +200,11 @@ export async function verifyContractFuzz(
       ? 'The model or published OpenAPI contract is invalid. Check the workspace and run evidence export.'
       : 'The published OpenAPI contract is required');
   let schemathesis: VerificationResult['schemathesis'];
+  let invalidTarget = false;
   let executionError = invalid;
   if (task.applicability === 'applicable' && contract && target) {
     try {
+      await probeTarget(target, DEFAULT_WORKSPACE_CONFIG.acceptance.timeoutMs);
       const { summary, reports } = await runSchemathesis(
         contract.bytes,
         target,
@@ -204,15 +237,21 @@ export async function verifyContractFuzz(
         cases.generated > cases.without_checks
       )
         observation = 'passed';
-    } catch {
-      reason = `Schemathesis ${version} did not return valid JSON and JUnit results. Check st on PATH, authorization and the deployment.`;
+    } catch (error) {
+      if (error instanceof MockTargetError) {
+        invalidTarget = true;
+        reason = error.message;
+      } else
+        reason = `Schemathesis ${version} did not return valid JSON and JUnit results. Check st on PATH, authorization and the deployment.`;
       executionError = true;
     }
   }
   executionError ||= observation === 'error';
-  const code = executionError
-    ? 'CONTRACT_FUZZ_ERROR'
-    : `CONTRACT_FUZZ_${observation.toUpperCase()}`;
+  const code = invalidTarget
+    ? MockTargetError.code
+    : executionError
+      ? 'CONTRACT_FUZZ_ERROR'
+      : `CONTRACT_FUZZ_${observation.toUpperCase()}`;
   const observed = observation !== 'missing';
   const validation = buildValidationReport(plan, {
     validatorId: 'cli.schemathesis',

@@ -21,10 +21,11 @@ const scalarDigests = new Map(
 const { workflowFiles, schemaFiles } = inventory;
 export { workflowFiles };
 const deliveryResources = new Map([
-  ...[...scalarDigests.keys(), ...workflowFiles].map((file) => [
-    file,
-    `libs/evidence-delivery-pipeline/${file}`,
-  ]),
+  ...[
+    ...scalarDigests.keys(),
+    ...workflowFiles,
+    ...inventory.developmentFiles,
+  ].map((file) => [file, `libs/evidence-delivery-pipeline/${file}`]),
   ...Object.entries(schemaFiles).flatMap(([owner, files]) =>
     files.map((file) => [`schemas/${file}`, `libs/${owner}/schemas/${file}`]),
   ),

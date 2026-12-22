@@ -1,7 +1,15 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
-import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 
 import path from 'node:path';
 import { tmpdir } from 'node:os';
@@ -38,11 +46,11 @@ afterEach(() => rm(root, { recursive: true, force: true }));
 it('prints green, red and parseable JSON, ignoring a 404 health probe', async () => {
   let amount = 500;
   let extra = false;
-  let requests = 0;
+  let probes = 0;
   const clocks: unknown[] = [];
   const server = createServer((req, res) => {
-    requests++;
     if (req.method === 'HEAD') {
+      probes++;
       res.writeHead(404).end();
       return;
     }
@@ -285,7 +293,8 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
       conclusion: 'failed',
       disposition: { allowContinue: false },
     });
-    const beforeEmptyTier = requests;
+    const beforeEmptyTier = clocks.length;
+    const beforeProbes = probes;
     const emptyTier = [...base, '--tier', 'rule_counterexample'];
     expect(await dispatch(emptyTier, context)).toBe(0);
     expect(output.pop()).toContain('No acceptance flows in the selected tiers');
@@ -318,7 +327,8 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
     expect(emptyJUnit).toContain('tests="0" failures="0" skipped="0"');
     expect(emptyJUnit).toContain('name="evidence.status" value="NOT RUN"');
     expect(emptyJUnit).toContain('name="evidence.executedSteps" value="0"');
-    expect(requests).toBe(beforeEmptyTier);
+    expect(clocks).toHaveLength(beforeEmptyTier);
+    expect(probes).toBe(beforeProbes + 4);
     const verify = ['verify', 'acceptance', '--json', '--target', target];
     expect(
       await dispatch([...verify, '--tier', 'rule_counterexample'], context),
@@ -386,7 +396,8 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
     const absent = JSON.parse(output.pop()!);
     expect(absent.validation.data.coverage.required).toBeGreaterThan(0);
     expect(absent.validation.data.disposition.allowContinue).toBe(false);
-    expect(requests).toBe(beforeEmptyTier);
+    expect(clocks).toHaveLength(beforeEmptyTier);
+    expect(probes).toBe(beforeProbes + 5);
     amount = 500;
     extra = false;
     expect(
@@ -439,6 +450,87 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+it('blocks mock targets on probes, operations and empty stages without publishing evidence', async () => {
+  await deliverWorkspace(root, { openapi: true, tests: true });
+  const methods: string[] = [];
+  let markProbe = true;
+  const server = createServer((req, res) => {
+    methods.push(req.method!);
+    if (markProbe || req.method !== 'HEAD')
+      res.setHeader('X-Evidence-Mock', '1');
+    if (req.method === 'HEAD') res.writeHead(404).end();
+    else res.writeHead(201).end('private mock body');
+  });
+  server.listen(0, '127.0.0.1');
+  try {
+    await once(server, 'listening');
+    const target = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const output: string[] = [];
+    const context = {
+      cwd: root,
+      stdout: (text: string) => output.push(text),
+      stderr: () => undefined,
+      color: false,
+    };
+    const args = ['--target', target, '--json', '--write-reports'];
+    const reports = path.join(root, '.evidence/reports');
+    await mkdir(reports, { recursive: true });
+    const prior = path.join(reports, 'acceptance.json');
+    await writeFile(prior, 'previous deployment');
+    const empty = ['--tier', 'rule_counterexample', '--allow-drift'];
+    const scoped = ['--scope', 'e0d0675e-06b3-5915-af89-0107287723fe'];
+    const pending = [
+      '--tier',
+      'smoke',
+      '--allow-drift',
+      '--gate',
+      'dod',
+      '--allow-pending',
+    ];
+    for (const [stage, flags, probe] of [
+      ['test', empty, true],
+      ['acceptance', empty, true],
+      ['acceptance', scoped, true],
+      ['contract-fuzz', [], true],
+      ['test', pending, false],
+      ['acceptance', pending, false],
+    ] as const) {
+      markProbe = probe;
+      const command = stage === 'test' ? ['test'] : ['verify', stage];
+      expect(await dispatch([...command, ...args, ...flags], context)).toBe(1);
+      const message = output.pop()!;
+      expect(message).toContain('X-Evidence-Mock');
+      expect(message).not.toContain('private mock body');
+      const diagnostic = JSON.parse(message);
+      if (stage === 'test')
+        expect(diagnostic).toMatchObject({
+          passed: false,
+          error: expect.stringContaining('ACCEPTANCE_INPUT_INVALID'),
+        });
+      else
+        expect(diagnostic).toMatchObject({
+          acceptance: null,
+          validation: {
+            data: {
+              conclusion: 'error',
+              disposition: { allowContinue: false },
+              coverage: { executed: 0, passed: 0 },
+              evidence: [],
+              findings: [{ code: 'MOCK_TARGET_INVALID' }],
+            },
+          },
+        });
+      expect(methods.splice(0)).toEqual(
+        markProbe ? ['HEAD'] : ['HEAD', 'POST'],
+      );
+    }
+    expect(await readdir(reports)).toEqual(['acceptance.json']);
+    expect(await readFile(prior, 'utf8')).toBe('previous deployment');
+  } finally {
+    await server[Symbol.asyncDispose]();
   }
 });
 

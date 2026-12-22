@@ -6,7 +6,10 @@ import {
   StoryAnswerSourceSchema,
 } from './agent.js';
 import { z } from 'zod';
-import { implementationQuerySchema } from '@evidence/schema';
+import {
+  implementationQuerySchema,
+  workspaceConfigSchema,
+} from '@evidence/schema';
 
 export const VERSION = { major: 2, minor: 0 } as const;
 export const MAX_FRAME_BYTES = 4 * 1024 * 1024;
@@ -79,7 +82,7 @@ export const parameters = {
   'workspace.configure': z.strictObject({
     ...mutation,
     configRevision: id,
-    config: jsonObject,
+    config: workspaceConfigSchema,
   }),
   'workspace.status': z.strictObject(session),
   'workspace.regenerate': z.strictObject(mutation),
@@ -268,6 +271,19 @@ export const acceptanceIdentity = z
   })
   .refine((v) => v.executedSide === 'current' || !!v.baseline);
 export type AcceptanceIdentity = z.infer<typeof acceptanceIdentity>;
+export type DevelopmentStatus =
+  | { error: string }
+  | {
+      types: readonly string[];
+      mock: readonly string[];
+      flows: readonly string[];
+      unsupported: readonly {
+        flowId: string;
+        occurrenceId: string;
+        reason: string;
+      }[];
+      stale: boolean;
+    };
 export const acceptanceInputCode = z.enum([
   'ACCEPTANCE_INPUT_STALE',
   'ACCEPTANCE_INPUT_INVALID',

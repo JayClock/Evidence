@@ -1,4 +1,5 @@
 import { parseResponsePath } from '@evidence/fulfillment';
+import { withoutContractExamples } from '@evidence/api/delivery';
 import { createDomainGraph, digestOf } from '@evidence/model-core';
 import {
   compactCanonicalJson,
@@ -77,8 +78,26 @@ function policyDigest(
   return digestOf({ execution: { ...execution, auth }, routePolicy, stages });
 }
 
+/** Transport identity for the complete published plan, including example bytes. */
 export const acceptancePlanDigest = (plan: AcceptancePlan): string =>
   digestOf(plan);
+
+/** Bind the runner to executable requests, checks and contract bindings only. */
+export function acceptanceExecutionDigest(
+  plan: AcceptancePlan,
+  openApi?: object,
+) {
+  const { examples: _examples, flows, ...data } = plan.data;
+  return digestOf({
+    source: plan.source,
+    contract: withoutContractExamples(openApi),
+    ...data,
+    flows: flows.map(({ steps, ...flow }) => ({
+      ...flow,
+      steps: steps.map(({ exampleRef: _example, ...step }) => step),
+    })),
+  });
+}
 
 function credentialsOf(
   flow: Pick<AcceptancePlanFlow, 'steps'>,
@@ -431,7 +450,7 @@ function buildPlan(
   } = deliveryPolicy;
   const graph = createDomainGraph(model);
   const {
-    exampleValues,
+    examples,
     flows,
     openApi,
     modelDigest: _modelDigest,
@@ -443,7 +462,7 @@ function buildPlan(
     ...data,
     routePolicy: { cache, idempotency, pagination, hypermedia },
     openApiResponses: {},
-    exampleValues: Object.fromEntries(exampleValues),
+    examples: Object.fromEntries(examples),
     obligations: [],
     flows: flows.map(({ id, steps, dependsOnFlows, ...flow }) => ({
       ...flow,
@@ -558,7 +577,7 @@ export function validateAcceptancePlan(
 
 function executionSuite(data: AcceptancePlan['data']): SuiteProjection {
   const {
-    exampleValues: _examples,
+    examples: _examples,
     storyReadiness: _readiness,
     routePolicy: _policy,
     openApiResponses: _openApiResponses,
@@ -579,6 +598,7 @@ function executionSuite(data: AcceptancePlan['data']): SuiteProjection {
         steps: steps.map(
           ({
             occurrenceId,
+            exampleRef: _example,
             provenance: _origin,
             route,
             fields: _fields,
@@ -615,6 +635,15 @@ export function consumeAcceptancePlan(
   )
     throw new AcceptancePlanError('KIND', 'Expected AcceptancePlan');
   assertJson(raw);
+  if (
+    isRecord(raw.data) &&
+    (Object.hasOwn(raw.data, 'exampleValues') ||
+      !Object.hasOwn(raw.data, 'examples'))
+  )
+    throw new AcceptancePlanError(
+      'SHAPE',
+      'Obsolete acceptance plan. Run evidence export to regenerate the complete delivery.',
+    );
   const result = acceptancePlanSchema.safeParse(raw);
   if (!result.success) throw shapeError(result.error);
   return finishPlan(result.data, expected);
@@ -681,6 +710,7 @@ function validatePlanBindings(
     string,
     { flow: AcceptancePlanFlow; steps: Map<string, AcceptancePlanStep> }
   >();
+  const unusedExamples = new Set(Object.keys(data.examples));
   const routeBindings = new Map<string, string>();
   const operationBindings = new Map<string, string>();
   const obligations = new Map<string, AcceptanceObligation>();
@@ -744,6 +774,7 @@ function validatePlanBindings(
       string,
       { entityRef?: string; path: string }
     >();
+    const seeds = new Map(flow.domainSeeds.map((seed) => [seed.ref, seed]));
     for (const seed of flow.domainSeeds)
       for (const [key, path] of Object.entries(seed.captures))
         captureOrigins.set(key, { entityRef: seed.entityRef, path });
@@ -756,6 +787,68 @@ function validatePlanBindings(
     for (const step of flow.steps) {
       const { route, occurrenceId, navigation, provenance } = step;
       const context = `${id}/${occurrenceId}`;
+      const hasFact =
+        provenance.purpose !== 'negative' &&
+        provenance.kind !== 'read' &&
+        !(
+          provenance.kind === 'aggregate' && provenance.purpose === 'discovery'
+        ) &&
+        step.status >= 200 &&
+        step.status < 300 &&
+        step.status !== 204;
+      if (hasFact !== (step.exampleRef !== undefined))
+        throw new AcceptancePlanError(
+          'REFERENCE',
+          `Missing or unexpected example reference in ${context}`,
+        );
+      const fact = step.exampleRef ? data.examples[step.exampleRef] : undefined;
+      if (step.exampleRef) {
+        if (!fact)
+          throw new AcceptancePlanError(
+            'REFERENCE',
+            `Unknown example in ${context}`,
+          );
+        if (!equalJsonData(fact.origin, provenance))
+          throw new AcceptancePlanError(
+            'PROVENANCE',
+            `Wrong example origin in ${context}`,
+          );
+        if (
+          unusedExamples.delete(step.exampleRef) &&
+          digestOf(fact) !== step.exampleRef
+        )
+          throw new AcceptancePlanError(
+            'BINDING',
+            `Changed example in ${context}`,
+          );
+        if (provenance.kind === 'fixture') {
+          const seed = seeds.get(occurrenceId);
+          if (
+            provenance.purpose !== 'preflight' ||
+            step.stepKind !== 'domain_read' ||
+            !seed ||
+            seed.entityRef !== route.entityRef ||
+            !equalJsonData(seed.values, fact.value)
+          )
+            throw new AcceptancePlanError(
+              'PROVENANCE',
+              `Invalid fixture binding in ${context}`,
+            );
+        }
+        if (
+          (step.generatedId !== undefined &&
+            fact.value.id !== step.generatedId) ||
+          Object.entries(step.inputs).some(
+            ([key, value]) =>
+              Object.hasOwn(fact.value, key) &&
+              !equalJsonData(value, fact.value[key]),
+          )
+        )
+          throw new AcceptancePlanError(
+            'BINDING',
+            `Example contradicts the call in ${context}`,
+          );
+      }
       const methodProbe =
         provenance.purpose === 'negative' &&
         derivation?.rule === 'method.notAllowed';
@@ -899,6 +992,19 @@ function validatePlanBindings(
             'BINDING',
             `Contradictory response assertions in ${context}`,
           );
+        if (fact) {
+          const [key, ...nested] = parseResponsePath(path);
+          if (
+            typeof key === 'string' &&
+            !nested.length &&
+            Object.hasOwn(fact.value, key) &&
+            !equalJsonData(fact.value[key], expected)
+          )
+            throw new AcceptancePlanError(
+              'BINDING',
+              `Example contradicts response assertion ${path} in ${context}`,
+            );
+        }
         assertions.set(pointer, expected);
       }
       const problemCode = assertions.get('/code');
@@ -938,6 +1044,11 @@ function validatePlanBindings(
       }
     }
   }
+  if (unusedExamples.size)
+    throw new AcceptancePlanError(
+      'REFERENCE',
+      'Unreferenced example in acceptance plan',
+    );
   if (obligations.size)
     throw new AcceptancePlanError(
       'OBLIGATION',

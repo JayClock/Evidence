@@ -319,6 +319,7 @@
     "Compiles model stories into an acceptance projection": "把模型故事编译成验收投影",
     "Renders v16 suites and the Bruno contract index": "渲染 v16 验收套件与 Bruno 契约索引",
     "Projects, validates, and prepares OpenAPI releases": "投影、校验并准备 OpenAPI 发布产物",
+    "Resolves response assertions and captures for published scenarios": "解析发布场景中的响应断言和捕获值",
     "Resolves workspace settings and atomically writes managed files": "解析工作区设置，并原子写入受管文件",
     "Reads model types and hashes revisions and artifacts": "读取模型类型，计算修订和产物摘要",
     "Verifies layout does not change release bytes": "验证画布布局不改变发布产物字节",

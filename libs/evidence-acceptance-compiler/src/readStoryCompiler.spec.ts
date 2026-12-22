@@ -49,7 +49,7 @@ it('trims and aliases the prefix and derives conditional and denied GET probes',
       sourceStepRef: 'payment#confirmed',
     }),
   );
-  const { flows, skippedDerivations } = project(story.id);
+  const { flows, examples, skippedDerivations } = project(story.id);
   expect(skippedDerivations).toBeUndefined();
   expect(
     flows.filter(({ origin }) => origin === 'authored').map(({ id }) => id),
@@ -58,6 +58,16 @@ it('trims and aliases the prefix and derives conditional and denied GET probes',
   expect(positive.steps.map((s) => s.route.method)).toEqual(['POST', 'GET']);
   expect(positive.steps.at(-1)!.route.requiresAuth).toBe(true);
   expect(positive.steps[0]!.ref).toMatch(/^order#/);
+  const prefix = positive.steps[0]!;
+  expect(examples.get(prefix.exampleRef!)).toMatchObject({
+    origin: { storyId: 'payment', stepRef: 'signed' },
+    value: { id: prefix.generatedId },
+  });
+  expect(positive.steps.at(-1)).not.toHaveProperty('exampleRef');
+  expect(
+    flows.find((flow) => flow.derivation?.rule === 'auth.forbidden_role')!
+      .steps[0]!.exampleRef,
+  ).toEqual(prefix.exampleRef);
   expect(positive.steps.at(-1)).toMatchObject({
     status: 200,
     assertions: { '$.id': 'agreement-001' },

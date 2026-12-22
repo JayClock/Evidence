@@ -37,6 +37,7 @@ my-business-project/
 │   ├── delivery/
 │   │   ├── release/                    # openapi.json、topology.json、interaction-map.json、delivery-status.json
 │   │   ├── docs/                       # index.html 与本地 Scalar 资源
+│   │   ├── development/                # 按需发布 manifest.json、types/ 与 mock/
 │   │   └── implementation/             # manifest.json、slices/、共用协议和排查依据
 │   │       ├── plan.json               # 任务、批次与场景前置
 │   │       ├── tasks.md                # 分派任务
@@ -68,6 +69,8 @@ my-business-project/
 
 **中断与回退。** 先在备份副本上演练中断和恢复。如果升级中断，或文档重建、接口对比、服务验收失败，停止所有写入，保留失败记录。从同一快照一起恢复工具版本、模型、配置、交付物和 CI 工作流。用旧版工具确认工作区可读、原交付物可核验后再恢复监听。不要混用新旧版本。
 
+**计划升级与回退演练。** 同时备份外部读取程序及其版本。即使关闭所有开发产物，新版读取程序也会拒绝含 `data.exampleValues` 的旧计划。在副本中确认旧计划被拒绝，按[读取说明](../libraries/evidence-acceptance)切换到 `data.examples` 和 `step.exampleRef`，按新 Schema 完整导出并核验。再在副本中将旧快照、旧版读取程序和配套工具一起恢复，用旧版 `evidence export --verify` 检查。保存两次结果和历史报告。不要跨版本拼接计划、契约或场景。
+
 ## 共享设置
 
 在桌面端打开工作区后，按 `Cmd/Ctrl+,` 进入「项目与交付」。保存后会把完整设置写入 `.evidence/config.json`，请将这个文件随模型提交。CLI 与 GitHub Actions 从同一文件读取默认值。下面是一个采用内置默认值的配置。
@@ -96,6 +99,30 @@ CLI 显式参数优先于共享设置。配置中的未知字段会导致校验�
 将 `delivery.agentsMd` 设为 `false` 可关闭 CLI 对根目录 Agent 文件中 Evidence 区块的同步和校验；仍会生成工作区索引。
 
 关闭 GitHub Actions 工作流会停止该类文件的同步与校验；GitHub 会继续识别已提交的工作流。桌面端及 `evidence export --watch` 在已保存模型通过校验后刷新发布契约和全部验收产物。模型校验阻断或验收目录存在外部修改时保留上一版契约与验收套件。待确认假设只记入 `release/delivery-status.json`，不会截断编译。CI 通过 `evidence verify contract` 严格检查。
+
+### 可选开发产物
+
+将以下片段合并到 `.evidence/config.json`。两个列表均可省略，省略 `delivery.development` 时全部关闭。未知或重复的目标会导致校验失败。
+
+```json
+{
+  "delivery": {
+    "development": {
+      "types": ["typescript"],
+      "mock": ["http", "msw"]
+    }
+  }
+}
+```
+
+| 选择                        | `.evidence/delivery/development/` 下的文件                                                               |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 任一目标                    | `manifest.json` 记录目标、路径、生成器版本、输入与输出摘要、覆盖范围和缺口，不含自身摘要。               |
+| `types` 包含 `typescript`   | `types/api.d.ts` 由固定版本的 `openapi-typescript` 根据发布的 OpenAPI 3.1 Schema 生成。                  |
+| `mock` 包含 `http` 或 `msw` | `mock/scenarios.json` 记录两个入口共用的有序请求和响应。只有 `http` 启用 [`evidence mock`](./cli#mock)。 |
+| `mock` 包含 `msw`           | `mock/msw/handlers.ts` 导出 `handlersFor` 和 `reset`。下游项目自行安装 MSW、注册 worker 并管理启停。     |
+
+桌面保存和 `export --watch` 按相同选择同步，不会启动服务。停用某个目标时，移除对应选项后执行完整的 `evidence export` 和 `evidence export --verify`。只有归属可核验且未经修改的受管文件才会删除。发生冲突时，保留本地修改，将手写声明或处理器移出受管路径再重试。全部关闭后仍能直接使用 OpenAPI 和 HTTP 计划，无需安装 TypeScript 或 MSW。参见[采购签约与场景回放](../guide/examples#采购签约与场景回放)。
 
 ## Git 提交与忽略边界
 

@@ -240,6 +240,52 @@ it('drops the outputs of a superseded pending plan even if it completes', async 
   );
 });
 
+it('reports only development products published by desktop sync and removes retired targets', async () => {
+  const document = await fixture(
+    'libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
+  );
+  const workspace = await initializeWorkspace(root, document, {
+    delivery: { development: { types: ['typescript'], mock: ['http'] } },
+  });
+  const pipeline = createArtifactPipeline({
+    fingerprint: workspaceFingerprint,
+  });
+  const snapshot = {
+    persistenceId: 'editor',
+    revision: 0,
+    sourceDigest: (await workspaceFingerprint(root))!,
+    rootPath: root,
+    document,
+  };
+  const publish = vi.fn();
+  pipeline.schedule({ snapshot, isCurrent: () => true, publish });
+  await pipeline.drain();
+  const development = path.join(workspace.delivery, 'development');
+  const { data } = JSON.parse(
+    await readFile(path.join(development, 'mock', 'scenarios.json'), 'utf8'),
+  );
+  expect(publish.mock.lastCall![0].delivery).toMatchObject({
+    kind: 'synced',
+    development: {
+      types: ['typescript'],
+      mock: ['http'],
+      stale: false,
+      flows: data.flows.map((flow: { flowId: string }) => flow.flowId),
+      unsupported: data.unsupported.map(
+        ({ origin: _origin, ...gap }: { origin: unknown }) => gap,
+      ),
+    },
+  });
+  await writeWorkspaceConfig(root, {});
+  pipeline.schedule({ snapshot, isCurrent: () => true, publish });
+  await pipeline.drain();
+  expect(publish.mock.lastCall![0].delivery.kind).toBe('synced');
+  expect(publish.mock.lastCall![0].delivery).not.toHaveProperty('development');
+  await expect(
+    lstat(path.join(development, 'manifest.json')),
+  ).rejects.toMatchObject({ code: 'ENOENT' });
+}, 20000);
+
 it('syncs the single-file release and workflow defaults using the same settings as CLI exports', async () => {
   const document = await fixture(
     'libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',

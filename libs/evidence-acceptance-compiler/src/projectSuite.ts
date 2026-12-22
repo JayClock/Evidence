@@ -18,6 +18,7 @@ import {
   itemResponseSchemaOf,
   resolveEffectiveRoutes,
   weaveHypermedia,
+  withoutContractExamples,
   type ApiNetwork,
   type HypermediaLink,
   type DeliveryContract,
@@ -40,6 +41,7 @@ import { createHypermediaNavigation } from './hypermediaRequirements.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
 import { deriveHttpFlows } from './deriveHttpFlows.js';
 import { compilerFail, projectStory } from './storyCompiler.js';
+import { bindCompiledExample } from './compiledExamples.js';
 import { prefixValidation } from './prefixValidation.js';
 import { compileStoryPrefix } from './storyReadiness.js';
 import {
@@ -47,6 +49,7 @@ import {
   negativeDerivationRules,
   type AcceptanceFlow,
   type AcceptanceExecutionPolicy,
+  type CompiledExample,
   type SkippedDerivation,
   type AcceptanceProjection,
 } from './types.js';
@@ -239,8 +242,13 @@ export function projectAcceptanceTests(
   let runtime: FulfillmentRuntime | undefined;
   const schemas = new Map<string, Record<string, unknown> | undefined>();
   const responseSchemaOf = (entityKey: string) => {
-    if (!schemas.has(entityKey))
-      schemas.set(entityKey, itemResponseSchemaOf(contract, entityKey));
+    if (!schemas.has(entityKey)) {
+      const schema = itemResponseSchemaOf(contract, entityKey);
+      schemas.set(
+        entityKey,
+        withoutContractExamples(schema, 'schema') as typeof schema,
+      );
+    }
     return schemas.get(entityKey) === undefined ? undefined : entityKey;
   };
   const domains = domainStories
@@ -338,18 +346,15 @@ export function projectAcceptanceTests(
     if (parentJourney) flow.parentFlowId = parentJourney.id;
     else delete flow.parentFlowId;
   }
-  const exampleValues = new Map<string, Record<string, unknown>>();
-  for (const { flow, exampleValues: values } of compiled) {
-    if (!flow || !values) continue;
-    for (const [ref, value] of values)
-      if (ref.startsWith(`${flow.id}#`)) exampleValues.set(ref, value);
-    for (const seed of flow.domainSeeds)
-      if (seed.ref.startsWith(`${flow.id}#`))
-        exampleValues.set(seed.ref, seed.values);
-  }
+  const examples = new Map<string, CompiledExample>();
+  for (const entry of compiled)
+    if (entry.examples)
+      for (const [ref, fact] of entry.examples) examples.set(ref, fact);
+  // Bind before inserting discovery steps or copying prerequisites and negatives.
   for (const { flow, trace } of domains)
-    for (const { step, result } of trace)
-      exampleValues.set(`${flow.id}#${step.id}`, result.values);
+    for (const [index, { result }] of trace.entries())
+      if (result.status !== 204)
+        bindCompiledExample(examples, flow.steps[index]!, result.values);
   const storyReadiness = compiled.map(({ readiness }) => readiness);
   const storyGraph = buildStoryDependencyGraph(model.stories);
   const dependenciesOf: FlowDependencies = (flow) => {
@@ -430,6 +435,7 @@ export function projectAcceptanceTests(
       prependDomainStories(
         flow,
         prerequisites.map((id) => domainById.get(id)!),
+        examples,
       );
   }
   if (
@@ -480,6 +486,14 @@ export function projectAcceptanceTests(
       flowIds.has(id),
     );
   }
+  // A scoped read may only keep a prefix of the compiled prerequisite flows.
+  if (storyId !== undefined) {
+    const unused = new Set(examples.keys());
+    for (const flow of flows)
+      for (const step of flow.steps)
+        if (step.exampleRef) unused.delete(step.exampleRef);
+    for (const ref of unused) examples.delete(ref);
+  }
   const responseSchemas = Object.fromEntries(
     [...schemas].filter(
       (entry): entry is [string, Record<string, unknown>] =>
@@ -502,7 +516,7 @@ export function projectAcceptanceTests(
       bailOnFailure: tier === 'smoke',
     })),
     flows,
-    exampleValues,
+    examples,
     storyReadiness,
     partialStories: storyReadiness.filter(
       (story) =>

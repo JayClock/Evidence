@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   acceptanceTiers,
+  acceptanceExecutionDigest,
   acceptancePlanDigest,
   AcceptancePlanError,
   buildVerificationPlan,
@@ -34,6 +35,7 @@ import { acceptanceExtensionRegistry } from '../extensions.js';
 import { sliceFlow } from './flowIsolation.js';
 import type { StubContract } from './stubs/stubContract.js';
 import { webUrl } from './webUrl.js';
+import { probeTarget } from './realTarget.js';
 import {
   authHeaders,
   MissingAuthProfileError,
@@ -50,6 +52,7 @@ export {
   parseAuthProfiles,
   type AuthProfiles,
 } from './authProfiles.js';
+export { MockTargetError, probeTarget } from './realTarget.js';
 export type { StubContract } from './stubs/stubContract.js';
 export type { AcceptanceGate } from '../suite/selection.js';
 export type { DriftIssue } from './driftInspector.js';
@@ -323,12 +326,7 @@ export function acceptanceRevision({ plan, openApi }: AcceptancePlanSide) {
     planDigest,
     revision: {
       source: plan.source,
-      inputDigest: digestOf({
-        planDigest,
-        ...(openApi
-          ? { contractMode: 'published', contractDigest: digestOf(openApi) }
-          : { contractMode: 'manifest' }),
-      }),
+      inputDigest: acceptanceExecutionDigest(plan, openApi),
     },
   };
 }
@@ -850,7 +848,12 @@ function prepareSuiteSelection(options: AcceptanceRunOptions) {
         const emptyReason = options.tiers?.length
           ? 'No acceptance flows in the selected tiers.'
           : 'No incremental flows; baseline and current acceptance requirements are identical.';
-        return async () => ({ ...emptyReport, emptyReason });
+        return async () => {
+          // An empty stage may allow continuation. Check the target even when
+          // there will be no business request to observe its response headers.
+          await probeTarget(prepared.targetUrl, timeoutMs, signal);
+          return { ...emptyReport, emptyReason };
+        };
       }
       const { stubSource, openApi } = side;
       if (

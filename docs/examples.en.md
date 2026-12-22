@@ -22,6 +22,8 @@ Evidence ignores the local `examples/` directory. Each checkout has its own Git 
 
 ## Frontend integration
 
+Before deployment, follow the [procurement walkthrough](../apps/docs/en/guide/examples.md#procurement-with-typescript-http-and-msw) to select TypeScript types, local HTTP replay or MSW. Try signing and forbidden input in separate sessions. Switch to the real test service for acceptance.
+
 Find the OpenAPI entry in each workspace's `.evidence/INDEX.md` and generate request and response types from it. Start at `GET /`. Check available actions in the current role’s `_links`. Link titles can inform your labels. Read collection items from `_embedded` and follow `next` for subsequent pages. Map `errors[].pointer` in `application/problem+json` responses to form fields when present. Display pointer-free errors at the operation level. Use stories and field ownership in `interactions.md` to write tests in your product repository. Your team decides which readable fields to display.
 
 New workspaces default to Bearer authentication and offset pagination. The commodity, retail, freight and order evolution reference services explicitly enable role and actor headers for local testing. Commodity RFP and column subscription demonstrate cursor pagination. See [client migration](../apps/docs/en/architecture/api-projection.md).

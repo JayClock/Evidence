@@ -4,7 +4,10 @@ import {
   resolveDefaultProducts,
   type ExportProduct,
 } from '@evidence/acceptance-compiler';
-import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
+import {
+  WORKSPACE_RELATIVE_PATHS,
+  type WorkspaceDeliveryConfig,
+} from '@evidence/model-io';
 import {
   githubActionsProjector,
   type WorkflowRenderOptions,
@@ -22,16 +25,26 @@ export function resolveExportProducts({
   agentsMd,
   githubWorkflows,
   autoSyncWithoutStories = false,
+  development,
 }: {
   openapi?: boolean;
   tests?: boolean;
   agentsMd: boolean;
   githubWorkflows: boolean;
   autoSyncWithoutStories?: boolean;
+  development?: WorkspaceDeliveryConfig['development'];
 }) {
+  const release = openapi ?? !tests;
+  const acceptance = tests ?? (!openapi && !autoSyncWithoutStories);
+  const typescript = release && !!development?.types?.length;
+  const scenarios = release && acceptance && !!development?.mock?.length;
   const scopes = {
-    openapi: openapi ?? !tests,
-    tests: tests ?? (!openapi && !autoSyncWithoutStories),
+    openapi: release,
+    tests: acceptance,
+    typescript,
+    scenarios,
+    msw: scenarios && !!development?.mock?.includes('msw'),
+    development: typescript || scenarios,
     navigation: false,
     agents: false,
     github: githubWorkflows,
@@ -74,6 +87,7 @@ export function renderDefaultWorkflows(
 const {
   releaseDir,
   implementationDir,
+  developmentDir,
   documentationDir,
   acceptanceDir,
   storiesDir,
@@ -87,6 +101,7 @@ export function assertDeliveryProducts(
     storyFiles,
     acceptanceFiles,
     implementationFiles,
+    developmentFiles,
     documentationFiles,
     workflows,
     workspaceIndex,
@@ -98,6 +113,7 @@ export function assertDeliveryProducts(
     storyFiles?: Files;
     acceptanceFiles?: Files;
     implementationFiles?: Files;
+    developmentFiles?: Files;
     documentationFiles?: Files;
     workflows?: Files;
     workspaceIndex?: { path: string; content: string };
@@ -111,6 +127,7 @@ export function assertDeliveryProducts(
     [storiesDir]: storyFiles,
     [acceptanceDir]: acceptanceFiles,
     [implementationDir]: implementationFiles,
+    [developmentDir]: developmentFiles,
     [documentationDir]: documentationFiles,
     [workflowsDir]: workflows,
   };

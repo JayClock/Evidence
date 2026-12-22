@@ -273,13 +273,15 @@ it('reviews repeated journey calls by act and updates evidence without changing 
         ? {
             ...route,
             examples: ['sub1', 'sub2'].map((alias) => ({
+              flowId: journey.storyId,
+              occurrenceId: `${alias}#${ship!.stepId}`,
               storyId: purchase!.storyId,
               stepId: ship!.stepId,
               storyKind: purchase!.kind,
               expectedStatus: ship!.expectedStatus,
               value: {},
               responseBody: {},
-              label: `${alias}#${ship!.stepId}`,
+              label: `${journey.storyId}/${alias}#${ship!.stepId}`,
               description: `${alias} 的发货示例`,
             })),
           }

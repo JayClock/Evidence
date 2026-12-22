@@ -185,6 +185,8 @@ it('restores a release directory and managed file when a later file swap fails',
     const release = path.join(root, 'release');
     const agents = path.join(root, 'AGENTS.md');
     const workflow = path.join(root, 'workflow.yml');
+    const retired = path.join(root, 'api.d.ts');
+    writeFileSync(retired, 'previous types');
     writeDirectoryAtomically(release, { 'openapi.json': 'previous API' });
     writeFileSync(agents, 'previous notes');
     mkdirSync(workflow);
@@ -197,6 +199,7 @@ it('restores a release directory and managed file when a later file swap fails',
           ],
           files: [
             { file: agents, content: 'new notes' },
+            { file: retired, content: null },
             { file: workflow, content: 'new workflow' },
           ],
         },
@@ -210,11 +213,13 @@ it('restores a release directory and managed file when a later file swap fails',
       'previous API',
     );
     expect(readFileSync(agents, 'utf8')).toBe('previous notes');
+    expect(readFileSync(retired, 'utf8')).toBe('previous types');
     expect(readFileSync(path.join(workflow, 'user-data'), 'utf8')).toBe(
       'user-owned',
     );
     expect(readdirSync(root).sort()).toEqual([
       'AGENTS.md',
+      'api.d.ts',
       'release',
       'workflow.yml',
     ]);

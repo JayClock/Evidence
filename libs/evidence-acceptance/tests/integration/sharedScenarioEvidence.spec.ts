@@ -94,6 +94,7 @@ it('reads procurement inputs, raw amounts, navigation and rejection obligations 
         path: route.path,
       },
       amount,
+      example: plan.data.examples[step.exampleRef!]!.value,
       detail: {
         occurrenceId: detail.occurrenceId,
         navigation: detail.navigation,
@@ -126,6 +127,13 @@ it('reads procurement inputs, raw amounts, navigation and rejection obligations 
   const [direct, quoted] = evidence;
   assert(direct && quoted);
   expect(direct.prefix).toEqual([]);
+  expect(direct.example).toMatchObject({
+    ...direct.request.inputs,
+    id: 'direct-order-sign',
+    signed_at: '2026-07-05T12:00:00Z',
+    total_amount_minor: 4500,
+  });
+  expect(quoted.example).toMatchObject({ total_amount_minor: 15000 });
   expect(direct.prerequisites).toEqual([]);
   expect(direct.request.inputs).toMatchObject({
     quantity: 3,
@@ -168,6 +176,8 @@ it('reads procurement inputs, raw amounts, navigation and rejection obligations 
 it.each([
   ['forbidden request amount', 'derived amount must be omitted'],
   ['swapped negative source', 'negative case has the wrong source occurrence'],
+  ['swapped example', 'missing or mismatched example'],
+  ['legacy example table', 'Run evidence export'],
   [
     'missing detail occurrence',
     'Expected one direct-order#bill#discover, got 0',
@@ -180,6 +190,15 @@ it.each([
   switch (control) {
     case 'forbidden request amount':
       stepOf(direct, `${direct.id}#sign`).inputs[field] = null;
+      break;
+    case 'swapped example':
+      stepOf(direct, `${direct.id}#sign`).exampleRef = stepOf(
+        quoted,
+        `${quoted.id}#sign`,
+      ).exampleRef;
+      break;
+    case 'legacy example table':
+      Object.assign(plan.data, { exampleValues: {} });
       break;
     case 'swapped negative source': {
       const { derivation } = flowOf(plan, forbiddenFlowId(direct.id));

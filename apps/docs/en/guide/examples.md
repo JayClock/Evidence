@@ -67,6 +67,117 @@ Open `examples/column-subscription` and choose a question. The Yunqiao change ru
 - [Scoped service acceptance](https://github.com/evidence-modeling/example-freight-dispatch): use `pnpm example:freight-dispatch:accept-scoped` to test settlement while routing waybill dependencies to an HTTP stub.
 - [Cross-language acceptance](https://github.com/evidence-modeling/example-commodity-rfp): run `pnpm example:commodity-rfp:accept-python` against the Python standard-library backend using the same acceptance plan.
 
+## Procurement with TypeScript, HTTP and MSW
+
+The pinned `commodity-rfp` workspace enables all three targets in `.evidence/config.json`. The other examples leave them off. For your own project, merge the [optional settings](../reference/workspace-layout#shared-settings) you need, preserving existing fields. For HTTP alone use `"development": {"mock": ["http"]}`. Run commands from the Evidence root.
+
+```json
+{
+  "delivery": {
+    "development": {
+      "types": ["typescript"],
+      "mock": ["http", "msw"]
+    }
+  }
+}
+```
+
+```sh
+pnpm evidence export --workspace examples/commodity-rfp
+pnpm evidence export --workspace examples/commodity-rfp --verify
+```
+
+### Read the TypeScript types
+
+Place the downstream snippets beside `.evidence/`. OpenAPI 3.1 defines the types, with HAL for success and Problem Details for errors.
+
+```ts
+import type { operations } from './.evidence/delivery/development/types/api';
+
+type Sign = operations['signContractCommodityOrder'];
+type Input = Sign['requestBody']['content']['application/json'];
+type Order = Sign['responses'][201]['content']['application/hal+json'];
+type Problem = Sign['responses'][422]['content']['application/problem+json'];
+
+const input: Input = { sku: 'cotton-01', quantity: 3, unit_price_minor: 1500 };
+const receipt = (order: Order) => [order.id, order.signed_at, order.total_amount_minor];
+const field = (problem: Problem) => problem.errors?.[0]?.pointer;
+```
+
+Adding `id`, `signed_at` or `total_amount_minor` to the `input` literal should fail type checking. The service must still reject forbidden fields at runtime. You can also point an external generator directly at `.evidence/delivery/release/openapi.json`.
+
+### Replay over HTTP alone
+
+```sh
+pnpm evidence mock --workspace examples/commodity-rfp --flow direct-order --port 4010
+```
+
+In another Bash terminal, use `jq` to read the role and request body for `direct-order#sign`. The request orders three units of `cotton-01` at 1,500 minor units each.
+
+```sh
+scenarios=examples/commodity-rfp/.evidence/delivery/development/mock/scenarios.json
+base=http://127.0.0.1:4010
+flow=direct-order
+sign=$(jq -ce --arg id "$flow" '.data.flows[] | select(.flowId == $id) | .steps[0]' "$scenarios")
+curl -i "$base/commodity-orders" \
+  -H 'X-Evidence-Session: demo' \
+  -H "X-Evidence-Role: $(jq -r '.roleRef' <<< "$sign")" \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: order-1' \
+  --data "$(jq -c '.request.body' <<< "$sign")"
+```
+
+Expect `201`, `X-Evidence-Mock: 1` and a total of `4500`. Check that `Location` and `_links.self.href` identify the same order. For `direct-order#bill#discover`, read that order using the billing role from the next step in the same session. Then reset the session.
+
+```sh
+next=$(jq -ce '.data.flows[] | select(.flowId == "direct-order") | .steps[1]' "$scenarios")
+curl -i "$base$(jq -r '.request.path' <<< "$next")" \
+  -H 'X-Evidence-Session: demo' -H "X-Evidence-Role: $(jq -r '.roleRef' <<< "$next")"
+curl -i -X POST -H 'X-Evidence-Session: demo' "$base/__evidence/reset"
+```
+
+### Use MSW in the consuming project
+
+Install `msw@2` as a development dependency in the consuming project. This Node example uses TypeScript ESM with JSON imports and `resolveJsonModule` enabled. The HTTP mock can stay offline.
+
+```ts
+import { setupServer } from 'msw/node';
+import { handlersFor, reset } from './.evidence/delivery/development/mock/msw/handlers';
+import scenarios from './.evidence/delivery/development/mock/scenarios.json' with { type: 'json' };
+
+const baseUrl = 'http://127.0.0.1:4010';
+const flowId = 'direct-order';
+const handlers = handlersFor({ scenarios, baseUrl, flowId, session: 'demo' });
+const server = setupServer(...handlers);
+server.listen({ onUnhandledRequest: 'error' });
+try {
+  const step = scenarios.data.flows.find((f) => f.flowId === flowId)!.steps[0]!;
+  const res = await fetch(`${baseUrl}/commodity-orders`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': 'order-1',
+      'X-Evidence-Role': step.roleRef!,
+    },
+    body: JSON.stringify(step.request.body),
+  });
+  console.log(res.status, res.headers.get('X-Evidence-Mock'), await res.json());
+  reset(handlers);
+} finally {
+  server.close();
+}
+```
+
+For a browser app, run `pnpm exec msw init public --save` in your project, adjusting the public directory as needed. Import `setupWorker` from `msw/browser` and create `const worker = setupWorker(...handlers)` with the same handlers. Call `await worker.start()` before the first request and `worker.stop()` on teardown. Register only in development. The factory handles requests within the configured API base URL. Use `reset(handlers, 'demo')` for a named session.
+
+### Compare results across adapters
+
+Find flows in `data.flows` in `mock/scenarios.json` and check `data.unsupported` for affected steps, reasons and origins. To switch HTTP flows, stop the server with `Ctrl+C`, change `--flow`, restart and repeat the signing request with the matching Bash `flow`. For MSW, change `flowId` and recreate the handlers.
+
+- For `direct-order__neg__sign__input-forbidden-field-total_amount_minor`, the first request supplies a forbidden total. Expect `422`, `input.forbiddenField` and `errors[0].pointer` set to `/total_amount_minor` in both adapters. In `direct-order`, changing the quantity or skipping a step gives a development diagnostic and leaves the session in place.
+- For other flows, send each step in prerequisite order. In `order-from-quotation` first request and receive a quote, then follow the signing link for 12 units at 1,250 each, totaling 15,000. In `direct-order__neg__bill__state-duplicate-singleton`, repeat billing after the first bill to get `409` and `state.conflict`.
+
+To switch to the real service, stop the mock or interception, remove development headers and use the test deployment’s address and credentials. Verify the service with Bruno and [Evidence HTTP acceptance](../how-to/ci-gates). Keep UI tests in the product repository.
+
 ## Verify the Example Library
 
 From the repository root:

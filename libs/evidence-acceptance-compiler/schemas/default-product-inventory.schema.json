@@ -26,6 +26,10 @@
           "type": "string",
           "const": "default-unless-disabled"
         },
+        "development": {
+          "type": "string",
+          "const": "explicit-targets-only"
+        },
         "navigation": {
           "type": "string",
           "const": "selected-model-outputs"
@@ -43,6 +47,7 @@
         "openapi",
         "tests",
         "github",
+        "development",
         "navigation",
         "agents",
         "autoSyncWithoutStories"
@@ -108,6 +113,10 @@
                 "tests",
                 "navigation",
                 "agents",
+                "typescript",
+                "scenarios",
+                "msw",
+                "development",
                 "github"
               ]
             }

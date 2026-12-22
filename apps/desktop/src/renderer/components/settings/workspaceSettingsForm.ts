@@ -21,6 +21,10 @@ export function workspaceFormDefaults(
     ...config,
     delivery: {
       ...delivery,
+      development: {
+        types: delivery.development?.types ?? [],
+        mock: delivery.development?.mock ?? [],
+      },
       hypermedia: {
         ...hypermedia,
         serviceDocUrl: hypermedia.serviceDocUrl ?? '',
@@ -35,11 +39,18 @@ export function workspaceFormDefaults(
 export function workspaceConfigFromForm(config: WorkspaceSettingsConfig) {
   const list = (parts: string[]) =>
     parts.map((part) => part.trim()).filter(Boolean);
-  const { delivery } = config;
+  const { development, ...delivery } = config.delivery;
+  const { types, mock } = development ?? {};
   return {
     ...config,
     delivery: {
       ...delivery,
+      ...((types?.length || mock?.length) && {
+        development: {
+          ...(types?.length && { types }),
+          ...(mock?.length && { mock }),
+        },
+      }),
       auth: {
         ...delivery.auth,
         publicReadContexts: list(delivery.auth.publicReadContexts),

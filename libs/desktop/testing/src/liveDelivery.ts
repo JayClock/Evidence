@@ -433,6 +433,8 @@ export function flowReviewPreview(): LiveDeliveryPreview {
     examples: [
       ...[1, 3].map((days) => ({
         label: `late#${days}`,
+        flowId: 'late',
+        occurrenceId: `late#${days}`,
         storyId: 'late',
         storyKind: 'breach_branch' as const,
         stepId: String(days),

@@ -14,7 +14,6 @@ import {
   STORY_ROLE_BADGES,
 } from '@evidence/desktop-ui-kit';
 import { storyStepRole } from '@evidence/model-core';
-import { canonicalStepRef } from '@evidence/schema';
 import type {
   DeliveryReviewRoute,
   DeliveryStoryStepBinding,
@@ -34,7 +33,7 @@ const exampleRole = (example: Example) =>
 
 interface ExampleFocus {
   activeStoryId: string | null;
-  /** Canonical owner and step ID, also for inherited examples. */
+  /** Qualified occurrence within the selected flow, including inherited calls. */
   activeStepId: string | null;
 }
 
@@ -43,14 +42,12 @@ function RouteExamples({
   stale,
   activeStoryId,
   activeStepId,
-  authoredStepRef,
   exactInstance,
   exampleLabel,
   onExampleChange,
 }: ExampleFocus & {
   route: DeliveryReviewRoute;
   stale: boolean;
-  authoredStepRef?: string;
   exactInstance?: boolean;
   exampleLabel?: string;
   onExampleChange?: (label: string) => void;
@@ -58,13 +55,13 @@ function RouteExamples({
   const pickerId = useId();
   const [localLabel, setLocalLabel] = useState<string>();
   const chosen = onExampleChange ? exampleLabel : localLabel;
-  const instance = contractExample(route, activeStepId, authoredStepRef);
+  const instance = contractExample(route, activeStoryId, activeStepId);
   const example = exactInstance
     ? instance
     : (route.examples.find((e) => e.label === chosen) ??
       instance ??
       (activeStepId === null
-        ? (route.examples.find((e) => e.storyId === activeStoryId) ??
+        ? (route.examples.find((e) => e.flowId === activeStoryId) ??
           route.examples[0])
         : undefined));
   if (!example)
@@ -240,10 +237,6 @@ export function RouteEvidencePane({
               stale={stale}
               activeStoryId={activeStoryId}
               activeStepId={activeStepId}
-              authoredStepRef={
-                journeyStep &&
-                canonicalStepRef(journeyStep.storyId, journeyStep.stepId)
-              }
               exactInstance={exactInstance}
               exampleLabel={exampleLabel}
               onExampleChange={onExampleChange}

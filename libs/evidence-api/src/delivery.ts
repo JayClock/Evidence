@@ -16,6 +16,8 @@ export {
 } from './hypermedia/problem.js';
 export { buildDeliveryRoutes } from './projection/routes.js';
 export { numericConstraints } from './openapi/numericConstraints.js';
+export { withoutContractExamples } from './openapi/contractReferences.js';
+export { rejectionBodyOf } from './openapi/rejectionExample.js';
 export { fieldFor } from '@evidence/fulfillment';
 export type { DeliveryField } from './projection/routes.js';
 export type { EvidenceApiSnapshot } from './types.js';

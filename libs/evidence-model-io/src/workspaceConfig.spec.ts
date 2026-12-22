@@ -38,6 +38,28 @@ it('uses an empty object for new and missing config while resolving the defaults
   );
 });
 
+it('round trips development targets without enabling unselected products', async () => {
+  await initializeWorkspace(root, createEmptyDomainModel());
+  expect(resolveWorkspaceConfig({}).delivery).not.toHaveProperty('development');
+  for (const development of [
+    { types: ['typescript'] },
+    { mock: ['http'] },
+    { mock: ['msw'] },
+    { types: ['typescript'], mock: ['msw', 'http'] },
+    { mock: [], types: [] },
+  ] satisfies NonNullable<
+    typeof DEFAULT_WORKSPACE_CONFIG.delivery.development
+  >[]) {
+    const config = { delivery: { development } };
+    await writeWorkspaceConfig(root, config);
+    const saved = readWorkspaceConfig(root);
+    expect(saved).toEqual(config);
+    expect(resolveWorkspaceConfig(saved).delivery.development).toEqual(
+      development,
+    );
+  }
+});
+
 it.each([
   { version: 2 },
   {
@@ -54,6 +76,12 @@ it.each([
   { other: true },
   { delivery: { bruno: false } },
   { delivery: { agentsMd: 'false' } },
+  { delivery: { development: { types: ['typescript', 'typescript'] } } },
+  { delivery: { development: { mock: ['msw', 'http', 'msw'] } } },
+  { delivery: { development: { types: ['javascript'] } } },
+  { delivery: { development: { mock: ['server'] } } },
+  { delivery: { development: { mock: 'msw' } } },
+  { delivery: { development: { mocks: ['http'] } } },
   { delivery: { unknownSetting: true } },
   { delivery: { hypermediaFormat: 'hal' } },
   { delivery: { hypermediaFormat: 'hal-forms' } },

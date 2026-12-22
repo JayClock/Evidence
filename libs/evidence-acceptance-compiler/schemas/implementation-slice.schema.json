@@ -489,6 +489,9 @@
                   "occurrenceId": {
                     "$ref": "#/$defs/__schema0"
                   },
+                  "exampleRef": {
+                    "$ref": "#/$defs/__schema1"
+                  },
                   "provenance": {
                     "type": "object",
                     "properties": {

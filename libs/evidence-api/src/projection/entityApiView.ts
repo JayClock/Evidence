@@ -14,11 +14,10 @@ import {
 } from '../hypermedia/network.js';
 import { extractRuleAttributeAccesses } from '@evidence/model-core';
 import type { DeliveryField } from '@evidence/fulfillment';
-import { canonicalStepRef } from '@evidence/schema';
 
 interface StoryExampleRef {
-  readonly storyId: string;
-  readonly stepId: string;
+  readonly flowId: string;
+  readonly occurrenceId: string;
 }
 
 export interface FlowStepRouteContext extends StoryExampleRef {
@@ -142,12 +141,12 @@ function upstreamFields(route: DeliveryCandidateRoute) {
 }
 
 const matchesStep = (example: StoryExampleRef, step: StoryExampleRef) =>
-  example.storyId === step.storyId && example.stepId === step.stepId;
+  example.flowId === step.flowId && example.occurrenceId === step.occurrenceId;
 
 const matchesCause = (
-  { storyId, stepId }: StoryExampleRef,
+  { flowId, occurrenceId }: StoryExampleRef,
   step: FlowStepRouteContext,
-) => step.causeRefs.includes(canonicalStepRef(storyId, stepId));
+) => flowId === step.flowId && step.causeRefs.includes(occurrenceId);
 
 const { value: openRequestSample, ...openRequestField } =
   OPEN_REQUEST_STATE_SAMPLE;
@@ -173,7 +172,7 @@ function readExample(
     );
     if (example) return example;
   }
-  return successful.findLast(({ storyId }) => storyId === step.storyId);
+  return undefined;
 }
 
 export function resolveEntityApiView({
@@ -262,8 +261,7 @@ export function resolveEntityApiView({
       addRead(route);
   }
   const preReads = [...upstream.values()].map(({ route, affordances }) => {
-    const sampleJson = (readExample(route, flowStepRoute) ?? route.examples[0])
-      ?.responseBody;
+    const sampleJson = readExample(route, flowStepRoute)?.responseBody;
     const fields = fieldsByEntity.get(route.entityRef);
     return {
       route,
@@ -289,14 +287,9 @@ export function resolveEntityApiView({
         };
 
   const { expectedStatus } = flowStepRoute;
-  const example =
-    writeRoute.examples.find((candidate) =>
-      matchesStep(candidate, flowStepRoute),
-    ) ??
-    writeRoute.examples.find(
-      (candidate) => candidate.storyId === flowStepRoute.storyId,
-    ) ??
-    writeRoute.examples[0];
+  const example = writeRoute.examples.find((candidate) =>
+    matchesStep(candidate, flowStepRoute),
+  );
   const requestExample = example?.requestBody;
   const isAsyncAccepted = expectedStatus === 202;
   const successful = expectedStatus >= 200 && expectedStatus < 300;
@@ -351,10 +344,9 @@ export function resolveEntityApiView({
         )
       : [];
   const canonical = successful ? detailOf(writeRoute) : undefined;
-  const detailBody =
-    canonical &&
-    (readExample(canonical, flowStepRoute) ?? canonical.examples[0])
-      ?.responseBody;
+  const detailBody = canonical?.examples.find((candidate) =>
+    matchesStep(candidate, flowStepRoute),
+  )?.responseBody;
   const detailSample = opensRequest
     ? withOpenRequestStateSample(detailBody)
     : detailBody;

@@ -36,7 +36,11 @@ export {
   type DeliveryOptions,
   type DeliveryResult,
 } from './delivery.js';
-export { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
+export {
+  queryWorkspaceImplementation,
+  readDevelopmentSummary,
+  startWorkspaceMock,
+} from '@evidence/delivery-pipeline';
 export {
   watchWorkspaceDelivery,
   type WatchWorkspaceDeliveryOptions,

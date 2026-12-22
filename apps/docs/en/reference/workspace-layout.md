@@ -37,6 +37,7 @@ my-business-project/
 │   ├── delivery/
 │   │   ├── release/                    # openapi.json, topology.json, interaction-map.json, delivery-status.json
 │   │   ├── docs/                       # index.html and bundled Scalar assets
+│   │   ├── development/                # Optional manifest.json, types/ and mock/
 │   │   └── implementation/             # manifest.json, slices/, shared protocol and triage
 │   │       ├── plan.json               # Tasks, batches, and scenario prerequisites
 │   │       ├── tasks.md                # Task assignments
@@ -68,6 +69,8 @@ my-business-project/
 
 **Interruption and rollback.** Rehearse interruption and recovery on a disposable copy. If the upgrade is interrupted or rendering, API comparison or service acceptance fails, stop all writers and keep the failure record. Restore tool versions, model, configuration, deliverables and CI workflows together from the same snapshot. Confirm the old tools can read the workspace and verify the original publication before restarting watchers. Avoid mixing versions.
 
+**Plan migration and rollback drill.** Back up external reader versions with the workspace. Even with all development targets off, current readers reject plans with `data.exampleValues`. In a disposable copy, confirm the old plan is rejected, upgrade [readers](../libraries/evidence-acceptance) to use `data.examples` and `step.exampleRef`, and export the entire workspace against the new schema. Verify the release. Restore the old snapshot **with its old readers and tools** in the copy and run the old `evidence export --verify`. Keep both results and historical reports. Never splice a plan, contract or scenario file from another release into the snapshot.
+
 ## Shared settings
 
 With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目与交付** (Project and Delivery). Saving writes all fields to `.evidence/config.json`. Commit this file with the model so the desktop, CLI, and GitHub Actions share its defaults. This example shows the built-in values.
@@ -96,6 +99,30 @@ Explicit CLI flags override shared settings. Unknown configuration fields fail v
 Set `delivery.agentsMd` to `false` to disable synchronization and verification of the root agent sections in the CLI. The workspace index is still generated.
 
 Turning off GitHub workflows stops updating and verifying those files. GitHub continues to recognize committed workflows. Desktop and `evidence export --watch` refresh release contracts and all acceptance artifacts from valid saved models. Model validation failures or external edits to the acceptance tree preserve the last valid contract and suite. Compilation records pending assumptions in `release/delivery-status.json` and continues. CI requires zero pending assumptions with `evidence verify contract`.
+
+### Optional development outputs
+
+Merge this fragment into `.evidence/config.json`. Each list is optional. Omit `delivery.development` to disable all targets. Unknown or repeated targets fail validation.
+
+```json
+{
+  "delivery": {
+    "development": {
+      "types": ["typescript"],
+      "mock": ["http", "msw"]
+    }
+  }
+}
+```
+
+| Selection                       | Files under `.evidence/delivery/development/`                                                                                           |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Any target                      | `manifest.json` records selections, paths, generator versions, input and output digests, coverage and gaps. It excludes its own digest. |
+| `types` includes `typescript`   | `types/api.d.ts` comes from the published OpenAPI 3.1 schemas via a pinned `openapi-typescript`.                                        |
+| `mock` includes `http` or `msw` | `mock/scenarios.json` contains ordered requests and responses for both adapters. Only `http` enables [`evidence mock`](./cli#mock).     |
+| `mock` includes `msw`           | `mock/msw/handlers.ts` exports `handlersFor` and `reset`. Your app owns MSW installation, worker registration and lifecycle.            |
+
+Desktop saves and `export --watch` follow these selections without starting a server. To retire a target, remove it and run a full `evidence export` followed by `evidence export --verify`. Only unchanged files with verified ownership can be removed. Preserve local changes and move custom declarations or handlers out of managed paths before retrying a conflict. With everything disabled, consumers can still use OpenAPI and the HTTP plan without TypeScript or MSW. See the [procurement walkthrough](../guide/examples#procurement-with-typescript-http-and-msw).
 
 ## What to Commit vs. Ignore
 

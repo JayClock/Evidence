@@ -59,6 +59,7 @@ import {
   type ImplementationPublicationInput,
 } from '@evidence/acceptance';
 import { publishNavigation } from './publishedMarkdown.js';
+import { renderDevelopment, type DevelopmentManifest } from './development.js';
 
 const registeredReleaseFiles = bindDefaultProduct(
   'export',
@@ -127,6 +128,7 @@ interface ProjectionOptions {
   tests: boolean;
   effectiveConfig?: ResolvedWorkspaceConfig;
   isolatePrefixes?: boolean;
+  previousDevelopment?: DevelopmentManifest;
   published?: DeliveryContract;
   existingRelease?: {
     document: Record<string, unknown>;
@@ -355,6 +357,13 @@ export async function renderDeliverables(
     Object.assign(files, implementation.acceptanceFiles, {
       [suiteManifest]: renderAcceptanceManifest(implementationInput.plan),
     });
+  const developmentFiles = await renderDevelopment(
+    delivery.modelId,
+    options.effectiveConfig?.delivery.development,
+    releaseFiles[openApiEntry],
+    files['evidence-acceptance.json'],
+    options.previousDevelopment,
+  );
   const warnings: Diagnostic[] = delivery.diagnostics.filter(
     (issue) => issue.severity === 'warning',
   );
@@ -383,6 +392,7 @@ export async function renderDeliverables(
     files,
     implementationInput,
     implementationFiles: implementation?.files,
+    developmentFiles,
     releaseFiles,
     documentationFiles,
     requiredReleaseFiles: options.openapi ? [openApiEntry] : [],
@@ -405,6 +415,7 @@ export async function renderDeliverables(
       releaseFiles,
       implementation?.files,
       files,
+      developmentFiles,
     ),
     contexts: delivery.contexts,
     warnings,

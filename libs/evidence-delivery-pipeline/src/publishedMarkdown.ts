@@ -29,9 +29,11 @@ import {
   renderWorkspaceIndex,
 } from './workspaceIndex.js';
 import { agentEntriesOf } from './publication/agentEntries.js';
+import { developmentNavigation } from './development.js';
 
 const {
   storiesDir,
+  developmentDir,
   implementationDir,
   acceptanceDir,
   releaseDir,
@@ -54,6 +56,7 @@ export function publishNavigation(
   release: Files,
   implementation: Files | undefined,
   acceptance: Files,
+  development: Files,
 ) {
   const inputs: Record<string, string> = {};
   for (const [directory, files] of [
@@ -61,6 +64,7 @@ export function publishNavigation(
     [releaseDir, release],
     [implementationDir, implementation],
     [acceptanceDir, acceptance],
+    [developmentDir, development],
   ] as const) {
     if (!files) continue;
     for (const [file, content] of Object.entries(files)) {
@@ -80,10 +84,10 @@ export function publishNavigation(
       data,
       digest: digestBytes(compactCanonicalJson(data)),
     }) + '\n';
-  return { markdownManifest, ...navigation(data) };
+  return { markdownManifest, ...navigation(data, development) };
 }
 
-function navigation(data: Publication) {
+function navigation(data: Publication, development: Files) {
   const scope = {
     openapi: Object.hasOwn(data.inputs, `${releaseDir}/openapi.json`),
     tests: Object.hasOwn(
@@ -91,6 +95,7 @@ function navigation(data: Publication) {
       `${acceptanceDir}/evidence-acceptance.json`,
     ),
     documentation: data.documentation,
+    development: developmentNavigation(development),
   };
   return {
     workspaceIndex: {
@@ -180,7 +185,16 @@ export async function rebuildMarkdown(
       throw new Error(`${file}: ${String(cause)}`, { cause });
     }
   }
-  const { workspaceIndex, agentsEntryBlock } = navigation(publication);
+  const development: Record<string, string> = {};
+  for (const file of ['manifest.json', 'mock/scenarios.json']) {
+    const relative = `${developmentDir}/${file}`;
+    if (Object.hasOwn(inputs, relative))
+      development[file] = input(relative).toString('utf8');
+  }
+  const { workspaceIndex, agentsEntryBlock } = navigation(
+    publication,
+    development,
+  );
   const outputs: Record<string, string> = {
     [workspaceIndex.path]: workspaceIndex.content,
   };

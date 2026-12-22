@@ -53,6 +53,7 @@ export async function launchCli(options: CliOptions) {
     'scalar/scalar.js',
     'scalar/scalar.LICENSE.txt',
     ...inventory.workflowFiles,
+    ...inventory.developmentFiles,
     ...Object.values(inventory.schemaFiles).flatMap((files) =>
       files.map((file) => `schemas/${file}`),
     ),

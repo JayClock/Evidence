@@ -45,7 +45,7 @@
 | --------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | **1. 底层核心协议**         | 底层 `.pen` UI DSL 契约规范                    | 底层 **Schema 核心协议**：严格定义记录哪些核心凭证、跨单据引用链与 CEL 计算规则                                            |
 | **2. 可视化导览与 AI 共创** | 画布按 DSL 渲染；AI 修改 DSL 间接调整设计稿    | **React Flow** 确定性渲染业务全景导览，人类通过空间选区与对话开展 AI 建模与问答（不手改底层 JSON）                         |
-| **3. 下游工程契约**         | 基于 DSL 生成前端 UI 代码                      | 投影为零私有扩展的标准 **OpenAPI 3.1**（可供前后端生态工具衍生类型定义与 Mock 数据；内建生成见 [路线图](ROADMAP.md)）      |
+| **3. 下游工程契约**         | 基于 DSL 生成前端 UI 代码                      | 标准 **OpenAPI 3.1**，可选 TypeScript 类型和基于故事的 HTTP、MSW 场景回放                                                  |
 | **4. 端到端验证闭环**       | 用视觉模型对比截图与设计稿，迭代修到像素级还原 | 编译为黑盒 **HTTP 验收流水线**（借鉴 Hurl 声明式验证思路，内置 `evidence test` 与自动生成的 Bruno 集合），驱动实现迭代校准 |
 
 ## 为什么选择 Evidence？
@@ -140,6 +140,18 @@ Deliverables synchronized (exact byte comparison; no files written).
 修改模型后，运行 `pnpm evidence export --workspace examples/commodity-rfp` 重新生成交付物，用 `git -C examples/commodity-rfp diff` 审阅差异。完整导出会把故事和旅程写入 `.evidence/stories/stories.json`，在 `.evidence/markdown.json` 记录导出范围和输入摘要。保留同次发布的 JSON 及其相对路径，即可用 `evidence render --workspace <dir>` 离线重建该范围的 Markdown。用 `evidence render --workspace <dir> --report <stage>` 从已脱敏的报告 JSON 重建单份报告，无需访问模型或服务。[重建与回退说明](https://evidence-modeling.github.io/Evidence/reference/workspace-layout#迁移已有工作区)
 
 完整导出默认生成三个受管 GitHub Actions 工作流。只更新工作流时用 `evidence export --github-only`。CI 在已授权的测试服务上运行 HTTP 验收，报告默认写入 `.evidence/reports/`。[CI 门禁与授权参数](https://evidence-modeling.github.io/Evidence/how-to/ci-gates)
+
+### 后端部署前调试签约
+
+开发产物默认关闭。商品询价示例已在 `.evidence/config.json` 的 `delivery.development` 中启用全部三个目标。自己的工作区可按需[选择类型、HTTP 或 MSW](apps/docs/reference/workspace-layout.md#可选开发产物)。
+
+```sh
+pnpm evidence export --workspace examples/commodity-rfp
+pnpm evidence export --workspace examples/commodity-rfp --verify
+pnpm evidence mock --workspace examples/commodity-rfp --flow direct-order --port 4010
+```
+
+按[采购演示](apps/docs/guide/examples.md#采购签约与场景回放)读取 `delivery/development/types/api.d.ts`，用 HTTP 或 MSW 回放 4,500 分的签约和禁止填写总价的 `422` 场景。类型来自 OpenAPI，同一版验收计划提供流程和样例事实。接入真实服务时停止回放，切换地址和身份。带 `X-Evidence-Mock: 1` 的响应不能通过服务验收。旧计划即使不开启生成也需[完整重导出](apps/docs/reference/workspace-layout.md#迁移已有工作区)。
 
 ### 运行 HTTP 黑盒验收
 

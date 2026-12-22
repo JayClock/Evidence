@@ -20,6 +20,8 @@ it('keys example validation by schema content and keeps cached schemas detached'
       {
         ...route,
         examples: [200, 422].map((expectedStatus) => ({
+          flowId: 'example',
+          occurrenceId: 'example#example',
           storyId: 'example',
           stepId: 'example',
           storyKind: 'primary',

@@ -1,6 +1,7 @@
 import { openApiFile } from './contractDocument.js';
 import { openApiOperationPointer, pointerTarget } from './operationExcerpt.js';
 import { assertOpenApiContract } from './validateContract.js';
+import { withoutContractExamples } from './contractReferences.js';
 
 const route = '/orders/~archive';
 const literal = {
@@ -74,6 +75,34 @@ const fixture = {
     },
   },
 };
+
+it('ignores OpenAPI samples without dropping schema fields named examples', async () => {
+  const literal = { examples: ['fixed'] };
+  const schema = {
+    properties: {
+      examples: { const: literal, examples: ['sample'] },
+      example: { type: 'string', example: 'shown' },
+    },
+    examples: [literal],
+  };
+  const projected = withoutContractExamples({
+    components: {
+      schemas: { examples: schema },
+      examples: { shared: literal },
+    },
+    paths: {
+      '/a': { get: { parameters: [{ name: 'q', schema, example: 'demo' }] } },
+    },
+  });
+  const expected = {
+    properties: { examples: { const: literal }, example: { type: 'string' } },
+  };
+  expect(projected).toEqual({
+    components: { schemas: { examples: expected } },
+    paths: { '/a': { get: { parameters: [{ name: 'q', schema: expected }] } } },
+  });
+  expect(schema.properties.examples.examples).toEqual(['sample']);
+});
 
 it('keeps recursive refs, literal examples and both methods of an escaped path in one document', async () => {
   const file = openApiFile(fixture);

@@ -289,7 +289,7 @@ it.each(['root', 'chapter', 'unrelated'] as const)(
       steps: [read],
       domainSeeds: [seed],
     };
-    prependDomainStories(flow, [prerequisite]);
+    prependDomainStories(flow, [prerequisite], new Map());
     if (deleted === 'unrelated') {
       expect(read.navigation.path).toBe(read.route.path);
       expect(read.dependencies).toEqual(['publish#add']);

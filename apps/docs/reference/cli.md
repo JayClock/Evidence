@@ -37,6 +37,7 @@ covers:
 | `test`                 | 详见 [`test`](#test)                                                    | 对运行中的服务执行已发布的验收计划。                                    |
 | `verify <stage>`       | 详见 [`verify`](#verify)                                                | 运行正式验证并写出适用的报告。                                          |
 | `export`               | 详见 [`export`](#export)                                                | 生成或逐字节校验发布契约、离线文档、实现卡和验收产物。                  |
+| `mock`                 | `--flow <id>`、`--port <number>`                                        | 在回环地址上[回放已发布流程](#mock)。                                   |
 | `render`               | 详见 [`render`](#render)                                                | 仅从发布 JSON 或指定阶段的报告 JSON 离线重建 Markdown。                 |
 | `context <capability>` | 详见 [`context`](#context)                                              | 从已保存的模型查询单项能力。                                            |
 | `impact`               | `--baseline-workspace <dir>`                                            | 比较两个已保存模型的实现范围与复测范围。                                |
@@ -153,6 +154,22 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 ---
 
+完整导出还会刷新[选中的开发产物](./workspace-layout#可选开发产物)。`--openapi` 随契约更新选中的类型，`--tests` 不更新类型。两种部分导出都不重建 Mock 场景。输入发生变化时旧场景失效，完整导出后才能再次使用。`--github-only` 不改动开发产物。
+
+## `mock`
+
+```sh
+pnpm evidence mock --workspace examples/commodity-rfp --flow direct-order --port 4010
+```
+
+先在 `delivery.development.mock` 中选择 `http` 并完整导出。`--flow` 必填。服务监听 `127.0.0.1`，默认端口 `4010`，用 `--port 0` 自动选择空闲端口，按 `Ctrl+C` 停止。启动时核验清单与已发布的契约、计划和场景。文件缺失或过期时重新运行 `evidence export`。若流程不支持回放，在 `mock/scenarios.json` 的 `data.unsupported` 中查看涉及的步骤和原因。
+
+只用合成数据，不发送真实凭据、令牌或 Cookie。HTTP 必须带 `X-Evidence-Session`，取值为 1–128 个 ASCII 字母、数字、`.`、`_` 或 `-`。MSW 默认使用工厂指定的会话。`X-Evidence-Role` 填当前步骤的 `roleRef`，匿名步骤省略。`X-Evidence-Actor` 选择身份槽，默认 `primary`。同一会话内，每个场景幂等键绑定不同的非空值，场景重复该键时复用绑定值。重置时携带会话头发送 `POST /__evidence/reset`。
+
+步骤含 `initial` 时，在同一会话先发送 `initial.request`，紧接着发送 `request`，以便回放条件读取或幂等重试。
+
+回放采用步骤记录的身份和时钟，匹配当前步骤的方法、路径、查询、必要请求头和结构化请求体。目标 API 的未匹配请求在本地失败，不推进状态，也不转发到后端。只有已声明的拒绝场景会返回业务错误。参见 [HTTP 和 MSW 演示](../guide/examples#采购签约与场景回放)。
+
 ## `render`
 
 ```sh
@@ -171,6 +188,8 @@ evidence render --workspace <dir> --report <stage>
 ---
 
 ## `test`
+
+限定范围或空选择仍可能触发不带凭据的 `HEAD` 探测。`test`、`verify acceptance` 或 `verify contract-fuzz` 检出 `X-Evidence-Mock: 1` 时报告目标无效，以非零状态退出，保留已有报告。
 
 验收只发起 HTTP 请求，不需要安装 Playwright 浏览器。
 
