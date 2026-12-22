@@ -32,11 +32,12 @@ export interface CanvasAiDockState {
 type ComposerDraftAcceptance = ReturnType<StageStoryComments>;
 
 interface StoryCommentSubmission {
-  scope: string;
   settle: () => void;
 }
 
 interface ComposerDraft {
+  workspace: string;
+  scope?: string;
   text: string;
   focus: CanvasAiIntent['focus'];
   intent?: Pick<CanvasAiIntent, 'readOnly' | 'rehearsal' | 'sketch'>;
@@ -62,7 +63,8 @@ export const useEditorModeling = (
 
   surfaces: EditorSurfaces,
 ) => {
-  const { project, session, selection } = state;
+  const { project, session, selection, persistenceId } = state;
+  const currentWorkspace = useRef<string | null>(null);
   const {
     deliveryOpen,
     closeDelivery,
@@ -77,6 +79,17 @@ export const useEditorModeling = (
   } = surfaces;
   const ai = useAiConfiguration();
   const [dock, setDock] = useState(closedDock);
+  useLayoutEffect(() => {
+    currentWorkspace.current = persistenceId;
+    setDock((current) =>
+      current.error || current.frameAddedIds
+        ? { ...closedDock, open: current.open }
+        : current,
+    );
+    return () => {
+      currentWorkspace.current = null;
+    };
+  }, [persistenceId]);
   const focusNextDock = useRef(false);
   const restoreFocusOnClose = useRef(false);
   const [composerFocusToken, setComposerFocusToken] = useState(0);
@@ -93,6 +106,7 @@ export const useEditorModeling = (
     window.evidenceAPI.agent,
     project.rootPath,
     liveModel.prompt,
+    persistenceId,
   );
   const { running, submit, reload } = agent;
   const changedTargetsByMessageId = useMemo(
@@ -203,8 +217,10 @@ export const useEditorModeling = (
         ?.focus({ preventScroll: true });
   }, [commandBarRef, composerFocusToken]);
 
-  const [composerDraft, setComposerDraft] = useState<ComposerDraft>();
-  const nextStoryCommentDraft = useRef(0);
+  const [stagedDraft, setComposerDraft] = useState<ComposerDraft>();
+  const composerDraft =
+    stagedDraft?.workspace === persistenceId ? stagedDraft : undefined;
+  const nextTransientDraft = useRef(0);
   const stageComposerDraft = useCallback(
     (
       { focus, prompt, ...options }: CanvasAiIntent,
@@ -228,10 +244,21 @@ export const useEditorModeling = (
         if (!matchesCanvasFocus(focus, session.getSelection()))
           session.selectNodes(focus.nodeIds);
       }
+      if (focus.kind === 'relationship') {
+        if (!graph.getRelationship(focus.edgeId))
+          return { accepted: false, reason: '草稿目标已变化，请重新选择。' };
+        if (!matchesCanvasFocus(focus, session.getSelection()))
+          session.selectEdge(focus.edgeId);
+      }
       if (focus.kind === 'what_if') setDismissedWhatIfFocus(null);
-      if (focus.kind === 'canvas' && focus.reviewRequest?.kind === 'variation')
-        session.clearSelection();
+      if (focus.kind === 'canvas' && !storyComments) session.clearSelection();
+      const scope =
+        storyComments || (bindRevision && options.readOnly)
+          ? JSON.stringify(['prepared', nextTransientDraft.current++])
+          : undefined;
       setComposerDraft({
+        workspace: persistenceId,
+        scope,
         text,
         focus,
         ...(bindRevision && { intent: options, revision: session.revision() }),
@@ -241,7 +268,14 @@ export const useEditorModeling = (
       else focusComposer();
       return { accepted: true };
     },
-    [allowModelAction, focusComposer, openCanvasAi, running, session],
+    [
+      allowModelAction,
+      focusComposer,
+      openCanvasAi,
+      running,
+      session,
+      persistenceId,
+    ],
   );
 
   const stageStoryComments = useCallback(
@@ -271,14 +305,7 @@ export const useEditorModeling = (
           sketch: false,
         },
         true,
-        {
-          scope: JSON.stringify([
-            'story-comments',
-            focus.flowId,
-            nextStoryCommentDraft.current++,
-          ]),
-          settle: () => settle(batch),
-        },
+        { settle: () => settle(batch) },
       );
       return result.accepted
         ? { ...result, onListExited: focusComposer }
@@ -310,7 +337,7 @@ export const useEditorModeling = (
       }: CanvasAiIntent,
       promptPrefix = '',
       composerScope?: string,
-      submission?: { revision: number; onCommitted: () => void },
+      submission?: { revision: number; onCommitted?: () => void },
     ): Promise<boolean> => {
       if (running || !allowModelAction()) return false;
       const graph = session.getGraph();
@@ -372,7 +399,9 @@ export const useEditorModeling = (
         composerScope,
         revision: submission?.revision,
       });
-      if (result.success && result.turnId) submission?.onCommitted();
+      if (currentWorkspace.current !== persistenceId || result.cancelled)
+        return false;
+      if (result.success && result.turnId) submission?.onCommitted?.();
       const current = session.getCheckpoints().at(-1);
       const pending = sketch && current !== previous ? current : undefined;
       const beforeIds = new Set(
@@ -404,6 +433,7 @@ export const useEditorModeling = (
       ai?.aiConfigured,
       openCanvasAi,
       submit,
+      persistenceId,
     ],
   );
 
@@ -430,10 +460,15 @@ export const useEditorModeling = (
       if (running || ai?.aiConfigured === false || !allowModelAction()) return;
       setDock({ ...closedDock, open: true });
       const result = await reload(parentId);
-      if (result && !result.success)
+      if (
+        currentWorkspace.current === persistenceId &&
+        result &&
+        !result.success &&
+        !result.cancelled
+      )
         setDock((current) => ({ ...current, error: result.error }));
     },
-    [running, ai?.aiConfigured, allowModelAction, reload],
+    [running, ai?.aiConfigured, allowModelAction, reload, persistenceId],
   );
 
   const clearFrame = useCallback(

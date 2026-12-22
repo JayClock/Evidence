@@ -190,13 +190,16 @@ describe('EditorScreen stage navigation', () => {
           input.focus?.kind === 'canvas' && input.focus.storyReviewFocus;
         if (review && !success)
           return { success: false, error: '字段修订中断' };
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          parts: [
-            { type: 'text', text: review ? '字段修订回复' : '普通建模回复' },
-          ],
-          done: true,
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            parts: [
+              { type: 'text', text: review ? '字段修订回复' : '普通建模回复' },
+            ],
+            done: true,
+          },
+          input,
+        );
         return { success: true };
       });
       render(<EditorScreen rootPath="/models/procurement" />);

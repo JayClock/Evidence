@@ -31,6 +31,7 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
   let turn:
     | {
         id: string;
+        started?: Promise<void>;
         usage?: AgentStreamEvent;
         revision?: number;
         discussion?: ReviewDiscussion;
@@ -47,7 +48,6 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
       throw Error('INVALID_WORKSPACE_HANDLE');
     return current;
   }
-  const activeId = () => turn?.id;
   function settle(value: AgentPromptResult) {
     turn?.resolve(turn.usage ? { ...value, events: [turn.usage] } : value);
     turn = undefined;
@@ -73,6 +73,7 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
       if (data.event)
         events.emit({
           rootPath,
+          persistenceId: current.handle,
           turnId: turn.id,
           event: data.event as unknown as AgentStreamEvent,
         });
@@ -144,6 +145,7 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
     if (message.type === 'failed' || message.type === 'cancelled')
       settle({
         success: false,
+        ...(message.type === 'cancelled' && { cancelled: true }),
         error:
           message.type === 'cancelled'
             ? '访谈已取消。'
@@ -181,43 +183,58 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
     onSessionStateChanged: states.subscribe,
     onEvent: events.subscribe,
     onReport: reports.subscribe,
-    async prompt({ rootPath, revision, focus, text, turnId, retryOfTurnId }) {
+    async prompt({
+      rootPath,
+      persistenceId,
+      revision,
+      focus,
+      text,
+      turnId,
+      retryOfTurnId,
+    }) {
       const { handle } = owner(rootPath);
+      if (persistenceId !== handle) throw Error('INVALID_WORKSPACE_HANDLE');
       if (turn) throw Error('TURN_BUSY');
-      const taskId = turnId ?? crypto.randomUUID();
-      const done = new Promise<AgentPromptResult>((resolve) => {
-        const discussion =
-          focus?.kind === 'canvas' ? focus.reviewDiscussion : undefined;
-        turn = {
-          id: taskId,
-          revision,
-          discussion,
-          storyQuestion:
-            focus?.kind === 'canvas' ? focus.storyQuestion : undefined,
-          original: discussion ? text.trim() : undefined,
-          resolve,
-        };
-      });
-      try {
-        await bridge.request(handle, 'agent.start', {
-          taskId,
-          operationId: crypto.randomUUID(),
-          expectedRevision: revision,
-          prompt: text,
-          focus,
-          retryOfTurnId,
-        });
-      } catch (error) {
-        if (activeId() === taskId)
-          settle({ success: false, error: String(error) });
+      const { promise, resolve } = Promise.withResolvers<AgentPromptResult>();
+      const discussion =
+        focus?.kind === 'canvas' ? focus.reviewDiscussion : undefined;
+      turn = {
+        id: turnId,
+        revision,
+        discussion,
+        storyQuestion:
+          focus?.kind === 'canvas' ? focus.storyQuestion : undefined,
+        original: discussion ? text.trim() : undefined,
+        resolve,
+      };
+      const pending = turn;
+      async function start() {
+        try {
+          await bridge.request(handle, 'agent.start', {
+            taskId: turnId,
+            operationId: crypto.randomUUID(),
+            expectedRevision: revision,
+            prompt: text,
+            focus,
+            retryOfTurnId,
+          });
+        } catch (error) {
+          if (turn === pending)
+            settle({ success: false, error: String(error) });
+        }
       }
-      return done;
+      pending.started = start();
+      return promise;
     },
-    async abort({ rootPath }) {
-      if (turn)
-        await bridge.request(owner(rootPath).handle, 'agent.cancel', {
-          taskId: turn.id,
-        });
+    async abort({ rootPath, turnId, persistenceId }) {
+      const pending = turn;
+      if (!pending || pending.id !== turnId) return { success: true };
+      const { handle } = owner(rootPath);
+      if (persistenceId !== handle) throw Error('INVALID_WORKSPACE_HANDLE');
+      // Cancellation bypasses the host queue and could otherwise overtake start.
+      await pending.started;
+      if (turn === pending)
+        await bridge.request(handle, 'agent.cancel', { taskId: turnId });
       return { success: true };
     },
     async discardReviewPreview({ rootPath, previewId }) {

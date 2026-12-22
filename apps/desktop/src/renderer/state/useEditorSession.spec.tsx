@@ -237,10 +237,15 @@ describe('editor live persistence', () => {
     await act(async () => {
       expect(
         await hook.result.current.state.prompt(
-          { rootPath: project.rootPath, text: '取消提问' },
+          {
+            rootPath: project.rootPath,
+            persistenceId: 'recovered',
+            turnId: 'cancel',
+            text: '取消提问',
+          },
           () => true,
         ),
-      ).toMatchObject({ error: '访谈已取消。' });
+      ).toMatchObject({ cancelled: true, error: '访谈已取消。' });
       expect(projection.client.isDocumentLocked()).toBe(false);
       await projection.client.requestEdit({
         operator: 'update_model_manifest',
@@ -327,6 +332,7 @@ it('locks while a turn is pending and reconciles missed events after cancellatio
     expect(
       await hook.result.current.state.prompt({
         rootPath: project.rootPath,
+        persistenceId: 'editor',
         text: 'draft',
         turnId,
       }),

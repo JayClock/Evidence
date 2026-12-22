@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { assert, describe, expect, it, vi } from 'vitest';
 import type {
+  AgentActionResult,
   AgentPromptInput,
   AgentPromptResult,
   AgentTurnFocus,
@@ -9,20 +10,15 @@ import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
 import { useAgentConversation } from './useAgentConversation';
 
 const root = '/models/procurement';
-const holdPrompt = () => {
-  let resolve = (_result: AgentPromptResult): void => undefined;
-  const promise = new Promise<AgentPromptResult>((finish) => {
-    resolve = finish;
-  });
-  return { promise, resolve };
-};
+const persistenceId = 'workspace-1';
+const holdPrompt = () => Promise.withResolvers<AgentPromptResult>();
 
 describe('useAgentConversation', () => {
   it('keeps the focus of each turn and shows the original text of a sketch', async () => {
     const api = installDesktopApi();
     const execute = vi.fn(async () => ({ success: true as const }));
     const { result } = renderHook(() =>
-      useAgentConversation(api.agent, root, execute),
+      useAgentConversation(api.agent, root, execute, persistenceId),
     );
     const canvas: AgentTurnFocus = { kind: 'canvas' };
     const relationship: AgentTurnFocus = {
@@ -58,9 +54,11 @@ describe('useAgentConversation', () => {
   it('keeps the turn locked until prompt IPC finishes even after stop/settled', async () => {
     const api = installDesktopApi();
     const { promise, resolve } = holdPrompt();
-    const execute = vi.fn(() => promise);
+    const execute = vi.fn(
+      (_input: AgentPromptInput, _isCancelled?: () => boolean) => promise,
+    );
     const { result } = renderHook(() =>
-      useAgentConversation(api.agent, root, execute),
+      useAgentConversation(api.agent, root, execute, persistenceId),
     );
     let pending!: Promise<AgentPromptResult>;
     act(() => {
@@ -72,6 +70,7 @@ describe('useAgentConversation', () => {
     expect(execute).toHaveBeenCalledWith(
       {
         rootPath: root,
+        persistenceId,
         text: '问题',
         turnId: expect.any(String),
         focus: {
@@ -81,10 +80,22 @@ describe('useAgentConversation', () => {
       },
       expect.any(Function),
     );
+    const turnId = result.current.messages.at(-1)?.id;
+    assert(turnId);
+    const abort = vi.spyOn(api.agent, 'abort');
+    const identity = { rootPath: root, persistenceId, turnId };
+    const isCancelled = execute.mock.calls[0]?.[1];
+    assert(isCancelled);
+    expect(isCancelled()).toBe(false);
     await act(() => result.current.stop());
-    expect(api.calls.abort).toEqual([root]);
+    expect(isCancelled()).toBe(true);
+    await act(() => result.current.stop());
+    expect(abort).toHaveBeenCalledExactlyOnceWith(identity);
     act(() =>
-      api.agentMock.emitEvent({ type: 'agent-settled', aborted: true }),
+      api.agentMock.emitEvent(
+        { type: 'agent-settled', aborted: true },
+        identity,
+      ),
     );
     expect(result.current.running).toBe(true);
     expect(await result.current.submit('不能插队')).toMatchObject({
@@ -92,8 +103,8 @@ describe('useAgentConversation', () => {
     });
     expect(execute).toHaveBeenCalledTimes(1);
     await act(async () => {
-      resolve({ success: true });
-      expect(await pending).toMatchObject({ success: false });
+      resolve({ success: false, cancelled: true, error: '访谈已取消。' });
+      expect(await pending).toMatchObject({ success: false, cancelled: true });
     });
     expect(result.current.running).toBe(false);
     expect(result.current.messages.at(-1)?.status).toEqual({
@@ -102,14 +113,73 @@ describe('useAgentConversation', () => {
     });
   });
 
+  it.each([
+    {
+      outcome: { success: true },
+      status: { type: 'complete', reason: 'stop' },
+    },
+    {
+      outcome: { success: false, error: 'CLI 连接已断开，操作结果未知。' },
+      status: {
+        type: 'incomplete',
+        reason: 'error',
+        error: 'CLI 连接已断开，操作结果未知。',
+      },
+    },
+  ] as const)(
+    'preserves the IPC outcome $outcome after a stop request',
+    async ({ outcome, status }) => {
+      const api = installDesktopApi();
+      const prompt = holdPrompt();
+      const abort = Promise.withResolvers<AgentActionResult>();
+      vi.spyOn(api.agent, 'abort').mockReturnValue(abort.promise);
+      const { result } = renderHook(() =>
+        useAgentConversation(
+          api.agent,
+          root,
+          () => prompt.promise,
+          persistenceId,
+        ),
+      );
+      let pending!: Promise<AgentPromptResult>;
+      let stopping!: Promise<void>;
+      act(() => {
+        pending = result.current.submit('核对');
+        stopping = result.current.stop();
+      });
+      const turnId = result.current.messages.at(-1)?.id;
+      assert(turnId);
+      await act(async () => {
+        api.agentMock.emitEvent(
+          { type: 'agent-settled', aborted: true },
+          { rootPath: root, persistenceId, turnId },
+        );
+        prompt.resolve(outcome);
+        const received = await pending;
+        expect(received).toMatchObject(outcome);
+        expect(received).not.toHaveProperty('cancelled');
+      });
+      await act(async () => {
+        abort.resolve({ success: false, error: '取消请求迟到' });
+        await stopping;
+      });
+      expect(result.current.messages.at(-1)?.status).toEqual(status);
+      expect(result.current.stopError).toBeNull();
+    },
+  );
+
   it('regenerates the chosen prompt with its original focus and import instructions', async () => {
     const api = installDesktopApi();
     const execute = vi.fn(async () => ({ success: true as const }));
     const { result } = renderHook(() =>
-      useAgentConversation(api.agent, root, execute),
+      useAgentConversation(api.agent, root, execute, persistenceId),
     );
     const focus = { kind: 'canvas' } as const;
-    await act(() => result.current.submit('原始材料', focus, '作为原文分析：'));
+    await act(() =>
+      result.current.submit('原始材料', focus, '作为原文分析：', {
+        revision: 7,
+      }),
+    );
     const parentId = result.current.messages[0]?.id;
     assert(parentId);
     await act(() =>
@@ -120,6 +190,7 @@ describe('useAgentConversation', () => {
       expect.objectContaining({
         text: '作为原文分析：原始材料',
         focus,
+        revision: 7,
         retryOfTurnId: parentId.slice(0, -5),
       }),
       expect.any(Function),
@@ -138,7 +209,7 @@ describe('useAgentConversation', () => {
       success: true as const,
     }));
     const { result } = renderHook(() =>
-      useAgentConversation(api.agent, root, execute),
+      useAgentConversation(api.agent, root, execute, persistenceId),
     );
     const focus: AgentTurnFocus = {
       kind: 'canvas',
@@ -187,18 +258,23 @@ describe('useAgentConversation', () => {
       const api = installDesktopApi();
       const { promise, resolve } = holdPrompt();
       const { result } = renderHook(() =>
-        useAgentConversation(api.agent, root, () => promise),
+        useAgentConversation(api.agent, root, () => promise, persistenceId),
       );
       let turn!: Promise<AgentPromptResult>;
       act(() => {
         turn = result.current.submit('核对');
       });
+      const turnId = result.current.messages.at(-1)?.id;
+      assert(turnId);
       const emit = (text: string) =>
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          parts: [{ type: 'text', text }],
-          done: false,
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text }],
+            done: false,
+          },
+          { rootPath: root, persistenceId, turnId },
+        );
       const before = result.current.messages;
       act(() => {
         emit('甲');
@@ -245,31 +321,167 @@ describe('useAgentConversation', () => {
     const { promise, resolve } = holdPrompt();
     const execute = () => promise;
     const { result, rerender } = renderHook(
-      ({ path }) => useAgentConversation(api.agent, path, execute),
+      ({ path }) =>
+        useAgentConversation(api.agent, path, execute, persistenceId),
       { initialProps: { path: root } },
     );
     act(() => {
       void result.current.submit('旧项目', { kind: 'canvas' });
     });
+    const turnId = result.current.messages.at(-1)?.id;
+    assert(turnId);
     const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+    const identity = { rootPath: root, persistenceId, turnId };
     act(() =>
-      api.agentMock.emitEvent({
-        type: 'assistant-message',
-        parts: [{ type: 'text', text: '末帧' }],
-        done: false,
-      }),
+      api.agentMock.emitEvent(
+        {
+          type: 'assistant-message',
+          parts: [{ type: 'text', text: '末帧' }],
+          done: false,
+        },
+        identity,
+      ),
     );
     expect(result.current.focusByMessageId.size).toBe(1);
     rerender({ path: '/models/next' });
     expect(cancel).toHaveBeenCalledOnce();
     cancel.mockRestore();
     await act(async () => {
-      api.agentMock.emitEvent({ type: 'agent-error', message: '过期事件' });
+      api.agentMock.emitEvent(
+        { type: 'agent-error', message: '过期事件' },
+        identity,
+      );
       resolve({ success: false, error: '过期响应' });
     });
     expect(result.current.messages).toEqual([]);
     expect(result.current.focusByMessageId.size).toBe(0);
     expect(result.current.running).toBe(false);
+  });
+
+  it('isolates the active turn when the same path is reopened', async () => {
+    const api = installDesktopApi();
+    const first = holdPrompt();
+    const second = holdPrompt();
+    const oldAbort = Promise.withResolvers<AgentActionResult>();
+    const abort = vi
+      .spyOn(api.agent, 'abort')
+      .mockReturnValue(oldAbort.promise);
+    const execute = vi.fn(
+      (input: AgentPromptInput, _isCancelled?: () => boolean) =>
+        input.persistenceId === persistenceId ? first.promise : second.promise,
+    );
+    const { result, rerender } = renderHook(
+      ({ binding }) => useAgentConversation(api.agent, root, execute, binding),
+      { initialProps: { binding: persistenceId } },
+    );
+    const oldConversation = result.current;
+    let stale!: Promise<AgentPromptResult>;
+    let stopping!: Promise<void>;
+    act(() => {
+      stale = oldConversation.submit('旧问题', {
+        kind: 'canvas',
+        readOnly: true,
+      });
+      stopping = oldConversation.stop();
+    });
+    const oldInput = execute.mock.calls[0]?.[0];
+    assert(oldInput);
+    expect(abort).toHaveBeenCalledExactlyOnceWith({
+      rootPath: root,
+      persistenceId,
+      turnId: oldInput.turnId,
+    });
+
+    rerender({ binding: 'workspace-2' });
+    expect(result.current.messages).toEqual([]);
+    expect(result.current.focusByMessageId.size).toBe(0);
+    let pending!: Promise<AgentPromptResult>;
+    act(() => {
+      pending = result.current.submit('新问题');
+    });
+    const newInput = execute.mock.calls[1]?.[0];
+    assert(newInput);
+    expect(newInput.persistenceId).toBe('workspace-2');
+    expect(execute.mock.calls[1]?.[1]?.()).toBe(false);
+    await act(async () => {
+      for (const staleIdentity of [
+        { ...newInput, rootPath: '/models/other' },
+        { ...newInput, persistenceId },
+        { ...newInput, turnId: oldInput.turnId },
+      ])
+        api.agentMock.emitEvent(
+          { type: 'agent-settled', aborted: true },
+          staleIdentity,
+        );
+      api.agentMock.emitEvent(
+        {
+          type: 'assistant-message',
+          parts: [{ type: 'text', text: '旧回答' }],
+          done: true,
+        },
+        oldInput,
+      );
+      api.agentMock.emitEvent(
+        {
+          type: 'assistant-message',
+          parts: [{ type: 'text', text: '新回答' }],
+          done: true,
+        },
+        newInput,
+      );
+      first.resolve({ success: true });
+      oldAbort.resolve({ success: false, error: '旧回合已结束' });
+      expect(await stale).toEqual({ success: false, error: '项目已切换。' });
+      await stopping;
+      await oldConversation.stop();
+    });
+    expect(abort).toHaveBeenCalledOnce();
+    expect(result.current.stopError).toBeNull();
+    expect(result.current.running).toBe(true);
+    await act(async () => {
+      second.resolve({ success: true });
+      expect(await pending).toMatchObject({
+        success: true,
+        turnId: newInput.turnId,
+      });
+    });
+    expect(result.current.messages.map(({ content }) => content)).toEqual([
+      '新问题',
+      [{ type: 'text', text: '新回答' }],
+    ]);
+  });
+
+  it('invalidates delayed preflight and ignores old callbacks after unmount', async () => {
+    const api = installDesktopApi();
+    const ready = Promise.withResolvers<void>();
+    const send = vi.fn(async () => ({ success: true as const }));
+    const execute = async (
+      _input: AgentPromptInput,
+      isCancelled?: () => boolean,
+    ): Promise<AgentPromptResult> => {
+      await ready.promise;
+      return isCancelled?.()
+        ? { success: false, cancelled: true, error: '访谈已取消。' }
+        : send();
+    };
+    const { result, unmount } = renderHook(() =>
+      useAgentConversation(api.agent, root, execute, persistenceId),
+    );
+    const conversation = result.current;
+    let pending!: Promise<AgentPromptResult>;
+    act(() => {
+      pending = conversation.submit('排队的问题');
+    });
+    unmount();
+    await conversation.stop();
+    ready.resolve();
+    expect(await pending).toEqual({ success: false, error: '项目已切换。' });
+    expect(await conversation.submit('卸载后的问题')).toEqual({
+      success: false,
+      error: '项目已切换。',
+    });
+    expect(send).not.toHaveBeenCalled();
+    expect(api.calls.abort).toEqual([]);
   });
 });
 
@@ -277,7 +489,7 @@ it('A02 sends confirmation text only in a versioned read-only turn and never reg
   const api = installDesktopApi();
   const run = vi.fn(async () => ({ success: true as const }));
   const { result } = renderHook(() =>
-    useAgentConversation(api.agent, root, run),
+    useAgentConversation(api.agent, root, run, persistenceId),
   );
   const options = {
     readOnlyContextId: 'comparison',
@@ -307,11 +519,34 @@ it('A02 sends confirmation text only in a versioned read-only turn and never reg
   expect(question.content).toBe('确认修改');
 });
 
+it('keeps a historical focus read-only when the current focus becomes writable', async () => {
+  const api = installDesktopApi();
+  const run = vi.fn(async () => ({ success: true as const }));
+  const { result } = renderHook(() =>
+    useAgentConversation(api.agent, root, run, persistenceId),
+  );
+  const focus: Extract<AgentTurnFocus, { kind: 'relationship' }> = {
+    kind: 'relationship',
+    edgeId: '付款关系',
+    readOnly: true,
+  };
+  await act(() => result.current.submit('付款依据？', focus));
+  const original = result.current.messages[0]?.id;
+  assert(original);
+  delete focus.readOnly;
+  await act(() => result.current.submit('更新付款关系', focus));
+  await act(() => result.current.reload(original));
+  expect(result.current.focusByMessageId.get(original)).toMatchObject({
+    readOnly: true,
+  });
+  expect(run).toHaveBeenCalledTimes(2);
+});
+
 it('U1 keeps a read-only story question and its composer scope without replaying it', async () => {
   const api = installDesktopApi();
   const run = vi.fn(async () => ({ success: true as const }));
   const { result } = renderHook(() =>
-    useAgentConversation(api.agent, root, run),
+    useAgentConversation(api.agent, root, run, persistenceId),
   );
   const focus = {
     kind: 'canvas',
@@ -344,7 +579,7 @@ it('keeps verified questions on their assistant turn only and rejects reused req
   const api = installDesktopApi();
   const { promise, resolve } = holdPrompt();
   const { result } = renderHook(() =>
-    useAgentConversation(api.agent, root, () => promise),
+    useAgentConversation(api.agent, root, () => promise, persistenceId),
   );
   const origin = { storyId: 'order', stepId: 'bill', sequence: 2 };
   const storyQuestion = { flowId: 'order', revision: 1, origin };
@@ -374,29 +609,29 @@ it('keeps verified questions on their assistant turn only and rejects reused req
   expect(result.current.followUps.size).toBe(0);
 });
 
-it.each(['incomplete', 'aborted'] as const)(
-  'Q08 discards %s suggestions even when the final envelope says success',
+it.each(['incomplete', 'cancelled'] as const)(
+  'Q08 discards suggestions when the runtime reports %s',
   async (reason) => {
     const api = installDesktopApi();
     const origin = { storyId: 'order', stepId: 'bill', sequence: 2 };
     const storyQuestion = { flowId: 'order', revision: 1, origin };
     const { result } = renderHook(() =>
-      useAgentConversation(api.agent, root, async ({ turnId }) => ({
-        success: true,
-        events: [
-          {
-            type: 'agent-settled',
-            aborted: reason === 'aborted',
-            ...(reason === 'incomplete' && { incomplete: true as const }),
+      useAgentConversation(
+        api.agent,
+        root,
+        async ({ turnId }) => ({
+          success: false,
+          error: '问询未完成。',
+          ...(reason === 'cancelled' && { cancelled: true }),
+          storyAnswerSource: { ...storyQuestion, source: origin },
+          followUps: {
+            requestId: turnId,
+            revision: 1,
+            items: [{ topic: 'source', question: '依据？' }],
           },
-        ],
-        storyAnswerSource: { ...storyQuestion, source: origin },
-        followUps: {
-          requestId: turnId!,
-          revision: 1,
-          items: [{ topic: 'source', question: '依据？' }],
-        },
-      })),
+        }),
+        persistenceId,
+      ),
     );
     await act(() =>
       result.current.submit('付款依据？', {

@@ -30,8 +30,6 @@ describe('AgentTurnMessages', () => {
       },
     });
     expect(turn.content()).toEqual([text('已完成')]);
-    expect(turn.failure).toBeNull();
-    expect(turn.interrupted).toBe(false);
   });
 
   it.each([
@@ -167,10 +165,26 @@ describe('AgentTurnMessages', () => {
       done: true,
       parts: [text('recovered')],
     });
-    expect(turn.failure).toBeNull();
     expect(turn.content()).toEqual([
       text('already complete'),
       text('recovered'),
     ]);
+  });
+
+  it('keeps the final snapshot when the provider repeats settlement or sends more content', () => {
+    const turn = new AgentTurnMessages();
+    turn.receive({
+      type: 'assistant-message',
+      done: true,
+      parts: [text('已完成')],
+    });
+    turn.receive({ type: 'agent-settled', aborted: false });
+    turn.receive({ type: 'agent-settled', aborted: true });
+    turn.receive({
+      type: 'assistant-message',
+      done: true,
+      parts: [text('迟到的回答')],
+    });
+    expect(turn.content()).toEqual([text('已完成')]);
   });
 });

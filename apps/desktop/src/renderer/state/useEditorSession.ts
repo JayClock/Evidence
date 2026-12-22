@@ -51,7 +51,7 @@ export interface EditorSessionState {
   canRedo: boolean;
   validation: ValidationResult;
   persistence: PersistenceState;
-  persistenceId: string | undefined;
+  persistenceId: string;
   persistenceRevision: number;
   runtimeConnected: boolean;
   reloadError: string | null;
@@ -240,7 +240,8 @@ export const useEditorSession = (
         const revision = review?.revision ?? input.revision;
         if (revision !== undefined && revision !== session.revision())
           return { success: false, error: '审阅版本已变化，请重新核对。' };
-        if (isCancelled?.()) return { success: false, error: '访谈已取消。' };
+        if (isCancelled?.())
+          return { success: false, cancelled: true, error: '访谈已取消。' };
         if (!session.getDocument().entities.length)
           draft = observeDraft(input, started);
         const before = session.revision();
@@ -253,8 +254,9 @@ export const useEditorSession = (
           if (review && active()) await projection.refresh();
         }
         if (!review && active()) await projection.refresh();
-        if (!active()) return { success: false, error: 'CLI 已断开连接。' };
-        if (input.turnId && session.revision() > before)
+        if (!active())
+          return { success: false, error: 'CLI 连接已断开，操作结果未知。' };
+        if (session.revision() > before)
           draft?.progress(input.turnId, session.getDocument().entities);
         return response;
       } finally {

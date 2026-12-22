@@ -122,11 +122,14 @@ describe('Editor playback', () => {
           }),
           step.workObjectRef,
         );
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          parts: [{ type: 'text', text: '模拟演练样本已拟定' }],
-          done: true,
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text: '模拟演练样本已拟定' }],
+            done: true,
+          },
+          input,
+        );
         return result;
       };
       render(
@@ -1109,11 +1112,14 @@ describe('Editor playback', () => {
         triggerKind: 'late_confirmation',
       });
       if (input.text === exceptionStory) {
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          parts: [{ type: 'text', text: followUp }],
-          done: true,
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text: followUp }],
+            done: true,
+          },
+          input,
+        );
       } else {
         expect(input.text).toBe(confirmedStory);
         const patch = commandPatch(document, {
@@ -1150,11 +1156,14 @@ describe('Editor playback', () => {
           },
         });
         api.agentMock.commitPatch(patch, request.workObjectRef);
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          parts: [{ type: 'text', text: '已生成补验分支，请复核。' }],
-          done: true,
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text: '已生成补验分支，请复核。' }],
+            done: true,
+          },
+          input,
+        );
       }
       return result;
     };
@@ -1307,18 +1316,24 @@ describe('Editor playback', () => {
           ),
           request.workObjectRef,
         );
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          parts: [{ type: 'text', text: '已更新完成规则，请复核。' }],
-          done: true,
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text: '已更新完成规则，请复核。' }],
+            done: true,
+          },
+          input,
+        );
       } else {
         expect(input.text).toContain('放行依据');
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          parts: [{ type: 'text', text: '双方同意的展期是多久？' }],
-          done: true,
-        });
+        api.agentMock.emitEvent(
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text: '双方同意的展期是多久？' }],
+            done: true,
+          },
+          input,
+        );
       }
       return result;
     };

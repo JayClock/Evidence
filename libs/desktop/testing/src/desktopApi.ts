@@ -32,6 +32,7 @@ import {
 import {
   unconfiguredAgentSessionState,
   type AgentEventPayload,
+  type AgentTurnIdentity,
   type AgentSessionState,
   type SetAgentConfigOptionInput,
   type AgentPromptInput,
@@ -191,7 +192,10 @@ export const healthyReport = (
 export interface AgentMockController {
   emitSessionState: (state: AgentSessionState) => void;
   /** Streams one agent event to every renderer subscriber. */
-  emitEvent: (event: AgentEventPayload['event']) => void;
+  emitEvent: (
+    event: AgentEventPayload['event'],
+    turn: AgentTurnIdentity,
+  ) => void;
   /** Streams one sensor verdict to every renderer subscriber. */
   emitReport: (report: SensorReport) => void;
   /** Publishes a new snapshot from the simulated server. */
@@ -463,9 +467,9 @@ export const installDesktopApi = ({
       sessionStates.set(state.rootPath, state);
       for (const listener of sessionListeners) listener(state);
     },
-    emitEvent: (event) => {
+    emitEvent: (event, { rootPath, persistenceId, turnId }) => {
       for (const listener of eventListeners) {
-        listener({ rootPath, event });
+        listener({ rootPath, persistenceId, turnId, event });
       }
     },
     emitReport: (report) => {

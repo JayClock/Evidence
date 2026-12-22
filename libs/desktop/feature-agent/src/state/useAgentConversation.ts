@@ -7,15 +7,21 @@ import type {
   StoryAnswerSource,
   FollowUps,
 } from '@evidence/desktop-contracts/agentIpc';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AgentTurnMessages } from './agentTurnMessages';
 import { agentReplayBlock, findAgentPrompt } from './agentReplay';
 
 type ExecutePrompt = (
   input: AgentPromptInput,
-  isCancelled: () => boolean,
+  isCancelled?: () => boolean,
 ) => Promise<AgentPromptResult>;
 type Status = NonNullable<ThreadMessageLike['status']>;
+
+interface ActiveTurn {
+  id: string;
+  messages: AgentTurnMessages;
+  stopRequested: boolean;
+}
 
 interface Transcript {
   messages: readonly ThreadMessageLike[];
@@ -37,12 +43,26 @@ export const useAgentConversation = (
     Partial<Pick<EvidenceAgentApi, 'discardReviewPreview'>>,
   rootPath: string,
   executePrompt: ExecutePrompt,
+  persistenceId: string,
 ) => {
+  const workspace = useMemo(
+    () => ({ api, rootPath, persistenceId }),
+    [api, rootPath, persistenceId],
+  );
+  const currentWorkspace = useRef<typeof workspace | null>(null);
+  const [transcriptWorkspace, setTranscriptWorkspace] = useState(workspace);
   const [transcript, setTranscript] = useState(emptyTranscript);
   const [running, setRunning] = useState(false);
   const [stopError, setStopError] = useState<string | null>(null);
-  const active = useRef<(AgentTurnMessages & { id: string }) | null>(null);
+  const active = useRef<ActiveTurn | null>(null);
   const pendingFrame = useRef<number | null>(null);
+
+  if (transcriptWorkspace !== workspace) {
+    setTranscriptWorkspace(workspace);
+    setTranscript(emptyTranscript);
+    setRunning(false);
+    setStopError(null);
+  }
 
   const cancelFrame = useCallback(() => {
     if (pendingFrame.current !== null) {
@@ -52,44 +72,61 @@ export const useAgentConversation = (
   }, []);
 
   const update = useCallback(
-    (turn: AgentTurnMessages & { id: string }, status: Status) => {
-      const content = turn.content();
-      setTranscript((current) => ({
-        ...current,
-        messages: current.messages.map((message) =>
-          message.id === turn.id ? { ...message, content, status } : message,
-        ),
-      }));
+    (id: string, messages: AgentTurnMessages, status: Status) => {
+      const content = messages.content();
+      setTranscript((current) => {
+        const index = current.messages.findLastIndex(
+          (message) => message.id === id,
+        );
+        const message = current.messages[index];
+        if (!message) return current;
+        return {
+          ...current,
+          messages: current.messages.with(index, {
+            ...message,
+            content,
+            status,
+          }),
+        };
+      });
     },
     [],
   );
 
-  useEffect(() => {
-    setTranscript(emptyTranscript);
-    setRunning(false);
-    setStopError(null);
-    const unsubscribe = api.onEvent(({ rootPath: root, turnId, event }) => {
-      const turn = active.current;
-      if (root !== rootPath || !turn || (turnId && turnId !== turn.id)) return;
-      turn.receive(event);
-      if (pendingFrame.current === null) {
+  useLayoutEffect(() => {
+    currentWorkspace.current = workspace;
+    const unsubscribe = workspace.api.onEvent(
+      ({ rootPath, persistenceId, turnId, event }) => {
+        const turn = active.current;
+        if (
+          currentWorkspace.current !== workspace ||
+          rootPath !== workspace.rootPath ||
+          persistenceId !== workspace.persistenceId ||
+          !turn ||
+          turnId !== turn.id
+        )
+          return;
+        if (!turn.messages.receive(event) || pendingFrame.current !== null)
+          return;
         pendingFrame.current = requestAnimationFrame(() => {
+          if (active.current !== turn) return;
           pendingFrame.current = null;
-          update(turn, { type: 'running' });
+          update(turn.id, turn.messages, { type: 'running' });
         });
-      }
-    });
+      },
+    );
     return () => {
-      cancelFrame();
+      currentWorkspace.current = null;
       active.current = null;
+      cancelFrame();
       unsubscribe();
     };
-  }, [api, rootPath, update, cancelFrame]);
+  }, [workspace, update, cancelFrame]);
 
   const submit = useCallback(
     async (
       text: string,
-      focus?: AgentTurnFocus,
+      requestedFocus?: AgentTurnFocus,
       promptPrefix = '',
       {
         retryOfTurnId,
@@ -103,21 +140,26 @@ export const useAgentConversation = (
         readOnlyContextId?: string;
       } = {},
     ): Promise<AgentPromptResult & { turnId?: string }> => {
+      if (currentWorkspace.current !== workspace)
+        return { success: false, error: '项目已切换。' };
       const trimmed = text.trim();
       if (!trimmed || active.current)
         return { success: false, error: '请等待当前问询结束并输入业务内容。' };
       if (
         readOnlyContextId !== undefined &&
         (revision === undefined ||
-          focus?.kind !== 'entities' ||
-          focus.readOnly !== true ||
-          focus.rehearsal ||
-          focus.inquiry)
+          requestedFocus?.kind !== 'entities' ||
+          requestedFocus.readOnly !== true ||
+          requestedFocus.rehearsal ||
+          requestedFocus.inquiry)
       )
         return { success: false, error: '只读提问需要有效的词条和模型版本。' };
-      const turn = Object.assign(new AgentTurnMessages(), {
+      const focus = requestedFocus && structuredClone(requestedFocus);
+      const turn: ActiveTurn = {
         id: crypto.randomUUID(),
-      });
+        messages: new AgentTurnMessages(),
+        stopRequested: false,
+      };
       active.current = turn;
       setRunning(true);
       setStopError(null);
@@ -157,18 +199,20 @@ export const useAgentConversation = (
           : current.focusByMessageId,
       }));
 
+      const { api, rootPath, persistenceId } = workspace;
       let result: AgentPromptResult;
       try {
         result = await executePrompt(
           {
             rootPath,
+            persistenceId,
             text: promptPrefix + trimmed,
             focus,
             turnId: turn.id,
             ...(revision !== undefined && { revision }),
             ...(retryOfTurnId && { retryOfTurnId }),
           },
-          () => turn.interrupted,
+          () => active.current !== turn || turn.stopRequested,
         );
       } catch (error) {
         result = {
@@ -188,41 +232,41 @@ export const useAgentConversation = (
         return { success: false, error: '项目已切换。' };
       }
       cancelFrame();
-      const settled = result.events?.some(
-        (event) => event.type !== 'turn-usage',
-      )
-        ? Object.assign(new AgentTurnMessages(), {
-            id: turn.id,
-            interrupted: turn.interrupted,
-          })
-        : turn;
-      for (const event of result.events ?? []) settled.receive(event);
-      const error = result.success
-        ? (turn.failure ?? settled.failure)
-        : result.error;
+      let messages = turn.messages;
+      if (
+        result.events?.some(
+          (event) =>
+            event.type !== 'turn-usage' && event.type !== 'agent-settled',
+        )
+      ) {
+        messages = new AgentTurnMessages();
+        for (const event of result.events) messages.receive(event);
+      }
       update(
-        settled,
-        settled.interrupted
+        turn.id,
+        messages,
+        result.cancelled
           ? { type: 'incomplete', reason: 'cancelled' }
-          : error !== null
-            ? { type: 'incomplete', reason: 'error', error }
-            : { type: 'complete', reason: 'stop' },
+          : result.success
+            ? { type: 'complete', reason: 'stop' }
+            : { type: 'incomplete', reason: 'error', error: result.error },
       );
       active.current = null;
       setRunning(false);
-      if (!result.success || settled.interrupted || error !== null)
+      setStopError(null);
+      if (
+        !result.success ||
+        result.cancelled ||
+        readOnlyContextId !== undefined
+      )
         discardPreview();
-      if (settled.interrupted) return { success: false, error: '本轮已取消。' };
+      if (result.cancelled)
+        return { success: false, cancelled: true, error: '本轮已取消。' };
       if (!result.success) return result;
-      if (readOnlyContextId !== undefined) {
-        if (error === null) discardPreview();
-        return error === null
-          ? { success: true, turnId: turn.id }
-          : { success: false, error };
-      }
+      if (readOnlyContextId !== undefined)
+        return { success: true, turnId: turn.id };
       const group = result.followUps;
       if (
-        error === null &&
         group?.requestId === turn.id &&
         focus?.kind === 'canvas' &&
         focus.readOnly &&
@@ -239,7 +283,7 @@ export const useAgentConversation = (
           followUps: new Map(current.followUps).set(turn.id, group),
         }));
       }
-      if (error === null && result.storyAnswerSource) {
+      if (result.storyAnswerSource) {
         const source = result.storyAnswerSource;
         setTranscript((current) => ({
           ...current,
@@ -249,15 +293,14 @@ export const useAgentConversation = (
           ),
         }));
       }
-      return error === null
-        ? { ...result, turnId: turn.id }
-        : { success: false, error };
+      return { ...result, turnId: turn.id };
     },
-    [api, executePrompt, rootPath, update, cancelFrame],
+    [workspace, executePrompt, update, cancelFrame],
   );
 
   const reload = useCallback(
     async (parentId: string | null) => {
+      if (currentWorkspace.current !== workspace) return;
       const user = findAgentPrompt(transcript.messages, parentId);
       if (
         !user?.id ||
@@ -273,43 +316,51 @@ export const useAgentConversation = (
           error: '请返回故事审阅，重新核对修改意见后提交。',
         };
       if (block) return;
-      const prefix = user.metadata?.custom?.promptPrefix;
-      const composerScope = user.metadata?.custom?.composerScope;
+      const { promptPrefix, composerScope, revision } =
+        user.metadata?.custom ?? {};
       return submit(
         user.content,
         focus,
-        typeof prefix === 'string' ? prefix : '',
+        typeof promptPrefix === 'string' ? promptPrefix : '',
         {
           retryOfTurnId: user.id.slice(0, -':user'.length),
           composerScope:
             typeof composerScope === 'string' ? composerScope : undefined,
+          revision: typeof revision === 'number' ? revision : undefined,
         },
       );
     },
-    [submit, transcript],
+    [workspace, submit, transcript],
   );
 
   const stop = useCallback(async () => {
     const turn = active.current;
-    if (turn === null || turn.interrupted) return;
-    turn.interrupted = true;
+    if (currentWorkspace.current !== workspace || !turn || turn.stopRequested)
+      return;
+    turn.stopRequested = true;
+    setStopError(null);
+    const { api, rootPath, persistenceId } = workspace;
     try {
-      const result = await api.abort({ rootPath });
+      const result = await api.abort({
+        rootPath,
+        persistenceId,
+        turnId: turn.id,
+      });
       if (!result.success) throw new Error(result.error);
     } catch (error) {
       if (active.current === turn) {
-        turn.interrupted = false;
+        turn.stopRequested = false;
         setStopError(error instanceof Error ? error.message : '停止请求失败。');
       }
     }
-  }, [api, rootPath]);
+  }, [workspace]);
 
   const reset = useCallback(() => {
-    if (active.current === null) {
+    if (currentWorkspace.current === workspace && active.current === null) {
       setTranscript(emptyTranscript);
       setStopError(null);
     }
-  }, []);
+  }, [workspace]);
 
   return {
     ...transcript,

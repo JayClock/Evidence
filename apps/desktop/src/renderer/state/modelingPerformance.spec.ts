@@ -3,6 +3,7 @@ import { observeDraft } from './modelingPerformance';
 
 const input = {
   turnId: 'secret-id',
+  persistenceId: 'secret-workspace',
   rootPath: '/secret',
   text: 'secret material',
 };
