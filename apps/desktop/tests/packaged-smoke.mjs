@@ -307,20 +307,17 @@ async function checkAssumptionMotion(editor, context) {
   ]);
   const inbox = page.getByRole('region', { name: '待确认收件箱' });
   const review = page.getByRole('region', { name: '业务故事' });
-  const pending = page
-    .getByRole('banner', { name: '工作台顶栏' })
-    .getByRole('button', { name: '待确认 1' });
+  const topBar = page.getByRole('banner', { name: '工作台顶栏' });
+  const pending = topBar.getByRole('button', { name: '待确认 1' });
+  const blockedDelivery = topBar.getByRole('button', {
+    name: /^交付 · [1-9]\d* 项阻断$/,
+  });
   const disclosure = inbox.locator('[data-exit]');
   for (const reducedMotion of ['no-preference', 'reduce']) {
     await page.emulateMedia({ reducedMotion });
     await pending.waitFor();
     await checkControl(pending, 'xs');
-    await checkControl(
-      page
-        .getByRole('banner', { name: '工作台顶栏' })
-        .getByRole('button', { name: /^交付 · [1-9]\d* 项阻断$/ }),
-      'md',
-    );
+    await checkControl(blockedDelivery, 'md');
     await pending.click();
     const confirm = review.getByRole('button', { name: '沿用当前口径' });
     if (reducedMotion === 'reduce') {
@@ -387,11 +384,11 @@ async function checkAssumptionMotion(editor, context) {
     await card.getByText(/已拍板.*不计折扣/).waitFor();
     await card.getByRole('button', { name: '重新审阅' }).click();
     await pending.waitFor();
-    await page
-      .getByRole('banner', { name: '工作台顶栏' })
-      .getByRole('button', { name: /^交付 · [1-9]\d* 项阻断$/ })
-      .waitFor();
+    await blockedDelivery.waitFor();
   }
+  // Reopening updates the inbox before the write finishes. The editor guards
+  // beforeunload until the save status clears.
+  await topBar.getByRole('status').waitFor({ state: 'detached' });
   await Promise.all([
     page.waitForEvent('close'),
     page.close({ runBeforeUnload: true }),

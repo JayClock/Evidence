@@ -290,8 +290,13 @@ it('locks a derived request field from the central contract and supports undo', 
   );
   const field = () =>
     contract.getByText('due_at', { exact: true }).closest('tr')!;
+  const selectField = () => {
+    const button = within(field()).getByRole('button', { name: '应交时间' });
+    if (button.getAttribute('aria-pressed') === 'false')
+      fireEvent.click(button);
+  };
   expect(field()).toHaveTextContent('规则计算');
-  fireEvent.click(within(field()).getByRole('button', { name: '应交时间' }));
+  selectField();
   const lock = await contract.findByRole('button', { name: '设为入参' });
   expect(
     contract.getByRole('textbox', { name: '应交时间的计算公式' }),
@@ -323,6 +328,8 @@ it('locks a derived request field from the central contract and supports undo', 
       ?.attributes?.find(({ name }) => name === 'due_at'),
   ).toMatchObject({ source: { kind: 'fact' } });
   await waitFor(() => expect(field()).toHaveTextContent('请求传入'));
+  // The field moves from the server-owned group to the request inputs.
+  selectField();
   expect(contract.getByRole('button', { name: '设为入参' })).toBeDisabled();
   fireEvent.keyDown(window, { key: 'z', metaKey: true });
   await waitFor(() => expect(saved()).toEqual(document));
