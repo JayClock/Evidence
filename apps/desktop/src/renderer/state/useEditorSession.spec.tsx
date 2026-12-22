@@ -245,7 +245,11 @@ describe('editor live persistence', () => {
           },
           () => true,
         ),
-      ).toMatchObject({ cancelled: true, error: '访谈已取消。' });
+      ).toMatchObject({
+        notStarted: true,
+        cancelled: true,
+        error: '访谈已取消。',
+      });
       expect(projection.client.isDocumentLocked()).toBe(false);
       await projection.client.requestEdit({
         operator: 'update_model_manifest',

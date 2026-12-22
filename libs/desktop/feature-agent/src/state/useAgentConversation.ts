@@ -72,7 +72,12 @@ export const useAgentConversation = (
   }, []);
 
   const update = useCallback(
-    (id: string, messages: AgentTurnMessages, status: Status) => {
+    (
+      id: string,
+      messages: AgentTurnMessages,
+      status: Status,
+      notStarted = false,
+    ) => {
       const content = messages.content();
       setTranscript((current) => {
         const index = current.messages.findLastIndex(
@@ -80,14 +85,23 @@ export const useAgentConversation = (
         );
         const message = current.messages[index];
         if (!message) return current;
-        return {
-          ...current,
-          messages: current.messages.with(index, {
-            ...message,
-            content,
-            status,
-          }),
+        const next = current.messages.slice();
+        if (notStarted) {
+          const user = next[index - 1];
+          next[index - 1] = {
+            ...user,
+            metadata: {
+              ...user.metadata,
+              custom: { ...user.metadata?.custom, notStarted: true },
+            },
+          };
+        }
+        next[index] = {
+          ...message,
+          content,
+          status,
         };
+        return { ...current, messages: next };
       });
     },
     [],
@@ -250,6 +264,7 @@ export const useAgentConversation = (
           : result.success
             ? { type: 'complete', reason: 'stop' }
             : { type: 'incomplete', reason: 'error', error: result.error },
+        result.notStarted,
       );
       active.current = null;
       setRunning(false);
@@ -323,7 +338,9 @@ export const useAgentConversation = (
         focus,
         typeof promptPrefix === 'string' ? promptPrefix : '',
         {
-          retryOfTurnId: user.id.slice(0, -':user'.length),
+          retryOfTurnId: user.metadata?.custom?.notStarted
+            ? undefined
+            : user.id.slice(0, -':user'.length),
           composerScope:
             typeof composerScope === 'string' ? composerScope : undefined,
           revision: typeof revision === 'number' ? revision : undefined,

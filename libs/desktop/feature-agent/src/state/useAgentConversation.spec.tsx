@@ -168,6 +168,39 @@ describe('useAgentConversation', () => {
     },
   );
 
+  it('starts a fresh task when regenerating an ordinary question stopped before dispatch', async () => {
+    const api = installDesktopApi();
+    const ready = Promise.withResolvers<void>();
+    const send = vi.fn(async (_input: AgentPromptInput) => ({
+      success: true as const,
+    }));
+    const execute = async (
+      input: AgentPromptInput,
+      cancelled?: () => boolean,
+    ): Promise<AgentPromptResult> => {
+      await ready.promise;
+      return cancelled?.()
+        ? { success: false, cancelled: true, notStarted: true, error: '已取消' }
+        : send(input);
+    };
+    const { result } = renderHook(() =>
+      useAgentConversation(api.agent, root, execute, persistenceId),
+    );
+    const focus = { kind: 'canvas' } as const;
+    await act(async () => {
+      const pending = result.current.submit('核对', focus, '材料：');
+      await result.current.stop();
+      ready.resolve();
+      await pending;
+    });
+    const original = result.current.messages[0].id!;
+    expect(send).not.toHaveBeenCalled();
+    await act(() => result.current.reload(original));
+    expect(send).toHaveBeenCalledOnce();
+    expect(send.mock.calls[0][0]).toMatchObject({ text: '材料：核对', focus });
+    expect(send.mock.calls[0][0]).not.toHaveProperty('retryOfTurnId');
+    expect(send.mock.calls[0][0].turnId).not.toBe(original.slice(0, -5));
+  });
   it('regenerates the chosen prompt with its original focus and import instructions', async () => {
     const api = installDesktopApi();
     const execute = vi.fn(async () => ({ success: true as const }));

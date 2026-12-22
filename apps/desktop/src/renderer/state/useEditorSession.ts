@@ -219,7 +219,11 @@ export const useEditorSession = (
       isCancelled?: () => boolean,
     ): Promise<AgentPromptResult> => {
       if (session.isDocumentLocked())
-        return { success: false, error: '当前画布暂时不可编辑。' };
+        return {
+          success: false,
+          notStarted: true,
+          error: '当前画布暂时不可编辑。',
+        };
       const handle = projection.handle;
       const active = () =>
         !disconnected.current && projection.handle === handle;
@@ -239,9 +243,18 @@ export const useEditorSession = (
         if (!active()) return { success: false, error: 'CLI 已断开连接。' };
         const revision = review?.revision ?? input.revision;
         if (revision !== undefined && revision !== session.revision())
-          return { success: false, error: '审阅版本已变化，请重新核对。' };
+          return {
+            success: false,
+            notStarted: true,
+            error: '审阅版本已变化，请重新核对。',
+          };
         if (isCancelled?.())
-          return { success: false, cancelled: true, error: '访谈已取消。' };
+          return {
+            success: false,
+            notStarted: true,
+            cancelled: true,
+            error: '访谈已取消。',
+          };
         if (!session.getDocument().entities.length)
           draft = observeDraft(input, started);
         const before = session.revision();

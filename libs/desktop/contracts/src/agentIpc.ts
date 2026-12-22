@@ -89,6 +89,8 @@ export type AgentActionResult =
 /** On settlement, replay committed events if the renderer missed any live broadcasts. */
 export type AgentPromptResult = AgentActionResult & {
   cancelled?: true;
+  /** No task was registered, so an explicit resubmission starts a new turn. */
+  notStarted?: true;
   events?: readonly AgentStreamEvent[];
   reviewProposal?: ReviewProposal;
   storyAnswerSource?: StoryAnswerSource;
