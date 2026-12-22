@@ -233,6 +233,29 @@ describe('StoryDrawer', () => {
     expect(currentStep()).toHaveAttribute('data-story-step-key', first.ref);
   });
 
+  it('cancels autoplay from the pause button and can explicitly resume', async () => {
+    const { flow } = await setup();
+    const transport = within(screen.getByRole('group', { name: '故事演练' }));
+    fireEvent.click(transport.getByRole('button', { name: '开始演练' }));
+    fireEvent.click(transport.getByRole('button', { name: '暂停演练' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STORY_REHEARSAL_INTERVAL * 2);
+    });
+    expect(currentStep()).toHaveAttribute(
+      'data-story-step-key',
+      flow.steps[0]!.ref,
+    );
+
+    fireEvent.click(transport.getByRole('button', { name: '开始演练' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STORY_REHEARSAL_INTERVAL);
+    });
+    expect(currentStep()).toHaveAttribute(
+      'data-story-step-key',
+      flow.steps[1]!.ref,
+    );
+  });
+
   it('shows the flow title and progress without tabs or dispute chrome for a historical story', async () => {
     await setup({ engineering: false });
 

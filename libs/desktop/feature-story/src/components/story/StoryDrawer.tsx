@@ -764,7 +764,7 @@ export const StoryDrawer = ({
                   className="bg-accent text-primary"
                   aria-label={playLabel}
                   disabled={!transport.ready || playback.stepCount < 2}
-                  onClick={transport.start}
+                  onClick={transport.playing ? transport.stop : transport.start}
                 >
                   <PlayIcon aria-hidden="true" className="size-3.5" />
                   <span className="hidden @min-[440px]/stage:inline">
