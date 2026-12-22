@@ -1,44 +1,38 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
   FlowForkChip,
   FlowSimulationSnapshot,
 } from '@evidence/canvas-interaction';
 import type { FlowPlaybackControls } from '@evidence/desktop-feature-canvas';
-import { storyActKeyOf, type EntityStoryRef } from '@evidence/model-core';
+import {
+  storyActKeyOf,
+  type EntityStoryRef,
+  type FlowScenarioTrace,
+} from '@evidence/model-core';
 import { canonicalStepRef, type ContextKind } from '@evidence/schema';
 import {
-  disputeStepIn,
   useStoryPlayback,
   type StoryLocation,
 } from '@evidence/desktop-feature-story';
 import { storyRoleOf } from '@evidence/desktop-ui-kit';
+import { createActor, type ActorRefFrom, type SnapshotFrom } from 'xstate';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
+import {
+  editorStoryNavigationMachine,
+  exactStoryStep,
+  storyNavigationModel,
+  type StoryNavigationChange,
+} from './editorStoryNavigationMachine';
 
-type NavigationEntry = Omit<StoryLocation, 'source'> & {
-  lens: EditorSurfaces['canvasLens'];
-};
-
-const sourceLabels: Record<StoryLocation['source'], string> = {
-  initial: '首次加载',
-  tree: '流程树',
-  act: '旅程分幕',
-  favorite: '收藏',
-  search: '流程搜索',
-  command: '快速命令',
-  review: '待确认',
-  history: '历史',
-  graph: '图谱',
-  diagnostic: '诊断',
-  receipt: '回执',
-};
+function includesScope(flow: FlowScenarioTrace, scope: string | null) {
+  return (
+    scope === null ||
+    (flow.journey
+      ? flow.involvedContextRefs.includes(scope)
+      : flow.primaryContextRef === scope)
+  );
+}
 
 export const useEditorPlayback = (
   state: EditorSessionState,
@@ -46,8 +40,7 @@ export const useEditorPlayback = (
   contextKinds: ReadonlyMap<string, ContextKind>,
   terminalWorkObjectRefs: ReadonlySet<string>,
 ) => {
-  const { project, document } = state;
-  const { enterStoryReview } = surfaces;
+  const { project, document, persistenceId, session } = state;
   const workspace = project.rootPath;
   const [favorites, setFavorites] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -61,151 +54,160 @@ export const useEditorPlayback = (
       return next;
     });
   };
-  const requestNumber = useRef(0);
-  const remembered = useRef(new Map<string, string>());
   const {
     canvasLens,
     setCanvasLens,
     storyLocation,
+    clearStoryLocation,
     selectedFlowId,
-    activeFlowStep,
+    activeFlowStep: surfaceStep,
     selectFlow: setFlow,
     selectFlowStep,
+    enterStoryReview,
     cameraFollowMode,
     setCameraFollowMode,
-    selectedScope,
     setSelectedScope,
   } = surfaces;
   const localFlows = state.flows;
-  const revision = state.persistenceRevision;
-  const primary =
-    localFlows.find(
-      ({ kind, source, journey }) =>
-        kind === 'primary' && source === 'authored' && !journey,
-    ) ?? localFlows[0];
-  const currentStepKey = localFlows
-    .find(({ flowId }) => flowId === selectedFlowId)
-    ?.steps.find(({ sequence }) => sequence === activeFlowStep)?.ref;
-  useLayoutEffect(() => {
-    if (selectedFlowId && currentStepKey)
-      remembered.current.set(selectedFlowId, currentStepKey);
-  }, [selectedFlowId, currentStepKey]);
-  const applyLocation = useCallback(
-    (location: StoryLocation, explicitNull = false) => {
-      const target = localFlows.find(
-        ({ flowId }) => flowId === location.flowId,
-      );
-      if (!target) return false;
-      const steps = target.steps.filter(
-        ({ origin }) => target.journey || origin === 'local',
-      );
-      const explicit = steps.find(({ ref }) => ref === location.stepKey);
-      if (location.stepKey && !explicit && location.source !== 'history')
-        return false;
-      if (
-        target &&
-        selectedScope &&
-        (target.journey
-          ? !target.involvedContextRefs.includes(selectedScope)
-          : target.primaryContextRef !== selectedScope)
-      )
-        setSelectedScope(null);
-      const rememberedStep = steps.find(
-        ({ ref }) => ref === remembered.current.get(target.flowId),
-      );
-      const disputed = new Set(
-        document.disputes
-          ?.filter(({ status }) => status !== 'accepted')
-          .map((dispute) => disputeStepIn(steps, dispute)),
-      );
-      const pending = steps.find(
-        (step) =>
-          disputed.has(step) ||
-          document.assumptions?.some(
-            ({ status, impact, targetRefs }) =>
-              status === 'ai_assumed' &&
-              impact === 'high' &&
-              targetRefs.some(
-                ({ storyId, stepId }) =>
-                  storyId === step.storyId &&
-                  (!stepId || stepId === step.stepId),
-              ),
-          ),
-      );
-      const step = explicitNull
-        ? undefined
-        : (explicit ?? rememberedStep ?? pending ?? steps[0]);
-      const request = {
-        ...location,
-        stepKey:
-          location.source === 'history' && location.stepKey && !explicit
-            ? location.stepKey
-            : step?.ref,
-        workspace,
-        nonce: ++requestNumber.current,
-      };
-      if (
-        location.item ||
-        location.engineering ||
-        location.source === 'diagnostic' ||
-        location.source === 'receipt'
-      )
-        enterStoryReview(
-          target.flowId,
-          step?.sequence ?? null,
-          (location.engineering ??
-            (!location.item && canvasLens === 'engineering'))
-            ? 'engineering'
-            : 'business',
-          request,
-        );
-      else setFlow(target.flowId, step?.sequence ?? null, request);
-      return true;
-    },
-    [
-      localFlows,
-      canvasLens,
-      selectedScope,
-      setFlow,
-      setSelectedScope,
-      document.assumptions,
-      document.disputes,
-      enterStoryReview,
-      workspace,
-    ],
+  const selectedFlow = localFlows.find(
+    ({ flowId }) => flowId === selectedFlowId,
   );
-  useEffect(() => {
-    const current = localFlows.find(({ flowId }) => flowId === selectedFlowId);
-    if (
-      primary &&
-      (!current ||
-        (storyLocation?.source === 'initial' &&
-          current.source === 'structural' &&
-          primary.source === 'authored' &&
-          primary.primaryContextRef === current.primaryContextRef))
-    )
-      applyLocation({ flowId: primary.flowId, source: 'initial' });
-    else if (!primary && selectedFlowId !== null) setFlow(null);
-  }, [
-    localFlows,
-    primary,
-    applyLocation,
-    selectedFlowId,
-    setFlow,
-    storyLocation?.source,
-  ]);
-  const onPositionChange = useCallback(
-    (flowId: string, sequence: number) => {
-      if (flowId === selectedFlowId) selectFlowStep(sequence);
-      else {
-        const step = localFlows
-          .find((flow) => flow.flowId === flowId)
-          ?.steps.find((step) => step.sequence === sequence);
-        if (step)
-          applyLocation({ flowId, stepKey: step.ref, source: 'receipt' });
+  const revision = state.persistenceRevision;
+  const scope = useMemo(
+    () => ({ rootPath: workspace, persistenceId, revision }),
+    [workspace, persistenceId, revision],
+  );
+  const model = useMemo(
+    () => storyNavigationModel(scope, localFlows, document),
+    [scope, localFlows, document],
+  );
+  const actor = useRef<ActorRefFrom<typeof editorStoryNavigationMachine>>(null);
+  const [navigation, setNavigation] =
+    useState<SnapshotFrom<typeof editorStoryNavigationMachine>['context']>();
+  useLayoutEffect(() => {
+    const next = createActor(editorStoryNavigationMachine);
+    const subscription = next.subscribe(({ context }) =>
+      setNavigation(context),
+    );
+    actor.current = next.start();
+    return () => {
+      actor.current = null;
+      subscription.unsubscribe();
+      next.stop();
+    };
+  }, []);
+  const apply = useCallback(
+    (change: StoryNavigationChange) => {
+      switch (change.type) {
+        case 'clear':
+          setFlow(null);
+          break;
+        case 'clearRequest':
+          clearStoryLocation();
+          break;
+        case 'step':
+          selectFlowStep(change.sequence);
+          break;
+        case 'locate': {
+          const { flow, sequence, request, reviewLens, restoreLens } = change;
+          if (reviewLens)
+            enterStoryReview(flow.flowId, sequence, reviewLens, request);
+          else {
+            setSelectedScope((scope) =>
+              includesScope(flow, scope) ? scope : null,
+            );
+            setFlow(flow.flowId, sequence, request);
+          }
+          if (restoreLens) setCanvasLens(restoreLens);
+          break;
+        }
       }
     },
-    [selectedFlowId, applyLocation, localFlows, selectFlowStep],
+    [
+      clearStoryLocation,
+      enterStoryReview,
+      selectFlowStep,
+      setCanvasLens,
+      setFlow,
+      setSelectedScope,
+    ],
+  );
+  const canReuse =
+    !!selectedFlow &&
+    includesScope(selectedFlow, surfaces.selectedScope) &&
+    surfaces.stageView.kind === 'story' &&
+    !surfaces.glossaryOpen &&
+    !surfaces.deliveryOpen;
+  useLayoutEffect(() => {
+    actor.current?.send({
+      type: 'SYNC',
+      model,
+      apply,
+      view: {
+        flowId: selectedFlowId,
+        sequence: surfaceStep,
+        request: storyLocation,
+        lens: canvasLens,
+        canReuse,
+      },
+    });
+  }, [
+    apply,
+    canReuse,
+    canvasLens,
+    model,
+    selectedFlowId,
+    storyLocation,
+    surfaceStep,
+    surfaces.stepFocusVersion,
+  ]);
+
+  const currentActor = useCallback(() => {
+    const current = actor.current;
+    return current?.getSnapshot().context.model === model &&
+      session.revision() === revision
+      ? current
+      : undefined;
+  }, [model, revision, session]);
+  const cursor = navigation?.cursor;
+  const activeFlowStep =
+    cursor &&
+    navigation?.model !== model &&
+    cursor.entry.flowId === selectedFlowId
+      ? selectedFlow && navigation?.model?.workspace.rootPath === workspace
+        ? (exactStoryStep(model, selectedFlow, cursor.entry.stepKey)
+            ?.sequence ?? null)
+        : null
+      : surfaceStep;
+  const locate = useCallback(
+    (location: StoryLocation, explicitNull = false) => {
+      let located = false;
+      currentActor()?.send({
+        type: 'LOCATE',
+        model,
+        location,
+        explicitNull,
+        apply,
+        accepted: () => {
+          located = true;
+        },
+      });
+      return located;
+    },
+    [apply, currentActor, model],
+  );
+  const onPositionChange = useCallback(
+    (flowId: string, sequence: number) => {
+      currentActor()?.send({
+        type: 'STEP',
+        model,
+        from: cursor,
+        flowId,
+        sequence,
+        apply,
+      });
+    },
+    [apply, currentActor, cursor, model],
   );
   const story = useStoryPlayback({
     api: window.evidenceAPI.story,
@@ -257,47 +259,6 @@ export const useEditorPlayback = (
       forksByStep,
     ],
   );
-  const [history, setHistory] = useState<{
-    past: NavigationEntry[];
-    future: NavigationEntry[];
-    viaLabel?: string;
-  }>({ past: [], future: [] });
-  const current = useMemo<NavigationEntry | undefined>(
-    () =>
-      selectedFlowId
-        ? {
-            flowId: selectedFlowId,
-            stepKey: currentStepKey,
-            viaLabel: history.viaLabel,
-            lens: canvasLens,
-            ...(storyLocation?.stepKey === currentStepKey && {
-              fieldName: storyLocation?.fieldName,
-              item: storyLocation?.item,
-              engineering: storyLocation?.engineering,
-            }),
-          }
-        : undefined,
-    [
-      selectedFlowId,
-      currentStepKey,
-      history.viaLabel,
-      storyLocation,
-      canvasLens,
-    ],
-  );
-  const locate = useCallback(
-    (location: StoryLocation, explicitNull = false) => {
-      if (!applyLocation(location, explicitNull)) return false;
-      if (current && current.flowId !== location.flowId)
-        setHistory(({ past }) => ({
-          past: [...past, current],
-          future: [],
-          viaLabel: location.viaLabel ?? sourceLabels[location.source],
-        }));
-      return true;
-    },
-    [applyLocation, current],
-  );
   const selectBySequence = useCallback(
     (
       flowId: string | null,
@@ -307,7 +268,7 @@ export const useEditorPlayback = (
     ) => {
       const flow =
         flowId === null
-          ? primary
+          ? model.primary
           : localFlows.find((flow) => flow.flowId === flowId);
       if (!flow) return;
       const step = flow.steps.find((step) => step.sequence === sequence);
@@ -317,7 +278,7 @@ export const useEditorPlayback = (
         sequence === null,
       );
     },
-    [locate, localFlows, primary],
+    [locate, localFlows, model.primary],
   );
   const selectFlow = (id: string | null, sequence?: number | null) =>
     selectBySequence(id, sequence, 'tree');
@@ -327,44 +288,16 @@ export const useEditorPlayback = (
     [selectBySequence],
   );
   const restore = (direction: 'past' | 'future', index: number) => {
-    const target = history[direction][index];
-    if (
-      !current ||
-      !target ||
-      !localFlows.some(({ flowId }) => flowId === target.flowId)
-    )
-      return;
-    const from = history[direction];
-    setHistory(
-      direction === 'past'
-        ? {
-            past: from.slice(0, index),
-            future: [
-              ...history.future,
-              current,
-              ...from.slice(index + 1).reverse(),
-            ],
-            viaLabel: target.viaLabel,
-          }
-        : {
-            past: [
-              ...history.past,
-              current,
-              ...from.slice(index + 1).reverse(),
-            ],
-            future: from.slice(0, index),
-            viaLabel: target.viaLabel,
-          },
-    );
-    const { lens, ...location } = target;
-    if (
-      applyLocation({
-        ...location,
-        engineering: lens === 'engineering',
-        source: 'history',
-      })
-    )
-      setCanvasLens(lens);
+    const entry = navigation?.[direction][index];
+    if (entry)
+      currentActor()?.send({
+        type: 'RESTORE',
+        model,
+        from: cursor,
+        direction,
+        entry,
+        apply,
+      });
   };
   const entityToStories = useMemo(() => {
     const index = new Map<string, EntityStoryRef[]>();
@@ -412,15 +345,24 @@ export const useEditorPlayback = (
   }, [localFlows, state.document.journeys]);
   const selectFork = useCallback(
     (fork: FlowForkChip) => {
-      navigateStory(fork.flowId, fork.step, fork.title);
+      if (cursor && currentActor()?.getSnapshot().context.cursor === cursor)
+        navigateStory(fork.flowId, fork.step, fork.title);
     },
-    [navigateStory],
+    [currentActor, cursor, navigateStory],
   );
   const chooseStep = useCallback(
     (sequence: number | null) => {
-      const flow = localFlows.find(({ flowId }) => flowId === selectedFlowId);
-      const fact = flow?.steps.find((step) => step.sequence === sequence);
-      if (!flow?.journey && fact && fact.origin !== 'local') {
+      const current = currentActor();
+      if (
+        !selectedFlow ||
+        !cursor ||
+        current?.getSnapshot().context.cursor !== cursor
+      )
+        return;
+      const fact = selectedFlow.steps.find(
+        (step) => step.sequence === sequence,
+      );
+      if (!selectedFlow.journey && fact && fact.origin !== 'local') {
         const owner = localFlows.find(({ flowId }) => flowId === fact.storyId);
         const authored = owner?.steps.find(
           ({ origin, stepId }) => origin === 'local' && stepId === fact.stepId,
@@ -433,21 +375,30 @@ export const useEditorPlayback = (
         if (canvasLens === 'business') selectFlowStep(activeFlowStep);
         return;
       }
-      selectFlowStep(sequence);
+      current.send({
+        type: 'STEP',
+        model,
+        from: cursor,
+        flowId: selectedFlow.flowId,
+        sequence,
+        apply,
+      });
     },
     [
       activeFlowStep,
+      apply,
       blockedScenes,
       canvasLens,
-      selectFlowStep,
+      currentActor,
+      cursor,
       localFlows,
+      model,
       navigateStory,
-      selectedFlowId,
+      selectedFlow,
+      selectFlowStep,
     ],
   );
-  const anchor = localFlows.find(
-    ({ flowId }) => flowId === selectedFlowId,
-  )?.forkedFrom;
+  const anchor = selectedFlow?.forkedFrom;
   const parent =
     anchor && localFlows.find(({ flowId }) => flowId === anchor.storyId);
   const parentStep = parent?.steps.find(
@@ -505,18 +456,19 @@ export const useEditorPlayback = (
     onSelectFork: selectFork,
     onRetry: story.retry,
     navigation: {
-      breadcrumbs: history.past.map((entry, index) => ({
-        title:
-          localFlows.find(({ flowId }) => flowId === entry.flowId)?.flowTitle ??
-          entry.flowId,
-        viaLabel: entry.viaLabel,
-        onSelect: () => restore('past', index),
-      })),
-      back: history.past.length
-        ? () => restore('past', history.past.length - 1)
+      breadcrumbs:
+        navigation?.past.map((entry, index) => ({
+          title:
+            localFlows.find(({ flowId }) => flowId === entry.flowId)
+              ?.flowTitle ?? entry.flowId,
+          viaLabel: entry.viaLabel,
+          onSelect: () => restore('past', index),
+        })) ?? [],
+      back: navigation?.past.length
+        ? () => restore('past', navigation.past.length - 1)
         : undefined,
-      forward: history.future.length
-        ? () => restore('future', history.future.length - 1)
+      forward: navigation?.future.length
+        ? () => restore('future', navigation.future.length - 1)
         : undefined,
       flows: navigationFlows,
       selectFlow: (id) => navigateStory(id),

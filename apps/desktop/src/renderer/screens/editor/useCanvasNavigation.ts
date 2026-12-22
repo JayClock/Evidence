@@ -42,8 +42,6 @@ export const useCanvasNavigation = (
     selectedScope,
     setSelectedScope,
     selectedFlowId,
-    activeFlowStep,
-    selectFlowStep,
     previewFlowStep,
     setPreviewFlowStep,
     setContextCollapsed,
@@ -109,7 +107,7 @@ export const useCanvasNavigation = (
     },
     [focusedContractId, state.graph, state.session, setContextCollapsed],
   );
-  const { flowHighlight, firstLocalStep } = useFlowHighlight({
+  const flowHighlight = useFlowHighlight({
     graph: state.graph,
     canvas: state.canvas,
     selectedFlowId,
@@ -138,18 +136,9 @@ export const useCanvasNavigation = (
   }, [selectedFlowId]);
   const stepCount = flowHighlight?.orderedSteps.at(-1)?.sequence ?? 0;
   useEffect(() => {
-    if (activeFlowStep !== null && activeFlowStep > stepCount)
-      selectFlowStep(firstLocalStep);
     if (previewFlowStep !== null && previewFlowStep > stepCount)
       setPreviewFlowStep(null);
-  }, [
-    firstLocalStep,
-    stepCount,
-    activeFlowStep,
-    previewFlowStep,
-    selectFlowStep,
-    setPreviewFlowStep,
-  ]);
+  }, [stepCount, previewFlowStep, setPreviewFlowStep]);
   const { scope, scopeFor } = useContextScope(
     state.canvas.layout,
     state.layout,

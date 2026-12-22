@@ -90,14 +90,10 @@ export function useFlowHighlight({
       }),
     [resolvedFlow, graph, canvas.layout, canvas.projection],
   );
-  const flowHighlight = useMemo(
+  return useMemo(
     () =>
       baseHighlight &&
       applySimulationToFlowHighlight(baseHighlight, simulation),
     [baseHighlight, simulation],
   );
-  const firstLocalStep =
-    resolvedFlow?.resolvedSteps.find(({ origin }) => origin === 'local')
-      ?.sequence ?? null;
-  return { flowHighlight, firstLocalStep };
 }
