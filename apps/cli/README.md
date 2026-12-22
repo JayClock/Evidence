@@ -8,7 +8,7 @@ evidence --help
 evidence --version
 ```
 
-Requires Node.js 22.22.2 or later. To run without a global install, use
+Requires Node.js 22.22.2 or later. Use the installed CLI from your workspace root. Business CI workflows read the exact published version from `.evidence-cli-version` in the repository root. To run without a global install, use
 `npx @jayclock/evidence-cli --help`.
 
 `evidence test` uses Playwright for HTTP requests only; no browser installation
@@ -17,12 +17,7 @@ Linux and Windows (x64 and arm64). Keep optional npm dependencies enabled.
 On other platforms, set `EVIDENCE_OASDIFF_BIN` to a compatible executable;
 the CLI reports the required version if it cannot run the tool.
 
-Try the [Commodity RFP example](https://github.com/evidence-modeling/example-commodity-rfp) with the installed CLI. Clone it or extract its GitHub ZIP and pass the folder containing `.evidence/` to `--workspace`.
-
-```sh
-git clone https://github.com/evidence-modeling/example-commodity-rfp.git
-evidence inspect --workspace ./example-commodity-rfp
-```
+From a directory containing `.evidence/model/`, run `evidence check`, `evidence story` and `evidence export`. The desktop app can save a project from a built-in template. The [example index](https://evidence-modeling.github.io/Evidence/en/guide/examples) links to public models and the full application repositories.
 
 ## Edit a project
 

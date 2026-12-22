@@ -30,7 +30,6 @@ Contributions to code, documentation, runnable examples, and modeling evaluation
 git clone https://github.com/evidence-modeling/Evidence.git
 cd Evidence
 pnpm install --frozen-lockfile
-pnpm examples:fetch
 pnpm api:setup          # Optional: required for direct source-checkout API diffs
 pnpm nx build cli       # Builds the unified `evidence` CLI
 pnpm docs:dev           # Starts the local bilingual VitePress documentation server
@@ -65,7 +64,6 @@ Run the narrowest targeted check during iteration (for example `pnpm nx test cli
 | `pnpm test`                                            | Workspace-wide unit & integration tests                                           | Nx provisions `oasdiff` automatically                                    |
 | `pnpm boundaries:drill`                                | Cross-layer dependency and forbidden-write checks                                 | Verifies architectural boundaries hold                                   |
 | `pnpm c4:check && pnpm c4:test`                        | LikeC4 model, official bilingual interactive sites, PNG exports & Nx graph parity | Run `pnpm exec nx sync` after adding/removing packages or changing edges |
-| `pnpm examples:verify`                                 | All example models, naming conventions, actions, and synced artifacts             | Required when modifying DSL, projections, or examples                    |
 | `pnpm docs:build`                                      | Bilingual VitePress build and internal broken-link check                          | Required when editing `apps/docs/`; preview via `pnpm docs:preview`      |
 | `pnpm desktop:package && pnpm desktop:verify-packaged` | Packaged desktop binary, ACP, and MCP smoke tests                                 | Requires a display; run before building installers                       |
 
@@ -94,7 +92,7 @@ Before a push, the hooks lint and typecheck changes against `origin/main` and ve
 1. **Conventional Commits**: Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(story): ...`, `fix(cli): ...`, `docs(site): ...`, `ci(docs): ...`). Desktop releases derive `apps/desktop/CHANGELOG.md` from these commit types.
 2. **Keep Docs in Sync**:
    - Update both `/` and `/en/` pages under `apps/docs/` and `README*.md` in the same PR whenever user-facing CLI flags, DSL fields, shortcuts, AI/MCP settings, or telemetry options change.
-   - For [example changes](docs/examples.en.md), create a branch in the example repository and refresh affected artifacts with `pnpm evidence export` and `pnpm evidence story --export` from the Evidence root, passing `--workspace <dir>`. Submit the example PR there. Once merged, update its full commit SHA in [examples.lock.json](examples.lock.json) in the Evidence PR. Run `pnpm examples:fetch`, `pnpm examples:fetch --check` and `pnpm examples:verify` against the new pin.
+   - Update examples in their own repositories. Install the root-pinned version using `scripts/install-evidence`. Re-export the affected workspaces with `scripts/evidence story --export` and `scripts/evidence export`, and run `scripts/evidence export --verify`. Pass `--workspace` for nested workspaces. Once the example change is merged, update its public commit SHA in [examples.lock.json](examples.lock.json). Use the [independent example workflow](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml) to check that snapshot.
    - Do not hand-edit generated pages in `openwiki/`. Refresh them via `openwiki code --update --print` or the manual [OpenWiki Update workflow](.github/workflows/openwiki-update.yml).
 3. **Pull Requests**: Branch off `main`, keep commits focused, and list the exact verification commands and results in [the PR template](.github/PULL_REQUEST_TEMPLATE.md).
 
@@ -102,4 +100,4 @@ Before a push, the hooks lint and typecheck changes against `origin/main` and ve
 
 ## 6. Documentation Site Deployment
 
-Pull requests trigger [the Docs workflow](.github/workflows/docs.yml) to run `pnpm examples:verify` and `pnpm docs:build` with strict dead-link checking. Merges to `main` automatically publish to GitHub Pages (configure **Settings → Pages → Build and deployment → Source → GitHub Actions** when enabling Pages for the first time).
+Pull requests trigger [the Docs workflow](.github/workflows/docs.yml) to run `pnpm docs:build` with strict dead-link checking. Merges to `main` automatically publish to GitHub Pages (configure **Settings → Pages → Build and deployment → Source → GitHub Actions** when enabling Pages for the first time).

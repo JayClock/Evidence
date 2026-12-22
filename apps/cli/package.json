@@ -24,69 +24,6 @@
           "command": "tsc -b apps/cli/tsconfig.app.json"
         }
       },
-      "verify-examples": {
-        "executor": "nx:run-commands",
-        "dependsOn": [
-          "build",
-          {
-            "projects": [
-              "workspace"
-            ],
-            "target": "api-setup"
-          }
-        ],
-        "options": {
-          "parallel": false,
-          "commands": [
-            "node tools/examples/fetch.mjs --check",
-            "node tools/check-domain-naming.mjs",
-            "node tools/check-fulfillment-actions.mjs",
-            "node tools/verify-fulfillment-examples.mjs"
-          ]
-        }
-      },
-      "accept-commodity-rfp": {
-        "command": "node examples/commodity-rfp/reference-server/server.spec.mjs",
-        "dependsOn": [
-          "build"
-        ]
-      },
-      "accept-commodity-rfp-python": {
-        "command": "node examples/commodity-rfp/reference-server/server.spec.mjs --python",
-        "dependsOn": [
-          "build"
-        ]
-      },
-      "accept-freight-dispatch-scoped": {
-        "command": "node examples/freight-dispatch/reference-servers/accept-scoped.mjs",
-        "dependsOn": [
-          "build"
-        ]
-      },
-      "diff-order-evolution": {
-        "command": "node apps/cli/dist/cli.js diff examples/workflows/order-evolution/v1 examples/workflows/order-evolution/v2 --format markdown",
-        "dependsOn": [
-          "build",
-          {
-            "projects": [
-              "workspace"
-            ],
-            "target": "api-setup"
-          }
-        ]
-      },
-      "accept-order-evolution": {
-        "command": "node examples/workflows/order-evolution/reference-server.mjs",
-        "dependsOn": [
-          "build"
-        ]
-      },
-      "accept-multi-channel-retail": {
-        "command": "node examples/multi-channel-retail/reference-server/server.spec.mjs",
-        "dependsOn": [
-          "build"
-        ]
-      },
       "stage-host": {
         "command": "node tools/cli-release/stage-cli-packages.mjs --host",
         "dependsOn": [

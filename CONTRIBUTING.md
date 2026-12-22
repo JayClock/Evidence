@@ -30,7 +30,6 @@
 git clone https://github.com/evidence-modeling/Evidence.git
 cd Evidence
 pnpm install --frozen-lockfile
-pnpm examples:fetch
 pnpm api:setup          # 可选：从源码直接运行 API 兼容性对比时需要
 pnpm nx build cli       # 构建统一 CLI（pnpm evidence ...）
 pnpm docs:dev           # 本地预览中英双语文档站
@@ -65,7 +64,6 @@ pnpm docs:dev           # 本地预览中英双语文档站
 | `pnpm test`                                            | 全工作区单元与集成测试                                  | Nx 自动准备 `oasdiff`                                      |
 | `pnpm boundaries:drill`                                | 模块跨层边界与受禁导入校验                              | 验证架构依赖边界未被破坏                                   |
 | `pnpm c4:check && pnpm c4:test`                        | LikeC4 模型、官方双语交互站、PNG 导出与 Nx 依赖图一致性 | 新增/删除包或调整依赖后先运行 `pnpm exec nx sync` 刷新视图 |
-| `pnpm examples:verify`                                 | 全部示例的模型、命名规范、动作与导出产物                | 修改 DSL、故事投影、API 投影或示例文档后必跑               |
 | `pnpm docs:build`                                      | VitePress 双语文档构建与内部死链检查                    | 修改 `apps/docs/` 后必跑；`pnpm docs:preview` 可本地预览   |
 | `pnpm desktop:package && pnpm desktop:verify-packaged` | 打包后的桌面应用、ACP 与 MCP 冒烟验证                   | 需图形显示环境；制作安装包前执行                           |
 
@@ -94,7 +92,7 @@ pnpm docs:dev           # 本地预览中英双语文档站
 1. **Commit 信息规范**：遵循 [Conventional Commits](https://www.conventionalcommits.org/)（如 `feat(story): ...`、`fix(cli): ...`、`docs(site): ...`、`ci(docs): ...`）。Nx 发版流程依赖提交类型生成 `apps/desktop/CHANGELOG.md`。
 2. **文档同步义务**：
    - CLI 参数、DSL 字段、桌面快捷键、AI/MCP 接入或观测配置有用户可见变化时，在同一 PR 中同步更新 [apps/docs/](apps/docs/index.md) 的中英文页面与 `README*.md`。
-   - 如需修改[案例](docs/examples.md)，在对应示例仓库创建分支。从 Evidence 根目录运行 `pnpm evidence export` 与 `pnpm evidence story --export`，用 `--workspace <目录>` 指定案例并刷新受影响的产物。在示例仓库提交 PR。合并后，在 Evidence 的 PR 中将 [examples.lock.json](examples.lock.json) 对应条目更新为完整提交 SHA，再运行 `pnpm examples:fetch`、`pnpm examples:fetch --check` 和 `pnpm examples:verify`。
+   - 在[案例](docs/examples.md)各自的仓库更新模型。用 `scripts/install-evidence` 安装仓库根目录固定的版本，再用 `scripts/evidence story --export` 和 `scripts/evidence export` 刷新产物，用 `scripts/evidence export --verify` 核对。嵌套工作区请传 `--workspace`。案例合并后，在 [examples.lock.json](examples.lock.json) 更新可公开获取的提交 SHA，再用[独立案例作业](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)检查该快照。
    - 不要手动编辑 `openwiki/` 下的自动生成页面；如需刷新源码 Wiki，请运行 `openwiki code --update --print` 或手动触发 [OpenWiki Update 工作流](.github/workflows/openwiki-update.yml)。
 3. **Pull Request 流程**：Fork 仓库并从 `main` 拉取特性分支，在提交前确保所有检查通过，并如实填写 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 中的验证命令与输出范围。
 
@@ -102,4 +100,4 @@ pnpm docs:dev           # 本地预览中英双语文档站
 
 ## 6. 文档站部署机制
 
-`apps/docs/` 在 PR 阶段通过 [Docs 工作流](.github/workflows/docs.yml) 自动执行 `pnpm examples:verify` 与 `pnpm docs:build` 死链校验；合并到 `main` 后自动发布至 GitHub Pages。仓库首次启用 Pages 部署时，请在 GitHub **Settings → Pages → Build and deployment → Source** 中选择 **GitHub Actions**。
+`apps/docs/` 在 PR 阶段通过 [Docs 工作流](.github/workflows/docs.yml) 自动执行 `pnpm docs:build` 及死链校验；合并到 `main` 后自动发布至 GitHub Pages。仓库首次启用 Pages 部署时，请在 GitHub **Settings → Pages → Build and deployment → Source** 中选择 **GitHub Actions**。

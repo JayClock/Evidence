@@ -7,7 +7,6 @@ on:
     paths:
       - 'apps/**'
       - 'docs/**'
-      - 'examples.lock.json'
       - 'libs/**'
       - 'README*.md'
       - 'CONTRIBUTING*.md'
@@ -28,11 +27,6 @@ on:
       - 'tools/nx-plugin/**'
       - 'tools/workspace-rules/project.json'
       - 'tools/docs/**'
-      - 'tools/check-domain-naming*.mjs'
-      - 'tools/check-fulfillment-actions.mjs'
-      - 'tools/example-workspaces.mjs'
-      - 'tools/examples/**'
-      - 'tools/verify-fulfillment-examples*.mjs'
       - 'tools/oasdiff/**'
       - '.github/workflows/docs.yml'
 
@@ -53,31 +47,12 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm examples:fetch
       - run: pnpm c4:check
       - name: Install Chromium and CJK fonts for LikeC4 exports
         run: |
           pnpm exec playwright install --with-deps --only-shell chromium
           sudo apt-get install -y fonts-noto-cjk
       - run: pnpm docs:check && pnpm docs:test
-      - name: Test the example validators
-        run: node --test tools/check-domain-naming.test.mjs tools/verify-fulfillment-examples.test.mjs
-      - name: Verify tutorial examples and published artifacts
-        run: pnpm examples:verify
-      - name: Verify the quickstart against its reference server
-        run: pnpm example:commodity-rfp:accept
-      - name: Verify language parity when Python is available
-        run: |
-          if command -v python3 >/dev/null; then
-            pnpm example:commodity-rfp:accept-python
-          else
-            echo 'Python not installed; skipping the optional reference backend.'
-          fi
-      - name: Verify the retail backend, order gates, and scoped freight settlement
-        run: |
-          pnpm example:multi-channel-retail:accept
-          pnpm example:order-evolution:accept
-          pnpm example:freight-dispatch:accept-scoped
       - name: Read the Pages site path
         id: pages
         if: github.event_name == 'push'
