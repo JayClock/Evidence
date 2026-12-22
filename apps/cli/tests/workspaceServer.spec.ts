@@ -70,7 +70,7 @@ it('matches CLI checks and delivery for the same procurement fixture and blocks 
     cpSync(
       resolve(
         import.meta.dirname,
-        '../../../examples/commodity-rfp/.evidence/model',
+        '../../../libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
       ),
       resolve(root, '.evidence/model'),
       { recursive: true },

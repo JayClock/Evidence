@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.request.access-deadline",
+  "kind": "derivation",
+  "label": "专栏开通申请自发起起 24 小时有效",
+  "description": "专栏开通申请自发起起 24 小时有效",
+  "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+  "bindings": {
+    "self": {
+      "ref": "925f4273-ef12-5261-ae8c-54d5c612ce49"
+    }
+  },
+  "expression": "self.started_at + duration(\"24h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "925f4273-ef12-5261-ae8c-54d5c612ce49",
+    "attribute": "expired_at"
+  }
+}

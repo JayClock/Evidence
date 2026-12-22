@@ -1,0 +1,36 @@
+{
+  "type": "entity",
+  "id": "95cd5e52-866e-57cf-8a99-44af5f80a176",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "name": "Loading Receipt",
+  "label": "装货打卡凭证",
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+  "responsibleRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "seal_id",
+      "label": "装货封签号",
+      "meaning": "装货封签号",
+      "valueType": "id",
+      "required": true
+    }
+  ],
+  "key": "confirmation.loading"
+}

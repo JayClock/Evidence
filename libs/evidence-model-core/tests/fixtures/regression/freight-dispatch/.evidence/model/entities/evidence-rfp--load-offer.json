@@ -1,0 +1,54 @@
+{
+  "type": "entity",
+  "id": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+  "category": "evidence",
+  "kind": "rfp",
+  "subjectMatter": "service",
+  "name": "Load RFP",
+  "label": "货源询价单",
+  "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+  "responsibleRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.rfp.load-offer-deadline"
+    },
+    {
+      "name": "origin",
+      "label": "装货地",
+      "meaning": "装货地",
+      "valueType": "string",
+      "required": true
+    },
+    {
+      "name": "destination",
+      "label": "卸货地",
+      "meaning": "卸货地",
+      "valueType": "string",
+      "required": true
+    }
+  ],
+  "key": "rfp.load-offer"
+}

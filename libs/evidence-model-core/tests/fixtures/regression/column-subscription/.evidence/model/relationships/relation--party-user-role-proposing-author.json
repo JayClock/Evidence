@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.user-role.proposing-author",
+  "kind": "plays_role",
+  "sourceRef": "ec8968eb-f5ef-5260-bda5-114958056e6c",
+  "targetRef": "db6fc3af-2923-59dd-8d9a-4f2f62b0586e",
+  "label": "专栏作者担任选题提案作者"
+}

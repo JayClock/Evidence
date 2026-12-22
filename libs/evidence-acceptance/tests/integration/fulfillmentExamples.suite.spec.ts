@@ -14,9 +14,9 @@ import {
 } from '@evidence/acceptance-compiler';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 import {
-  exampleRoot,
   loadExample,
   persistExamplePlan,
+  prepareFixtureWorkspace,
   step,
 } from '../support/fulfillmentExamples.js';
 
@@ -25,16 +25,14 @@ it.each([
   'commodity-rfp',
   'freight-dispatch',
   'home-renovation', // Historical multi-entry regression fixture.
-  'insurance-claim',
-  'saas-usage-billing',
-  'venue-booking-cancellation',
-  'performance-agreement',
-  'sprint-delivery',
-  'video-vip-membership',
+  'procurement',
+  'procurement-deposit',
+  'multi-channel-retail',
+  'shared-evidence-performance',
 ])(
   'projects immutable evidence and ships a deployment-independent acceptance suite for %s',
   async (name) => {
-    const { document, snapshot, flows, projection, deliveryPolicy } =
+    const { document, snapshot, flows, projection, deliveryPolicy, config } =
       await loadExample(name);
     const graph = createDomainGraph(document);
     for (const story of flows.filter(({ origin }) => origin === 'authored')) {
@@ -65,7 +63,7 @@ it.each([
           ).toBe(true);
       }
     }
-    const workspaceRoot = exampleRoot(name);
+    const workspaceRoot = await prepareFixtureWorkspace(document, config);
     const compiled = compileAcceptancePlan(
       document,
       projection,

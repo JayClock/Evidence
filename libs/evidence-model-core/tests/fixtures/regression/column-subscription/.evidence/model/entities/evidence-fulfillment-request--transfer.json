@@ -1,0 +1,40 @@
+{
+  "type": "entity",
+  "id": "d2fdd125-dc52-5365-ac87-3d09eee11e88",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "name": "Transfer Instruction",
+  "label": "代付指令",
+  "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+  "responsibleRoleRef": "b1c1650b-95cb-5b0b-9baf-cec6c8bb1215",
+  "fulfillmentAction": "按委托向内容平台划款",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.request.transfer-deadline"
+    }
+  ],
+  "key": "request.transfer"
+}

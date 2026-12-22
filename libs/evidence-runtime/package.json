@@ -32,6 +32,12 @@
       "import": "./dist/rpc.js",
       "default": "./dist/rpc.js"
     },
+    "./testing": {
+      "@evidence/source": "./src/testing.ts",
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js",
+      "default": "./dist/testing.js"
+    },
     "./queries": {
       "@evidence/source": "./src/queries.ts",
       "types": "./dist/queries.d.ts",

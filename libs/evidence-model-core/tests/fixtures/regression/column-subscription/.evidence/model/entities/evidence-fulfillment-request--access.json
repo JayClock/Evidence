@@ -1,0 +1,40 @@
+{
+  "type": "entity",
+  "id": "925f4273-ef12-5261-ae8c-54d5c612ce49",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "name": "Column Access Request",
+  "label": "专栏开通申请",
+  "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+  "responsibleRoleRef": "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+  "fulfillmentAction": "开通已付费专栏的阅读权限",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.request.access-deadline"
+    }
+  ],
+  "key": "request.access"
+}

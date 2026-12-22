@@ -1,5 +1,5 @@
 import { once } from 'node:events';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -7,13 +7,16 @@ import { resolve } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { state } from '@evidence/protocol';
 import { fixture, pausePublication } from '../tests/publication.js';
+import {
+  copyPaymentGuardModel,
+  initialPaymentCounterexample,
+} from './testing.js';
 import type { EditorState } from './editor.js';
 import { Publication } from './workspaceOwner.js';
-import { readWorkspaceSnapshot } from './workspaces.js';
 
-const previous = 'unreviewed-lock';
-const changed = 'new-lock-example';
-const attempts = ['HEAD /', 'POST /performance-agreements'];
+const previous = initialPaymentCounterexample;
+const changed = 'reject-zero-quantity';
+const attempts = ['HEAD /', 'POST /agreements'];
 
 async function setup(inside: boolean) {
   const dir = mkdtempSync(resolve(tmpdir(), 'accept-publication-'));
@@ -37,20 +40,14 @@ async function setup(inside: boolean) {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const target = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
-  const copy = (name: string) => {
+  const copy = async (name: string) => {
     const root = resolve(dir, name);
-    cpSync(
-      resolve(
-        import.meta.dirname,
-        '../../../examples/performance-agreement/.evidence/model',
-      ),
+    const fixture = await copyPaymentGuardModel(
       resolve(root, '.evidence/model'),
-      { recursive: true },
     );
-    return root;
+    return { root, ...fixture };
   };
-  const root = copy('A');
-  const { document } = await readWorkspaceSnapshot(root);
+  const { root, rule, document } = await copy('A');
   const roles = [
     ...document.entities.filter((e) => e.category === 'role').map((e) => e.id),
     'role.unauthorized',
@@ -62,9 +59,7 @@ async function setup(inside: boolean) {
     ]),
   );
   vi.stubEnv('EVIDENCE_ACCEPTANCE_AUTH_PROFILES', JSON.stringify(profiles));
-  const rule = document.rules.find((r) => r.id === 'rule.review-before-lock');
-  const example = rule?.counterexamples?.[0];
-  if (!rule || !example) throw Error('Fixture has no lock counterexample');
+  const example = rule.counterexamples[0]!;
   expect(example.id).toBe(previous);
   const open = async (root: string) =>
     state.parse(await call('workspace.open', { root }));
@@ -151,7 +146,10 @@ async function setup(inside: boolean) {
   const a = await save(initial, changed);
   await barrier.reached;
   const other = async () => {
-    const b = await save(await open(copy('B')), 'independent-example');
+    const b = await save(
+      await open((await copy('B')).root),
+      'independent-example',
+    );
     await published(b);
     await run(b, 'other');
     await completed(b, 'other', 'independent-example');

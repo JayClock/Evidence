@@ -15,20 +15,12 @@ it('serves only a current HTTP publication, releases its port and leaves no repo
     stdout: (text: string) => output.push(text),
     stderr: (text: string) => errors.push(text),
   };
-  const args = [
-    'mock',
-    '--workspace',
-    '.',
-    '--flow',
-    'direct-order',
-    '--port',
-    '0',
-  ];
+  const args = ['mock', '--workspace', '.', '--flow', 'payment', '--port', '0'];
   try {
     const { document } = await readModelRoot(
       path.resolve(
         import.meta.dirname,
-        '../../../../examples/commodity-rfp/.evidence/model',
+        '../../../../libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
       ),
     );
     const workspace = await initializeWorkspace(cwd, document, {
@@ -40,7 +32,7 @@ it('serves only a current HTTP publication, releases its port and leaves no repo
       await dispatch(['export', '--no-github'], context),
       errors.join('\n'),
     ).toBe(0);
-    expect(output.join('\n')).toMatch(/Replayable flows .*direct-order/);
+    expect(output.join('\n')).toMatch(/Replayable flows .*payment/);
     expect(output.join('\n')).toContain('evidence mock --flow');
     const signals = new Set(process.listeners('SIGTERM'));
     const interrupts = process.listenerCount('SIGINT');
@@ -51,9 +43,9 @@ it('serves only a current HTTP publication, releases its port and leaves no repo
     const address = String(startup).match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
     try {
       expect(startup).toContain('X-Evidence-Mock: 1');
-      expect(startup).toContain('direct-order');
+      expect(startup).toContain('payment');
       expect(address).toBeDefined();
-      const response = await fetch(`${address}/commodity-orders`);
+      const response = await fetch(`${address}/agreements`);
       expect(response.status).toBe(400);
       expect(response.headers.get('x-evidence-mock')).toBe('1');
       const occupied = [...args.slice(0, -1), new URL(address!).port];

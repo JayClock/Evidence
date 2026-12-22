@@ -35,17 +35,14 @@ import { deliverySource, deliverWorkspace } from './delivery.js';
 async function fixture(mode: 'full' | 'tests' | 'model' = 'full') {
   const root = mkdtempSync(resolve(tmpdir(), 'acceptance-source-'));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
-  const copy = (relative: string) =>
-    cpSync(
-      resolve(
-        import.meta.dirname,
-        '../../../examples/performance-agreement/.evidence',
-        relative,
-      ),
-      resolve(root, '.evidence', relative),
-      { recursive: true },
-    );
-  copy('model');
+  cpSync(
+    resolve(
+      import.meta.dirname,
+      '../../evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
+    ),
+    resolve(root, '.evidence/model'),
+    { recursive: true },
+  );
   if (mode !== 'model')
     await deliverWorkspace(root, {
       openapi: mode === 'full',

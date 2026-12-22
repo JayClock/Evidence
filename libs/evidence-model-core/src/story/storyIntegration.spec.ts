@@ -24,11 +24,11 @@ const acceptanceModel = async (name: string) => {
 };
 
 describe('M1 trace to M2 story integration', () => {
-  it('keeps commodity-rfp business support in both narration modes without changing scene facts', async () => {
+  it('keeps quotation and delivery support in both narration modes without changing scene facts', async () => {
     const { document, issues } = await readModelRoot(
       fileURLToPath(
         new URL(
-          '../../../../examples/commodity-rfp/.evidence/model',
+          '../../tests/fixtures/regression/commodity-rfp/.evidence/model',
           import.meta.url,
         ),
       ),

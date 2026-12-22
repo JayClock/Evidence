@@ -1,0 +1,26 @@
+{
+  "type": "entity",
+  "id": "58c06595-1b31-5eb1-bbfa-655ee648ec13",
+  "category": "participant",
+  "kind": "thing",
+  "name": "Topic",
+  "label": "主题",
+  "contextRef": "6e1f3e1e-7d22-5574-8628-0357373a9129",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "主题编号",
+      "meaning": "主题编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "title",
+      "label": "主题标题",
+      "meaning": "主题标题",
+      "valueType": "string",
+      "required": true
+    }
+  ],
+  "key": "thing.topic"
+}

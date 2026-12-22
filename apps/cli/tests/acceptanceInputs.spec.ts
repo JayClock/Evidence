@@ -1,28 +1,23 @@
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { VERSION } from '@evidence/protocol';
-import { readModelDirectory } from '@evidence/model-io';
 import { expect, it } from 'vitest';
 import { cli, start } from './workspaceServer.js';
+import {
+  copyPaymentGuardModel,
+  initialPaymentCounterexample,
+} from '@evidence/runtime/testing';
 
 it('rejects stale exports offline and executes the saved rule once over CLI and RPC', async () => {
   const dir = mkdtempSync(resolve(tmpdir(), 'accept-inputs-'));
   const root = resolve(dir, 'RPC');
   const model = resolve(root, '.evidence/model');
-  cpSync(
-    resolve(
-      import.meta.dirname,
-      '../../../examples/performance-agreement/.evidence/model',
-    ),
-    model,
-    { recursive: true },
-  );
-  const { document } = await readModelDirectory(model);
+  const { document, rule } = await copyPaymentGuardModel(model);
   const roles = [
     ...document.entities.filter((e) => e.category === 'role').map((e) => e.id),
     'role.unauthorized',
@@ -70,25 +65,19 @@ it('rejects stale exports offline and executes the saved rule once over CLI and 
         .data;
     await publish(0);
     expect(await verify(0)).toMatchObject({ valid: true });
-    const rule = JSON.parse(
-      readFileSync(
-        resolve(model, 'rules/rule--review-before-lock.json'),
-        'utf8',
-      ),
-    );
-    const previous = 'unreviewed-lock',
-      changed = 'new-unreviewed-example';
-    expect(rule.counterexamples[0].id).toBe(previous);
-    rule.counterexamples[0].id = changed;
+    const previous = initialPaymentCounterexample;
+    const changed = 'reject-zero-quantity';
+    const counterexamples = rule.counterexamples.map((example) => ({
+      ...example,
+      id: changed,
+    }));
     await call('model.apply', {
       sessionId,
       operationId: 'edit',
       expectedRevision: 0,
       operator: 'mutate_rules',
       input: {
-        upsert: [
-          { ruleId: rule.id, patch: { counterexamples: rule.counterexamples } },
-        ],
+        upsert: [{ ruleId: rule.id, patch: { counterexamples } }],
       },
     });
     const saved = await call('workspace.flush', { sessionId });
@@ -126,7 +115,7 @@ it('rejects stale exports offline and executes the saved rule once over CLI and 
         ),
       );
     };
-    const attempted = ['HEAD /', 'POST /performance-agreements'];
+    const attempted = ['HEAD /', 'POST /agreements'];
     const stale = await rpc('stale');
     expect(stale).toMatchObject({
       type: 'failed',

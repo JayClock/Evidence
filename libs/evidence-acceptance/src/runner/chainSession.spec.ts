@@ -2,7 +2,15 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { readModelDirectory } from '@evidence/model-io';
-import { describe, expect, it, vi } from 'vitest';
+import {
+  loadExample,
+  loadPaymentFixture,
+} from '../../tests/support/fulfillmentExamples.js';
+import {
+  paymentProfiles,
+  startPaymentServer,
+} from '../../tests/support/paymentServer.mjs';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { buildDelivery } from '@evidence/api';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
@@ -152,32 +160,17 @@ describe('chain session', () => {
 });
 
 it('keeps a lost response after sibling POSTs finish in a four-way singleton race', async () => {
-  const { document: model } = await readModelDirectory(
-    fileURLToPath(
-      new URL(
-        '../../../../examples/commodity-rfp/.evidence/model',
-        import.meta.url,
-      ),
-    ),
-  );
-  const delivery = buildDelivery(model);
-  const projection = projectAcceptanceTests(
-    model,
-    delivery.routes,
-    undefined,
-    delivery.openapi,
-    {
-      delivery,
-      execution: {
-        ...fixtureExecution,
-        acceptance: {
-          ...fixtureExecution.acceptance,
-          singletonRaceConcurrency: 4,
-        },
-      },
-    },
-  );
-  const stepRef = 'direct-order#bill';
+  const {
+    document: model,
+    projection,
+    snapshot: delivery,
+  } = await loadPaymentFixture();
+  const server = await startPaymentServer('none', {
+    strictAuth: true,
+    idempotency: true,
+  });
+  onTestFinished(server.close);
+  const stepRef = 'payment#confirmed';
   const race = projection.flows.find(
     ({ derivation }) =>
       derivation?.rule === 'concurrency.singleton_race' &&
@@ -194,18 +187,21 @@ it('keeps a lost response after sibling POSTs finish in a four-way singleton rac
         ...new Set(delivery.routes.map(({ contextRef }) => contextRef)),
       ],
     },
-    'direct-order',
-    { mode: 'stub' },
+    'payment',
+    { mode: 'backend', baseUrl: server.url },
     new AbortController().signal,
+    async () => JSON.stringify(paymentProfiles()),
   );
   const request = globalThis.fetch;
   const replies: Promise<void>[] = [];
+  const statuses: number[] = [];
   const fetchSpy = vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (url, init) => {
       const response = await request(url, init);
-      if (init?.method !== 'POST' || !response.url.endsWith('/payment'))
+      if (init?.method !== 'POST' || !response.url.endsWith('/confirmation'))
         return response;
+      statuses.push(response.status);
       const body = response.arrayBuffer().then(() => undefined);
       replies.push(body);
       if (replies.length < 4) {
@@ -222,11 +218,18 @@ it('keeps a lost response after sibling POSTs finish in a four-way singleton rac
   try {
     const { receipt } = await session.invoke({ stepRef, caseId: race.id });
     expect(replies).toHaveLength(4);
+    expect(statuses.sort()).toEqual([201, 409, 409, 409]);
+    expect(
+      server.calls.filter(
+        ({ method, path }) =>
+          method === 'POST' && path.endsWith('/confirmation'),
+      ),
+    ).toHaveLength(4);
     expect(receipt).toMatchObject({
       errored: true,
       flow: race.id,
       failureDetails: expect.stringMatching(
-        /^HTTP POST failed for .*\/payment$/,
+        /^HTTP POST failed for .*\/confirmation$/,
       ),
       resultUnknown: true,
     });
@@ -239,14 +242,7 @@ it('keeps a lost response after sibling POSTs finish in a four-way singleton rac
 it.each([false, true])(
   'discovers signing in the resource owner context with reversed routes: %s',
   async (reverse) => {
-    const { document: model } = await readModelDirectory(
-      fileURLToPath(
-        new URL(
-          '../../../../examples/commodity-rfp/.evidence/model',
-          import.meta.url,
-        ),
-      ),
-    );
+    const { document: model } = await loadExample('commodity-rfp');
     const delivery = buildDelivery(model);
     const { routes, openapi } = delivery;
     const projection = projectAcceptanceTests(

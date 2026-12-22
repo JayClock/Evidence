@@ -13,8 +13,13 @@ import {
   readValidationReport,
   type VerificationPlan,
 } from '@evidence/acceptance-compiler';
-import { deliveryStatusFile, openApiEntry } from '@evidence/api';
 import {
+  deliveryStatusFile,
+  openApiEntry,
+  synthesizeReadStories,
+} from '@evidence/api';
+import {
+  readModelRoot,
   readStableModelRoot,
   WORKSPACE_RELATIVE_PATHS as paths,
   workspacePaths,
@@ -26,22 +31,27 @@ import { verifyContract } from './verificationContract.js';
 
 const fixtureDirectory = path.resolve(
   import.meta.dirname,
-  '../../../examples/workflows/order-evolution',
+  '../../evidence-model-core/tests/fixtures/regression/order-evolution',
 );
 const openApiFile = `${paths.releaseDir}/${openApiEntry}`;
 const implementationManifest = `${paths.implementationDir}/manifest.json`;
 let scratch: string;
 let published: string;
 
+async function publishRelease(root: string, version: 'v1' | 'v2') {
+  const { document, issues } = await readModelRoot(
+    path.join(fixtureDirectory, version, paths.modelDir),
+  );
+  expect(issues).toEqual([]);
+  document.readStories = synthesizeReadStories(document);
+  await writeModelDirectory(workspacePaths(root).model, document);
+  await deliverWorkspace(root, {});
+}
+
 beforeAll(async () => {
   scratch = mkdtempSync(path.join(tmpdir(), 'verification-contract-'));
   published = path.join(scratch, 'published');
-  cpSync(
-    path.join(fixtureDirectory, 'v1', paths.modelDir),
-    workspacePaths(published).model,
-    { recursive: true },
-  );
-  await deliverWorkspace(published, {});
+  await publishRelease(published, 'v1');
 });
 
 afterAll(() => {
@@ -376,12 +386,7 @@ it('binds the actual baseline publication and runs native oasdiff after checking
 
 it('records real native breaking findings from two independently generated releases', async () => {
   const baselineRoot = checkout('empty');
-  cpSync(
-    path.join(fixtureDirectory, 'v2', paths.modelDir),
-    workspacePaths(baselineRoot).model,
-    { recursive: true },
-  );
-  await deliverWorkspace(baselineRoot, {});
+  await publishRelease(baselineRoot, 'v2');
   const { validation } = await verifyContract(published, { baselineRoot });
   expect(validation.data).toMatchObject({
     conclusion: 'failed',

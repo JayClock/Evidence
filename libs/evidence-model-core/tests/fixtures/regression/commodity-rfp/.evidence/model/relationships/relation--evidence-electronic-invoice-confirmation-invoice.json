@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.evidence.electronic-invoice-confirmation.invoice",
+  "kind": "references",
+  "sourceRef": "571aa01c-46b4-5710-8171-3fc0b9dce2c3",
+  "targetRef": "fb73d517-5b34-57b4-8cc2-2eae06bd8d31",
+  "label": "留存本次已开具的电子发票",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

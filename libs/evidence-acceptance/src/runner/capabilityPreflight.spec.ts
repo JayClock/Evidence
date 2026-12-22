@@ -17,10 +17,10 @@ import {
   runAcceptanceSuite,
 } from '../index.js';
 import {
-  loadCommodityAuthProfiles,
-  observeCommodityReferenceServer,
-} from '../../tests/support/commodityReferenceServer.js';
-import { loadExample } from '../../tests/support/fulfillmentExamples.js';
+  paymentProfiles,
+  startPaymentServer,
+} from '../../tests/support/paymentServer.mjs';
+import { loadPaymentFixture } from '../../tests/support/fulfillmentExamples.js';
 
 vi.mock(import('../extensions.js'), async (original) => {
   const extensions = await original();
@@ -154,35 +154,36 @@ it.each(['prepared', 'direct'] as const)(
 );
 
 it('names the real procurement amount obligation when capability preflight blocks every HTTP request', async () => {
-  const [{ document, projection, deliveryPolicy, snapshot }, authProfiles] =
-    await Promise.all([
-      loadExample('commodity-rfp'),
-      loadCommodityAuthProfiles(),
-    ]);
+  const { document, projection, deliveryPolicy, snapshot } =
+    await loadPaymentFixture();
+  const authProfiles = paymentProfiles();
   const plan = buildAcceptancePlan(
     document,
     projection,
     { kind: 'workspace' },
     deliveryPolicy,
   );
-  const server = await observeCommodityReferenceServer();
+  const server = await startPaymentServer('none', {
+    strictAuth: true,
+    idempotency: true,
+  });
   onTestFinished(server.close);
   const preflight = vi.fn(async () => {
     await fetch(server.url);
   });
-  const flowId = 'direct-order';
-  const occurrenceId = 'direct-order#sign';
+  const flowId = 'payment';
+  const occurrenceId = 'payment#confirmed';
   const amount = plan.data.obligations.find(
     (item) =>
       item.flowId === flowId &&
       item.occurrenceId === occurrenceId &&
-      item.assertion.target === '$["total_amount_minor"]',
+      item.assertion.target === '$["total_amount"]',
   )!;
-  expect(amount.assertion.expected).toBe(4500);
+  expect(amount.assertion.expected).toBe(500);
   const run = await prepareAcceptancePlan({
     current: { plan, expectedSource: plan.source, openApi: snapshot.openapi },
     exactFlowId: flowId,
-    suitePath: 'commodity-rfp',
+    suitePath: 'procurement',
     targetUrl: server.url,
     authProfiles,
     preflight,

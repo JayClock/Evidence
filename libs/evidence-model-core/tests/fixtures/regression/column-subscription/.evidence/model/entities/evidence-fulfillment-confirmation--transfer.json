@@ -1,0 +1,45 @@
+{
+  "type": "entity",
+  "id": "a610bd19-2d1f-5054-8911-8edd4572337f",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "name": "Transfer Receipt",
+  "label": "代付支付凭证",
+  "contextRef": "85fe38d7-592d-58c1-b742-015d970fd273",
+  "responsibleRoleRef": "2ab3eaa8-9965-5541-b1a1-bab842905ab8",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "bill_id",
+      "label": "对应订阅款申请编号",
+      "meaning": "对应订阅款申请编号",
+      "valueType": "id",
+      "required": true,
+      "derivedByRuleRef": "rule.transfer-bill"
+    },
+    {
+      "name": "paid_minor",
+      "label": "实际划付金额",
+      "meaning": "实际划付金额，单位为人民币分",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.transfer-amount"
+    }
+  ],
+  "key": "confirmation.transfer"
+}

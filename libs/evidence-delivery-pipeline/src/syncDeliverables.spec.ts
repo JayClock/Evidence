@@ -39,6 +39,7 @@ import {
   validateImplementationSlice,
 } from '@evidence/acceptance-compiler';
 import { buildDelivery } from '@evidence/api';
+import { createAcceptanceModel } from '@evidence/api/testing';
 import { pointerTarget } from '@evidence/api/delivery';
 import { projectModelStories } from '@evidence/model-core';
 import { publishStoryReports } from './storyReferences.js';
@@ -996,23 +997,18 @@ it('does not turn static prerequisites into implicit journeys', async () => {
 });
 
 it('resolves an escaped story link to POST on a Path Item shared with GET', async () => {
-  const { document } = await readModelRoot(
-    path.resolve(
-      import.meta.dirname,
-      '../../../examples/workflows/order-evolution/v1/.evidence/model',
-    ),
-  );
+  const document = createAcceptanceModel();
   const snapshot = buildDelivery(document);
   const escaped = '/archive/~orders(1)';
-  const item = snapshot.openapi.paths['/orders']!;
-  delete snapshot.openapi.paths['/orders'];
+  const item = snapshot.openapi.paths['/agreements']!;
+  delete snapshot.openapi.paths['/agreements'];
   snapshot.openapi.paths[escaped] = item;
   const reports = publishStoryReports(
     document,
     {
       ...snapshot,
       routes: snapshot.routes.map((route) =>
-        route.path === '/orders' ? { ...route, path: escaped } : route,
+        route.path === '/agreements' ? { ...route, path: escaped } : route,
       ),
     },
     projectModelStories(document, { allFlows: true }).projections,
@@ -1028,7 +1024,10 @@ it('resolves an escaped story link to POST on a Path Item shared with GET', asyn
 
 it('publishes expanded journey and story links, verifies both reports and preserves source files', async () => {
   const example = workspacePaths(
-    path.resolve(import.meta.dirname, '../../../examples/column-subscription'),
+    path.resolve(
+      import.meta.dirname,
+      '../../evidence-model-core/tests/fixtures/regression/column-subscription',
+    ),
   );
   const { document } = await readModelRoot(example.model);
   await initializeWorkspace(workspace.root, document);

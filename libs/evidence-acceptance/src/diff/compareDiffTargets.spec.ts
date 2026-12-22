@@ -7,7 +7,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { exampleRoot } from '../../tests/support/fulfillmentExamples.js';
 import {
   initializeWorkspace,
   readModelDirectory,
@@ -87,11 +87,13 @@ it('compares two independently rebuilt model releases using oasdiff', async () =
   try {
     const releases = await Promise.all(
       ['v1', 'v2'].map(async (version) => {
-        const source = new URL(
-          `../../../../examples/workflows/order-evolution/${version}/.evidence/model/`,
-          import.meta.url,
+        const source = path.join(
+          exampleRoot(`order-evolution/${version}`),
+          '.evidence',
+          'model',
         );
-        const { document } = await readModelDirectory(fileURLToPath(source));
+        const { document, issues } = await readModelDirectory(source);
+        expect(issues).toEqual([]);
         const root = path.join(directory, version);
         mkdirSync(root);
         const workspace = await initializeWorkspace(root, document);

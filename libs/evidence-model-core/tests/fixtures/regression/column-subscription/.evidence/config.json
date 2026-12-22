@@ -1,0 +1,9 @@
+{
+  "delivery": {
+    "pagination": {
+      "style": "cursor",
+      "defaultPageSize": 10,
+      "maxPageSize": 50
+    }
+  }
+}

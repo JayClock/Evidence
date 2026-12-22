@@ -682,7 +682,7 @@ it('narrates only direct business support when the authored prose is missing', a
   const { document, issues } = await readModelRoot(
     fileURLToPath(
       new URL(
-        '../../../../examples/commodity-rfp/.evidence/model',
+        '../../tests/fixtures/regression/commodity-rfp/.evidence/model',
         import.meta.url,
       ),
     ),
@@ -727,7 +727,7 @@ it('closes each subscription period through its own payment and preserves both p
   const { document } = await readModelRoot(
     fileURLToPath(
       new URL(
-        '../../../../examples/video-vip-membership/.evidence/model',
+        '../../tests/fixtures/regression/video-vip-membership/.evidence/model',
         import.meta.url,
       ),
     ),
@@ -834,7 +834,7 @@ it('groups interleaved calls by Journey instance without reordering playback', a
   const { document: model, issues } = await readModelRoot(
     fileURLToPath(
       new URL(
-        '../../../../examples/column-subscription/.evidence/model',
+        '../../tests/fixtures/regression/column-subscription/.evidence/model',
         import.meta.url,
       ),
     ),

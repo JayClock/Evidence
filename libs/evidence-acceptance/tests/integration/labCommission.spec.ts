@@ -9,10 +9,7 @@ import {
   implementationByteDigest,
   readPublishedImplementation,
 } from '../../src/implementationArtifacts.js';
-import {
-  exampleRoot,
-  loadExamplePlan,
-} from '../support/fulfillmentExamples.js';
+import { loadExamplePlan } from '../support/fulfillmentExamples.js';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 
 const example = 'lab-testing-commission';
@@ -80,8 +77,8 @@ it.each([
 ])(
   'exercises the laboratory callbacks and result links in %s',
   async (name, polls) => {
-    const workspaceRoot = exampleRoot(example);
-    const { snapshot, plan, suitePath } = await loadExamplePlan(example);
+    const { workspaceRoot, snapshot, plan, suitePath } =
+      await loadExamplePlan(example);
     expect(
       snapshot.asyncSeams.filter(
         ({ httpAsyncAcceptance }) => httpAsyncAcceptance,

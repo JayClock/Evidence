@@ -14,7 +14,7 @@ import { readWorkspaceSnapshot } from './workspaces.js';
 import { projectFlow, runJourney, simulateStory } from './simulation.js';
 const root = resolve(
   import.meta.dirname,
-  '../../../examples/column-subscription',
+  '../../evidence-model-core/tests/fixtures/regression/column-subscription',
 );
 it('replays the selected journey, preserving its authored business clock and facts after a what-if', async () => {
   const { document } = await readWorkspaceSnapshot(root);

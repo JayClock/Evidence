@@ -3,12 +3,22 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished } from 'vitest';
-import { buildDeliveryWithExamples } from '@evidence/api';
+import {
+  buildDeliveryWithExamples,
+  synthesizeReadStories,
+} from '@evidence/api';
 import { evaluateRuleOnExample } from '@evidence/cel';
 import {
+  workspaceConfigSchema,
+  type DomainModelDocument,
+  type WorkspaceConfig,
+} from '@evidence/schema';
+import {
+  initializeWorkspace,
   readModelDirectory,
   readWorkspaceConfig,
   resolveWorkspaceConfig,
+  writeWorkspaceConfig,
 } from '@evidence/model-io';
 import {
   buildAcceptancePlan,
@@ -21,23 +31,61 @@ import { renderAcceptanceManifest } from '../../src/renderers/suiteRenderer.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { suiteManifest } from '../../src/suite/schema.js';
 
+const workspaceFixtures = {
+  'home-renovation': 'acceptance/home-renovation',
+  procurement: 'acceptance/procurement',
+  'procurement-deposit': 'acceptance/procurement-deposit',
+
+  'column-subscription': 'regression/column-subscription',
+  'commodity-rfp': 'regression/commodity-rfp',
+  'freight-dispatch': 'regression/freight-dispatch',
+  'lab-testing-commission': 'regression/lab-testing-commission',
+  'multi-channel-retail': 'regression/multi-channel-retail',
+  'order-evolution/v1': 'regression/order-evolution/v1',
+  'order-evolution/v2': 'regression/order-evolution/v2',
+  'shared-evidence-performance': 'models/shared-evidence-performance',
+} as const;
+
 export function exampleRoot(name: string) {
-  const relative =
-    name === 'home-renovation'
-      ? '../../../evidence-model-core/tests/fixtures/acceptance/home-renovation'
-      : `../../../../examples/${name}`;
-  return fileURLToPath(new URL(relative, import.meta.url));
+  if (!Object.hasOwn(workspaceFixtures, name))
+    throw Error(`Unknown acceptance fixture: ${name}`);
+  const relative = workspaceFixtures[name as keyof typeof workspaceFixtures];
+  return fileURLToPath(
+    new URL(
+      `../../../evidence-model-core/tests/fixtures/${relative}`,
+      import.meta.url,
+    ),
+  );
 }
 
-export async function loadExample(name: string) {
+export async function readFixtureModel(name: string) {
   const root = exampleRoot(name);
-  const { document, issues } = await readModelDirectory(
-    `${root}/.evidence/model`,
-  );
+  const source =
+    name === 'shared-evidence-performance'
+      ? root
+      : join(root, '.evidence', 'model');
+  const { document, issues } = await readModelDirectory(source);
   expect(issues).toEqual([]);
-  const { delivery, acceptance } = resolveWorkspaceConfig(
-    readWorkspaceConfig(root),
+  expect(document.entities.length).toBeGreaterThan(0);
+  if (
+    workspaceFixtures[name as keyof typeof workspaceFixtures].startsWith(
+      'regression/',
+    )
+  ) {
+    const { delivery } = resolveWorkspaceConfig(readWorkspaceConfig(root));
+    document.readStories = synthesizeReadStories(document, {
+      exposeTopLevelCollections: delivery.hypermedia.exposeTopLevelCollections,
+    });
+  }
+  return document;
+}
+
+export async function loadExample(name: string, config?: WorkspaceConfig) {
+  const document = await readFixtureModel(name);
+  const resolvedConfig = resolveWorkspaceConfig(
+    config ?? readWorkspaceConfig(exampleRoot(name)),
   );
+  const { delivery, acceptance } = resolvedConfig;
   // A delegated receipt only has a concrete value in the compiled journey.
   const { delivery: snapshot, value: projection } = buildDeliveryWithExamples(
     document,
@@ -58,7 +106,13 @@ export async function loadExample(name: string) {
   ).toEqual([]);
   expect(snapshot.openapi.openapi).toBe('3.1.0');
   const { flows } = projection;
-  const flow = (id: string) => flows.find((item) => item.id === id)!;
+  expect(flows.some(({ origin }) => origin === 'authored')).toBe(true);
+  const flow = (id: string) => {
+    const chosen = flows.find((item) => item.id === id);
+    if (!chosen)
+      throw Error(`Missing flow ${id} in acceptance fixture ${name}`);
+    return chosen;
+  };
   const evaluate = (
     id: string,
     bindings: Record<string, unknown>,
@@ -74,6 +128,7 @@ export async function loadExample(name: string) {
     snapshot,
     projection,
     deliveryPolicy: delivery,
+    config: resolvedConfig,
     flows,
     flow,
     evaluate,
@@ -82,6 +137,26 @@ export async function loadExample(name: string) {
 
 export const step = (flow: AcceptanceFlow, ref: string) =>
   flow.steps.find((item) => item.ref === ref)!;
+
+const paymentConfig = workspaceConfigSchema.parse({
+  delivery: {
+    auth: { scheme: 'header' },
+    idempotency: {
+      collectionWriteMode: 'required',
+      payloadMismatchStatus: 422,
+    },
+    cache: { etag: 'all-get' },
+  },
+  acceptance: {
+    ownership: { mode: 'strict', rejectionStatus: 404 },
+    verifyConditionalGet: true,
+    singletonRaceConcurrency: 4,
+  },
+});
+
+export function loadPaymentFixture() {
+  return loadExample('procurement', paymentConfig);
+}
 
 export async function persistExamplePlan(plan: AcceptancePlan) {
   const suitePath = await mkdtemp(join(tmpdir(), 'evidence-example-plan-'));
@@ -93,6 +168,19 @@ export async function persistExamplePlan(plan: AcceptancePlan) {
   return { suitePath, plan: await readAcceptanceSuite(suitePath) };
 }
 
+export async function prepareFixtureWorkspace(
+  document: DomainModelDocument,
+  config: WorkspaceConfig,
+) {
+  const workspaceRoot = await mkdtemp(
+    join(tmpdir(), 'evidence-acceptance-model-'),
+  );
+  onTestFinished(() => rm(workspaceRoot, { recursive: true, force: true }));
+  await initializeWorkspace(workspaceRoot, document);
+  await writeWorkspaceConfig(workspaceRoot, config);
+  return workspaceRoot;
+}
+
 export async function loadExamplePlan(name: string) {
   const example = await loadExample(name);
   const plan = buildAcceptancePlan(
@@ -101,5 +189,9 @@ export async function loadExamplePlan(name: string) {
     undefined,
     example.deliveryPolicy,
   );
-  return { ...example, ...(await persistExamplePlan(plan)) };
+  const [workspaceRoot, published] = await Promise.all([
+    prepareFixtureWorkspace(example.document, example.config),
+    persistExamplePlan(plan),
+  ]);
+  return { ...example, workspaceRoot, ...published };
 }

@@ -1,11 +1,39 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, it } from 'vitest';
+import {
+  initializeWorkspace,
+  readModelDirectory,
+  readWorkspaceConfig,
+} from '@evidence/model-io';
+import { expect, it, onTestFinished } from 'vitest';
 import { dispatch } from '../router.js';
 
 it('shows the selected signing instance across the four CLI audiences', async () => {
-  const cwd = fileURLToPath(
-    new URL('../../../../examples/commodity-rfp', import.meta.url),
+  const fixture = fileURLToPath(
+    new URL(
+      '../../../../libs/evidence-model-core/tests/fixtures/regression/commodity-rfp',
+      import.meta.url,
+    ),
   );
+  const cwd = await mkdtemp(join(tmpdir(), 'evidence-context-'));
+  onTestFinished(() => rm(cwd, { recursive: true, force: true }));
+  const { document, issues } = await readModelDirectory(
+    join(fixture, '.evidence/model'),
+  );
+  expect(issues).toEqual([]);
+  await initializeWorkspace(cwd, document, readWorkspaceConfig(fixture));
+  const errors: string[] = [];
+  expect(
+    await dispatch(['story', 'sync-reads'], {
+      cwd,
+      color: false,
+      stdout: () => undefined,
+      stderr: (value) => errors.push(value),
+    }),
+    errors.join('\n'),
+  ).toBe(0);
   const target = {
     flowId: 'order-from-quotation',
     occurrenceId: 'order-from-quotation#sign',

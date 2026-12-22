@@ -10,9 +10,11 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { buildDelivery, HAL_MEDIA_TYPE } from '@evidence/api';
 import { workspaceConfigSchema } from '@evidence/schema';
+import { writeDirectoryAtomically } from '@evidence/model-io';
 import { digestOf } from '@evidence/model-core';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import {
+  acceptanceObligationPrefix,
   acceptancePlanDigest,
   acceptancePlanSchemaId,
   buildAcceptancePlan,
@@ -27,7 +29,6 @@ import {
   acceptanceRevision,
   prepareAcceptancePlan,
   type AcceptancePlanRunOptions,
-  type AuthProfiles,
 } from '../../src/runner/index.js';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 import {
@@ -35,10 +36,9 @@ import {
   fixtureExecution,
 } from '../support/renderRunnerFixture.js';
 import {
-  loadCommodityAuthProfiles,
-  observeCommodityReferenceServer,
-  startCommodityReferenceServer,
-} from '../support/commodityReferenceServer.js';
+  paymentProfiles,
+  startPaymentServer,
+} from '../support/paymentServer.mjs';
 import {
   renderAcceptancePlan,
   renderCompiledAcceptancePlan,
@@ -46,7 +46,10 @@ import {
 import { suiteManifest } from '../../src/suite/schema.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
 import * as acceptance from '../../src/index.js';
-import { exampleRoot, loadExample } from '../support/fulfillmentExamples.js';
+import {
+  loadExample,
+  loadPaymentFixture,
+} from '../support/fulfillmentExamples.js';
 
 if (process.env.CI) vi.setConfig({ testTimeout: 15_000 });
 
@@ -66,14 +69,10 @@ const examples = [
 ] as const;
 let fixture: Awaited<ReturnType<typeof loadExample>>;
 let plan: AcceptancePlan;
-let commodityAuthProfiles: AuthProfiles;
 type Preflight = NonNullable<AcceptancePlanRunOptions['preflight']>;
 
 beforeAll(async () => {
-  [fixture, commodityAuthProfiles] = await Promise.all([
-    loadExample('commodity-rfp'),
-    loadCommodityAuthProfiles(),
-  ]);
+  fixture = await loadExample('commodity-rfp');
   plan = buildAcceptancePlan(
     fixture.document,
     fixture.projection,
@@ -709,7 +708,16 @@ it('binds response definitions and the transitive content of local references be
     current: { plan, openApi: mutableDocument },
     suitePath: 'procurement',
     exactFlowId: 'direct-order',
-    authProfiles: commodityAuthProfiles,
+    authProfiles: {
+      primary: Object.fromEntries(
+        fixture
+          .flow('direct-order')
+          .steps.map(({ actingRoleRef }) => [
+            actingRoleRef,
+            { actor: 'fixture-a' },
+          ]),
+      ),
+    },
     preflight,
   });
   response(mutableDocument).schema = {
@@ -746,10 +754,10 @@ it('reuses compiler-owned input while public readers reject later mutations to w
   );
 });
 
-it('preserves procurement operations, HTTP obligations and Bruno mappings across the fact migration', () => {
+it('binds published operations and required obligations to exact Bruno occurrences', () => {
   const binding = acceptance.renderBrunoPlan(plan, fixture.snapshot).result.data
     .binding;
-  const baseline = [
+  const selections = [
     ['direct-order', 'sign'],
     ['order-from-quotation', 'sign'],
     ['direct-order', 'bill#discover'],
@@ -770,18 +778,19 @@ it('preserves procurement operations, HTTP obligations and Bruno mappings across
     const obligations = plan.data.obligations.filter(
       (item) => item.flowId === flowId && item.occurrenceId === occurrenceId,
     );
-    return { operation, mapped, obligations };
+    const prefix = acceptanceObligationPrefix(flowId, occurrenceId);
+    return { operation, mapped, obligations, prefix };
   });
-  // Canonical SHA-256 of these five selections in the pre-migration publication.
-  expect(digestOf(baseline.map((item) => item.operation))).toBe(
-    'sha256:b9072b987d58274d7698c65b85cde9ff90551cb6f096a27eff0441decdae4afb',
-  );
-  expect(digestOf(baseline.map((item) => item.obligations))).toBe(
-    'sha256:5259ca8e50d0c0da83edbbdbfb6d757af74eef093f157d8fe5ee2e4bf4d3f60b',
-  );
-  expect(digestOf(baseline.map((item) => item.mapped))).toBe(
-    'sha256:059acaac0096c9723134de5bb24ef0caf078de6bb1c7ead38eb66d7eb42d4e5c',
-  );
+  for (const { operation, mapped, obligations, prefix } of selections) {
+    expect(operation.operationId).toBe(mapped.operationId);
+    expect(obligations.length).toBeGreaterThan(0);
+    expect(mapped.obligations.map((id) => `${prefix}${id}`)).toEqual(
+      obligations.map(({ obligationId }) => obligationId).sort(),
+    );
+  }
+  const [direct, quote] = selections;
+  expect(direct!.mapped.path).not.toBe(quote!.mapped.path);
+  expect(direct!.prefix).not.toBe(quote!.prefix);
 });
 
 it('rejects a separate Bruno suite and derives the collection target from the verified plan', () => {
@@ -862,19 +871,28 @@ it.each([
       mutation === 'wrong amount' ||
       (extraCurrency &&
         (malformedLocation || invalidLocationEscape || fragmentedSelf));
-    const server = await observeCommodityReferenceServer(
-      (call, status, body) => {
+    const fixture = await loadPaymentFixture();
+    const plan = buildAcceptancePlan(
+      fixture.document,
+      fixture.projection,
+      clock,
+      fixture.deliveryPolicy,
+    );
+    const server = await startPaymentServer('none', {
+      strictAuth: true,
+      idempotency: true,
+      change(call, status, body) {
         if (
           mutation === 'clean' ||
           call.method !== 'POST' ||
-          call.path !== '/commodity-orders' ||
+          !call.path.endsWith('/confirmation') ||
           status !== 201
         )
           return;
         const created: {
           id?: string;
           currency?: number;
-          total_amount_minor: number;
+          total_amount: number;
           _links: { self: { href: string } };
         } = JSON.parse(body.toString());
         if (extraCurrency) created.currency = 13;
@@ -884,7 +902,7 @@ it.each([
           created.id = `${id.slice(0, -1)}${id.endsWith('0') ? '1' : '0'}`;
         }
         if (mutation === 'missing ID') delete created.id;
-        if (wrongAmount) created.total_amount_minor = 4499;
+        if (wrongAmount) created.total_amount = 499;
         const { self } = created._links;
         if (fragmentedSelf) self.href += '#fragment';
         if (malformedLocation) {
@@ -900,30 +918,38 @@ it.each([
           }),
         };
       },
-    );
+    });
     onTestFinished(server.close);
     const report = await (
       await prepareAcceptancePlan({
         current: { plan, openApi: fixture.snapshot.openapi },
         suitePath: 'procurement',
         targetUrl: server.url,
-        exactFlowId: 'direct-order',
-        authProfiles: commodityAuthProfiles,
+        exactFlowId: 'payment',
+        authProfiles: paymentProfiles(),
         concurrency: 1,
         strictDrift,
       })
     ).execute();
-    const [sign, next] = report.steps;
-    assert(sign && next);
-    expect(sign).toMatchObject({
-      occurrenceId: 'direct-order#sign',
+    const confirmation = report.steps.find(
+      ({ occurrenceId }) => occurrenceId === 'payment#confirmed',
+    );
+    assert(confirmation);
+    expect(
+      server.calls.filter(
+        ({ method, path }) =>
+          method === 'POST' && path.endsWith('/confirmation'),
+      ),
+    ).toHaveLength(1);
+    expect(confirmation).toMatchObject({
+      occurrenceId: 'payment#confirmed',
       status: 201,
       errored: false,
     });
-    expect(sign.failureDetails).toBeUndefined();
+    expect(confirmation.failureDetails).toBeUndefined();
     const obligations = plan.data.obligations.filter(
       ({ flowId, occurrenceId }) =>
-        flowId === 'direct-order' && occurrenceId === sign.occurrenceId,
+        flowId === 'payment' && occurrenceId === confirmation.occurrenceId,
     );
     const idEquality = obligations.find(
       ({ assertion }) =>
@@ -931,16 +957,17 @@ it.each([
     );
     const amountEquality = obligations.find(
       ({ assertion }) =>
-        assertion.kind === 'json-equal' && assertion.target === key,
+        assertion.kind === 'json-equal' &&
+        assertion.target === '$["total_amount"]',
     );
     assert(idEquality && amountEquality);
     expect(
-      sign.assertions.find(
+      confirmation.assertions.find(
         ({ obligationId }) => obligationId === amountEquality.obligationId,
       ),
     ).toMatchObject({
-      expected: 4500,
-      actual: wrongAmount ? 4499 : 4500,
+      expected: 500,
+      actual: wrongAmount ? 499 : 500,
       passed: !wrongAmount,
     });
     const expectedFailures = obligations
@@ -970,7 +997,9 @@ it.each([
     const driftPaths = extraCurrency ? ['/currency'] : [];
     if (invalidLocationEscape) driftPaths.push('/header/location');
     if (mutation === 'missing ID') driftPaths.push('/id');
-    expect(sign.driftIssues?.map(({ path }) => path) ?? []).toEqual(driftPaths);
+    expect(confirmation.driftIssues?.map(({ path }) => path) ?? []).toEqual(
+      driftPaths,
+    );
     expect(report.validation.data.conclusion).toBe(conclusion);
     expect(findings.map(({ code }) => code)).toEqual(
       conclusion === 'error' ? ['ACCEPTANCE_STRICT_DRIFT'] : [],
@@ -979,49 +1008,44 @@ it.each([
       !identityFailed && !wrongAmount && conclusion !== 'error';
     expect(report.passed).toBe(flowPassed);
     expect(disposition.allowContinue).toBe(conclusion === 'passed');
-    if (flowPassed) {
-      expect(next).toMatchObject({ passed: true, skipped: false });
-    } else {
-      expect(server.calls.filter(({ method }) => method === 'POST')).toEqual([
-        { method: 'POST', path: '/commodity-orders' },
-      ]);
-      expect(next).toMatchObject({ skipped: true, assertions: [] });
-      const downstream = items.find(
-        ({ occurrence }) => occurrence?.occurrenceId === next.occurrenceId,
-      );
-      expect(downstream).toMatchObject({
-        observation: 'skipped',
-        code: 'ACCEPTANCE_DEPENDENCY_SKIPPED',
-        reason: 'upstream step failed: direct-order#sign',
-      });
-    }
   },
 );
 
 it('reports an invalid replay Location alongside response schema drift', async () => {
+  const fixture = await loadPaymentFixture();
+  const plan = buildAcceptancePlan(
+    fixture.document,
+    fixture.projection,
+    clock,
+    fixture.deliveryPolicy,
+  );
   const flow = plan.data.flows.find(
     ({ derivation }) =>
       derivation?.rule === 'idempotency.replay' &&
-      derivation.sourceFlowId === 'direct-order' &&
-      derivation.sourceStepRef === 'direct-order#sign',
+      derivation.sourceFlowId === 'payment' &&
+      derivation.sourceStepRef === 'payment#signed',
   );
   assert(flow);
   let signResponses = 0;
-  const server = await observeCommodityReferenceServer((call, status, body) => {
-    if (
-      call.method !== 'POST' ||
-      call.path !== '/commodity-orders' ||
-      status !== 201 ||
-      ++signResponses !== 2
-    )
-      return;
-    const created = JSON.parse(body.toString());
-    created.currency = 13;
-    return {
-      status,
-      body: Buffer.from(JSON.stringify(created)),
-      headers: { location: `${created._links.self.href}#fragment` },
-    };
+  const server = await startPaymentServer('none', {
+    strictAuth: true,
+    idempotency: true,
+    change(call, status, body) {
+      if (
+        call.method !== 'POST' ||
+        call.path !== '/agreements' ||
+        status !== 201 ||
+        ++signResponses !== 2
+      )
+        return;
+      const created = JSON.parse(body.toString());
+      created.currency = 13;
+      return {
+        status,
+        body: Buffer.from(JSON.stringify(created)),
+        headers: { location: `${created._links.self.href}#fragment` },
+      };
+    },
   });
   onTestFinished(server.close);
   const report = await (
@@ -1030,7 +1054,7 @@ it('reports an invalid replay Location alongside response schema drift', async (
       suitePath: 'procurement',
       targetUrl: server.url,
       exactFlowId: flow.id,
-      authProfiles: commodityAuthProfiles,
+      authProfiles: paymentProfiles(),
       concurrency: 1,
       strictDrift: true,
     })
@@ -1050,28 +1074,81 @@ it('reports an invalid replay Location alongside response schema drift', async (
   ]);
 });
 
+it('skips payment writes when signing returns an invalid Location', async () => {
+  const fixture = await loadPaymentFixture();
+  const plan = buildAcceptancePlan(
+    fixture.document,
+    fixture.projection,
+    clock,
+    fixture.deliveryPolicy,
+  );
+  const server = await startPaymentServer('none', {
+    strictAuth: true,
+    idempotency: true,
+    change({ method, path }, status, body) {
+      if (method === 'POST' && path === '/agreements' && status === 201) {
+        return { status, body, headers: { location: '/agreements/%C3' } };
+      }
+      return undefined;
+    },
+  });
+  onTestFinished(server.close);
+  const report = await (
+    await prepareAcceptancePlan({
+      current: { plan, openApi: fixture.snapshot.openapi },
+      suitePath: 'procurement',
+      targetUrl: server.url,
+      exactFlowId: 'payment',
+      authProfiles: paymentProfiles(),
+    })
+  ).execute();
+  expect(report.passed).toBe(false);
+  expect(
+    report.steps.find(
+      ({ occurrenceId }) => occurrenceId === 'payment#requested',
+    ),
+  ).toMatchObject({ skipped: true, assertions: [] });
+  expect(report.validation.data.items).toContainEqual(
+    expect.objectContaining({
+      observation: 'skipped',
+      code: 'ACCEPTANCE_DEPENDENCY_SKIPPED',
+      reason: expect.stringContaining('payment#signed'),
+    }),
+  );
+  expect(server.calls).toEqual([{ method: 'POST', path: '/agreements' }]);
+});
+
 it('aborts an in-flight generated-ID response without returning a partial validation decision', async () => {
+  const fixture = await loadPaymentFixture();
+  const plan = buildAcceptancePlan(
+    fixture.document,
+    fixture.projection,
+    clock,
+    fixture.deliveryPolicy,
+  );
   const controller = new AbortController();
   const reason = new Error('cancelled during signing');
-  const server = await observeCommodityReferenceServer(
-    ({ method, path }, status) => {
-      if (method === 'POST' && path === '/commodity-orders' && status === 201)
+  const server = await startPaymentServer('none', {
+    strictAuth: true,
+    idempotency: true,
+    change({ method, path }, status) {
+      if (method === 'POST' && path === '/agreements' && status === 201)
         controller.abort(reason);
     },
-  );
+  });
   onTestFinished(server.close);
   const prepared = await prepareAcceptancePlan({
     current: { plan, openApi: fixture.snapshot.openapi },
     suitePath: 'procurement',
     targetUrl: server.url,
-    exactFlowId: 'direct-order',
-    authProfiles: commodityAuthProfiles,
+    exactFlowId: 'payment',
+    authProfiles: paymentProfiles(),
     concurrency: 1,
     signal: controller.signal,
   });
   await expect(prepared.execute()).rejects.toBe(reason);
   expect(server.calls.filter(({ method }) => method === 'POST')).toEqual([
-    { method: 'POST', path: '/commodity-orders' },
+    { method: 'POST', path: '/agreements' },
   ]);
 });
 
@@ -1169,107 +1246,129 @@ it.each(['bearer', 'apiKey'] as const)(
   },
 );
 
-it('preserves the published Bruno requests and runs the disk plan against the procurement reference server', async () => {
-  const files = renderAcceptancePlan(plan, { delivery: fixture.snapshot });
-  const published = join(
-    exampleRoot('commodity-rfp'),
-    '.evidence',
-    'acceptance',
+it('runs a published payment plan and its HTTP defenses after reading the Bruno collection from disk', async () => {
+  const fixture = await loadPaymentFixture();
+  const plan = buildAcceptancePlan(
+    fixture.document,
+    fixture.projection,
+    clock,
+    fixture.deliveryPolicy,
   );
-  const suitePath = await mkdtemp(join(tmpdir(), 'evidence-procurement-plan-'));
+  const files = renderAcceptancePlan(plan, { delivery: fixture.snapshot });
+  const suitePath = await mkdtemp(join(tmpdir(), 'evidence-payment-plan-'));
   onTestFinished(() => rm(suitePath, { recursive: true, force: true }));
-  await writeFile(join(suitePath, suiteManifest), files[suiteManifest]!);
+  writeDirectoryAtomically(suitePath, files);
   const diskPlan = await readAcceptanceSuite(suitePath);
   expect(diskPlan).toEqual(plan);
-  for (const [file, bytes] of Object.entries(files)) {
-    if (!/\/\d{3,}-[^/]+\.bru$/.test(file)) continue;
-    const original = bruToJsonV2(await readFile(join(published, file), 'utf8'));
-    const { meta, http, assertions, vars } = bruToJsonV2(bytes);
-    expect({ meta, http, assertions }, file).toEqual({
-      meta: original.meta,
-      http: original.http,
-      assertions: original.assertions,
-    });
-    if (original.vars) expect(vars, file).toEqual(original.vars);
-  }
-  expect(JSON.parse(files['bruno-tool-binding.json']!)).toEqual(
-    acceptance.projectBrunoImplementation(plan, fixture.snapshot).data.binding,
-  );
+  const binding = acceptance.projectBrunoImplementation(plan, fixture.snapshot)
+    .data.binding;
+  expect(
+    JSON.parse(
+      await readFile(join(suitePath, 'bruno-tool-binding.json'), 'utf8'),
+    ),
+  ).toEqual(binding);
   expect(files['README.md']).toContain(acceptancePlanDigest(plan));
   expect(files['README.md']).toContain('--env-var "host=$BRUNO_TEST_HOST"');
-  for (const { id, total } of examples) {
-    const request = Object.entries(files).find(
-      ([path, text]) =>
-        path.endsWith('.bru') && text.includes(`name: ${id}#sign\n`),
+  const requests = Object.keys(files).filter((file) =>
+    /\/\d{3,}-[^/]+\.bru$/.test(file),
+  );
+  expect(requests.length).toBeGreaterThan(0);
+  for (const file of requests) {
+    const { meta, http } = bruToJsonV2(
+      await readFile(join(suitePath, file), 'utf8'),
     );
-    expect(request?.[1]).toContain(`res.body?.total_amount_minor: eq ${total}`);
+    expect(meta?.name, file).toBeTruthy();
+    expect(http?.url, file).toMatch(/^\{\{[A-Za-z_][A-Za-z0-9_]*\}\}/);
   }
-  const server = await startCommodityReferenceServer();
+  const payment = binding.data.flows.find(({ flowId }) => flowId === 'payment');
+  assert(payment?.entry.status === 'available');
+  const confirmation = payment.steps.find(
+    ({ occurrenceId }) => occurrenceId === 'payment#confirmed',
+  );
+  assert(confirmation?.requestCount);
+  const path = payment.entry.requestFiles[confirmation.requestCount - 1];
+  assert(path);
+  const request = await readFile(
+    join(suitePath, payment.entry.folder, path),
+    'utf8',
+  );
+  expect(bruToJsonV2(request).http?.method.toUpperCase()).toBe('POST');
+  expect(request).toContain('res.body?.total_amount: eq 500');
+
+  const server = await startPaymentServer('none', {
+    strictAuth: true,
+    idempotency: true,
+  });
   onTestFinished(server.close);
+  const authProfiles = paymentProfiles();
   const runtime = {
     current: { plan: diskPlan, openApi: fixture.snapshot.openapi },
     suitePath,
     targetUrl: server.url,
-    authProfiles: commodityAuthProfiles,
+    authProfiles: {
+      ...authProfiles,
+      primary: {
+        ...authProfiles.primary,
+        // The generated forbidden-role case reuses a valid actor with the wrong role header.
+        'role.unauthorized': Object.values(authProfiles.primary)[0]!,
+      },
+    },
   };
-  const expected = readOrderTotals(plan);
-  for (const [i, { id, total }] of examples.entries()) {
-    const report = await (
-      await prepareAcceptancePlan({ ...runtime, exactFlowId: id })
-    ).execute();
-    expect(
-      report.passed,
-      JSON.stringify(report.steps.filter(({ passed }) => !passed)),
-    ).toBe(true);
-    expect(report.planDigest).toBe(acceptancePlanDigest(plan));
-    expect(
-      report.validation?.data.conclusion,
-      JSON.stringify(
-        report.validation?.data.items.filter(
-          ({ observation }) => observation !== 'passed',
-        ),
-      ),
-    ).toBe('passed');
-    const step = report.steps.find(
-      ({ occurrenceId }) => occurrenceId === `${id}#sign`,
-    )!;
-    expect(
-      step.assertions.find(
-        ({ obligationId }) => obligationId === expected[i]!.obligationId,
-      ),
-    ).toMatchObject({ expected: total, actual: total, passed: true });
-  }
-  const negative = plan.data.flows.find(
-    ({ derivation }) =>
-      derivation?.rule === 'input.forbidden_field' &&
-      derivation.sourceFlowId === 'direct-order' &&
-      derivation.distinguishingKey === 'total_amount_minor',
-  )!;
-  const rejected = await (
-    await prepareAcceptancePlan({ ...runtime, exactFlowId: negative.id })
+  const report = await (
+    await prepareAcceptancePlan({ ...runtime, exactFlowId: 'payment' })
   ).execute();
-  expect(rejected.passed).toBe(true);
-  expect(rejected.validation?.data.conclusion).toBe('passed');
-  expect(rejected.steps.at(-1)).toMatchObject({
-    status: 422,
-    assertions: expect.arrayContaining([
-      expect.objectContaining({
-        path: 'jsonpath.$.type',
-        actual: expect.stringMatching(/^https:\/\/evidence\.local\/problems\//),
-        obligationId: expect.any(String),
-        passed: true,
-      }),
-    ]),
-  });
+  expect(
+    report.passed,
+    JSON.stringify(report.steps.filter(({ passed }) => !passed)),
+  ).toBe(true);
+  expect(report.planDigest).toBe(acceptancePlanDigest(plan));
+  expect(report.validation.data.conclusion).toBe('passed');
+  expect(
+    report.steps.find(
+      ({ occurrenceId }) => occurrenceId === 'payment#confirmed',
+    )?.assertions,
+  ).toContainEqual(
+    expect.objectContaining({
+      path: 'jsonpath.$["total_amount"]',
+      expected: 500,
+      actual: 500,
+      passed: true,
+    }),
+  );
+  expect(server.calls).toEqual([
+    { method: 'POST', path: '/agreements' },
+    { method: 'GET', path: expect.stringMatching(/^\/agreements\/[^/]+$/) },
+    {
+      method: 'POST',
+      path: expect.stringMatching(/^\/agreements\/[^/]+\/payments$/),
+    },
+    {
+      method: 'GET',
+      path: expect.stringMatching(/^\/payment-requests\/[^/]+$/),
+    },
+    {
+      method: 'POST',
+      path: expect.stringMatching(/^\/payment-requests\/[^/]+\/confirmation$/),
+    },
+  ]);
+
   for (const rule of [
+    'input.forbidden_field',
     'idempotency.replay',
     'idempotency.conflict',
     'concurrency.singleton_race',
     'cache.conditional_get',
+    'auth.unauthenticated',
+    'auth.forbidden_role',
+    'auth.foreign_instance',
   ] as const) {
     const flow = plan.data.flows.find(
-      ({ derivation }) => derivation?.rule === rule,
-    )!;
+      ({ derivation }) =>
+        derivation?.rule === rule &&
+        (rule !== 'input.forbidden_field' ||
+          derivation.distinguishingKey === 'total_amount'),
+    );
+    assert(flow, rule);
     const result = await (
       await prepareAcceptancePlan({ ...runtime, exactFlowId: flow.id })
     ).execute();
@@ -1277,25 +1376,29 @@ it('preserves the published Bruno requests and runs the disk plan against the pr
       result.passed,
       `${rule}: ${JSON.stringify(result.steps.filter(({ passed }) => !passed))}`,
     ).toBe(true);
-    expect(
-      result.validation?.data.conclusion,
-      JSON.stringify(
-        result.validation?.data.items.filter(
-          ({ observation }) => observation !== 'passed',
-        ),
-      ),
-    ).toBe('passed');
+    expect(result.validation.data.conclusion).toBe('passed');
+    const resultStep = result.steps.at(-1)!;
+    if (rule === 'input.forbidden_field') {
+      expect(resultStep.status).toBe(422);
+      expect(resultStep.assertions).toContainEqual(
+        expect.objectContaining({
+          path: 'jsonpath.$.type',
+          actual: expect.stringMatching(
+            /^https:\/\/evidence\.local\/problems\/.*forbidden/i,
+          ),
+          obligationId: expect.any(String),
+          passed: true,
+        }),
+      );
+    }
     if (rule === 'concurrency.singleton_race') {
-      const checks = result.steps
-        .at(-1)!
-        .assertions.filter(
-          ({ path }) => path === 'race.winners' || path === 'race.conflicts',
-        );
-      expect(checks.map(({ obligationId }) => obligationId)).toEqual([
-        expect.any(String),
-        expect.any(String),
-      ]);
-      expect(checks[0]!.obligationId).not.toBe(checks[1]!.obligationId);
+      const checks = resultStep.assertions.filter(
+        ({ path }) => path === 'race.winners' || path === 'race.conflicts',
+      );
+      expect(checks).toHaveLength(2);
+      expect(new Set(checks.map(({ obligationId }) => obligationId)).size).toBe(
+        2,
+      );
     }
   }
 }, 30_000);

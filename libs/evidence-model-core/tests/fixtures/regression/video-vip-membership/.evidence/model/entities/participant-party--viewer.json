@@ -1,0 +1,26 @@
+{
+  "type": "entity",
+  "id": "419a50cd-283c-57f1-905c-6e967b68930a",
+  "category": "participant",
+  "kind": "party",
+  "name": "Viewer",
+  "label": "订阅用户",
+  "key": "party.viewer",
+  "contextRef": "b462fada-7881-5baf-86f6-b0b10ac8de85",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "订阅用户编号",
+      "meaning": "唯一标识订阅用户的编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "订阅用户名称",
+      "meaning": "订阅用户对业务人员展示的名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

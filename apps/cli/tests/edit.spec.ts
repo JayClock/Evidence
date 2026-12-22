@@ -60,7 +60,7 @@ it('lists and evaluates triggers from a journey without persisting a speculative
     cpSync(
       resolve(
         import.meta.dirname,
-        '../../../examples/column-subscription/.evidence/model',
+        '../../../libs/evidence-model-core/tests/fixtures/regression/column-subscription/.evidence/model',
       ),
       resolve(root, '.evidence/model'),
       { recursive: true },
@@ -88,7 +88,7 @@ it('records a pending business assumption and resolves it using an explicit deci
     cpSync(
       resolve(
         import.meta.dirname,
-        '../../../examples/column-subscription/.evidence/model',
+        '../../../libs/evidence-model-core/tests/fixtures/regression/column-subscription/.evidence/model',
       ),
       resolve(root, '.evidence/model'),
       { recursive: true },

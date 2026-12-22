@@ -1,0 +1,44 @@
+{
+  "type": "entity",
+  "id": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "name": "Freight Invoice",
+  "label": "运费发票",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+  "responsibleRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "invoice_number",
+      "label": "发票号码",
+      "meaning": "发票号码",
+      "valueType": "string",
+      "required": true
+    },
+    {
+      "name": "invoiced_minor",
+      "label": "票面运费",
+      "meaning": "票面运费，单位为人民币分",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.invoice-amount"
+    }
+  ],
+  "key": "confirmation.invoice"
+}

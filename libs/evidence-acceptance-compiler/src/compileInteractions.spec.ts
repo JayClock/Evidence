@@ -11,14 +11,15 @@ import { validateInteractionSpec } from './interactionSpec.js';
 import { projectAcceptanceTests } from './projectSuite.js';
 
 it('retains purchase branch constraints, HTTP totals and business prerequisites independently of frontend work', async () => {
-  const { document: model } = await readModelDirectory(
+  const { document: model, issues } = await readModelDirectory(
     fileURLToPath(
       new URL(
-        '../../../examples/commodity-rfp/.evidence/model',
+        '../../evidence-model-core/tests/fixtures/regression/commodity-rfp/.evidence/model',
         import.meta.url,
       ),
     ),
   );
+  expect(issues).toEqual([]);
   const directOrder = model.stories.find(({ id }) => id === 'direct-order')!;
   const issueInvoice = directOrder.steps.find(({ id }) => id === 'issued')!;
   delete issueInvoice.asOf;

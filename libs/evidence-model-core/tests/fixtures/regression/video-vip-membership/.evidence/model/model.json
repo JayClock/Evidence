@@ -1,0 +1,11 @@
+{
+  "type": "fm_model",
+  "id": "video-vip-membership",
+  "name": "在线视频会员订阅与自动续费",
+  "description": "会员服务协议以实际扣款凭证确认每期充值，自动续费协议记录授权、扣款与关闭，冷静期退款追溯首笔流水。",
+  "ruleLanguage": "CEL",
+  "entryContextRefs": [
+    "4bedbc80-0c2a-5cdd-83ba-79a773c95fbb",
+    "42eeb3c9-671f-57ec-8d84-75873a4801bb"
+  ]
+}

@@ -14,14 +14,15 @@ import { deriveHttpFlows } from './deriveHttpFlows.js';
 import type { SkippedDerivation } from './types.js';
 
 it('derives each structural rejection with a causal prefix, stable identity and origin', async () => {
-  const { document } = await readModelDirectory(
+  const { document, issues } = await readModelDirectory(
     fileURLToPath(
       new URL(
-        '../../../examples/column-subscription/.evidence/model',
+        '../../evidence-model-core/tests/fixtures/regression/column-subscription/.evidence/model',
         import.meta.url,
       ),
     ),
   );
+  expect(issues).toEqual([]);
   const { routes, openapi } = buildDelivery(document);
   const projection = projectAcceptanceTests(
     document,
@@ -228,14 +229,15 @@ it('records one deadline skip when a confirmation has two open causal requests',
 });
 
 it('compiles a case for each declared capability error, including 502 and 503', async () => {
-  const { document } = await readModelDirectory(
+  const { document, issues } = await readModelDirectory(
     fileURLToPath(
       new URL(
-        '../../../examples/video-vip-membership/.evidence/model',
+        '../../evidence-model-core/tests/fixtures/regression/video-vip-membership/.evidence/model',
         import.meta.url,
       ),
     ),
   );
+  expect(issues).toEqual([]);
   const role = document.entities.find(
     ({ key }) => key === 'role.payment-channel',
   );

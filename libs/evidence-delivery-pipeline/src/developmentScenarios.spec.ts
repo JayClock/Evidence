@@ -10,6 +10,7 @@ import {
 } from '@evidence/acceptance-compiler';
 import {
   buildDeliveryWithExamples,
+  synthesizeReadStories,
   type DeliveryContract,
 } from '@evidence/api';
 import { digestOf } from '@evidence/model-core';
@@ -24,9 +25,17 @@ import {
 } from './developmentScenarios.js';
 import { projectDeliverables } from './renderDeliverables.js';
 
-async function inputs(example: string) {
-  const root = resolve(import.meta.dirname, '../../../examples', example);
-  const { document } = await readModelRoot(resolve(root, '.evidence/model'));
+async function inputs(fixture: 'commodity-rfp' | 'multi-channel-retail') {
+  const root = resolve(
+    import.meta.dirname,
+    '../../evidence-model-core/tests/fixtures/regression',
+    fixture,
+  );
+  const { document, issues } = await readModelRoot(
+    resolve(root, '.evidence/model'),
+  );
+  expect(issues).toEqual([]);
+  document.readStories = synthesizeReadStories(document);
   const { contract, compiledAcceptance } = await projectDeliverables(document, {
     effectiveConfig: resolveWorkspaceConfig(readWorkspaceConfig(root)),
     openapi: true,
@@ -421,11 +430,12 @@ it('binds preflight identities and reads to the flow’s own domain seeds', asyn
 it('uses the discovered aggregate version for a write and preserves bodyless deletes', async () => {
   const workspace = resolve(
     import.meta.dirname,
-    '../../../examples/column-subscription',
+    '../../evidence-model-core/tests/fixtures/regression/column-subscription',
   );
-  const { document } = await readModelRoot(
+  const { document, issues } = await readModelRoot(
     resolve(workspace, '.evidence/model'),
   );
+  expect(issues).toEqual([]);
   const { acceptance, delivery: policy } = resolveWorkspaceConfig(
     readWorkspaceConfig(workspace),
   );

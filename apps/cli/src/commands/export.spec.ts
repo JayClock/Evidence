@@ -1013,26 +1013,22 @@ it('blocks split releases and missing removal baselines while keeping tests-only
   expect(readFileSync(unit, 'utf8')).toBe('old release bytes');
 });
 
-it('protects released order operations through deprecation and an acknowledged diff', async () => {
-  const orders = fileURLToPath(
-    new URL(
-      '../../../../examples/workflows/order-evolution/v1/.evidence/model',
-      import.meta.url,
-    ),
-  );
-  const { document } = await readModelDirectory(orders);
+it('protects released agreement operations through deprecation and an acknowledged diff', async () => {
+  const { document, issues } = await readModelDirectory(source);
+  expect(issues).toEqual([]);
   await writeModelDirectory(paths.model, document);
   const run = (...args: string[]) => dispatch(args, context());
+  expect(await run('story', 'sync-reads')).toBe(0);
   expect(await run('export')).toBe(0);
   const published = path.join(paths.release, 'openapi.json');
   const previous = readFileSync(published, 'utf8');
   const reports = ['story.md', 'journeys.md']
     .map((file) => readFileSync(path.join(paths.stories, file), 'utf8'))
     .join('\n');
-  const orderOperations = JSON.parse(previous).paths['/orders'];
-  expect(orderOperations.get.operationId).toBe('listContractOrder');
+  const agreementOperations = JSON.parse(previous).paths['/agreements'];
+  expect(agreementOperations.get.operationId).toBe('listContractAgreement');
   expect(reports).toContain(
-    `[\`${orderOperations.post.operationId}\`](../delivery/release/openapi.json#/paths/~1orders/post)`,
+    `[\`${agreementOperations.post.operationId}\`](../delivery/release/openapi.json#/paths/~1agreements/post)`,
   );
   document.readStories = [];
   await writeModelDirectory(paths.model, document);
@@ -1062,7 +1058,7 @@ it('protects released order operations through deprecation and an acknowledged d
   expect(readFileSync(published)).toEqual(afterDeprecation);
   writeFileSync(status, recordedStatus);
   const collection = () =>
-    JSON.parse(readFileSync(published, 'utf8')).paths['/orders'];
+    JSON.parse(readFileSync(published, 'utf8')).paths['/agreements'];
   expect(collection().get).toMatchObject({
     deprecated: true,
     responses: {
@@ -1084,7 +1080,7 @@ it('protects released order operations through deprecation and an acknowledged d
     }),
   ).toBe(0);
   const { operations, digest } = JSON.parse(review);
-  expect(operations).toContain('GET /orders');
+  expect(operations).toContain('GET /agreements');
   expect(digest).toEqual(expect.any(String));
   let reviewText = '';
   expect(

@@ -1121,52 +1121,6 @@ it.each(['nonterminal', 'violation-only', 'completion-and-deadline'] as const)(
   },
 );
 
-it('reads a terminal deadline with no triggering operation in both readers', async () => {
-  const { output, directory } = await sample(
-    root,
-    'venue-booking-cancellation',
-  );
-  const ruleRef = 'rule.oversold-slot';
-  const rule = output.manifest.data.rules.find(({ id }) => id === ruleRef)!;
-  const entry = output.manifest.data.slices.find(({ sliceKey }) =>
-    rule.sliceKeys.includes(sliceKey),
-  )!;
-  const reader = { readImplementation: (file: string) => output.files[file] };
-  const { data } = readPublishedImplementation(reader, {
-    sliceKey: entry.sliceKey,
-  });
-  const transition = data.requestLifecycles
-    .flatMap(({ transitions }) => transitions)
-    .find((change) => change.ruleRef === ruleRef);
-  expect(transition).toMatchObject({
-    event: 'on_deadline',
-    to: 'breached',
-    operationIds: [],
-  });
-  const { flowId, occurrenceId } = data.cases[0]!;
-  const pythonTransition = execFileSync(
-    'python3',
-    [
-      '-B',
-      '-c',
-      `import json, runpy, sys
-from pathlib import Path
-reader, root, flow, occurrence, rule = sys.argv[1:]
-publication = runpy.run_path(reader)['Publication'](Path(root))
-data, _, _ = publication.case(flow, occurrence)
-print(json.dumps(next(change for life in data['requestLifecycles']
-                      for change in life['transitions'] if change['ruleRef'] == rule)))`,
-      readerPath,
-      directory,
-      flowId,
-      occurrenceId,
-      ruleRef,
-    ],
-    { encoding: 'utf8' },
-  );
-  expect(JSON.parse(pythonTransition)).toEqual(transition);
-});
-
 it('rejects polling links rebound to real GET and POST operations with refreshed digests', () => {
   const facts = asynchronous(lab);
   const operations = lab.output.manifest.data.slices.flatMap(

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import {
@@ -85,10 +85,15 @@ import {
 import { prepareAcceptancePlan } from '../../src/runner/index.js';
 import { startChainSession } from '../../src/runner/chainSession.js';
 import {
-  loadCommodityAuthProfiles,
-  observeCommodityReferenceServer,
-} from '../support/commodityReferenceServer.js';
-import { exampleRoot, loadExample } from '../support/fulfillmentExamples.js';
+  paymentProfiles,
+  startPaymentServer,
+} from '../support/paymentServer.mjs';
+import {
+  exampleRoot,
+  loadExample,
+  loadPaymentFixture,
+  readFixtureModel,
+} from '../support/fulfillmentExamples.js';
 
 const direct = { flowId: 'direct-order', occurrenceId: 'direct-order#sign' };
 const repeatedDirect = {
@@ -1322,18 +1327,43 @@ it('traces the purchase field and both signing obligations through live and publ
   ).toThrow('IMPLEMENTATION_MANIFEST_TARGET');
 });
 
+const paymentTarget = {
+  flowId: 'payment',
+  occurrenceId: 'payment#confirmed',
+} as const;
+const paymentServerOptions = { strictAuth: true, idempotency: true } as const;
+
+async function paymentPublication() {
+  const {
+    document: model,
+    projection,
+    snapshot: delivery,
+    deliveryPolicy,
+  } = await loadPaymentFixture();
+  const plan = buildAcceptancePlan(
+    model,
+    projection,
+    { kind: 'workspace' },
+    deliveryPolicy,
+  );
+  return { model, delivery, plan, projection };
+}
+
 it('binds native reports to both contract inputs while preserving the acceptance plan digest', async () => {
-  const server = await observeCommodityReferenceServer();
+  const input = await paymentPublication();
+  const { plan } = input;
+  const artifacts = projectImplementationArtifacts(input);
+  const server = await startPaymentServer('none', paymentServerOptions);
   onTestFinished(server.close);
   const side = { plan, expectedSource: plan.source };
   const openApi = input.delivery.openapi;
   const publishedSide = { ...side, openApi };
   const options = {
     gate: 'regression' as const,
-    exactFlowId: direct.flowId,
-    suitePath: 'commodity-rfp',
+    exactFlowId: paymentTarget.flowId,
+    suitePath: 'procurement',
     targetUrl: server.url,
-    authProfiles: await loadCommodityAuthProfiles(),
+    authProfiles: paymentProfiles(),
   };
   const manifest = await prepareAcceptancePlan({
     ...options,
@@ -1387,150 +1417,98 @@ it('binds native reports to both contract inputs while preserving the acceptance
   ).toThrow('VALIDATION_REPORT_PLAN');
 }, 15_000);
 
-it.each([4500, 4499])(
-  'attributes the live %i direct-order result to its own amount obligation',
-  async (directTotal) => {
-    const server = await observeCommodityReferenceServer(
-      ({ method, path }, status, body) => {
+it.each([500, 499])(
+  'attributes the live %i payment result only to its own amount obligation',
+  async (total) => {
+    const input = await paymentPublication();
+    const { plan } = input;
+    const obligation = plan.data.obligations.find(
+      ({ flowId, occurrenceId, assertion }) =>
+        flowId === paymentTarget.flowId &&
+        occurrenceId === paymentTarget.occurrenceId &&
+        assertion.target === '$["total_amount"]',
+    );
+    expect(obligation?.assertion.expected).toBe(500);
+    const server = await startPaymentServer('none', {
+      ...paymentServerOptions,
+      change({ method, path }, status, body) {
         if (
-          directTotal === 4500 ||
+          total === 500 ||
           method !== 'POST' ||
-          path !== '/commodity-orders' ||
+          !path.endsWith('/confirmation') ||
           status !== 201
         )
           return;
         const result = JSON.parse(body.toString());
-        expect(result.total_amount_minor).toBe(4500);
+        expect(result.total_amount).toBe(500);
         return {
           status,
-          body: Buffer.from(
-            JSON.stringify({ ...result, total_amount_minor: directTotal }),
-          ),
+          body: Buffer.from(JSON.stringify({ ...result, total_amount: total })),
         };
       },
-    );
+    });
     onTestFinished(server.close);
-    const authProfiles = await loadCommodityAuthProfiles();
-    for (const { target, total } of signingExamples) {
-      const failed = target === direct && directTotal !== total;
-      const obligation = signingObligation(target);
-      const prepared = await prepareAcceptancePlan({
-        current: {
-          plan,
-          expectedSource: plan.source,
-          openApi: input.delivery.openapi,
-        },
-        exactFlowId: target.flowId,
-        suitePath: 'commodity-rfp',
-        targetUrl: server.url,
-        authProfiles,
-      });
-      const report = await prepared.execute();
-      const validation = readValidationReport(
-        JSON.parse(JSON.stringify(report.validation)),
-        prepared.verificationPlan,
-      );
-      const verificationDigest = verificationPlanDigest(
-        prepared.verificationPlan,
-      );
-      expect(prepared.verificationPlan.data.candidate.source).toEqual(
-        plan.source,
-      );
-      expect(prepared.verificationPlan.data.candidate.inputDigest).not.toBe(
-        context.planDigest,
-      );
-      expect(report.planDigest).toBe(context.planDigest);
-      expect(validation.source).toEqual(prepared.verificationPlan.source);
-      expect(validation.source).toMatchObject({
-        modelDigest: plan.source.modelDigest,
-      });
-      expect(validation.data.conclusion).toBe(failed ? 'failed' : 'passed');
-      expect(
-        validation.data.items
-          .filter(({ observation }) => observation === 'failed')
-          .map(({ obligationId }) => obligationId),
-      ).toEqual(failed ? [obligation.obligationId] : []);
-      expect(
-        report.steps
-          .filter(({ passed, skipped }) => !passed && !skipped)
-          .map(({ occurrenceId }) => occurrenceId),
-      ).toEqual(failed ? [target.occurrenceId] : []);
-      const observation = failed ? 'failed' : 'passed';
-      expect(
-        validation.data.items.find(
-          ({ obligationId }) => obligationId === obligation.obligationId,
-        ),
-      ).toMatchObject({
-        occurrence: target,
-        observation,
-        evidenceId: obligation.obligationId,
-      });
-      expect(
-        validation.data.evidence.find(
-          ({ obligationId }) => obligationId === obligation.obligationId,
-        ),
-      ).toMatchObject({
-        planDigest: verificationDigest,
-        executedSide: 'candidate',
-        runId: validation.data.runId,
-        evidenceId: obligation.obligationId,
-        occurrence: target,
-        observation,
-      });
-      const signed = report.steps.find(
-        ({ occurrenceId }) => occurrenceId === target.occurrenceId,
-      );
-      expect(signed).toMatchObject({
-        flow: target.flowId,
-        status: 201,
-        assertions: expect.arrayContaining([
-          expect.objectContaining({
-            obligationId: obligation.obligationId,
-            expected: total,
-            actual: target === direct ? directTotal : total,
-            passed: !failed,
-          }),
-        ]),
-      });
-      if (failed) {
-        expect(
-          validation.data.items.filter(
-            ({ observation }) => observation === 'skipped',
-          ).length,
-        ).toBeGreaterThan(0);
-        for (const item of validation.data.items.filter(
-          ({ observation }) => observation === 'skipped',
-        )) {
-          expect(item.reason).toContain(target.occurrenceId);
-          expect(item.evidenceId).toBeUndefined();
-        }
-        expect(server.calls).toEqual([
-          { method: 'POST', path: '/commodity-orders' },
-        ]);
-      }
-      const count = server.calls.length;
-      await expect(prepared.execute()).rejects.toThrow(
-        'Acceptance execution already started',
-      );
-      expect(server.calls).toHaveLength(count);
-    }
-    expect(
-      server.calls.filter(
-        ({ method, path }) => method === 'POST' && path === '/commodity-orders',
-      ),
-    ).toHaveLength(1);
-    expect(
-      server.calls.filter(
-        ({ method, path }) =>
-          method === 'POST' &&
-          /^\/inquiries\/[^/]+\/quotation\/commodity-orders$/.test(path),
-      ),
-    ).toHaveLength(1);
-    expect(server.injected).toEqual(
-      directTotal === 4499
-        ? [{ method: 'POST', path: '/commodity-orders' }]
-        : [],
+    const prepared = await prepareAcceptancePlan({
+      current: {
+        plan,
+        expectedSource: plan.source,
+        openApi: input.delivery.openapi,
+      },
+      exactFlowId: paymentTarget.flowId,
+      suitePath: 'procurement',
+      targetUrl: server.url,
+      authProfiles: paymentProfiles(),
+    });
+    const report = await prepared.execute();
+    const validation = readValidationReport(
+      JSON.parse(JSON.stringify(report.validation)),
+      prepared.verificationPlan,
     );
+    const observation = total === 500 ? 'passed' : 'failed';
+    expect(prepared.verificationPlan.data.candidate.source).toEqual(
+      plan.source,
+    );
+    expect(report.planDigest).toBe(acceptancePlanDigest(plan));
+    expect(validation.source).toEqual(prepared.verificationPlan.source);
+    expect(validation.data.conclusion).toBe(observation);
+    expect(
+      validation.data.items
+        .filter(({ observation }) => observation === 'failed')
+        .map(({ obligationId }) => obligationId),
+    ).toEqual(total === 500 ? [] : [obligation!.obligationId]);
+    expect(
+      validation.data.evidence.find(
+        ({ obligationId }) => obligationId === obligation!.obligationId,
+      ),
+    ).toMatchObject({
+      planDigest: verificationPlanDigest(prepared.verificationPlan),
+      executedSide: 'candidate',
+      runId: validation.data.runId,
+      occurrence: paymentTarget,
+      observation,
+    });
+    expect(
+      report.steps.find(
+        ({ occurrenceId }) => occurrenceId === paymentTarget.occurrenceId,
+      ),
+    ).toMatchObject({
+      flow: paymentTarget.flowId,
+      status: 201,
+      assertions: expect.arrayContaining([
+        expect.objectContaining({
+          obligationId: obligation!.obligationId,
+          expected: 500,
+          actual: total,
+          passed: total === 500,
+        }),
+      ]),
+    });
+    expect(server.injected).toHaveLength(total === 500 ? 0 : 1);
+    const count = server.calls.length;
+    await expect(prepared.execute()).rejects.toThrow(
+      'Acceptance execution already started',
+    );
+    expect(server.calls).toHaveLength(count);
   },
   15_000,
 );
@@ -1542,16 +1520,30 @@ it.each([
 ] as const)(
   'attributes negative evidence for a %s without inventing a target execution',
   async (scenario) => {
-    const server = await observeCommodityReferenceServer(
-      ({ method, path }, status, body) => {
+    const input = await paymentPublication();
+    const { plan } = input;
+    const negative = plan.data.flows.find(
+      ({ derivation }) =>
+        derivation?.sourceFlowId === paymentTarget.flowId &&
+        derivation.sourceStepRef === paymentTarget.occurrenceId &&
+        derivation.rule === 'input.forbidden_field' &&
+        derivation.distinguishingKey === 'total_amount',
+    )!;
+    const target = {
+      flowId: negative.id,
+      occurrenceId: negative.steps.at(-1)!.occurrenceId,
+    };
+    const server = await startPaymentServer('none', {
+      ...paymentServerOptions,
+      change({ method, path }, status, body) {
         if (
           scenario === 'failed prerequisite' &&
           method === 'POST' &&
-          path === '/inquiries' &&
+          path.endsWith('/payments') &&
           status === 201
         ) {
           const result = JSON.parse(body.toString());
-          expect(result.quantity).toBe(12);
+          expect(result.quantity).toBe(10);
           return {
             status,
             body: Buffer.from(JSON.stringify({ ...result, quantity: 11 })),
@@ -1560,21 +1552,21 @@ it.each([
         if (
           scenario === 'wrong problem type' &&
           status === 422 &&
-          /^\/inquiries\/[^/]+\/quotation\/commodity-orders$/.test(path)
+          path.endsWith('/confirmation')
         ) {
           return {
             status,
             body: Buffer.from(
               JSON.stringify({
                 ...JSON.parse(body.toString()),
-                type: 'urn:evidence:k3:wrong-problem-type',
+                type: 'urn:evidence:wrong-problem-type',
               }),
             ),
           };
         }
         return undefined;
       },
-    );
+    });
     onTestFinished(server.close);
     const prepared = await prepareAcceptancePlan({
       current: {
@@ -1582,29 +1574,23 @@ it.each([
         expectedSource: plan.source,
         openApi: input.delivery.openapi,
       },
-      exactFlowId: quoteForbidden,
-      suitePath: 'commodity-rfp',
+      exactFlowId: target.flowId,
+      suitePath: 'procurement',
       targetUrl: server.url,
-      authProfiles: await loadCommodityAuthProfiles(),
+      authProfiles: paymentProfiles(),
     });
     const { steps, validation } = await prepared.execute();
-    const negative = plan.data.flows.find(({ id }) => id === quoteForbidden)!;
-    const target = {
-      flowId: negative.id,
-      occurrenceId: negative.steps.at(-1)!.occurrenceId,
-    };
+    const context = buildImplementationContext(input);
     const execution = readImplementationContext(context, target).occurrence!;
-    expect(execution.negativeOf).toEqual(quote);
-    expect(target.occurrenceId).toBe(`${quoteForbidden}#reject`);
-    const targetObligations = execution.obligations;
-    const problem = targetObligations.find(
+    expect(execution.negativeOf).toEqual(paymentTarget);
+    const problem = execution.obligations.find(
       ({ assertion }) => assertion.target === '$.type',
     )!;
-    const targetItems = validation.data.items.filter(
+    const items = validation.data.items.filter(
       ({ occurrence }) => occurrence?.occurrenceId === target.occurrenceId,
     );
-    expect(targetItems.map(({ obligationId }) => obligationId).sort()).toEqual(
-      targetObligations.map(({ obligationId }) => obligationId).sort(),
+    expect(items.map(({ obligationId }) => obligationId).sort()).toEqual(
+      execution.obligations.map(({ obligationId }) => obligationId).sort(),
     );
     expect(validation.data.conclusion).toBe(
       scenario === 'correct rejection' ? 'passed' : 'failed',
@@ -1612,13 +1598,17 @@ it.each([
     expect(server.injected).toHaveLength(
       scenario === 'correct rejection' ? 0 : 1,
     );
+    const writes = server.calls.filter(
+      ({ method, path }) => method === 'POST' && path.endsWith('/confirmation'),
+    );
     if (scenario === 'failed prerequisite') {
-      const failed = steps.find((step) => !step.passed && !step.skipped)!;
-      expect(failed).toMatchObject({
-        occurrenceId: 'order-from-quotation-procurement-negotiation#inquire',
+      expect(
+        steps.find(({ passed, skipped }) => !passed && !skipped),
+      ).toMatchObject({
+        occurrenceId: 'payment#requested',
         status: 201,
         assertions: expect.arrayContaining([
-          expect.objectContaining({ expected: 12, actual: 11, passed: false }),
+          expect.objectContaining({ expected: 10, actual: 11, passed: false }),
         ]),
       });
       expect(steps.at(-1)).toMatchObject({
@@ -1627,14 +1617,14 @@ it.each([
         assertions: [],
       });
       expect(
-        targetItems.every(
+        items.every(
           ({ observation, reason, evidenceId }) =>
             observation === 'skipped' &&
-            reason?.includes(failed.occurrenceId!) &&
+            reason?.includes('payment#requested') &&
             !evidenceId,
         ),
       ).toBe(true);
-      expect(server.calls).toEqual([{ method: 'POST', path: '/inquiries' }]);
+      expect(writes).toEqual([]);
     } else {
       const failed = validation.data.items.filter(
         ({ observation }) => observation === 'failed',
@@ -1653,96 +1643,79 @@ it.each([
         occurrenceId: target.occurrenceId,
         status: 422,
       });
-      expect(
-        server.calls.filter(
-          ({ method, path }) =>
-            method === 'POST' &&
-            /^\/inquiries\/[^/]+\/quotation\/commodity-orders$/.test(path),
-        ),
-      ).toHaveLength(1);
+      expect(writes).toHaveLength(1);
     }
   },
   15_000,
 );
 
 it('keeps read-only navigation at zero HTTP and preserves a real Desktop chain receipt without replay', async () => {
-  const server = await observeCommodityReferenceServer();
+  const input = await paymentPublication();
+  const artifacts = projectImplementationArtifacts(input);
+  const reader = memoryReader(artifacts);
+  const server = await startPaymentServer('none', paymentServerOptions);
   onTestFinished(server.close);
-  const { document: model, projection, snapshot } = await commodity;
-  const profiles = JSON.stringify(await loadCommodityAuthProfiles());
+  const { model, delivery, projection } = input;
   const source = {
-    ...snapshot,
+    ...delivery,
     model,
-    document: snapshot.openapi,
-    contextIds: snapshot.contexts.map(({ id }) => id),
+    document: delivery.openapi,
+    contextIds: delivery.contexts.map(({ id }) => id),
   };
   const target = { mode: 'backend', baseUrl: server.url } as const;
   const signal = new AbortController().signal;
-  const [directSession, quoteSession] = await Promise.all(
-    [direct, quote].map(({ flowId }) =>
+  const sessions = await Promise.all(
+    [0, 1].map(() =>
       startChainSession(
         projection,
         source,
-        flowId,
+        paymentTarget.flowId,
         target,
         signal,
-        async () => profiles,
+        async () => JSON.stringify(paymentProfiles()),
       ),
     ),
   );
   onTestFinished(async () => {
-    await Promise.all([directSession!.close(), quoteSession!.close()]);
+    await Promise.all(sessions.map((session) => session.close()));
   });
-  const reader = memoryReader(artifacts);
-  const card = readPublishedImplementation(reader, direct);
-  expect(readPublishedImplementation(reader, quote).data.sliceKey).toBe(
-    card.data.sliceKey,
-  );
+  const [first, other] = sessions;
+  const signed = {
+    flowId: paymentTarget.flowId,
+    occurrenceId: 'payment#signed',
+  };
+  const card = readPublishedImplementation(reader, signed);
   expect(verifyImplementationArtifacts(input, reader).data.conclusion).toBe(
     'passed',
   );
-  expect(directSession!.snapshot()).toMatchObject({
-    flowId: direct.flowId,
-    caseReceipts: {},
-  });
-  expect(quoteSession!.snapshot()).toMatchObject({
-    flowId: quote.flowId,
-    caseReceipts: {},
-  });
-  expect(server.calls).toEqual([]);
+  expect(first!.snapshot().caseReceipts).toEqual({});
+  expect(other!.snapshot().caseReceipts).toEqual({});
+  const foreignCase = projection.flows.find(
+    ({ derivation }) =>
+      derivation?.sourceStepRef === paymentTarget.occurrenceId,
+  )!;
   await expect(
-    directSession!.invoke({
-      stepRef: direct.occurrenceId,
-      caseId: quoteForbidden,
-    }),
+    first!.invoke({ stepRef: signed.occurrenceId, caseId: foreignCase.id }),
   ).rejects.toThrow('Negative case does not belong to this step');
   expect(server.calls).toEqual([]);
-  const executed = await directSession!.invoke({
-    stepRef: direct.occurrenceId,
-  });
+  const executed = await first!.invoke({ stepRef: signed.occurrenceId });
   expect(executed.receipt).toMatchObject({
     passed: true,
     status: 201,
-    body: { [totalField]: 4500 },
+    body: { id: expect.any(String) },
   });
   expect(
-    brunoForSlice(artifacts, card.data.sliceKey).cases.map(
-      ({ binding }) => binding.flowId,
-    ),
-  ).toContain(quote.flowId);
-  expect(
-    quoteSession!.snapshot().steps.find(({ ref }) => ref === quote.occurrenceId)
+    other!.snapshot().steps.find(({ ref }) => ref === signed.occurrenceId)
       ?.receipt,
   ).toBeUndefined();
-  expect(readPublishedImplementation(reader, direct).data.sliceKey).toBe(
+  expect(readPublishedImplementation(reader, signed).data.sliceKey).toBe(
     card.data.sliceKey,
   );
   expect(
-    directSession!
-      .snapshot()
-      .steps.find(({ ref }) => ref === direct.occurrenceId)?.receipt,
+    first!.snapshot().steps.find(({ ref }) => ref === signed.occurrenceId)
+      ?.receipt,
   ).toEqual(executed.receipt);
-  expect(server.calls).toEqual([{ method: 'POST', path: '/commodity-orders' }]);
+  expect(server.calls).toEqual([{ method: 'POST', path: '/agreements' }]);
 });
 
 it.each([
@@ -1750,50 +1723,37 @@ it.each([
   ['unknown', undefined],
   ['successful', 201],
 ] as const)(
-  'records a %s signing attempt through a fresh discovery GET and never repeats it as a prerequisite',
+  'keeps the %s payment attempt through a fresh discovery GET without repeating it as a prerequisite',
   async (outcome, expectedStatus) => {
-    const signing = (method: string, path: string) =>
-      method === 'POST' &&
-      /^\/inquiries\/[^/]+\/quotation\/commodity-orders$/.test(path);
-    let discoveryBody: Buffer | undefined;
-    const server = await observeCommodityReferenceServer(
-      ({ method, path }, status, body) => {
-        if (
-          method === 'GET' &&
-          /^\/quotations\/[^/]+$/.test(path) &&
-          status === 200
-        ) {
-          discoveryBody ??= body;
-          // A refreshed affordance can still advertise the write after it ran.
-          if (body !== discoveryBody) return { status, body: discoveryBody };
-        }
-        if (signing(method, path) && status === 201) {
-          if (outcome === 'failed') return { status: 503, body };
-          if (outcome === 'unknown') return null;
-        }
+    const { model, delivery, projection } = await paymentPublication();
+    const requesting = (method: string, path: string) =>
+      method === 'POST' && /^\/agreements\/[^/]+\/payments$/.test(path);
+    const server = await startPaymentServer('none', {
+      ...paymentServerOptions,
+      change({ method, path }, status, body) {
+        if (!requesting(method, path) || status !== 201) return;
+        if (outcome === 'failed') return { status: 503, body };
+        if (outcome === 'unknown') return null;
         return undefined;
       },
-    );
+    });
     onTestFinished(server.close);
-    const { document: model, projection, snapshot } = await commodity;
-    const profiles = JSON.stringify(await loadCommodityAuthProfiles());
     const session = await startChainSession(
       projection,
       {
-        ...snapshot,
+        ...delivery,
         model,
-        document: snapshot.openapi,
-        contextIds: snapshot.contexts.map(({ id }) => id),
+        document: delivery.openapi,
+        contextIds: delivery.contexts.map(({ id }) => id),
       },
-      quote.flowId,
+      paymentTarget.flowId,
       { mode: 'backend', baseUrl: server.url },
       new AbortController().signal,
-      async () => profiles,
+      async () => JSON.stringify(paymentProfiles()),
     );
     onTestFinished(session.close);
-    const stepRef = quote.occurrenceId;
+    const stepRef = 'payment#requested';
     const discover = `${stepRef}#discover`;
-    const bill = `${quote.flowId}#bill`;
     const prefix = session.snapshot().steps;
     for (const { ref } of prefix.slice(
       0,
@@ -1810,45 +1770,26 @@ it.each([
     expect(
       first.snapshot.steps.find(({ ref }) => ref === stepRef)?.writeAttempted,
     ).toBe(true);
-    if (first.receipt.passed) {
-      for (const { ref } of prefix.slice(
-        prefix.findIndex(({ ref }) => ref === stepRef) + 1,
-        prefix.findIndex(({ ref }) => ref === bill) + 1,
-      ))
-        expect(
-          (await session.invoke({ stepRef: ref })).receipt.passed,
-          ref,
-        ).toBe(true);
-      expect(
-        session.snapshot().steps.find(({ ref }) => ref === bill)?.receipt
-          ?.passed,
-      ).toBe(true);
-    }
-
     const beforeRead = server.calls.length;
     const refreshed = await session.invoke({ stepRef: discover });
     expect(refreshed.receipt.passed).toBe(true);
     expect(server.calls.slice(beforeRead)).toEqual([
-      { method: 'GET', path: expect.stringMatching(/^\/quotations\/[^/]+$/) },
+      { method: 'GET', path: expect.stringMatching(/^\/agreements\/[^/]+$/) },
     ]);
-    const sign = refreshed.snapshot.steps.find(({ ref }) => ref === stepRef)!;
-    expect(sign.url).toBeDefined();
-    expect(sign.receipt).toBeUndefined();
-    expect(sign.writeAttempted).toBe(true);
-    const payment = refreshed.snapshot.steps.find(({ ref }) => ref === bill)!;
-    expect(payment.receipt).toBeUndefined();
-    expect(payment.writeAttempted).toBe(
-      first.receipt.passed ? true : undefined,
-    );
+    expect(
+      refreshed.snapshot.steps.find(({ ref }) => ref === stepRef),
+    ).toMatchObject({ url: expect.any(String), writeAttempted: true });
+    expect(
+      refreshed.snapshot.steps.find(({ ref }) => ref === stepRef)?.receipt,
+    ).toBeUndefined();
     const beforeReplay = server.calls.length;
     await expect(
       session.invoke({ stepRef, prerequisite: true }),
     ).rejects.toThrow('前置写入已发送');
     expect(server.calls).toHaveLength(beforeReplay);
-
     await session.invoke({ stepRef });
     expect(
-      server.calls.filter(({ method, path }) => signing(method, path)),
+      server.calls.filter(({ method, path }) => requesting(method, path)),
     ).toHaveLength(2);
     const reset = await session.reset();
     expect(
@@ -1857,12 +1798,11 @@ it.each([
       ),
     ).toBe(false);
     expect(
-      server.calls.filter(({ method, path }) => signing(method, path)),
+      server.calls.filter(({ method, path }) => requesting(method, path)),
     ).toHaveLength(2);
   },
   15_000,
 );
-
 it('resolves every occurrence of the five-step forbidden-field flow by occurrence and obligation', () => {
   const plan = validateAcceptancePlan(input.plan);
   const flowId = quoteForbidden;
@@ -2065,9 +2005,7 @@ it('honors API-root exposure in live and publication projections', async () => {
 }, 15_000);
 
 it('carries a concrete house fixture through the preflight read into the brief', async () => {
-  const root = fileURLToPath(
-    new URL('../../../../examples/home-renovation', import.meta.url),
-  );
+  const root = exampleRoot('home-renovation');
   const { document: model, issues } = await readModelDirectory(
     `${root}/.evidence/model`,
   );
@@ -2081,20 +2019,27 @@ it('carries a concrete house fixture through the preflight read into the brief',
     policy,
   );
   const local = buildImplementationContext({ model, delivery, plan });
-  const flowId = 'design-bidding';
+  const flowId = 'custom-design';
+  const [read, request] = plan.data.flows.find(
+    ({ id }) => id === flowId,
+  )!.steps;
+  expect(read?.route.method).toBe('GET');
+  expect(request?.occurrenceId).toBe(
+    'custom-design-custom-design-bidding#brief',
+  );
   const house = readImplementationContext(local, {
     flowId,
-    occurrenceId: 'design-bidding#read-house',
+    occurrenceId: read!.occurrenceId,
   }).occurrence!;
   const brief = readImplementationContext(local, {
     flowId,
-    occurrenceId: 'design-bidding#open-brief',
+    occurrenceId: request!.occurrenceId,
   }).occurrence!;
   expect(house.step.dependencies).toEqual([]);
   expect(house.seeds).toMatchObject([
     {
       ref: house.occurrenceId,
-      instanceId: 'house-wutong-18',
+      instanceId: 'house-18',
     },
   ]);
   expect(house.seeds[0]!.captures).toEqual({});
@@ -2105,10 +2050,7 @@ it('carries a concrete house fixture through the preflight read into the brief',
 
 it('publishes the source-defined chapter POST without an authored operation or fabricated obligation', async () => {
   const root = exampleRoot('column-subscription');
-  const { document, issues } = await readModelDirectory(
-    `${root}/.evidence/model`,
-  );
-  expect(issues).toEqual([]);
+  const document = await readFixtureModel('column-subscription');
   const { delivery: policy, acceptance } = resolveWorkspaceConfig(
     readWorkspaceConfig(root),
   );

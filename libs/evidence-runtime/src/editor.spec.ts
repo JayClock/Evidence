@@ -112,16 +112,16 @@ it('restores the original rule path when undo queues behind a deletion write', a
   cpSync(
     path.resolve(
       import.meta.dirname,
-      '../../../examples/commodity-rfp/.evidence/model',
+      '../../evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
     ),
     model,
     { recursive: true },
   );
-  const ruleId = 'rule.order-total';
+  const ruleId = 'rule.total-amount';
   const movedRule = 'rules/定价/order total.json';
   mkdirSync(path.dirname(path.join(model, movedRule)));
   renameSync(
-    path.join(model, 'rules/rule--order-total.json'),
+    path.join(model, 'rules/rule--total-amount.json'),
     path.join(model, movedRule),
   );
   const saved: [number, string | undefined][] = [];
@@ -143,11 +143,11 @@ it('restores the original rule path when undo queues behind a deletion write', a
       input: {
         entities: [
           {
-            ref: 'contract.commodity-order',
+            ref: 'confirmation.payment',
             attributes: {
               upsert: [
                 {
-                  attributeName: 'total_amount_minor',
+                  attributeName: 'total_amount',
                   patch: { required: false },
                 },
               ],

@@ -1,0 +1,37 @@
+{
+  "type": "entity",
+  "id": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "name": "Freight Payment Receipt",
+  "label": "运费支付回执",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+  "responsibleRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "paid_minor",
+      "label": "结清运费",
+      "meaning": "结清运费，单位为人民币分",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.freight-paid"
+    }
+  ],
+  "key": "confirmation.freight-payment"
+}

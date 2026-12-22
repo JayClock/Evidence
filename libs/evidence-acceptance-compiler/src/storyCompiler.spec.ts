@@ -10,20 +10,25 @@ import { projectCompiledExample } from './compiledExamples.js';
 import { projectAcceptanceTests } from './projectSuite.js';
 
 it('reads domain fixtures before the first business write and retains seed data for offline runs', async () => {
-  const { document } = await readModelDirectory(
+  const { document, issues } = await readModelDirectory(
     fileURLToPath(
       new URL(
-        '../../../examples/multi-channel-retail/.evidence/model',
+        '../../evidence-model-core/tests/fixtures/acceptance/home-renovation/.evidence/model',
         import.meta.url,
       ),
     ),
   );
+  expect(issues).toEqual([]);
   const { routes, openapi } = buildDelivery(document);
   const suite = projectAcceptanceTests(document, routes, undefined, openapi, {
     includeDerivedNegative: false,
   });
   expect(suite.networkCoverage.domainRead?.covered).toBeGreaterThan(0);
-  for (const flow of suite.flows.filter((flow) => flow.origin === 'authored')) {
+  const flows = suite.flows.filter((flow) => flow.origin === 'authored');
+  expect(
+    flows.some(({ domainSeeds }) => domainSeeds.some(({ path }) => path)),
+  ).toBe(true);
+  for (const flow of flows) {
     const seeds = flow.domainSeeds.filter((seed) => seed.path);
     expect(flow.steps.slice(0, seeds.length).map((step) => step.ref)).toEqual(
       seeds.map((seed) => seed.ref),
@@ -50,14 +55,15 @@ it('reads domain fixtures before the first business write and retains seed data 
 });
 
 it('keeps reused aggregate IDs, fixture sources and delegated calls specific to their flow', async () => {
-  const { document } = await readModelDirectory(
+  const { document, issues } = await readModelDirectory(
     fileURLToPath(
       new URL(
-        '../../../examples/column-subscription/.evidence/model',
+        '../../evidence-model-core/tests/fixtures/regression/column-subscription/.evidence/model',
         import.meta.url,
       ),
     ),
   );
+  expect(issues).toEqual([]);
   const { value: projection, delivery } = buildDeliveryWithExamples(
     document,
     {},

@@ -15,7 +15,7 @@ const example = () =>
   readModelDirectory(
     fileURLToPath(
       new URL(
-        '../../../examples/column-subscription/.evidence/model',
+        '../../evidence-model-core/tests/fixtures/regression/column-subscription/.evidence/model',
         import.meta.url,
       ),
     ),
@@ -94,9 +94,9 @@ it('preserves distinct occurrences for two calls to one route and the same autho
       throw new Error(`Fixture occurrence is missing: ${flowId}/${ref}`);
     return acceptanceOccurrenceOf(flowId, step);
   };
-  const flowId = 'editor-goal-and-weekly-review';
-  const first = locate(flowId, `${flowId}#goal-1`);
-  const second = locate(flowId, `${flowId}#goal-2`);
+  const flowId = 'journey-monthly-royalty';
+  const first = locate(flowId, 'sub1#paid-1');
+  const second = locate(flowId, 'sub2#paid-1');
   expect(first.routeId).toBe(second.routeId);
   expect(first.occurrenceId).not.toBe(second.occurrenceId);
   const prepaid = locate('journey-subscribe-prepaid', 'subscribe-core#paid-1');

@@ -30,17 +30,18 @@ const input = async () => {
 };
 const analyze = (value: unknown) =>
   previewDelivery(parseLiveDeliveryInput(value));
-const exampleInput = async (name: string) => {
+const fixtureInput = async (name: string) => {
   const rootPath = path.resolve(
     import.meta.dirname,
     name === 'home-renovation'
       ? '../../evidence-model-core/tests/fixtures/acceptance'
-      : '../../../examples',
+      : '../../evidence-model-core/tests/fixtures/regression',
     name,
   );
-  const { document } = await readModelRoot(
+  const { document, issues } = await readModelRoot(
     path.join(rootPath, '.evidence/model'),
   );
+  expect(issues).toEqual([]);
   return { rootPath, revision: 1, document, baseDocument: document };
 };
 
@@ -143,7 +144,7 @@ describe('runtime delivery preview', () => {
   });
 
   it('projects the same aggregate parents and independent roots as the domain routes', async () => {
-    const input = await exampleInput('column-subscription');
+    const input = await fixtureInput('column-subscription');
     const result = await analyze(input);
     const flows = result.acceptanceFlows ?? [];
     const defenses = Object.values(result.preview.negativeDefenses).flatMap(
@@ -160,6 +161,7 @@ describe('runtime delivery preview', () => {
         }),
       ]);
     }
+    expect(input.document.readStories.length).toBeGreaterThan(0);
     for (const story of input.document.readStories) {
       const flow = flows.find((f) => f.id === story.id);
       expect(flow?.steps.at(-1), story.id).toMatchObject({
@@ -216,7 +218,7 @@ describe('runtime delivery preview', () => {
   });
 
   it('uses implicit roots when undeclared and keeps an anchored RFP in its signing channel', async () => {
-    const value = await exampleInput('home-renovation');
+    const value = await fixtureInput('home-renovation');
     const domain = value.document.entities.find(
       ({ id }) => id === 'ae9b898f-3ce9-5244-824f-c7964bb23a20',
     );
@@ -258,7 +260,7 @@ describe('runtime delivery preview', () => {
   });
 
   it('projects the domain anchor of a new standalone proposal', async () => {
-    const value = await exampleInput('home-renovation');
+    const value = await fixtureInput('home-renovation');
     const document = structuredClone(value.document);
     const channel = document.entities.find(
       ({ id }) => id === '40767036-68bf-5239-9f63-6e1e6300cd07',
@@ -481,7 +483,7 @@ describe('runtime delivery preview', () => {
 });
 
 it('shows only operations with provenance and active gaps', async () => {
-  const result = await analyze(await exampleInput('commodity-rfp'));
+  const result = await analyze(await fixtureInput('commodity-rfp'));
   expect(result.reviewRoutes.length).toBeGreaterThan(0);
   expect(
     result.reviewRoutes.every((route) => route.activatedByStories?.length),

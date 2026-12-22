@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readCompiledAcceptancePlan } from '@evidence/acceptance-compiler';
+import { synthesizeReadStories } from '@evidence/api';
 import {
   readModelRoot,
   readWorkspaceConfig,
@@ -52,8 +53,15 @@ const consumer = mkdtempSync(join(tmpdir(), 'evidence-msw-'));
 let generated: GeneratedModule;
 
 beforeAll(async () => {
-  const root = resolve(import.meta.dirname, '../../../examples/commodity-rfp');
-  const { document } = await readModelRoot(join(root, '.evidence/model'));
+  const root = resolve(
+    import.meta.dirname,
+    '../../evidence-model-core/tests/fixtures/regression/commodity-rfp',
+  );
+  const { document, issues } = await readModelRoot(
+    join(root, '.evidence/model'),
+  );
+  expect(issues).toEqual([]);
+  document.readStories = synthesizeReadStories(document);
   const { contract, compiledAcceptance } = await projectDeliverables(document, {
     openapi: true,
     tests: true,

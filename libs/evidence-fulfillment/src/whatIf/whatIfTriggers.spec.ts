@@ -280,7 +280,7 @@ describe('fixture dependencies in What-If scenarios', () => {
       const { document, issues } = await readFixtureModel(
         example === 'home-renovation'
           ? '../../evidence-model-core/tests/fixtures/acceptance/home-renovation/.evidence/model/'
-          : `../../../examples/${example}/.evidence/model/`,
+          : `../../evidence-model-core/tests/fixtures/regression/${example}/.evidence/model/`,
       );
       expect(issues).toEqual([]);
       const graph = createDomainGraph(document);

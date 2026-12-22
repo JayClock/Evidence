@@ -1,9 +1,9 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { fileURLToPath } from 'node:url';
+import { readFixtureModel } from '../../tests/support/fulfillmentExamples.js';
 import { assert, expect, it, onTestFinished } from 'vitest';
 import { buildDelivery } from '@evidence/api';
-import { readModelDirectory } from '@evidence/model-io';
+
 import { workspaceConfigSchema } from '@evidence/schema';
 import { prepareAcceptancePlan } from '../runner/index.js';
 import { assertAcceptanceDelivery } from './acceptanceDelivery.js';
@@ -169,14 +169,7 @@ it('refuses template injection in literal example data', () => {
 });
 
 async function projectColumnSubscription(clockHeader?: null) {
-  const { document } = await readModelDirectory(
-    fileURLToPath(
-      new URL(
-        '../../../../examples/column-subscription/.evidence/model',
-        import.meta.url,
-      ),
-    ),
-  );
+  const document = await readFixtureModel('column-subscription');
   const { routes, openapi } = buildDelivery(document);
   const { delivery, acceptance } = workspaceConfigSchema.parse({
     acceptance: { clockHeader },

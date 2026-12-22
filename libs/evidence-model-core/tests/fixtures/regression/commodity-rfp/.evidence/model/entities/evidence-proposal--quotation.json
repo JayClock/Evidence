@@ -1,0 +1,61 @@
+{
+  "type": "entity",
+  "id": "96dffcf3-4679-57fa-b68e-fb7b80619f3d",
+  "category": "evidence",
+  "kind": "proposal",
+  "name": "Commodity Quotation",
+  "label": "商品报价单",
+  "contextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+  "responsibleRoleRef": "bcf7ec24-960e-5c7d-b93e-c00e2744e37b",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.proposal.quotation-deadline"
+    },
+    {
+      "name": "unit_price_minor",
+      "label": "每件单价",
+      "meaning": "每件单价，单位为人民币分",
+      "valueType": "int",
+      "required": true,
+      "source": {
+        "kind": "capability-output",
+        "roleRef": "01627e19-0787-5fac-bfa8-13a251d8c045",
+        "operation": "calculate_quote_price",
+        "output": "unit_price_minor"
+      },
+      "keyData": true
+    },
+    {
+      "name": "quoted_total_minor",
+      "label": "整单报价金额（分）",
+      "meaning": "整单报价金额（分）",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.quoted-total"
+    }
+  ],
+  "key": "proposal.quotation"
+}

@@ -38,7 +38,7 @@ async function setup(commodity = false) {
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   const fixture = path.resolve(
     import.meta.dirname,
-    '../../../examples/commodity-rfp',
+    '../../evidence-model-core/tests/fixtures/regression/commodity-rfp',
   );
   const config = commodity ? readWorkspaceConfig(fixture) : {};
   const document = commodity

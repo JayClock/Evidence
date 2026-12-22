@@ -1,0 +1,115 @@
+{
+  "type": "story",
+  "id": "direct-order",
+  "title": "直接签约",
+  "kind": "primary",
+  "steps": [
+    {
+      "id": "sign",
+      "sequence": 1,
+      "actorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+      "activity": "签署",
+      "workObjectRef": "58bdffd7-04fb-5037-9f60-d1ae62f1a4d5",
+      "targetActorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+      "asOf": "2026-07-05T12:00:00Z",
+      "basedOn": [],
+      "values": {
+        "id": "direct-order-sign",
+        "sku": "cotton-01",
+        "quantity": 3,
+        "unit_price_minor": 1500
+      },
+      "narration": "采购方与供货方签署《商品订单合同》，直接订购3件货号为 cotton-01 的商品。合同单价为15元，合计45元。"
+    },
+    {
+      "id": "bill",
+      "sequence": 2,
+      "actorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+      "activity": "发出",
+      "workObjectRef": "50acae6b-003e-5c2e-9fc6-e2c8e62e6e84",
+      "targetActorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+      "asOf": "2026-07-05T13:00:00Z",
+      "basedOn": ["sign"],
+      "values": {
+        "id": "direct-order-bill"
+      },
+      "narration": "供货方根据《商品订单合同》向采购方发出《货款支付申请》，请付货款45元。付款申请有效至7月6日 13:00（UTC）。"
+    },
+    {
+      "id": "pay",
+      "sequence": 3,
+      "actorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+      "activity": "出具",
+      "workObjectRef": "bbe6000e-09f7-5523-bd9c-5882059d572f",
+      "targetActorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+      "asOf": "2026-07-05T14:00:00Z",
+      "basedOn": ["bill"],
+      "values": {
+        "id": "direct-order-pay",
+        "payment_proof_id": "direct-order-payment-trace"
+      },
+      "narration": "采购方按《货款支付申请》通过快捷支付渠道付款，取得《支付凭证》后向供货方出具《货款支付回执》。回执记载实付45元及对应的支付流水。"
+    },
+    {
+      "id": "ship",
+      "sequence": 4,
+      "actorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+      "activity": "提交",
+      "workObjectRef": "ef856da5-0362-5997-ba39-b1a54a6fdb70",
+      "targetActorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+      "asOf": "2026-07-05T15:00:00Z",
+      "basedOn": ["pay"],
+      "values": {
+        "id": "direct-order-ship"
+      },
+      "narration": "采购方凭《货款支付回执》向供货方提交《商品交付申请》，请求交付已付款的商品。申请截止时间为7月8日 15:00（UTC）。"
+    },
+    {
+      "id": "deliver",
+      "sequence": 5,
+      "actorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+      "activity": "出具",
+      "workObjectRef": "f99ee3f1-ece4-559c-b8f9-a484898c705e",
+      "targetActorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+      "asOf": "2026-07-06T09:00:00Z",
+      "basedOn": ["ship"],
+      "values": {
+        "id": "direct-order-deliver",
+        "delivered_quantity": 3,
+        "dispatch_note_id": "direct-order-dispatch-note"
+      },
+      "narration": "供货方根据《商品交付申请》，凭仓储履约服务出具的《发货单》完成3件商品交付，并向采购方出具《商品交付回执》。回执记载实际交付件数和发货单号。"
+    },
+    {
+      "id": "invoice",
+      "sequence": 6,
+      "actorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+      "activity": "提交",
+      "workObjectRef": "7396b080-fd2e-5593-b77e-e6100c2181da",
+      "targetActorRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+      "asOf": "2026-07-06T10:00:00Z",
+      "basedOn": ["pay", "deliver"],
+      "values": {
+        "id": "direct-order-invoice"
+      },
+      "narration": "采购方凭《货款支付回执》和《商品交付回执》向供货方提交《发票开具申请》，请求按实付的45元开票。申请有效至7月8日 10:00（UTC）。"
+    },
+    {
+      "id": "issued",
+      "sequence": 7,
+      "actorRef": "942e3e12-91ff-5c99-8a5d-9e7ca9e33d77",
+      "activity": "出具",
+      "workObjectRef": "fb73d517-5b34-57b4-8cc2-2eae06bd8d31",
+      "targetActorRef": "7e478f09-9208-5ddf-92c7-d48551a25827",
+      "asOf": "2026-07-06T11:00:00Z",
+      "basedOn": ["invoice"],
+      "values": {
+        "id": "direct-order-issued",
+        "invoice_number": "direct-order-invoice",
+        "invoiced_minor": 4500
+      },
+      "narration": "税务开票服务响应《发票开具申请》，开具《电子发票》，并将《发票开具确认》回传给采购方。确认单载明电子发票号码和45元票面金额。"
+    }
+  ],
+  "primaryContextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34"
+}

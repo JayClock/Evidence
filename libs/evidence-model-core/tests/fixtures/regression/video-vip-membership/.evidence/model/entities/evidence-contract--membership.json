@@ -1,0 +1,53 @@
+{
+  "type": "entity",
+  "id": "f753be58-567e-55d6-b7de-2596b50e712b",
+  "category": "evidence",
+  "kind": "contract",
+  "name": "Video Membership Agreement",
+  "label": "视频会员订阅协议",
+  "contextRef": "4bedbc80-0c2a-5cdd-83ba-79a773c95fbb",
+  "roleRefs": [
+    "13995f1a-e06f-5f09-955f-098486f65417",
+    "63bc742d-5c24-54f1-b692-6863b5dbce7d"
+  ],
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "signed_at",
+      "label": "签订时间",
+      "meaning": "签订时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "plan_days",
+      "label": "套餐天数",
+      "meaning": "套餐天数",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "fee_minor",
+      "label": "每期会员费",
+      "meaning": "每期会员费，单位为人民币分",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "plan_code",
+      "label": "所选套餐编号",
+      "meaning": "所选套餐编号",
+      "valueType": "id",
+      "required": true
+    }
+  ],
+  "key": "contract.membership"
+}

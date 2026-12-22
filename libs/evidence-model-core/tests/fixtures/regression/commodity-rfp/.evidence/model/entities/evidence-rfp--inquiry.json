@@ -1,0 +1,53 @@
+{
+  "type": "entity",
+  "id": "c63aa53d-78a7-5476-b9f8-ea0ecdef5d46",
+  "category": "evidence",
+  "kind": "rfp",
+  "name": "Commodity RFP",
+  "label": "商品询价书",
+  "contextRef": "ea3e7c8c-c206-54ff-9e24-23a1437d3789",
+  "responsibleRoleRef": "afcb98fa-15d1-5ab4-9b33-78b41085755d",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.rfp.inquiry-deadline"
+    },
+    {
+      "name": "sku",
+      "label": "订购货号",
+      "meaning": "订购货号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "quantity",
+      "label": "订购数量",
+      "meaning": "按件计量的订购数量",
+      "valueType": "int",
+      "required": true
+    }
+  ],
+  "key": "rfp.inquiry"
+}

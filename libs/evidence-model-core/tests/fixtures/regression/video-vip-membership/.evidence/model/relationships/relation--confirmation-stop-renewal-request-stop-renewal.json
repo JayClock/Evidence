@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.stop-renewal-request.stop-renewal",
+  "kind": "references",
+  "sourceRef": "2912e97a-8ae6-5d2c-8168-4ac05a6bf80e",
+  "targetRef": "9b8bf291-50de-5cb9-8b5a-48fbf88e8a67",
+  "label": "对本次申请签发回执",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

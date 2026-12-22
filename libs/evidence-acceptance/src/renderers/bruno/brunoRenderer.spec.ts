@@ -1,4 +1,4 @@
-import { exampleRoot } from '../../../tests/support/fulfillmentExamples.js';
+import { readFixtureModel } from '../../../tests/support/fulfillmentExamples.js';
 import {
   bruToJsonV2,
   bruToEnvJsonV2,
@@ -8,7 +8,6 @@ import { createContext, runInContext, runInNewContext } from 'node:vm';
 import { assert, expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { buildDelivery } from '@evidence/api';
-import { readModelDirectory } from '@evidence/model-io';
 import { workspaceConfigSchema } from '@evidence/schema';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { layoutBrunoFlows } from './brunoLayout.js';
@@ -39,10 +38,7 @@ function runBrunoTests(
 }
 
 it('exports two complete subscription rehearsals with their own Bruno clocks and labels', async () => {
-  const { document, issues } = await readModelDirectory(
-    `${exampleRoot('column-subscription')}/.evidence/model`,
-  );
-  expect(issues).toEqual([]);
+  const document = await readFixtureModel('column-subscription');
   const projection = projectAcceptanceTests(
     document,
     undefined,
@@ -701,20 +697,16 @@ it.each([
   'column-subscription',
   'commodity-rfp',
   'home-renovation', // Historical multi-entry regression fixture.
-  'insurance-claim',
-  'saas-usage-billing',
-  'venue-booking-cancellation',
-  'sprint-delivery',
-  'video-vip-membership',
+  'procurement',
+  'multi-channel-retail',
+  'procurement-deposit',
+
   'freight-dispatch',
-  'performance-agreement',
+  'shared-evidence-performance',
 ])(
   'renders all %s acceptance requests as native Bru syntax',
   async (example) => {
-    const { document, issues } = await readModelDirectory(
-      `${exampleRoot(example)}/.evidence/model`,
-    );
-    expect(issues).toEqual([]);
+    const document = await readFixtureModel(example);
     const projection = projectAcceptanceTests(document);
     const requests = Object.entries(renderBruno(projection)).filter(
       ([name]) => name.split('/').length === 3 && !name.endsWith('/folder.bru'),

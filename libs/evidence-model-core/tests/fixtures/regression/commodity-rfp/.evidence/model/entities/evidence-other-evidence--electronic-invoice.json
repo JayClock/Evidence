@@ -1,0 +1,71 @@
+{
+  "type": "entity",
+  "id": "571aa01c-46b4-5710-8171-3fc0b9dce2c3",
+  "category": "evidence",
+  "kind": "other_evidence",
+  "name": "Electronic Invoice",
+  "label": "电子发票",
+  "contextRef": "c4ba2d7b-cf05-58b9-95e4-d24365c36c34",
+  "responsibleRoleRef": "156330a3-78e1-56eb-a7d0-f5a95e2247e2",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "created_at",
+      "label": "出具时间",
+      "meaning": "出具时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "invoice_number",
+      "label": "电子发票号码",
+      "meaning": "电子发票号码",
+      "valueType": "id",
+      "required": true,
+      "source": {
+        "kind": "capability-output",
+        "roleRef": "942e3e12-91ff-5c99-8a5d-9e7ca9e33d77",
+        "operation": "issue_electronic_invoice",
+        "output": "invoice_number"
+      },
+      "keyData": true
+    },
+    {
+      "name": "invoiced_minor",
+      "label": "票面金额（分）",
+      "meaning": "票面金额（分）",
+      "valueType": "int",
+      "required": true,
+      "source": {
+        "kind": "capability-output",
+        "roleRef": "942e3e12-91ff-5c99-8a5d-9e7ca9e33d77",
+        "operation": "issue_electronic_invoice",
+        "output": "invoiced_minor"
+      },
+      "keyData": true
+    },
+    {
+      "name": "tax_minor",
+      "label": "税额（分）",
+      "meaning": "税务通道提供的税额",
+      "valueType": "int",
+      "required": false,
+      "source": {
+        "kind": "capability-output",
+        "roleRef": "942e3e12-91ff-5c99-8a5d-9e7ca9e33d77",
+        "operation": "issue_electronic_invoice",
+        "output": "tax_minor"
+      },
+      "keyData": true
+    }
+  ],
+  "key": "evidence.electronic-invoice"
+}

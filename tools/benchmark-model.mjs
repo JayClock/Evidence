@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 
 const library = (name) =>
   import(
     pathToFileURL(
-      join(process.cwd(), 'libs', `evidence-${name}`, 'dist/index.js'),
+      join(import.meta.dirname, '../libs', `evidence-${name}`, 'dist/index.js'),
     )
   );
 
@@ -57,8 +57,8 @@ if (process.argv[2] === 'topology') {
     import(
       pathToFileURL(
         join(
-          process.cwd(),
-          'libs/evidence-model-core/dist/testing/modelFixture.js',
+          import.meta.dirname,
+          '../libs/evidence-model-core/dist/testing/modelFixture.js',
         ),
       )
     ),
@@ -120,8 +120,8 @@ if (process.argv[2] === 'topology') {
     import(
       pathToFileURL(
         join(
-          process.cwd(),
-          'libs/evidence-model-core/dist/testing/modelFixture.js',
+          import.meta.dirname,
+          '../libs/evidence-model-core/dist/testing/modelFixture.js',
         ),
       )
     ),
@@ -141,7 +141,7 @@ if (process.argv[2] === 'topology') {
       { ...add, parentStepRef: 'new-0' },
       { ...publish, targetStepRef: 'new-0' },
     ];
-    const delivery = buildDelivery(model, undefined, undefined, () => false);
+    const delivery = buildDelivery(model, undefined, () => false);
     const { elapsedMs, result } = await measure(
       () =>
         projectAcceptanceTests(
@@ -170,7 +170,7 @@ if (process.argv[2] === 'topology') {
   ] = await Promise.all([
     import(
       pathToFileURL(
-        join(process.cwd(), 'libs/evidence-api/dist/testing/index.js'),
+        join(import.meta.dirname, '../libs/evidence-api/dist/testing/index.js'),
       )
     ),
     library('api'),
@@ -183,6 +183,8 @@ if (process.argv[2] === 'topology') {
     const model = createAcceptanceModel();
     const [story] = model.stories;
     const [sign] = story.steps;
+    // Replace the complete story, including the old read sources tied to its steps.
+    model.readStories = [];
     story.steps = Array.from({ length: size }, (_, index) => ({
       ...sign,
       id: `sign-${index + 1}`,
@@ -191,7 +193,6 @@ if (process.argv[2] === 'topology') {
     }));
     const delivery = buildDelivery(
       model,
-      undefined,
       undefined,
       includeDerivedNegative ? () => false : undefined,
     );
@@ -214,7 +215,7 @@ if (process.argv[2] === 'topology') {
 } else {
   const exportArtifacts = process.argv[2] === 'deliverables';
   const [
-    { readModelRoot, openWorkspace },
+    { readModelRoot, readWorkspaceConfig, resolveWorkspaceConfig },
     { strictValidateDomainModel },
     { buildFmCheckReport },
     { assertOpenApiContract, buildDelivery },
@@ -229,27 +230,29 @@ if (process.argv[2] === 'topology') {
   const pipeline = exportArtifacts
     ? await library('delivery-pipeline')
     : undefined;
-  for (const example of [
-    'column-subscription',
-    'commodity-rfp',
-    'multi-channel-retail',
-    'freight-dispatch',
+  for (const workspace of [
+    'acceptance/procurement',
+    'acceptance/home-renovation',
+    'regression/commodity-rfp',
+    'models/multi-context-procurement',
   ]) {
-    const load = () =>
-      readModelRoot(
-        join(process.cwd(), 'examples', example, '.evidence/model'),
-      );
+    const fixture = basename(workspace);
+    const root = join(
+      import.meta.dirname,
+      '../libs/evidence-model-core/tests/fixtures',
+      workspace,
+    );
+    const modelRoot = join(root, '.evidence/model');
+    const load = () => readModelRoot(modelRoot);
     const { document: model, issues } = await load();
-    if (issues.length) throw new Error(JSON.stringify(issues));
+    if (issues.length) throw new Error(`${fixture}: ${JSON.stringify(issues)}`);
+    if (!model.entities.length || !model.stories.length)
+      throw new Error(`${fixture}: empty benchmark model`);
+    const effectiveConfig = resolveWorkspaceConfig(readWorkspaceConfig(root));
+    const delivery = buildDelivery(model, effectiveConfig.delivery);
+    if (!delivery.routes.length || !Object.keys(delivery.openapi.paths).length)
+      throw new Error(`${fixture}: empty delivery projection`);
     if (pipeline) {
-      const workspace = openWorkspace(join(process.cwd(), 'examples', example));
-      const { effectiveConfig, selection } =
-        pipeline.readWorkspaceDeliverableInputs(workspace);
-      const snapshot = buildDelivery(
-        model,
-        selection,
-        effectiveConfig.delivery,
-      );
       for (const [stage, run] of [
         [
           'complete',
@@ -257,7 +260,6 @@ if (process.argv[2] === 'topology') {
             pipeline.renderDeliverables(model, {
               openapi: true,
               tests: true,
-              selection,
               effectiveConfig,
             }),
         ],
@@ -267,43 +269,59 @@ if (process.argv[2] === 'topology') {
             pipeline.renderDeliverables(model, {
               openapi: true,
               tests: false,
-              selection,
               effectiveConfig,
             }),
         ],
-        ['validate', () => assertOpenApiContract(snapshot.openapi)],
+        [
+          'validate',
+          () => {
+            assertOpenApiContract(delivery.openapi);
+            return delivery.openapi;
+          },
+        ],
       ]) {
         const { elapsedMs, result } = await measure(run, 3, 6);
+        if (stage !== 'validate' && !result.releaseFiles['openapi.json'])
+          throw new Error(`${fixture}: missing released OpenAPI`);
+        if (stage === 'complete' && !result.files['evidence-acceptance.json'])
+          throw new Error(`${fixture}: missing acceptance plan`);
         console.log(
-          JSON.stringify({
-            example,
-            stage,
-            elapsedMs,
-            hash: hashOf(result ?? {}),
-          }),
+          JSON.stringify({ fixture, stage, elapsedMs, hash: hashOf(result) }),
         );
       }
       continue;
     }
-    const delivery = buildDelivery(model);
     const operations = {
       load,
       validate: () => strictValidateDomainModel(model),
       check: () => buildFmCheckReport({ model }),
-      delivery: () => buildDelivery(model),
+      delivery: () => buildDelivery(model, effectiveConfig.delivery),
       acceptance: () =>
         projectAcceptanceTests(
           model,
           delivery.routes,
           undefined,
           delivery.openapi,
-          { delivery },
+          {
+            delivery,
+            execution: {
+              auth: effectiveConfig.delivery.auth,
+              acceptance: effectiveConfig.acceptance,
+            },
+          },
         ),
     };
     for (const [stage, run] of Object.entries(operations)) {
       const { elapsedMs, result } = await measure(run, 4, 12);
+      if (stage === 'validate' && !result.valid)
+        throw new Error(`${fixture}: ${JSON.stringify(result.issues)}`);
+      if (
+        stage === 'acceptance' &&
+        !result.flows.some(({ steps }) => steps.length)
+      )
+        throw new Error(`${fixture}: empty acceptance projection`);
       console.log(
-        JSON.stringify({ example, stage, elapsedMs, hash: hashOf(result) }),
+        JSON.stringify({ fixture, stage, elapsedMs, hash: hashOf(result) }),
       );
     }
   }

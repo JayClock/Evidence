@@ -1,0 +1,45 @@
+{
+  "type": "entity",
+  "id": "7b1dff83-be05-5a2d-a2a7-732b34b52992",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "name": "Subscription Payment Confirmation",
+  "label": "订阅款到账确认",
+  "contextRef": "3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6",
+  "responsibleRoleRef": "ad265ca1-91b0-5b37-8a39-5c6107f27dd3",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "receipt_id",
+      "label": "原代付回执编号",
+      "meaning": "原代付回执编号",
+      "valueType": "id",
+      "required": true,
+      "derivedByRuleRef": "rule.payment-receipt"
+    },
+    {
+      "name": "paid_minor",
+      "label": "到账金额",
+      "meaning": "到账金额，单位为人民币分",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.payment-received"
+    }
+  ],
+  "key": "confirmation.subscription-payment"
+}

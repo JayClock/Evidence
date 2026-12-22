@@ -49,11 +49,14 @@ import { prepareAcceptancePlan } from '../../src/runner/index.js';
 import { renderAcceptanceManifest } from '../../src/renderers/suiteRenderer.js';
 import { parseSuite } from '../../src/suite/schema.js';
 import { acceptanceValidationReport } from '../../src/runner/acceptanceValidationReport.js';
-import { loadExample } from '../support/fulfillmentExamples.js';
 import {
-  loadCommodityAuthProfiles,
-  startCommodityReferenceServer,
-} from '../support/commodityReferenceServer.js';
+  loadExample,
+  loadPaymentFixture,
+} from '../support/fulfillmentExamples.js';
+import {
+  paymentProfiles,
+  startPaymentServer,
+} from '../support/paymentServer.mjs';
 
 function roundTrip<T>(
   owner: string,
@@ -415,28 +418,39 @@ it('requires an explicit bearer policy and exact capability binding fields in bo
 });
 
 it('freezes the selected flow and rejects evidence reuse after a clock override', async () => {
-  const authProfiles = await loadCommodityAuthProfiles();
-  const reference = await startCommodityReferenceServer();
+  const { document, projection, deliveryPolicy, snapshot, flow } =
+    await loadPaymentFixture();
+  const plan = buildAcceptancePlan(
+    document,
+    projection,
+    undefined,
+    deliveryPolicy,
+  );
+  const authProfiles = paymentProfiles();
+  const reference = await startPaymentServer('none', {
+    strictAuth: true,
+    idempotency: true,
+  });
   onTestFinished(reference.close);
   const options = {
-    current: { plan, openApi: example.snapshot.openapi },
+    current: { plan, openApi: snapshot.openapi },
     suitePath: 'acceptance',
     targetUrl: reference.url,
     authProfiles,
-    exactFlowId: 'direct-order',
-    tiers: [example.flow('direct-order').tier],
+    exactFlowId: 'payment',
+    tiers: [flow('payment').tier],
   };
   const selectedTiers = [...options.tiers];
   const pending = prepareAcceptancePlan(options);
-  options.exactFlowId = 'order-from-quotation';
+  options.exactFlowId = 'another-flow';
   options.tiers.length = 0;
   const prepared = await pending;
   expect(prepared.verificationPlan.data.scope).toMatchObject({
-    exactFlowId: 'direct-order',
+    exactFlowId: 'payment',
     tiers: selectedTiers,
   });
   const obligations = plan.data.obligations.filter(
-    ({ flowId }) => flowId === 'direct-order',
+    ({ flowId }) => flowId === 'payment',
   );
   expect(
     prepared.verificationPlan.data.tasks.find(
@@ -445,13 +459,13 @@ it('freezes the selected flow and rejects evidence reuse after a clock override'
   ).toEqual(obligations.map(({ obligationId }) => obligationId));
   const report = await prepared.execute();
   expect(new Set(report.steps.map(({ flow }) => flow))).toEqual(
-    new Set(['direct-order']),
+    new Set(['payment']),
   );
   expect(report.validation.data.conclusion).toBe('passed');
 
   const later = await prepareAcceptancePlan({
     ...options,
-    exactFlowId: 'direct-order',
+    exactFlowId: 'payment',
     tiers: selectedTiers,
     asOf: '2026-02-01T00:00:00.000Z',
   });

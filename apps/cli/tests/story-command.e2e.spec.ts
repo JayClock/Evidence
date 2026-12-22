@@ -128,7 +128,10 @@ describe('built evidence story binary', () => {
   it('exports each auto-debit confirmation with both requests in its period', async () => {
     const args = [
       '--workspace',
-      path.join(repo, 'examples/video-vip-membership'),
+      path.join(
+        repo,
+        'libs/evidence-model-core/tests/fixtures/regression/video-vip-membership',
+      ),
       '--flow',
       'renew-membership',
     ];
@@ -255,7 +258,7 @@ describe('built evidence story binary', () => {
         repo,
         workspace === 'home-renovation'
           ? 'libs/evidence-model-core/tests/fixtures/acceptance'
-          : 'examples',
+          : 'libs/evidence-model-core/tests/fixtures/regression',
         workspace,
       );
       const { document } = await readModelDirectory(
