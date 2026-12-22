@@ -224,6 +224,7 @@ it('requires reselection when a chosen derived check is removed even with anothe
       activeStoryId={null}
       onSelectStory={vi.fn()}
       selectedRouteId="ship"
+      selectedStepRef={undefined}
       onReturnToStories={vi.fn()}
       onSelectRoute={vi.fn()}
       stale={false}
