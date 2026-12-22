@@ -10,7 +10,12 @@ import {
 } from './hypermediaRequirements.js';
 import { rootEntries, type DeliveryRoute } from '@evidence/api/delivery';
 import { compilerFail } from './storyCompiler.js';
-import type { AcceptanceFlow, AcceptanceStep } from './types.js';
+import { bindCompiledExample } from './compiledExamples.js';
+import type {
+  AcceptanceFlow,
+  AcceptanceStep,
+  CompiledExample,
+} from './types.js';
 
 export function compileDomainStory(
   model: DomainModelDocument,
@@ -105,6 +110,7 @@ export type CompiledDomainStory = ReturnType<typeof compileDomainStory>;
 export function prependDomainStories(
   flow: AcceptanceFlow,
   prerequisites: CompiledDomainStory[],
+  examples: Map<string, CompiledExample>,
 ) {
   const prefix = prerequisites.flatMap(({ flow }) =>
     structuredClone(flow.steps),
@@ -174,8 +180,14 @@ export function prependDomainStories(
         if (
           step.ref.startsWith(`${selected.storyId}#`) &&
           step.assertions['$["id"]'] === old
-        )
+        ) {
           step.assertions['$["id"]'] = seed.values.id;
+          if (step.exampleRef)
+            bindCompiledExample(examples, step, {
+              ...examples.get(step.exampleRef)!.value,
+              id: seed.values.id,
+            });
+        }
       selected.step.generatedId = seed.values.id;
     }
   }

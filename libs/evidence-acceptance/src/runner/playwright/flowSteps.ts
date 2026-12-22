@@ -25,6 +25,7 @@ import type { DriftIssue } from '../driftInspector.js';
 import type { SuiteDrift } from '../suiteDrift.js';
 import { followHal, parseNavigation } from '../httpNavigation.js';
 import { webUrl } from '../webUrl.js';
+import { MockTargetError, requireRealResponse } from '../realTarget.js';
 import type { AssertionResult, StepExecutionResult } from '../index.js';
 import type { startContractStubs } from '../stubs/stubServer.js';
 import { bindEvidenceIds } from '../../suite/evidenceIds.js';
@@ -326,6 +327,7 @@ export function createFlowExecutor(
         `HTTP ${method} failed for ${address.origin}${address.pathname}`,
       );
     });
+    requireRealResponse(headers);
     let body: unknown;
     let invalidJson = false;
     if (text) {
@@ -896,6 +898,7 @@ export function createFlowExecutor(
           }
         }
       } catch (error) {
+        if (error instanceof MockTargetError) throw error;
         failureDetails = error instanceof Error ? error.message : String(error);
       }
     }
@@ -937,7 +940,8 @@ export function createFlowExecutor(
               discovered.set(next.ref, resource);
               if (allowedAddress(navigate(next), next)) break;
             }
-          } catch {
+          } catch (error) {
+            if (error instanceof MockTargetError) throw error;
             // Missing or forbidden discovery leaves the downstream step locked.
           }
           discovered.delete(next.ref);

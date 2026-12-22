@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { readPublishedOpenApi, type DeliveryContract } from '@evidence/api';
+import { withoutContractExamples } from '@evidence/api/delivery';
 import { parseSuite, suiteManifest } from '@evidence/acceptance';
 import {
   createWorkspaceRevisionGuard,
@@ -130,10 +131,12 @@ async function bindPlan(source: Sample, baseline: boolean) {
   const contractDigest = published && inputDigest(published);
   const diskPlan = baseline ? undefined : parsePublishedPlan(source.manifest!);
   const acceptanceSource: AcceptanceSnapshot =
-    baseline && contractDigest
+    baseline && published
       ? {
           kind: 'published',
-          artifactDigest: `sha256:${inputDigest({ contract: contractDigest })}`,
+          artifactDigest: `sha256:${inputDigest({
+            contract: inputDigest(withoutContractExamples(published)),
+          })}`,
         }
       : { kind: 'workspace' };
   const { compiledAcceptance, delivery, contract, operationBindings } =
@@ -151,9 +154,11 @@ async function bindPlan(source: Sample, baseline: boolean) {
   const planDigest = acceptancePlanDigest(plan);
   if (diskPlan && planDigest !== acceptancePlanDigest(compiledAcceptance.plan))
     stale();
+  const { development: _development, ...deliveryConfig } =
+    effectiveConfig.delivery;
   const identity = {
     sourceDigest,
-    configDigest: inputDigest(effectiveConfig),
+    configDigest: inputDigest({ ...effectiveConfig, delivery: deliveryConfig }),
     suiteDigest: planDigest.slice('sha256:'.length),
     ...(contractDigest
       ? { contractMode: 'published' as const, contractDigest }

@@ -51,6 +51,8 @@ export interface DeliveryRouteResponse {
 }
 
 export interface DeliveryExample {
+  flowId: string;
+  occurrenceId: string;
   storyId: string;
   storyKind: StoryKind;
   stepId: string;
@@ -140,16 +142,19 @@ function examplesOf(
   }
   // Resource facts keep the model's declaration order across distinct command entrances.
   const byStory = new Map(flows.map((flow) => [flow.storyId, flow]));
-  for (const story of stories) {
-    const flow = byStory.get(story.id)!;
+  const ordered = stories.map((story) => byStory.get(story.id)!);
+  for (const flow of flows) if (flow.journey) ordered.push(flow);
+  for (const flow of ordered) {
     for (const seed of flow.fixtures) {
-      if (seed.origin !== 'local') continue;
+      if (!flow.journey && seed.origin !== 'local') continue;
       append(byEntity, seed.workObjectRef, {
+        flowId: flow.storyId,
+        occurrenceId: seed.ref,
         storyId: seed.storyId,
         storyKind: flow.kind,
         stepId: seed.id,
         expectedStatus: 200,
-        label: seed.ref,
+        label: flow.journey ? `${flow.storyId}/${seed.ref}` : seed.ref,
         value: seed.values,
       });
     }
@@ -158,15 +163,17 @@ function examplesOf(
       steps: flow.steps.map(({ source }) => source),
     });
     for (const step of flow.steps) {
-      if (step.origin !== 'local') continue;
+      if (!flow.journey && step.origin !== 'local') continue;
       const { narration } = step.source;
       const values = facts.get(step.ref)!.values;
       const example: DeliveryExample = {
+        flowId: flow.storyId,
+        occurrenceId: step.ref,
         storyId: step.storyId,
         storyKind: flow.kind,
         stepId: step.stepId,
         expectedStatus: step.expectedStatus,
-        label: step.ref,
+        label: flow.journey ? `${flow.storyId}/${step.ref}` : step.ref,
         description: narration,
         value:
           step.route?.method === 'POST' && step.route.serviceIds.length
@@ -240,6 +247,8 @@ export const buildDeliveryRoutes = (
       const key = `route.${step.operation}.${step.entityRef}`;
       const list = aggregateExamples.get(key) ?? [];
       list.push({
+        flowId: story.id,
+        occurrenceId: `${story.id}#${step.id}`,
         storyId: story.id,
         storyKind: 'primary',
         stepId: step.id,

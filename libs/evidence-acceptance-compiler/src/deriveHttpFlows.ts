@@ -119,6 +119,7 @@ export function deriveHttpFlows(
             ...prefix,
             {
               ...structuredClone(step),
+              exampleRef: undefined,
               ref: `${id}#check`,
               ...(source.provenance && {
                 provenance: { ...source.provenance, purpose: 'negative' },

@@ -10,6 +10,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { buildDelivery, HAL_MEDIA_TYPE } from '@evidence/api';
 import { workspaceConfigSchema } from '@evidence/schema';
+import { digestOf } from '@evidence/model-core';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import {
   acceptancePlanDigest,
@@ -23,6 +24,7 @@ import {
   type AcceptancePlan,
 } from '@evidence/acceptance-compiler';
 import {
+  acceptanceRevision,
   prepareAcceptancePlan,
   type AcceptancePlanRunOptions,
   type AuthProfiles,
@@ -154,9 +156,14 @@ it('persists a canonical plan and validates the generated JSON Schema with Ajv',
     );
   expect(inherited?.provenance.storyId).toBeTruthy();
   expect(inherited?.occurrenceId).toContain('#');
-  expect(Object.keys(restored.data.exampleValues)).toContain(
-    'direct-order#sign',
-  );
+  const direct = restored.data.flows.find(({ id }) => id === 'direct-order')!;
+  const sign = direct.steps.find(
+    ({ occurrenceId }) => occurrenceId === 'direct-order#sign',
+  )!;
+  expect(restored.data.examples[sign.exampleRef!]).toMatchObject({
+    origin: sign.provenance,
+    value: { id: sign.generatedId, total_amount_minor: 4500 },
+  });
   expect([
     ...new Set(restored.data.obligations.flatMap(({ requires }) => requires)),
   ]).toEqual(
@@ -309,11 +316,40 @@ it('rejects unknown nested wire fields while retaining arbitrary example JSON', 
   }).compile(generateAcceptancePlanSchema());
   const wire = structuredClone(plan);
   const smoke = wire.data.stages.find(({ tier }) => tier === 'smoke')!;
-  const example = Object.values(wire.data.exampleValues)[0]!;
-  example.extra = { maxConcurreny: 1, result: [{ label: 'business value' }] };
+  const [original, example] = Object.entries(wire.data.examples).find(
+    ([, fact]) =>
+      fact.origin.storyId === 'direct-order' && fact.origin.stepRef === 'sign',
+  )!;
+  example.value.extra = {
+    maxConcurreny: 1,
+    result: [{ label: 'business value' }],
+  };
+  const updated = digestOf(example);
+  delete wire.data.examples[original];
+  wire.data.examples[updated] = example;
+  for (const flow of wire.data.flows)
+    for (const step of flow.steps)
+      if (step.exampleRef === original) step.exampleRef = updated;
   expect(validate(wire), JSON.stringify(validate.errors)).toBe(true);
-  expect(validateAcceptancePlan(wire).data.exampleValues).toEqual(
-    wire.data.exampleValues,
+  const parsed = validateAcceptancePlan(wire);
+  expect(parsed.data.examples).toEqual(wire.data.examples);
+  expect(acceptancePlanDigest(parsed)).not.toBe(acceptancePlanDigest(plan));
+  expect(acceptanceRevision({ plan: parsed }).revision).toEqual(
+    acceptanceRevision({ plan }).revision,
+  );
+  expect(consumeAcceptancePlan(parsed).suite).toEqual(
+    consumeAcceptancePlan(plan).suite,
+  );
+  const openApi = fixture.snapshot.openapi;
+  const revised = structuredClone(openApi);
+  revised.components.examples = {};
+  const candidate = acceptanceRevision({ plan, openApi }).revision;
+  expect(
+    acceptanceRevision({ plan: parsed, openApi: revised }).revision,
+  ).toEqual(candidate);
+  revised.info.title += ' (new version)';
+  expect(acceptanceRevision({ plan, openApi: revised }).revision).not.toEqual(
+    candidate,
   );
 
   const navigations = wire.data.flows.flatMap(({ steps }) =>
@@ -321,6 +357,7 @@ it('rejects unknown nested wire fields while retaining arbitrary example JSON', 
   );
   const records: [object, string, unknown][] = [
     [smoke, 'maxConcurreny', 1],
+    [example, 'maxConcurreny', 1],
     [
       navigations.find(({ kind }) => kind === 'follow-location')!,
       'extra',
@@ -527,16 +564,16 @@ it('rejects incorrect references, identities and contradictory bindings before e
     [
       'SHAPE',
       ({ data }) =>
-        (data.exampleValues['invalid'] = { value: new Map() } as never),
+        (Object.values(data.examples)[0]!.value.invalid = new Map() as never),
     ],
     [
       'SHAPE',
-      ({ data }) => (data.exampleValues['invalid'] = { value: Infinity }),
+      ({ data }) => (Object.values(data.examples)[0]!.value.invalid = Infinity),
     ],
     [
       'SHAPE',
       ({ data }) =>
-        Object.defineProperty(data.exampleValues, 'invalid', {
+        Object.defineProperty(data.examples, 'invalid', {
           value: () => 42,
         }),
     ],
@@ -706,6 +743,44 @@ it('reuses compiler-owned input while public readers reject later mutations to w
   mutable.data.stages[0]!.bailOnFailure = false;
   expect(() => renderAcceptancePlan(mutable)).toThrow(
     'ACCEPTANCE_PLAN_SNAPSHOT',
+  );
+});
+
+it('preserves procurement operations, HTTP obligations and Bruno mappings across the fact migration', () => {
+  const binding = acceptance.renderBrunoPlan(plan, fixture.snapshot).result.data
+    .binding;
+  const baseline = [
+    ['direct-order', 'sign'],
+    ['order-from-quotation', 'sign'],
+    ['direct-order', 'bill#discover'],
+    [
+      'direct-order__neg__sign__input-forbidden-field-total_amount_minor',
+      'reject',
+    ],
+    ['direct-order__neg__bill__state-duplicate-singleton', 'reject'],
+  ].map(([flowId, suffix]) => {
+    const occurrenceId = `${flowId}#${suffix}`;
+    const mapped = binding.data.flows
+      .find((flow) => flow.flowId === flowId)!
+      .steps.find((step) => step.occurrenceId === occurrenceId)!;
+    const operation =
+      fixture.snapshot.openapi.paths[mapped.path]![
+        mapped.method.toLowerCase() as 'get' | 'post'
+      ]!;
+    const obligations = plan.data.obligations.filter(
+      (item) => item.flowId === flowId && item.occurrenceId === occurrenceId,
+    );
+    return { operation, mapped, obligations };
+  });
+  // Canonical SHA-256 of these five selections in the pre-migration publication.
+  expect(digestOf(baseline.map((item) => item.operation))).toBe(
+    'sha256:b9072b987d58274d7698c65b85cde9ff90551cb6f096a27eff0441decdae4afb',
+  );
+  expect(digestOf(baseline.map((item) => item.obligations))).toBe(
+    'sha256:5259ca8e50d0c0da83edbbdbfb6d757af74eef093f157d8fe5ee2e4bf4d3f60b',
+  );
+  expect(digestOf(baseline.map((item) => item.mapped))).toBe(
+    'sha256:059acaac0096c9723134de5bb24ef0caf078de6bb1c7ead38eb66d7eb42d4e5c',
   );
 });
 

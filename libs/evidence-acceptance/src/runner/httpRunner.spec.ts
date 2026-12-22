@@ -236,6 +236,42 @@ async function fixture(
   }
 }
 
+it('discards the run if only a replay response is marked as a development mock', async () => {
+  let calls = 0;
+  await fixture(
+    [
+      request({
+        status: 201,
+        idempotencyMode: 'replay',
+        route: {
+          method: 'POST',
+          path: '/receipts',
+          idempotencyHeader: {
+            name: 'Idempotency-Key',
+            required: true,
+            payloadMismatchStatus: 409,
+          },
+        },
+      }),
+      request({ ref: 'next' }),
+    ],
+    (_req, res) => {
+      if (++calls === 2) res.setHeader('X-EVIDENCE-MOCK', '1');
+      res.writeHead(201, {
+        'content-type': HAL_MEDIA_TYPE,
+        location: '/receipts/1',
+      });
+      res.end(JSON.stringify({ _links: hal }));
+    },
+    async (options) => {
+      await expect(
+        runAcceptanceSuite({ ...options, strictDrift: false, bail: false }),
+      ).rejects.toThrow(/Invalid target.*X-Evidence-Mock/);
+      expect(calls).toBe(2);
+    },
+  );
+});
+
 it('rejects duplicate stages and invalid suite references before preflight or any POST', async () => {
   const requests = vi.fn<RequestListener>((req, res) => {
     res.writeHead(200, { 'content-type': 'application/hal+json' });

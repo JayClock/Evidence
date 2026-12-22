@@ -27,6 +27,7 @@ allowBuilds:
   electron-winstaller: true
   fs-xattr: true
   macos-alias: true
+  msw: false # Only the Node interceptor is used in tests. No worker installation.
   nx: true
   protobufjs: true
 

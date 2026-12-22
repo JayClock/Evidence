@@ -58,6 +58,7 @@ export interface AcceptanceStep extends HypermediaRequirements {
   seedFallbackPath?: string;
   instanceLabel?: string;
   provenance?: AcceptanceStepOrigin;
+  exampleRef?: string;
   ref: string;
   contextRef: string;
 
@@ -200,9 +201,14 @@ export interface SkippedDerivation {
   reason: string;
 }
 
+export interface CompiledExample {
+  readonly origin: AcceptanceStepOrigin;
+  readonly value: Record<string, unknown>;
+}
+
 export interface AcceptanceProjection {
-  /** Authored fact ref to its compiled representation, including service-generated fields. */
-  exampleValues: ReadonlyMap<string, Record<string, unknown>>;
+  /** Compiled facts may be shared. Each occurrence keeps its own execution context. */
+  examples: ReadonlyMap<string, CompiledExample>;
   storyReadiness: readonly import('./storyReadiness.js').StoryReadinessReport[];
   partialStories: readonly import('./storyReadiness.js').StoryReadinessReport[];
   incompleteStories: readonly import('./storyReadiness.js').StoryReadinessReport[];
@@ -220,7 +226,10 @@ export interface AcceptanceProjection {
 }
 
 /** The persisted runner manifest only needs the HTTP method and path. */
-export type SuiteStep = Omit<AcceptanceStep, 'route' | 'provenance'> & {
+export type SuiteStep = Omit<
+  AcceptanceStep,
+  'route' | 'provenance' | 'exampleRef'
+> & {
   route: Pick<DeliveryRoute, 'method' | 'path' | 'cacheContract'> &
     Partial<
       Pick<DeliveryRoute, 'operationId' | 'requiresAuth' | 'idempotencyHeader'>
@@ -238,7 +247,7 @@ export type SuiteProjection = Omit<
   | 'storyReadiness'
   | 'partialStories'
   | 'incompleteStories'
-  | 'exampleValues'
+  | 'examples'
   | 'modelDigest'
   | 'openApi'
 > & {

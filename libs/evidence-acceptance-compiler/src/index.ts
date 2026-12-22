@@ -30,6 +30,7 @@ export {
   acceptanceObligationOccurrence,
   acceptanceObligationPrefix,
   acceptanceOccurrenceOf,
+  acceptanceExecutionDigest,
   acceptancePlanDigest,
   buildAcceptancePlan,
   compileAcceptancePlan,

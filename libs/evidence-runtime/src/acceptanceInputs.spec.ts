@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
 import { openWorkspace } from '@evidence/model-io';
+import { digestOf } from '@evidence/model-core';
 import { digestBytes, prettyCanonicalJson } from '@evidence/schema';
 import {
   parseSuite,
@@ -75,6 +76,7 @@ it('checks the complete disk plan and single OpenAPI independently of Bruno and 
   for (const invalid of [
     { projection: diskPlan.data, stepDefinitions: [] },
     { ...diskPlan, schemaVersion: 2 },
+    { ...diskPlan, data: { ...diskPlan.data, exampleValues: {} } },
     { ...diskPlan, data: { ...diskPlan.data, obligations: [] } },
   ]) {
     writeFileSync(manifest, JSON.stringify(invalid));
@@ -83,11 +85,18 @@ it('checks the complete disk plan and single OpenAPI independently of Bruno and 
     );
   }
   const changed = structuredClone(diskPlan);
-  changed.data.exampleValues['altered.example'] = { total: 123 };
+  const [original, sample] = Object.entries(changed.data.examples)[0]!;
+  sample.value.total = 123;
+  const replacement = digestOf(sample);
+  changed.data.examples[replacement] = sample;
+  delete changed.data.examples[original];
+  for (const flow of changed.data.flows)
+    for (const step of flow.steps)
+      if (step.exampleRef === original) step.exampleRef = replacement;
   // This is valid plan data, but it was never generated from this model.
   expect(
-    parseSuite(JSON.stringify(changed)).data.exampleValues['altered.example'],
-  ).toEqual({ total: 123 });
+    parseSuite(JSON.stringify(changed)).data.examples[replacement],
+  ).toEqual(sample);
   writeFileSync(manifest, JSON.stringify(changed));
   await expect(acceptanceInputs(w.root)).rejects.toThrow(
     'ACCEPTANCE_INPUT_STALE',
@@ -109,6 +118,22 @@ it('checks the complete disk plan and single OpenAPI independently of Bruno and 
   await expect(acceptanceInputs(w.root)).rejects.toThrow(
     'OPENAPI_BASELINE_MISSING',
   );
+}, 20000);
+
+it('keeps development choices out of the acceptance configuration identity', async () => {
+  const workspace = await fixture('tests');
+  const before = (await acceptanceInputs(workspace.root)).current.identity;
+  writeFileSync(
+    workspace.config,
+    JSON.stringify({
+      delivery: {
+        development: { mock: ['http', 'msw'], types: ['typescript'] },
+      },
+    }),
+  );
+  const after = (await acceptanceInputs(workspace.root)).current.identity;
+  expect(after.configDigest).toBe(before.configDigest);
+  expect(after.suiteDigest).toBe(before.suiteDigest);
 }, 20000);
 
 it('detects input changes between capture and handoff, including model-only baselines and tests-only workspaces', async () => {

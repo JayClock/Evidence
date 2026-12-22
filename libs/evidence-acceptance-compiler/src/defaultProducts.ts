@@ -23,6 +23,10 @@ export const exportScopes = [
   'tests',
   'navigation',
   'agents',
+  'typescript',
+  'scenarios',
+  'msw',
+  'development',
   'github',
 ] as const;
 export const reportFormats = [
@@ -80,6 +84,7 @@ const inventorySchema = z.strictObject({
     openapi: z.literal('default-unless-tests-only'),
     tests: z.literal('default-unless-openapi-only'),
     github: z.literal('default-unless-disabled'),
+    development: z.literal('explicit-targets-only'),
     navigation: z.literal('selected-model-outputs'),
     agents: z.literal('default-with-navigation-unless-disabled'),
     autoSyncWithoutStories: z.literal('retire-owned-acceptance-assets'),
@@ -150,6 +155,7 @@ const reportExtensions = {
 const release = '.evidence/delivery/release';
 const acceptance = '.evidence/acceptance';
 const implementationAssets = '.evidence/delivery/implementation';
+const development = '.evidence/delivery/development';
 const workflows = [
   file('.github/workflows/evidence-contract-gate.yml'),
   file('.github/workflows/evidence-acceptance.yml'),
@@ -264,6 +270,7 @@ export const defaultProductInventory = freezeContractData({
     openapi: 'default-unless-tests-only',
     tests: 'default-unless-openapi-only',
     github: 'default-unless-disabled',
+    development: 'explicit-targets-only',
     navigation: 'selected-model-outputs',
     agents: 'default-with-navigation-unless-disabled',
     autoSyncWithoutStories: 'retire-owned-acceptance-assets',
@@ -319,6 +326,42 @@ export const defaultProductInventory = freezeContractData({
       [file(`${acceptance}/evidence-acceptance.json`)],
       [],
       'P2',
+    ),
+    deliver(
+      'development.typescript',
+      'typescript',
+      'pipeline.typescript',
+      [openApi],
+      contractOf('TypeScriptDeclarations'),
+      [file(`${development}/types/api.d.ts`)],
+      ['openapi.single'],
+    ),
+    deliver(
+      'development.scenarios',
+      'scenarios',
+      'pipeline.scenarios',
+      [openApi, plan],
+      contractOf('DevelopmentScenarios'),
+      [file(`${development}/mock/scenarios.json`)],
+      ['openapi.single', 'acceptance.plan'],
+    ),
+    deliver(
+      'development.msw',
+      'msw',
+      'pipeline.msw',
+      [contractOf('DevelopmentScenarios')],
+      contractOf('MswHandlers'),
+      [file(`${development}/mock/msw/handlers.ts`)],
+      ['development.scenarios'],
+    ),
+    deliver(
+      'development.manifest',
+      'development',
+      'pipeline.developmentManifest',
+      [openApi, contractOf('DevelopmentProducts')],
+      contractOf('DevelopmentManifest'),
+      [file(`${development}/manifest.json`)],
+      ['openapi.single'],
     ),
     deliver(
       'bruno.collection',

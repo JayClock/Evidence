@@ -1,5 +1,7 @@
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { assert, expect, it } from 'vitest';
+import { assert, expect, it, onTestFinished } from 'vitest';
 import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
 import { workspaceConfigSchema } from '@evidence/schema';
@@ -53,7 +55,7 @@ it('writes the complete compiled plan and retains ordered flows, source, occurre
   expect(Object.isFrozen(persisted.data.flows[0]!.steps[0])).toBe(true);
   assertAcceptanceDelivery(compiled, files);
   const altered = structuredClone(persisted);
-  altered.data.exampleValues['foreign.example'] = { amount: 1 };
+  Object.values(altered.data.examples)[0]!.value.amount = 1;
   expect(() =>
     assertAcceptanceDelivery(compiled, {
       ...files,
@@ -128,6 +130,38 @@ it('refuses indexed, mixed, unknown-version and incomplete plans at the disk bou
     expect(() => parseSuite(JSON.stringify(raw))).toThrow(error);
 });
 
+it('rejects old or mixed plans, duplicate members and invalid example references', () => {
+  const model = createAcceptanceModel();
+  const plan = compileAcceptancePlan(model, projectAcceptanceTests(model)).plan;
+  const { examples, ...oldData } = plan.data;
+  for (const data of [oldData, plan.data])
+    expect(() =>
+      parseSuite(
+        JSON.stringify({ ...plan, data: { ...data, exampleValues: {} } }),
+      ),
+    ).toThrow(/Run evidence export/);
+  const bytes = JSON.stringify(plan);
+  expect(() =>
+    parseSuite(bytes.replace('"examples":', '"ex\\u0061mples":{},"examples":')),
+  ).toThrow('Duplicate JSON member');
+  const first = plan.data.flows[0]!.steps[0]!;
+  const ref = first.exampleRef!;
+  expect(() =>
+    parseSuite(bytes.replace(`"${ref}":`, `"${ref}":{},"${ref}":`)),
+  ).toThrow('Duplicate JSON member');
+  const wrong = Object.keys(examples).find((key) => key !== ref)!;
+  for (const exampleRef of [undefined, `sha256:${'0'.repeat(64)}`, wrong]) {
+    const changed = structuredClone(plan);
+    changed.data.flows[0]!.steps[0]!.exampleRef = exampleRef;
+    expect(() => parseSuite(JSON.stringify(changed))).toThrow(
+      /ACCEPTANCE_PLAN_(REFERENCE|PROVENANCE)/,
+    );
+  }
+  const changed = structuredClone(plan);
+  changed.data.examples[ref]!.value.amount = 123;
+  expect(() => parseSuite(JSON.stringify(changed))).toThrow('Changed example');
+});
+
 it('refuses template injection in literal example data', () => {
   const projection = projectAcceptanceTests(createAcceptanceModel());
   projection.flows[0]!.steps[0]!.inputs['id'] = '${{env.host}}';
@@ -173,8 +207,17 @@ it('validates and round-trips skipped derivation sources in manifest and report 
   const deadline = skips.find(({ rule }) => rule === 'state.deadline_expired')!;
   expect(parsed.data.skippedDerivations).toEqual(skips);
 
+  const server = createServer((_request, response) =>
+    response.writeHead(204).end(),
+  );
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  onTestFinished(() => server[Symbol.asyncDispose]());
+  const address = server.address();
+  assert(address && typeof address !== 'string');
   const prepared = await prepareAcceptancePlan({
     suitePath: suiteManifest,
+    targetUrl: `http://127.0.0.1:${address.port}`,
     current: { plan: parsed },
     baseline: { plan: parsed },
     gate: 'dod',

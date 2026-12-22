@@ -112,6 +112,7 @@
     "ajv": "^8.20.0",
     "ajv-formats": "3.0.1",
     "hono": "4.13.23",
+    "jsonc-parser": "3.3.1",
     "ketting": "9.3.0",
     "openapi-backend": "5.26.1",
     "picomatch": "4.0.7",

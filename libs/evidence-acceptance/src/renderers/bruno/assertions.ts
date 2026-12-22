@@ -8,7 +8,10 @@ import { boundValueExpression, responseExpression } from './expressions.js';
 import { entries, literal } from './literals.js';
 
 /** Bruno runs collection tests before request tests with sequential scripts. */
-export const contractChecks = String.raw`globalThis.evidenceChecks = {
+export const contractChecks = String.raw`test("Real service target (no X-Evidence-Mock)", function () {
+  expect(res.getHeader("x-evidence-mock") == null).to.equal(true);
+});
+globalThis.evidenceChecks = {
   // The safe sandbox has no WHATWG URL. Handle conventional ASCII HTTP(S) addresses.
   httpAddress(href, base) {
     if (typeof href !== "string" || !href || /[^\x21-\x7e]|[{}\\#"<>\x60^]/.test(href))

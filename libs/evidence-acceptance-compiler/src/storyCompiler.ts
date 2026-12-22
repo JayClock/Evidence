@@ -27,10 +27,12 @@ import {
 } from '@evidence/api/delivery';
 import { domainSeedResourceId, expandPath } from './pathValues.js';
 import { requirementsOf } from './hypermediaRequirements.js';
+import { bindCompiledExample } from './compiledExamples.js';
 import type {
   AcceptanceFlow,
   AcceptanceStep,
   AsyncPollResult,
+  CompiledExample,
   DomainSeed,
 } from './types.js';
 
@@ -191,9 +193,9 @@ function projectStoryInternal(
   asyncPoll: WorkspaceAcceptanceConfig['asyncPoll'],
 ): {
   flow: AcceptanceFlow;
-  exampleValues: ReadonlyMap<string, Record<string, unknown>>;
+  examples: ReadonlyMap<string, CompiledExample>;
 } {
-  const exampleValues = new Map<string, Record<string, unknown>>();
+  const examples = new Map<string, CompiledExample>();
   const cases = new Map<string, Case>();
   for (const {
     source,
@@ -209,6 +211,7 @@ function projectStoryInternal(
         'business clock (asOf) is required',
         'missing_as_of',
       );
+    if (cases.has(ref)) return compilerFail(ref, 'duplicate story occurrence');
     cases.set(ref, {
       ref,
       route,
@@ -273,6 +276,8 @@ function projectStoryInternal(
   const emitted = new Map<string, string>();
   for (const source of story.fixtures) {
     const { ref, workObjectRef: entityRef, values } = source;
+    if (seeds.has(ref) || cases.has(ref))
+      return compilerFail(ref, 'duplicate seed or story occurrence');
     const route = seedRoutes.get(entityRef);
     const bindings = Object.entries(source.pathParameters ?? {});
     const dependsOn = acceptanceDependenciesOf(source);
@@ -367,6 +372,7 @@ function projectStoryInternal(
         ]),
       ),
     };
+    bindCompiledExample(examples, step, seed.values);
     steps.set(seed.ref, step);
     flow.steps.push(step);
     if (seed.values.id !== undefined) capture(step, '$.id');
@@ -432,6 +438,12 @@ function projectStoryInternal(
       if (route.parameterEntityRefs[name!] === route.entityRef)
         step.parameters[name!] = capture(producer, '$.id');
     }
+    const { values, requestState } = runtime.get(instanceId)!;
+    bindCompiledExample(
+      examples,
+      step,
+      requestState ? { ...values, requestState } : values,
+    );
     emitted.set(ref, instanceId);
     available.set(ref, navigation);
     flow.steps.push(step);
@@ -852,7 +864,14 @@ function projectStoryInternal(
     const representation = instanceId ? runtime.get(instanceId) : undefined;
     // A read aliases an existing instance; it must not replace the emitted fact.
     const merged = { ...representation?.values, ...values };
-    exampleValues.set(ref, merged);
+    if (hasRepresentation(status))
+      bindCompiledExample(
+        examples,
+        step,
+        representation?.requestState
+          ? { ...merged, requestState: representation.requestState }
+          : merged,
+      );
     if (representation && route.method === 'POST')
       facts.set(representation.instanceId, {
         entityRef: representation.entityRef,
@@ -970,5 +989,5 @@ function projectStoryInternal(
       results,
     };
   }
-  return { flow, exampleValues };
+  return { flow, examples };
 }

@@ -74,6 +74,7 @@ export type AcceptanceOccurrence = z.infer<typeof acceptanceOccurrenceSchema>;
 
 const step = suiteStepSchema.omit({ ref: true }).extend({
   occurrenceId: acceptanceOccurrenceSchema.shape.occurrenceId,
+  exampleRef: digest.optional(),
   provenance,
   route: suiteStepSchema.shape.route.extend({
     id: name,
@@ -251,7 +252,13 @@ export const acceptancePlanSchema = z.strictObject({
     routePolicy: acceptanceRoutePolicySchema,
     openApiResponses: z.record(name, digest),
     storyReadiness: z.array(readiness),
-    exampleValues: z.record(z.string(), z.record(z.string(), z.json())),
+    examples: z.record(
+      digest,
+      z.strictObject({
+        origin: provenance,
+        value: z.record(z.string(), z.json()),
+      }),
+    ),
     obligations: z.array(obligation),
   }),
 });

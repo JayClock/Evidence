@@ -8,6 +8,7 @@ import { createSuiteDrift } from '../suiteDrift.js';
 import { executeFlow } from './flowSteps.js';
 import { planRun, type PlaywrightRunOptions } from './protocol.js';
 import { failedPrerequisite } from '../acceptanceValidationReport.js';
+import { MockTargetError } from '../realTarget.js';
 
 function skipped(
   flow: SuiteFlow,
@@ -53,6 +54,7 @@ export async function preparePlaywrightSuite(
       : controller.signal;
 
     let bailReason: string | undefined;
+    let invalidTarget: MockTargetError | undefined;
     let authoredFailure: string | undefined;
     const reports = new Map<number, StepExecutionResult[]>();
     const completed = projection.flows.map(() =>
@@ -128,6 +130,11 @@ export async function preparePlaywrightSuite(
             try {
               steps = await execute(flow);
             } catch (error) {
+              if (error instanceof MockTargetError) {
+                invalidTarget = error;
+                controller.abort();
+                return;
+              }
               const [first, ...rest] = skipped(
                 flow,
                 targetUrl,
@@ -183,6 +190,8 @@ export async function preparePlaywrightSuite(
         ),
       );
     }
+    // Drain the workers and close their transports before discarding all evidence.
+    if (invalidTarget) throw invalidTarget;
     return projection.flows.flatMap(
       (flow, index) =>
         reports.get(index) ??
