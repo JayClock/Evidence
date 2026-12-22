@@ -142,7 +142,7 @@ export interface EvidenceAgentApi {
   prompt: (input: AgentPromptInput) => Promise<AgentPromptResult>;
   abort: (input: AgentTurnIdentity) => Promise<AgentActionResult>;
   discardReviewPreview: (
-    input: AgentProjectInput & { previewId: string },
+    input: AgentProjectInput & { persistenceId: string; previewId: string },
   ) => Promise<void>;
   triggerSensors: (input: SensorTriggerInput) => Promise<SensorReport>;
   latestReport: (input: SensorReportInput) => Promise<SensorReport | null>;

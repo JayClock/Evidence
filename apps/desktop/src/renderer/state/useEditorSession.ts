@@ -218,7 +218,10 @@ export const useEditorSession = (
       input: AgentPromptInput,
       isCancelled?: () => boolean,
     ): Promise<AgentPromptResult> => {
-      if (session.isDocumentLocked())
+      if (
+        input.persistenceId !== projection.handle ||
+        session.isDocumentLocked()
+      )
         return {
           success: false,
           notStarted: true,
@@ -267,11 +270,22 @@ export const useEditorSession = (
           if (review && active()) await projection.refresh();
         }
         if (!review && active()) await projection.refresh();
-        if (!active())
-          return { success: false, error: 'CLI 连接已断开，操作结果未知。' };
+        if (!active()) throw Error('CLI 连接已断开，操作结果未知。');
         if (session.revision() > before)
           draft?.progress(input.turnId, session.getDocument().entities);
         return response;
+      } catch (error) {
+        // The reply may contain a live preview even if snapshot refresh failed.
+        const previewId = response?.reviewProposal?.preview?.id;
+        if (previewId)
+          void window.evidenceAPI.agent
+            .discardReviewPreview({
+              rootPath: input.rootPath,
+              persistenceId: handle,
+              previewId,
+            })
+            .catch(() => undefined);
+        throw error;
       } finally {
         draft?.settle(response);
         if (projection.handle === handle)

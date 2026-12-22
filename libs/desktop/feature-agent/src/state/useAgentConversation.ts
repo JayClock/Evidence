@@ -39,8 +39,7 @@ const emptyTranscript: Transcript = {
 
 /** One in-flight IPC turn per editor, with its original canvas focus. */
 export const useAgentConversation = (
-  api: Pick<EvidenceAgentApi, 'onEvent' | 'abort'> &
-    Partial<Pick<EvidenceAgentApi, 'discardReviewPreview'>>,
+  api: Pick<EvidenceAgentApi, 'onEvent' | 'abort' | 'discardReviewPreview'>,
   rootPath: string,
   executePrompt: ExecutePrompt,
   persistenceId: string,
@@ -238,7 +237,7 @@ export const useAgentConversation = (
         const previewId = result.reviewProposal?.preview?.id;
         if (previewId)
           void api
-            .discardReviewPreview?.({ rootPath, previewId })
+            .discardReviewPreview({ rootPath, persistenceId, previewId })
             .catch(() => undefined);
       };
       if (active.current !== turn) {

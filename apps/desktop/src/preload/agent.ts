@@ -237,10 +237,10 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
         await bridge.request(handle, 'agent.cancel', { taskId: turnId });
       return { success: true };
     },
-    async discardReviewPreview({ rootPath, previewId }) {
-      await bridge.request(owner(rootPath).handle, 'agent.reviewDiscard', {
-        previewId,
-      });
+    async discardReviewPreview({ rootPath, persistenceId, previewId }) {
+      if (owner(rootPath).handle !== persistenceId)
+        throw Error('INVALID_WORKSPACE_HANDLE');
+      await bridge.request(persistenceId, 'agent.reviewDiscard', { previewId });
     },
     async triggerSensors({ rootPath, persistenceId, revision, scopeRefs }) {
       if (owner(rootPath).handle !== persistenceId)

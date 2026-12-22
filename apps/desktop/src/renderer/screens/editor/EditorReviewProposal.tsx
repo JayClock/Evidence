@@ -26,7 +26,7 @@ export function EditorReviewProposal({
 }: {
   receipt: ReviewReceipt;
   onApprove: (proposal: ReviewProposal) => Promise<void>;
-  onDeny: () => void;
+  onDeny: (proposal: ReviewProposal) => void;
   blocked: boolean;
   revision: number;
   onLocate: (source: ReviewSource) => void;
@@ -34,7 +34,7 @@ export function EditorReviewProposal({
   const { proposal, status } = receipt;
   const { suggestion, preview, sources, original, currentChoice } = proposal;
   const fresh = proposal.revision === revision;
-  const effectiveStatus = !fresh && status === 'request' ? 'stale' : status;
+  const canApprove = !blocked && fresh;
   const evidence = (
     <ReviewSources count={sources.length}>
       {sources.map((source, index) => (
@@ -72,16 +72,13 @@ export function EditorReviewProposal({
     return (
       <ApprovalCard
         title={preview ? '核对修订建议' : '核对当前口径'}
-        state={effectiveStatus}
+        state={status}
         allowLabel={preview ? '确认这项修订' : '沿用当前口径'}
         status={
-          receipt.error ??
-          (effectiveStatus === 'request'
-            ? undefined
-            : statuses[effectiveStatus])
+          receipt.error ?? (status === 'request' ? undefined : statuses[status])
         }
-        onAllowOnce={blocked ? undefined : () => void onApprove(proposal)}
-        onDeny={onDeny}
+        onAllowOnce={canApprove ? () => void onApprove(proposal) : undefined}
+        onDeny={() => onDeny(proposal)}
       >
         <p className="whitespace-pre-wrap break-words text-muted-foreground">
           {original}
@@ -157,7 +154,7 @@ export function EditorReviewProposal({
       <p className="whitespace-pre-wrap break-words text-muted-foreground">
         {original}
       </p>
-      {effectiveStatus === 'stale' && <p role="status">{statuses.stale}</p>}
+      {status === 'stale' && <p role="status">{statuses.stale}</p>}
       {suggestion.kind === 'clarify' && (
         <>
           <ul>
