@@ -434,7 +434,9 @@ it('unsubscribes on disconnect and can reopen when the old handle has already be
     (result) => expect(result).rejects.toThrow('CLI_DISCONNECTED'),
   );
   expect(events.size).toBe(3);
-  emit({ type: 'disconnected' });
+  emit({ type: 'disconnected', sessionId: 'other-handle' });
+  expect(events.size).toBe(3);
+  emit({ type: 'disconnected', sessionId: 'old-handle' });
   expect(events.size).toBe(1);
   await Promise.all(pending);
 

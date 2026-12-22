@@ -61,6 +61,8 @@ it('invalidates the old binding and never retries the active turn after a discon
   const next = prompt('reopened');
   send('completed');
   send('disconnected');
+  expect(client.owner('/test').handle).toBe('reopened');
+  send('disconnected', {}, 'reopened');
   await expect(next).resolves.toMatchObject({
     success: false,
     error: expect.stringContaining('未知'),

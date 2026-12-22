@@ -53,13 +53,15 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
     turn = undefined;
   }
   bridge.subscribe((raw) => {
-    const message = raw as RuntimeEvent | { type: 'disconnected' };
+    const message = raw as
+      | RuntimeEvent
+      | { type: 'disconnected'; sessionId: string };
+    if (!current || message.sessionId !== current.handle) return;
     if (message.type === 'disconnected') {
       current = undefined;
       settle({ success: false, error: 'CLI 连接已断开，操作结果未知。' });
       return;
     }
-    if (!current || message.sessionId !== current.handle) return;
     const { rootPath } = current;
     if (message.type === 'applied')
       current.revision = Math.max(current.revision, message.revision);

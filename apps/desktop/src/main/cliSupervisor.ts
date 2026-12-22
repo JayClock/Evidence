@@ -1,18 +1,127 @@
 import { randomUUID } from 'node:crypto';
 import { replay, type Method } from '@evidence/protocol';
+import {
+  assign,
+  createActor,
+  fromPromise,
+  setup,
+  waitFor,
+  type ActorRefFrom,
+} from 'xstate';
 import { launchCli, type CliOptions, type RuntimeEvent } from './cliHost';
 
 import { workspaceMethods } from '../workspaceBridge';
 const allowed = new Set<Method>(workspaceMethods);
+const resultUnknown = 'CLI_DISCONNECTED_RESULT_UNKNOWN';
+type Host = {
+  call(
+    method: Method,
+    params?: unknown,
+    signal?: AbortSignal,
+  ): Promise<Record<string, unknown>>;
+  pid: number | undefined;
+  exit: Promise<void>;
+  shutdown(): Promise<void>;
+};
+type Notify = (
+  message: RuntimeEvent | { type: 'disconnected'; sessionId: string },
+) => void;
+export interface CliSupervisor {
+  start(): Promise<Host>;
+  attach(
+    windowId: number,
+    root: string,
+    notify: Notify,
+    readOnly?: boolean,
+  ): Promise<{ handle: string }>;
+  connected(handle: string): boolean;
+  sharesSession(handle: string): boolean;
+  request(
+    windowId: number,
+    handle: string,
+    method: Method,
+    params?: Record<string, unknown>,
+  ): Promise<Record<string, unknown>>;
+  invoke(
+    windowId: number,
+    handle: string,
+    method: Method,
+    params?: Record<string, unknown>,
+  ): Promise<Record<string, unknown>>;
+  close(
+    windowId: number,
+    handle: string,
+    discard?: boolean,
+    mode?: Close['mode'],
+  ): Promise<void>;
+  detach(windowId: number): Promise<void>;
+  shutdown(): Promise<void>;
+}
+type Close = {
+  type: 'close';
+  discard: boolean;
+  mode: 'workspace.close' | 'workspace.detach';
+};
 type Owner = {
   chains: Map<string, string>;
-  closing?: Promise<void>;
+  pending: Set<Promise<unknown>>;
+  host: Host;
+  lifecycle: ActorRefFrom<typeof referenceLifecycle>;
   windowId: number;
   sessionId: string;
-  notify: (message: RuntimeEvent | { type: 'disconnected' }) => void;
+  notify: Notify;
 };
-export function createCliSupervisor(options: CliOptions) {
-  let running: ReturnType<typeof launchCli> | undefined;
+const referenceLifecycle = setup({
+  types: {
+    context: {} as {
+      release: (event: Close) => Promise<void>;
+      close?: Close;
+      error?: unknown;
+    },
+    input: {} as { release: (event: Close) => Promise<void> },
+    events: {} as Close | { type: 'disconnect' },
+  },
+  actors: {
+    release: fromPromise<
+      void,
+      { release: (event: Close) => Promise<void>; close: Close }
+    >(({ input }) => input.release(input.close)),
+  },
+}).createMachine({
+  context: ({ input }) => input,
+  initial: 'open',
+  on: {
+    disconnect: { target: '.disconnected' },
+  },
+  states: {
+    open: {
+      on: {
+        close: {
+          target: 'closing',
+          actions: assign({ close: ({ event }) => event, error: undefined }),
+        },
+      },
+    },
+    closing: {
+      invoke: {
+        src: 'release',
+        input: ({ context }) => ({
+          release: context.release,
+          close: context.close!,
+        }),
+        onDone: 'closed',
+        onError: {
+          target: 'open',
+          actions: assign({ error: ({ event }) => event.error }),
+        },
+      },
+    },
+    closed: { type: 'final' },
+    disconnected: { type: 'final' },
+  },
+});
+export function createCliSupervisor(options: CliOptions): CliSupervisor {
+  let running: Promise<Host> | undefined;
   let retired = Promise.resolve();
   const handles = new Map<string, Owner>();
   function start() {
@@ -25,9 +134,12 @@ export function createCliSupervisor(options: CliOptions) {
             if (running !== starting) return;
             retired = closed;
             running = undefined;
-            const owners = [...handles.values()];
+            const owners = [...handles];
             handles.clear();
-            for (const owner of owners) owner.notify({ type: 'disconnected' });
+            for (const [handle, owner] of owners) {
+              owner.lifecycle.send({ type: 'disconnect' });
+              owner.notify({ type: 'disconnected', sessionId: handle });
+            }
           },
           onEvent(message) {
             if (running !== starting) return;
@@ -46,7 +158,11 @@ export function createCliSupervisor(options: CliOptions) {
   }
   function ownerOf(windowId: number, handle: string, closing = false) {
     const owner = handles.get(handle);
-    if (!owner || owner.windowId !== windowId || (!closing && owner.closing))
+    if (
+      !owner ||
+      owner.windowId !== windowId ||
+      (!closing && !owner.lifecycle.getSnapshot().matches('open'))
+    )
       throw Error('INVALID_WORKSPACE_HANDLE');
     return owner;
   }
@@ -57,21 +173,13 @@ export function createCliSupervisor(options: CliOptions) {
     mode: 'workspace.close' | 'workspace.detach' = 'workspace.close',
   ) {
     const owner = ownerOf(windowId, handle, true);
-    // BrowserWindow.close, WebContents.destroyed and application quit may race.
-    // Each handle represents exactly one runtime reference.
-    if (owner.closing) return owner.closing;
-    owner.closing = (async () => {
-      const host = await running;
-      if (!host) throw Error('SESSION_CLOSED');
-      for (const chainId of owner.chains.values())
-        await host.call('debug.stop', { sessionId: owner.sessionId, chainId });
-      owner.chains.clear();
-      await host.call(mode, { sessionId: owner.sessionId, discard });
-      handles.delete(handle);
-    })().finally(() => {
-      delete owner.closing;
-    });
-    return owner.closing;
+    owner.lifecycle.send({ type: 'close', discard, mode });
+    const state = await waitFor(
+      owner.lifecycle,
+      (state) => !state.matches('closing'),
+    );
+    if (state.matches('disconnected')) throw Error(resultUnknown);
+    if (state.matches('open')) throw state.context.error;
   }
   async function request(
     windowId: number,
@@ -81,9 +189,7 @@ export function createCliSupervisor(options: CliOptions) {
   ): Promise<Record<string, unknown>> {
     const owner = ownerOf(windowId, handle);
     if ('sessionId' in params) throw Error('INVALID_WORKSPACE_METHOD');
-    const host = await running;
-    if (!host) throw Error('SESSION_CLOSED');
-    ownerOf(windowId, handle);
+    const { host } = owner;
     const key = typeof params.chainId === 'string' ? params.chainId : undefined;
     if (method.startsWith('debug.') && key) {
       if (method === 'debug.start') {
@@ -95,14 +201,21 @@ export function createCliSupervisor(options: CliOptions) {
       if (!chainId) throw Error('CHAIN_EXPIRED');
       params = { ...params, chainId };
     }
-    const result = await host
-      .call(method, { ...params, sessionId: owner.sessionId })
-      .catch((error) => {
-        if (key && method === 'debug.start') owner.chains.delete(key);
-        throw error;
-      });
-    if (key && method === 'debug.stop') owner.chains.delete(key);
-    ownerOf(windowId, handle);
+    const pending = host.call(method, {
+      ...params,
+      sessionId: owner.sessionId,
+    });
+    owner.pending.add(pending);
+    let result;
+    try {
+      result = await pending;
+      if (key && method === 'debug.stop') owner.chains.delete(key);
+    } catch (error) {
+      if (key && method === 'debug.start') owner.chains.delete(key);
+      throw error;
+    } finally {
+      owner.pending.delete(pending);
+    }
     if ('sessionId' in result) result.sessionId = handle;
     if (
       method === 'workspace.snapshot' &&
@@ -127,19 +240,46 @@ export function createCliSupervisor(options: CliOptions) {
     ) {
       const starting = start();
       const host = await starting;
-      const { sessionId, ...state } = await host.call('workspace.open', {
+      const { sessionId } = await host.call('workspace.open', {
         root,
         readOnly,
       });
-      if (running !== starting) throw Error('CLI_DISCONNECTED_RESULT_UNKNOWN');
+      if (running !== starting) throw Error(resultUnknown);
       const handle = randomUUID();
+      const session = String(sessionId);
+      const chains = new Map<string, string>();
+      const pending = new Set<Promise<unknown>>();
+      const lifecycle = createActor(referenceLifecycle, {
+        input: {
+          async release({ mode, discard }) {
+            await Promise.allSettled(pending);
+            for (const [key, chainId] of chains) {
+              await host.call('debug.stop', { sessionId: session, chainId });
+              chains.delete(key);
+            }
+            await host.call(mode, { sessionId: session, discard });
+            handles.delete(handle);
+          },
+        },
+      }).start();
       handles.set(handle, {
-        chains: new Map(),
+        host,
+        lifecycle,
+        chains,
+        pending,
         windowId,
-        sessionId: String(sessionId),
+        sessionId: session,
         notify,
       });
-      return { ...state, handle };
+      return { handle };
+    },
+    connected: (handle: string) => handles.has(handle),
+    sharesSession(handle: string) {
+      const owner = handles.get(handle);
+      if (!owner) return false;
+      for (const other of handles.values())
+        if (other !== owner && other.sessionId === owner.sessionId) return true;
+      return false;
     },
     request,
     async invoke(

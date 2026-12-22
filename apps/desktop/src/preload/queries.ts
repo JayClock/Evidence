@@ -161,9 +161,12 @@ export function workspaceQueries(
           if (cleanup()) reject(error);
         }
         const off = bridge.subscribe((raw) => {
-          const e = raw as RuntimeEvent | { type: 'disconnected' };
+          const e = raw as
+            | RuntimeEvent
+            | { type: 'disconnected'; sessionId: string };
+          if (e.sessionId !== current.handle) return;
           if (e.type === 'disconnected') return fail(Error('CLI_DISCONNECTED'));
-          if (e.sessionId !== current.handle || e.taskId !== taskId) return;
+          if (e.taskId !== taskId) return;
           if (e.type === 'failed' || e.type === 'cancelled')
             return fail(Error('CHAIN_FAILED'));
           if (e.type !== 'completed' || !cleanup()) return;

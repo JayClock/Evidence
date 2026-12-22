@@ -93,7 +93,9 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
       response.writeHead(404).end();
     });
     const listeners = new Set<(event: unknown) => void>();
-    const publish = (event: RuntimeEvent | { type: 'disconnected' }) => {
+    const publish = (
+      event: RuntimeEvent | { type: 'disconnected'; sessionId: string },
+    ) => {
       for (const listener of listeners) listener(event);
     };
     let firstTask: string | undefined;
@@ -290,7 +292,7 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
       );
       expect(result.current.chain.busy).toBe(true);
       // Simulate the Desktop transport dropping with a completed receipt in transit.
-      await act(async () => publish({ type: 'disconnected' }));
+      await act(async () => publish({ type: 'disconnected', sessionId }));
       expect(listeners.size).toBe(1);
       agent.bind(rootPath, sessionId, revision);
       act(() => result.current.chain.reconnect());
