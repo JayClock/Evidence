@@ -227,6 +227,8 @@ export const createAgentRuntime = ({
   let generation = 0;
   let session: ActiveSession | undefined;
   let opening: Opening | undefined;
+  // A new client may resume the same on-disk ACP conversation.
+  let releasing: Promise<void> | undefined;
   let configuring: ActiveSession | undefined;
   const turns = createAgentTurnActor<Turn, PromptResult>();
   const activeTurn = () => turns.getSnapshot().context.job?.turn ?? null;
@@ -285,6 +287,7 @@ export const createAgentRuntime = ({
     if (!isCurrent(current)) throw new Error(cancelledMessage);
   };
   const startSession = async (current: number, pending: Opening) => {
+    if (releasing) await releasing;
     checkGeneration(current);
     const directory =
       sessionDirectory ??
@@ -411,7 +414,7 @@ export const createAgentRuntime = ({
           try {
             if (cancel)
               await Promise.race([
-                client.abort(),
+                client.abort().catch(() => undefined),
                 delay(2_000, undefined, { ref: false }),
               ]);
           } finally {
@@ -455,7 +458,9 @@ export const createAgentRuntime = ({
         configOptions: client.getConfigOptions(),
       });
     } catch (error) {
-      void created.close().catch(() => undefined);
+      const stopped = created.close();
+      if (isCurrent(current)) releasing = stopped;
+      await stopped;
       throw error;
     }
   };
@@ -506,7 +511,8 @@ export const createAgentRuntime = ({
     const previous = session ?? pending?.candidate;
     session = opening = configuring = undefined;
     pending?.interrupt();
-    return previous?.close(cancel) ?? Promise.resolve();
+    if (previous) releasing = previous.close(cancel);
+    return releasing ?? Promise.resolve();
   };
 
   const canCancelTurn = (turnId: string) => {
@@ -526,8 +532,8 @@ export const createAgentRuntime = ({
     const stopped = retireSession(cancel);
     if (rewarm && !disposed) void warm();
     else publishState(initialState);
-    // Cancellation has released the turn and its credentials. A retired
-    // client can finish cleanup independently of the next prompt.
+    // Settle cancellation immediately. Startup and workspace close still wait
+    // for disposal so two clients cannot append to the same session file.
     if (turn) void stopped.catch(() => undefined);
     else await stopped;
   };
@@ -953,7 +959,7 @@ export const createAgentRuntime = ({
               if (outcome.type === 'cancelled')
                 throw new AgentTurnCancelledError();
               if (outcome.type === 'failed') throw outcome.error;
-              if (provider?.aborted) throw new Error('Agent 已停止本轮访谈。');
+              if (provider?.aborted) throw new AgentTurnCancelledError();
               if (provider?.incomplete)
                 throw new Error(
                   preparedQuestion

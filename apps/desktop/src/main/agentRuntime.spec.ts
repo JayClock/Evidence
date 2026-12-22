@@ -110,7 +110,7 @@ const setup = (
     },
     prompt: vi.fn<AcpAgentSession['prompt']>(async () => undefined),
     abort: vi.fn<AcpAgentSession['abort']>(async () => undefined),
-    dispose: vi.fn(async () => undefined),
+    dispose: vi.fn<AcpAgentSession['dispose']>(async () => undefined),
     subscribe: vi.fn((listener: typeof update) => {
       update = listener;
       return releaseStream;
@@ -1860,7 +1860,11 @@ describe('ACP editor runtime', () => {
       expect(approve.mock.calls[1][0].signal.aborted).toBe(true);
 
       const second = runtime.prompt('继续', undefined, 2, [], 'second');
+      oldAbort.resolve();
       await nextStarted.promise;
+      expect(fake.dispose.mock.invocationCallOrder[0]).toBeLessThan(
+        fake.start.mock.invocationCallOrder[1],
+      );
       oldListener({ type: 'assistant-message', parts: [], done: true });
       oldListener({ type: 'agent-settled', aborted: true });
       sessions[0].onClose?.();
@@ -1926,7 +1930,7 @@ describe('ACP editor runtime', () => {
           outcome === 'completed'
             ? expect(pending).resolves.toBeUndefined()
             : expect(pending).rejects.toThrow(
-                outcome === 'aborted' ? '已停止' : '未完整结束',
+                outcome === 'aborted' ? AgentTurnCancelledError : '未完整结束',
               );
         await started.promise;
         expect(runtime.canCancelTurn('settled')).toBe(true);
@@ -2019,6 +2023,42 @@ describe('ACP editor runtime', () => {
     }
   });
 
+  it('waits for the previous writer to close before resuming a cancelled session', async () => {
+    const started = Promise.withResolvers<void>();
+    const releasing = Promise.withResolvers<void>();
+    const released = Promise.withResolvers<void>();
+    const { runtime, fake, sessions } = setup();
+    const prompt = Promise.withResolvers<void>();
+    fake.prompt.mockImplementationOnce(() => {
+      started.resolve();
+      return prompt.promise;
+    });
+    fake.dispose.mockImplementationOnce(() => {
+      releasing.resolve();
+      return released.promise;
+    });
+    try {
+      const first = expect(
+        runtime.prompt('first', undefined, 1, [], 'old'),
+      ).rejects.toBeInstanceOf(AgentTurnCancelledError);
+      await started.promise;
+      await runtime.resetModel({ turnId: 'old' });
+      await first;
+      await releasing.promise;
+      const next = runtime.prompt('second');
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(sessions).toHaveLength(1);
+      expect(fake.prompt).toHaveBeenCalledOnce();
+      released.resolve();
+      await next;
+      expect(sessions[1].sessionId).toBe('session');
+      expect(fake.dispose).toHaveBeenCalledOnce();
+    } finally {
+      released.resolve();
+      prompt.resolve();
+      runtime.dispose();
+    }
+  });
   it('negotiates and reloads a saved session ID after replacing the client', async () => {
     const sessionDirectory = await mkdtemp(path.join(tmpdir(), 'editor-acp-'));
     const first = setup({ sessionDirectory });

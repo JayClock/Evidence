@@ -426,6 +426,22 @@ it.skipIf(process.platform === 'win32')(
           )
           .toEqual(['completed']);
       }
+      await call('agent.start', {
+        sessionId,
+        taskId: 'provider-stop',
+        operationId: 'provider-stop',
+        expectedRevision: 0,
+        prompt: 'provider cancels',
+      });
+      await expect
+        .poll(() =>
+          events.flatMap(({ params }) =>
+            params.taskId === 'provider-stop' && params.type !== 'progress'
+              ? [params.type]
+              : [],
+          ),
+        )
+        .toEqual(['cancelled']);
       const replay = await call('events.resume', { sessionId, after: 0 });
       expect(replay.events).toEqual(events);
       expect(JSON.stringify(events)).toContain('本机离线测试');
