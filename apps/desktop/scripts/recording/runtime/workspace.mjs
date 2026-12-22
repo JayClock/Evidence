@@ -62,6 +62,7 @@ export async function copyExample(temp, example) {
     'AGENTS.md',
     '.github/workflows',
     '.evidence/INDEX.md',
+    '.evidence/markdown.json',
     '.evidence/model',
     '.evidence/config.json',
     '.evidence/acceptance',

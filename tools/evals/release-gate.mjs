@@ -65,7 +65,7 @@ import { judgeAttempts, judgeReliability } from './judge-attempts.mjs';
 const projects =
   'evidence-schema,evidence-cel,evidence-model-core,evidence-model-session,evidence-fulfillment,evidence-api,evidence-acceptance-compiler,evidence-sensors,evidence-mcp,evidence-agent,evidence-evals,evidence-delivery-pipeline,cli';
 const examples =
-  'column-subscription commodity-rfp freight-dispatch home-renovation insurance-claim lab-testing-commission multi-channel-retail network performance-agreement saas-usage-billing sprint-delivery venue-booking-cancellation video-vip-membership workflows/order-evolution/v1 workflows/order-evolution/v2'.split(
+  'column-subscription commodity-rfp freight-dispatch home-renovation insurance-claim lab-testing-commission multi-channel-retail network outpatient-dispensing performance-agreement saas-usage-billing sprint-delivery venue-booking-cancellation video-vip-membership workflows/order-evolution/v1 workflows/order-evolution/v2'.split(
     ' ',
   );
 const git = (cwd, ...args) =>
