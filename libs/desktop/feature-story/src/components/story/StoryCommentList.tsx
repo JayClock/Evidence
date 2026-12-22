@@ -32,7 +32,14 @@ export function StoryCommentList({
   position?: StoryCommentListPosition;
   onClose: () => void;
 }) {
-  const [editing, setEditing] = useState<{ id: number; text: string }>();
+  const [editing, setEditing] = useState<{
+    item: QueuedComment;
+    text: string;
+  }>();
+  // A successful send can remove the original while its replacement is still being typed.
+  const settledEdit =
+    editing && !queue.some(({ id }) => id === editing.item.id);
+  const rows = settledEdit ? [...queue, editing.item] : queue;
   const [exit, setExit] = useState<
     | { kind: 'draft'; onListExited?: () => void }
     | { kind: 'locate'; position: StoryCommentListPosition }
@@ -112,9 +119,9 @@ export function StoryCommentList({
         aria-label="当前故事的修改意见"
         className="min-h-0 space-y-2 overflow-y-auto text-xs"
       >
-        {queue.map((item) => {
+        {rows.map((item) => {
           const { id, flowId, comment } = item;
-          const draft = editing?.id === id ? editing : undefined;
+          const draft = editing?.item.id === id ? editing : undefined;
           return (
             <li
               key={id}
@@ -133,8 +140,15 @@ export function StoryCommentList({
                   className="space-y-2"
                   onSubmit={(event) => {
                     event.preventDefault();
-                    if (!draft.text.trim()) return;
-                    comments.update(id, draft.text.trim());
+                    const text = draft.text.trim();
+                    if (!text) return;
+                    if (settledEdit)
+                      comments.add(
+                        flowId,
+                        { ...comment, comment: text },
+                        item.stepKey,
+                      );
+                    else comments.update(id, text);
                     setEditing(undefined);
                   }}
                 >
@@ -144,7 +158,7 @@ export function StoryCommentList({
                     value={draft.text}
                     maxLength={4000}
                     onChange={(event) =>
-                      setEditing({ id, text: event.currentTarget.value })
+                      setEditing({ item, text: event.currentTarget.value })
                     }
                   />
                   <div className="flex gap-1">
@@ -200,7 +214,10 @@ export function StoryCommentList({
                     <Button
                       size="xs"
                       variant="ghost"
-                      onClick={() => setEditing({ id, text: comment.comment })}
+                      disabled={!!editing}
+                      onClick={() =>
+                        setEditing({ item, text: comment.comment })
+                      }
                     >
                       编辑
                     </Button>
@@ -218,7 +235,7 @@ export function StoryCommentList({
           );
         })}
       </ul>
-      {queue.length === 0 && (
+      {rows.length === 0 && (
         <p className="text-xs text-muted-foreground">暂无修改意见</p>
       )}
       {positionMissing && (
