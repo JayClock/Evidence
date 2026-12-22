@@ -156,10 +156,11 @@ it.each([types, handlers])(
 
 it('invalidates replay after either partial publication, never via GitHub-only, and restores it from a full batch', async () => {
   const { root, file, configure, publish, verify, document, workspace } =
-    await setup(true);
+    await setup();
+  const flowId = 'publish__domain__new__input-forbidden-field';
   await configure(all);
   const initial = await publish();
-  expect(initial.development?.flows).toContain('direct-order');
+  expect(initial.development?.flows).toContain(flowId);
   expect(readDevelopmentSummary(root)?.stale).toBe(false);
   const index = readFileSync(workspace.index, 'utf8');
   expect(index).toContain('mock/msw/handlers.ts');
@@ -168,10 +169,10 @@ it('invalidates replay after either partial publication, never via GitHub-only, 
   expect(readFileSync(workspace.index, 'utf8')).toEqual(index);
   expect(await verify({ tests: true })).toEqual([]);
   expect(await verify({ openapi: true })).toEqual([]);
-  const server = await startWorkspaceMock(root, 'direct-order', 0);
+  const server = await startWorkspaceMock(root, flowId, 0);
   server.close();
   const stale = async () => {
-    await expect(startWorkspaceMock(root, 'direct-order', 0)).rejects.toThrow(
+    await expect(startWorkspaceMock(root, flowId, 0)).rejects.toThrow(
       'evidence export',
     );
   };
