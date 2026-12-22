@@ -34,6 +34,8 @@ jobs:
       - &install
         name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - &examples
+        run: pnpm examples:fetch
       - &desktop
         name: Build the desktop app
         run: pnpm nx build desktop
@@ -94,6 +96,7 @@ jobs:
       - *pnpm
       - *node
       - *install
+      - *examples
       - *desktop
       - *cli
       - name: Exercise the installed CLI and packaged editor in both directions
@@ -127,6 +130,7 @@ jobs:
       - *pnpm
       - *node
       - *install
+      - run: pnpm examples:fetch commodity-rfp
       - *desktop
       - name: Measure editor performance after warmup
         run: xvfb-run -a node tools/p6/performance.mjs 30 "${{ matrix.mode }}"
