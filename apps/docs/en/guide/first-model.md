@@ -57,7 +57,7 @@ pnpm evidence export --workspace "$MODEL_DIR"
 pnpm evidence export --workspace "$MODEL_DIR" --verify
 ```
 
-(To compare against a complete reference model, set `MODEL_DIR=examples/commodity-rfp`.)
+To use the complete reference model, run `pnpm examples:fetch commodity-rfp` from the Evidence root and set `MODEL_DIR=examples/commodity-rfp`.
 
 Hand the generated index and slice artifacts (rather than a long natural-language spec) to your frontend/backend team or coding agent:
 

@@ -45,7 +45,7 @@ When a non-empty canvas has no authored story, the central story previews a flow
 
 ## 3. Domain Storytelling Rules Inside FM
 
-To keep stories readable for domain experts while compiling cleanly into black-box HTTP tests, [story.schema.json](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json) and the modeling instructions enforce five conventions:
+To keep stories readable for domain experts while compiling cleanly into black-box HTTP tests, [story.schema.json](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json) and the modeling instructions enforce five conventions:
 
 ### 1. Start at the First Cross-Role Evidence — Keep Setup in `fixtures`
 

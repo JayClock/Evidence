@@ -42,7 +42,7 @@ Review these paths and commit them with the model in your business repository.
 
 ### Upgrade the toolchain and workflows
 
-Generate and run the workflows with the same CLI version, one that supports `verify contract`, `verify acceptance`, and `verify contract-fuzz`. Set the business repository variable `EVIDENCE_CLI_VERSION` to an exact npm version. All three workflows install that version and cache npm downloads. With no version set, they build from source. An explicit `EVIDENCE_FRAMEWORK_REF` selects a Git ref and takes precedence over the npm pin. Source mode defaults to `main` in `JayClock/Evidence`. Set `EVIDENCE_FRAMEWORK_REPOSITORY` to select a different repository.
+Generate and run the workflows with the same CLI version, one that supports `verify contract`, `verify acceptance`, and `verify contract-fuzz`. Set the business repository variable `EVIDENCE_CLI_VERSION` to an exact npm version. All three workflows install that version and cache npm downloads. With no version set, they build from source. An explicit `EVIDENCE_FRAMEWORK_REF` selects a Git ref and takes precedence over the npm pin. Source mode defaults to `main` in `evidence-modeling/Evidence`. Set `EVIDENCE_FRAMEWORK_REPOSITORY` to select a different repository.
 
 Run `export --github-only` when only the workflow templates have changed. If the publication format or model also changed, run a full `export` followed by `export --verify`. Managed YAML carries a content digest. Recognized, unedited legacy workflows can be regenerated in place. If export reports `WORKFLOW_NOT_MANAGED`, move the custom or edited file outside the managed path and keep a backup before regenerating. Review the changes and commit them with the matching toolchain settings.
 
@@ -116,7 +116,7 @@ When `verify` produces a verification result, it writes JSON, Markdown, and appl
 
 Read `conclusion`, `coverage.executed`, and `disposition.allowContinue` under `validation.data` in the JSON report. After an acceptance run, `acceptance.input` records `current`, `baseline` when supplied, `executedSide`, and `selectionDigest` to identify the inputs and the selection that ran. `passed` means the applicable required checks actually passed. Permitted empty stages or pending DoD may exit `0`, with the zero-execution reason or original failures retained and acceptance `passed: false`. An explicit scope or flow filter that matches nothing raises an error. Missing required inputs or evidence block the gate. Generated workflows attempt to upload reports after failures. The upload step fails when it finds no report files. Use `evidence render --workspace <dir> --report <stage>` to rebuild Markdown from that run’s redacted JSON without contacting the service.
 
-From a source checkout, run `pnpm example:order-evolution:accept` for both gates or `pnpm example:freight-dispatch:accept-scoped` for the custom HTTP stub. See the [engineering workflows](/en/guide/examples#engineering-workflows).
+From the Evidence root, fetch the examples with `pnpm examples:fetch`. Run `pnpm example:order-evolution:accept` for both gates or `pnpm example:freight-dispatch:accept-scoped` for the custom HTTP stub. See the [engineering workflows](/en/guide/examples#engineering-workflows).
 
 ## OpenAPI contract fuzzing
 
@@ -134,7 +134,7 @@ When the runner returns valid reports, `.evidence/reports/schemathesis.json` pre
 
 Evidence intentionally does not write application code; instead, it connects parallel client/server development and backend verification into a single automated pipeline:
 
-1. **Shared Types & Mock Starting Points**: `.evidence/delivery/release/openapi.json` is a **standard OpenAPI 3.1 specification with zero `x-evidence-*` extensions**, pre-populated with story-derived request and read-only response examples. Until native generators on the [Roadmap](https://github.com/JayClock/Evidence/blob/main/ROADMAP.md) land, teams can plug `openapi.json` straight into standard OpenAPI ecosystem tools such as `openapi-typescript`, `orval`, Prism, or MSW to derive frontend/backend types and mock servers—unblocking UI work before backend persistence exists.
+1. **Shared Types & Mock Starting Points**: `.evidence/delivery/release/openapi.json` is a **standard OpenAPI 3.1 specification with zero `x-evidence-*` extensions**, pre-populated with story-derived request and read-only response examples. Until native generators on the [Roadmap](https://github.com/evidence-modeling/Evidence/blob/main/ROADMAP.md) land, teams can plug `openapi.json` straight into standard OpenAPI ecosystem tools such as `openapi-typescript`, `orval`, Prism, or MSW to derive frontend/backend types and mock servers—unblocking UI work before backend persistence exists.
 2. **Hurl-Inspired Black-Box HTTP E2E Pipeline**: `.evidence/acceptance/evidence-acceptance.json` (containing AcceptancePlan and paired with the generated Bruno `.bru` collection) compiles domain stories into a repeatable HTTP pipeline. Sharing the declarative spirit of tools like Hurl, `evidence test` adds dynamic `Location` and HAL hypermedia link following, async `ev:result` polling, `readOnly` override rejections (`422` / `409`), and response schema drift checks. For incremental slice-based local coding, see [Driving AI Coding with Evidence](./ai-coding-workflow).
 
 <span id="walkthrough-·-sync-check-overdue-payment-rejection"></span>

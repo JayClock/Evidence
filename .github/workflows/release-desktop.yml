@@ -55,6 +55,7 @@ jobs:
         run: node .github/scripts/desktop-release.mjs verify
       - &install
         run: pnpm install --frozen-lockfile
+      - run: pnpm examples:fetch
       - run: pnpm boundaries:drill
       - name: Lint and typecheck
         run: pnpm nx run-many -t lint,typecheck --all
@@ -106,6 +107,7 @@ jobs:
             ~\AppData\Local\electron\Cache
           key: electron-${{ matrix.target }}-${{ hashFiles('pnpm-lock.yaml') }}
       - *install
+      - run: pnpm examples:fetch
       - run: node .github/scripts/desktop-release.mjs preview-version
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y rpm fakeroot dpkg xvfb

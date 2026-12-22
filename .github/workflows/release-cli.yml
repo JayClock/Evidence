@@ -42,6 +42,7 @@ jobs:
         run: node tools/cli-release/release.mjs verify
       - &install
         run: pnpm install --frozen-lockfile
+      - run: pnpm examples:fetch
       - run: pnpm boundaries:drill
       - run: pnpm c4:check
       - run: pnpm docs:check
@@ -91,6 +92,7 @@ jobs:
         with:
           node-version: '22'
           architecture: ${{ matrix.arch }}
+      - run: node tools/examples/fetch.mjs commodity-rfp
       - if: ${{ !matrix.alpine }}
         env:
           EXPECTED_TARGET: ${{ matrix.target }}
@@ -103,7 +105,7 @@ jobs:
           node:22-alpine node tools/cli-release/smoke-tarballs.mjs
 
   publish-npm:
-    if: github.repository == 'JayClock/Evidence' && (github.event_name == 'push' || !inputs.dry_run)
+    if: github.repository == 'evidence-modeling/Evidence' && (github.event_name == 'push' || !inputs.dry_run)
     needs: [verify, smoke-test-tarballs]
     runs-on: ubuntu-latest
     environment: npm

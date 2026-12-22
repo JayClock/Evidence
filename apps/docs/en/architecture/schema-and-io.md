@@ -18,7 +18,7 @@ covers:
 
 This module forms the foundational `layer:schema` and `layer:io` boundary of Evidence, defining the canonical `DomainModelDocument` AST and deterministic disk persistence for `.evidence/` workspaces.
 
-- **Source Packages**: [`libs/evidence-schema`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-schema), [`libs/evidence-model-io`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-io)
+- **Source Packages**: [`libs/evidence-schema`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-schema), [`libs/evidence-model-io`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-model-io)
 - **Runtime Boundary**: `evidence-schema` is `platform:universal` (zero Node or DOM dependencies); `evidence-model-io` is `platform:node`, isolating filesystem discovery, symlink checks, and atomic writes.
 
 ---
@@ -35,7 +35,7 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
 
 ## 2. Layered Schema Design (`evidence-schema`)
 
-[`libs/evidence-schema/src/index.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/index.ts) separates vocabulary primitives, AST syntax, and semantic validation:
+[`libs/evidence-schema/src/index.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/src/index.ts) separates vocabulary primitives, AST syntax, and semantic validation:
 
 1. **L0 Primitives (`primitives/`)**
    - Identifiers & patterns: `DomainIdSchema`, `AttributeNameSchema`, `CEL_VARIABLE_PATTERN`.
@@ -69,6 +69,7 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
 pnpm nx test evidence-schema
 pnpm nx test evidence-model-io
 
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence inspect --workspace examples/commodity-rfp --json
 ```

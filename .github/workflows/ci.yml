@@ -34,6 +34,8 @@ jobs:
       - &install
         name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - &examples
+        run: pnpm examples:fetch
       - name: Verify module boundaries
         # The drill creates temporary writer violations in the checkout.
         run: pnpm boundaries:drill
@@ -75,6 +77,7 @@ jobs:
       - *pnpm
       - *node
       - *install
+      - *examples
       - name: Check offline recording scripts and example snapshots
         run: node --test apps/desktop/scripts/recording/tests/*.test.mjs apps/desktop/scripts/recording/live/*.test.mjs
       # Some suites read shared examples or templates outside the project graph.
@@ -102,6 +105,7 @@ jobs:
       - *pnpm
       - *node
       - *install
+      - *examples
       - name: Build the desktop app
         run: pnpm nx build desktop
       - name: Compare CLI and stdio workspaces and interrupt writes

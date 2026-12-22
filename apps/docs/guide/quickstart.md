@@ -7,24 +7,26 @@ nxProjects:
 nxTargets:
   - cli:build
 covers:
-  - examples/commodity-rfp/.evidence/model/model.json
+  - examples.lock.json
+  - tools/examples/fetch.mjs
 ---
 
 # 五分钟快速体验商品询价
 
 本教程用已完成的示例 `examples/commodity-rfp` 回答一个具体问题：**供应商给 12 件商品报了每件 1,250 分，谁来核定订单总价，下游又凭什么确认收款、交货与开票？**
 
-前四步全程离线运行，无需配置 AI 密钥或外部数据库；文末的 HTTP 黑盒验收可直接使用案例内置的零依赖参考后端。
+安装依赖并获取示例后，模型检查与故事推演可以离线运行，无需配置 AI 密钥或外部数据库。文末的 HTTP 黑盒验收使用示例自带的本地参考服务。
 
 ## 第一步：构建 CLI 并探查模型
 
-如果你尚未安装依赖，请先完成 [安装与环境准备](./installation)。在仓库根目录执行：
+根据[安装与环境准备](./installation)克隆 Evidence 并安装依赖。下文所有 `pnpm` 命令均在 Evidence 根目录执行。第一条命令会按 `examples.lock.json` 指定的版本获取[商品询价示例仓库](https://github.com/evidence-modeling/example-commodity-rfp)。
 
 ::: tip 运行方式选择
-本快速体验命令基于克隆仓库后的本地 CLI 构建运行（`pnpm nx build cli`）。你也可以通过 `npm install -g @jayclock/evidence-cli` 使用已发布的独立 CLI，或从 [GitHub Releases](https://github.com/JayClock/Evidence/releases) 下载独立桌面安装包。
+只看模型时，可以单独克隆示例，或选择 **Code → Download ZIP** 下载并解压。在[桌面端](https://github.com/evidence-modeling/Evidence/releases)打开包含 `.evidence/` 的目录，或用 [npm CLI](./installation) 的 `--workspace` 指向该目录。下文的参考服务脚本需要 Evidence 源码环境。
 :::
 
 ```sh
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence inspect --workspace examples/commodity-rfp
 ```

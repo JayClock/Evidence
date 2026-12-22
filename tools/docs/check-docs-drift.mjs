@@ -134,6 +134,7 @@ export function isAllowedMarkdownPath(relPath) {
     return ROOT_ALLOWED_MD.has(normalized);
   }
   if (
+    /^docs\/examples(?:\.en)?\.md$/.test(normalized) ||
     normalized.startsWith('apps/docs/') ||
     normalized.startsWith('docs/architecture/') ||
     normalized.startsWith('docs/internal/') ||

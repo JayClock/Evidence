@@ -9,8 +9,8 @@ nxTargets:
   - cli:build
   - evidence-acceptance:test
 covers:
-  - examples/commodity-rfp/.evidence/model/model.json
-  - examples/commodity-rfp/reference-server/server.spec.mjs
+  - examples.lock.json
+  - tools/examples/fetch.mjs
 ---
 
 # 端到端实录：用 Evidence + AI Coding 交付可验证后端
@@ -40,6 +40,7 @@ covers:
 ### 第一步：核对发布产物
 
 ```sh
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence check --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --verify

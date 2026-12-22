@@ -45,9 +45,7 @@ In `examples/commodity-rfp`, search the glossary for `total_amount_minor` on the
 
 > _"Bind `total_amount_minor` to a CEL derivation rule computing `quantity * unit_price_minor` and remove conflicting external input sources."_
 
-Here is the actual rule file shipped in `examples/commodity-rfp`:
-
-<<< @/../../examples/commodity-rfp/.evidence/model/rules/rule--order-total.json
+Open [rule--order-total.json](https://github.com/evidence-modeling/example-commodity-rfp/blob/main/.evidence/model/rules/rule--order-total.json) in the example repository. To inspect the pinned version locally, run `pnpm examples:fetch commodity-rfp` from the Evidence root and open `.evidence/model/rules/rule--order-total.json` inside `examples/commodity-rfp`.
 
 - `bindings.order.ref` binds the CEL variable `order` to the Commodity Order entity UUID.
 - `expression` evaluates exact integer minor-unit arithmetic (`order.quantity * order.unit_price_minor`).

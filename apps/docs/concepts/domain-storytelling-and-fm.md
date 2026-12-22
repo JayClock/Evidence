@@ -45,7 +45,7 @@ Evidence 把**领域故事法**与**履约建模法（Fulfillment Modeling，简
 
 ## 三、 领域故事在 FM 中的建模纪律
 
-为了让领域故事既让业务人员一眼看懂，又能直接编译为确定性的 API 验收套件，系统在 [story.schema.json](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json) 与代理规范中约定了五条约束：
+为了让领域故事既让业务人员一眼看懂，又能直接编译为确定性的 API 验收套件，系统在 [story.schema.json](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json) 与代理规范中约定了五条约束：
 
 ### 1. 从第一份跨角色凭证起步
 

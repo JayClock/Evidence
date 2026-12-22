@@ -73,7 +73,7 @@ npx --yes @usebruno/cli@4.3.0 run "$BRUNO_FLOW_DIR" --env test --sandbox safe --
 
 每条独立流程开始前重置测试账本并重载种子，派生用例和重试也按此处理。运行失败时在 `bruno-tool-binding.json` 中定位失败请求的调用实例、义务 ID 与反例来源，再查 `.evidence/delivery/implementation/triage.json`。Bruno 提供可执行请求序列，并标记未覆盖义务。用原生 `evidence test` 执行正式验收，包括幂等、真实并发、有界轮询和完整响应 Schema 校验。Bruno 运行与离线查阅分别提供实际完成的检查证据。
 
-从 Evidence 源码运行时，[采购实录](../guide/ai-coding-walkthrough)演示如何启动 Node 参考服务、加载测试凭据和验证禁填字段。用 `pnpm example:commodity-rfp:accept` 或 `pnpm example:commodity-rfp:accept-python` 完整回放示例。测试自己的服务时，使用本地认证配置运行 `evidence test --target "$TEST_URL"`。单独运行 `evidence export --verify` 可核验已保存的发布产物，期间不会发送 HTTP 请求。
+在 Evidence 根目录运行 `pnpm examples:fetch commodity-rfp` 获取示例。[采购实录](../guide/ai-coding-walkthrough)演示如何启动 Node 参考服务、加载测试凭据和验证禁填字段。用 `pnpm example:commodity-rfp:accept` 或 `pnpm example:commodity-rfp:accept-python` 完整回放示例。测试自己的服务时，使用本地认证配置运行 `evidence test --target "$TEST_URL"`。单独运行 `evidence export --verify` 可核验已保存的发布产物，期间不会发送 HTTP 请求。
 
 ## 4. 在产品仓库编写前端测试
 

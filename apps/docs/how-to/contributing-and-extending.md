@@ -18,7 +18,7 @@ covers:
 
 # 贡献者与扩展开发指南
 
-本指南面向希望向 Evidence 贡献新包、扩展 MCP 能力表面或补充 Agent 评测用例的开发者。日常环境搭建与常规 Git 规范请先配合阅读根目录 [`CONTRIBUTING.md`](https://github.com/JayClock/Evidence/blob/main/CONTRIBUTING.md) 与 [`docs/workspace-layout.md`](https://github.com/JayClock/Evidence/blob/main/docs/workspace-layout.md)。
+本指南面向希望向 Evidence 贡献新包、扩展 MCP 能力表面或补充 Agent 评测用例的开发者。日常环境搭建与常规 Git 规范请先配合阅读根目录 [`CONTRIBUTING.md`](https://github.com/evidence-modeling/Evidence/blob/main/CONTRIBUTING.md) 与 [`docs/workspace-layout.md`](https://github.com/evidence-modeling/Evidence/blob/main/docs/workspace-layout.md)。
 
 ## 1. 新增 Nx 库的标准步骤
 
@@ -28,7 +28,7 @@ covers:
 
 使用 Nx 生成器创建 TypeScript 或 React 库骨架后，必须核对或补齐以下四项契约：
 
-1. **四维边界标签（`nx.tags`）**：[`eslint.config.mjs`](https://github.com/JayClock/Evidence/blob/main/eslint.config.mjs) 通过以下四个维度强制单向依赖：
+1. **四维边界标签（`nx.tags`）**：[`eslint.config.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/eslint.config.mjs) 通过以下四个维度强制单向依赖：
    - `type:*`：`type:lib`（库不得反向导入 `type:app`）
    - `layer:*`：按内向外为 `schema` → `domain` → `io` → `projection` → `orchestration`（或桌面端 `contract` / `service` / `ui` / `feature`）
    - `platform:*`：`universal`（零 `node:*` 或 DOM 依赖）｜ `node` ｜ `browser`（禁止直接导入 `electron`、`@modelcontextprotocol/sdk` 与 Pi SDK）
@@ -52,8 +52,8 @@ pnpm exec nx sync
 
 1. **定义共享输入契约**：需要复用的 Zod 输入 Schema 放在 `libs/evidence-schema/src/contracts/` 并从根入口导出（由 `evidence-schema` 统一校验，确保零额外字段 `.strict()`）。
 2. **注册工具实现**：
-   - 领域写算子注册在 [`operators/registry.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-session/src/operators/registry.ts)，MCP 自动发布工具、标注写入语义并通过 `commitOperator` 提交。通用领域只读工具定义在 [`server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts)。
-   - 若为桌面宿主侧查询或投影预览工具，添加到 [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts) 的 `TOOL_NAMES` 与 `createEvidenceTools`，只读工具使用 `READ_ONLY` 注解。
+   - 领域写算子注册在 [`operators/registry.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-model-session/src/operators/registry.ts)，MCP 自动发布工具、标注写入语义并通过 `commitOperator` 提交。通用领域只读工具定义在 [`server/modelTools.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts)。
+   - 若为桌面宿主侧查询或投影预览工具，添加到 [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts) 的 `TOOL_NAMES` 与 `createEvidenceTools`，只读工具使用 `READ_ONLY` 注解。
 3. **补充契约与单测**：在 `libs/evidence-mcp/src/server/toolset.spec.ts` 与 `libs/evidence-mcp/src/server/operatorParity.spec.ts` 覆盖畸形入参拒绝与事务回滚行为，并在 `apps/docs/reference/mcp-tools.md`（及 `/en/` 镜像页）同步工具清单。
 
 ```sh
@@ -77,6 +77,7 @@ pnpm nx test evidence-mcp
 pnpm nx test evidence-evals
 
 # 如需运行真实模型回归 / 能力探索（需配置 OPENAI_API_KEY 或本地端点）
+pnpm examples:fetch
 pnpm evals:capability
 pnpm evals:regression
 ```
@@ -88,6 +89,9 @@ pnpm evals:regression
 所有改动合并前须通过以下自动化防漂移与边界门禁：
 
 ```sh
+pnpm examples:fetch
+pnpm examples:fetch --check
+
 # 1. 静态规范、类型检查与跨层边界负向演练
 pnpm check
 pnpm boundaries:drill
@@ -95,7 +99,7 @@ pnpm boundaries:drill
 # 2. LikeC4 架构模型、官方双语交互站与 PNG 静态图
 pnpm c4:check && pnpm c4:test
 
-# 3. 7 个教学示例模型与导出契约逐字节核验
+# 3. 校验全部教学示例的模型，逐字节核对导出契约
 pnpm nx build cli
 pnpm examples:verify
 

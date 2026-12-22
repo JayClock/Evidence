@@ -57,7 +57,7 @@ pnpm evidence export --workspace "$MODEL_DIR"
 pnpm evidence export --workspace "$MODEL_DIR" --verify
 ```
 
-（若想先对照完整参考模型，可将 `MODEL_DIR` 设为 `examples/commodity-rfp`。）
+若想先对照完整参考模型，在 Evidence 根目录运行 `pnpm examples:fetch commodity-rfp`，再设定 `MODEL_DIR=examples/commodity-rfp`。
 
 将生成的入口与切片索引（而非冗长的自然语言 Spec）交给前后端开发者或编码助手：
 

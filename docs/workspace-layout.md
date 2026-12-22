@@ -201,6 +201,8 @@ The authoritative system, container, and library dependency boundaries (all prod
 pnpm desktop:check                           # package and verify desktop entries and template assets
 pnpm install                                 # from the lockfile
 pnpm install --frozen-lockfile               # dependency install in CI
+pnpm examples:fetch                          # populate ignored examples/ from examples.lock.json
+pnpm examples:fetch --check                  # verify pinned commits and clean working trees
 pnpm api:setup                              # pinned oasdiff for API diff/tests
 pnpm add --filter @evidence/desktop zustand     # add a dep to one project
 pnpm add -Dw vitest                          # add root dev tooling

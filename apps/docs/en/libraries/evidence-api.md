@@ -21,7 +21,7 @@ covers:
 `@evidence/api` projects `DomainModelDocument` inputs into business routes, logical service topology, HAL transition networks, and one self-contained OpenAPI 3.1 document with local references.
 
 - **Runtime Boundary & Entrypoints**: The root `@evidence/api` entrypoint provides Node disk loaders, delivery sync, and published contract readers. Browser and Electron renderer consumers must import the `surface:browser-safe` subpath `@evidence/api/delivery`. Shared cross-library test fixtures are exposed from `@evidence/api/testing`.
-- **Source**: [`libs/evidence-api`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-api) · public entrypoints live at `.`, `./delivery`, and `./testing`.
+- **Source**: [`libs/evidence-api`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-api) · public entrypoints live at `.`, `./delivery`, and `./testing`.
 
 ### Explicit Non-Goals
 

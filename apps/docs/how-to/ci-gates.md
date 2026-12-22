@@ -42,7 +42,7 @@ evidence export --workspace "$MODEL_DIR"
 
 ### 升级工具链与工作流
 
-用支持 `verify contract`、`verify acceptance` 和 `verify contract-fuzz` 的同一 CLI 版本生成 YAML 并在 CI 执行。设置业务仓库变量 `EVIDENCE_CLI_VERSION` 为确切 npm 版本，三个工作流都会安装此版本并缓存 npm 下载。省略版本时从源码构建。显式设置 `EVIDENCE_FRAMEWORK_REF` 时优先构建该 Git 引用，即使同时设有 npm 版本。源码仓库默认是 `JayClock/Evidence`，默认引用是 `main`，可用 `EVIDENCE_FRAMEWORK_REPOSITORY` 指定其他仓库。
+用支持 `verify contract`、`verify acceptance` 和 `verify contract-fuzz` 的同一 CLI 版本生成 YAML 并在 CI 执行。设置业务仓库变量 `EVIDENCE_CLI_VERSION` 为确切 npm 版本，三个工作流都会安装此版本并缓存 npm 下载。省略版本时从源码构建。显式设置 `EVIDENCE_FRAMEWORK_REF` 时优先构建该 Git 引用，即使同时设有 npm 版本。源码仓库默认是 `evidence-modeling/Evidence`，默认引用是 `main`，可用 `EVIDENCE_FRAMEWORK_REPOSITORY` 指定其他仓库。
 
 如果只有工作流模板变化，运行 `export --github-only`。发布格式或模型也有变化时，运行完整 `export`，再运行 `export --verify`。受管 YAML 带有内容摘要。可识别的原版旧工作流可以直接重生成。出现 `WORKFLOW_NOT_MANAGED` 时，将自定义或改动过的文件移出受管路径并备份后再生成。审阅变更，随匹配的工具链设置提交。
 
@@ -116,7 +116,7 @@ evidence verify acceptance --workspace "$MODEL_DIR" --gate dod --baseline-worksp
 
 在 JSON 的 `validation.data` 下查看 `conclusion`、`coverage.executed` 和 `disposition.allowContinue`。验收执行后可用 `acceptance.input` 下的 `current`、`baseline`、`executedSide` 与 `selectionDigest` 核对输入版本、实际执行侧和范围。`passed` 表示本次适用的必需检查实际通过。合法的空阶段或 DoD pending 可以返回 `0`，报告会保留零执行原因或原始失败，验收的 `passed` 为 `false`。显式指定的范围或过滤条件未命中会报错，缺失必需输入或证据会阻断。生成的工作流会在验证失败后尝试上传本次报告，找不到报告文件时上传步骤失败。用 `evidence render --workspace <dir> --report <stage>` 从该次脱敏 JSON 重建报告 Markdown，无需访问服务。
 
-在源码仓库可运行 `pnpm example:order-evolution:accept` 体验回归与增量双门禁，或运行 `pnpm example:freight-dispatch:accept-scoped` 体验自定义 HTTP 桩。入口见[工程工作流专题](/guide/examples#工程工作流专题)。
+在 Evidence 根目录运行 `pnpm examples:fetch` 获取案例。运行 `pnpm example:order-evolution:accept` 体验回归与增量双门禁，或运行 `pnpm example:freight-dispatch:accept-scoped` 体验自定义 HTTP 桩。入口见[工程工作流专题](/guide/examples#工程工作流专题)。
 
 ## OpenAPI 契约模糊测试
 
@@ -134,7 +134,7 @@ evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL" --mo
 
 Evidence 本身不代写前后端业务代码，而是通过导出的标准契约与验收套件把「前后端并行联调」和「后端实现校准」串成自动化流水线：
 
-1. **前端与后端共享类型与 Mock 起点**：`.evidence/delivery/release/openapi.json` 是**零私有扩展（不含 `x-evidence-*`）的标准 OpenAPI 3.1 文档**，并内嵌了基于领域故事生成的请求与只读响应样例。在路线图中的内建生成器落地前（见 [Roadmap](https://github.com/JayClock/Evidence/blob/main/ROADMAP.md)），前后端团队可直接用 `openapi-typescript`、`orval`、Prism 或 MSW 等 OpenAPI 生态工具生成类型定义（DTO / Client Types）与本地 Mock 服务，让前端开发不阻塞于后端实现。
+1. **前端与后端共享类型与 Mock 起点**：`.evidence/delivery/release/openapi.json` 是**零私有扩展（不含 `x-evidence-*`）的标准 OpenAPI 3.1 文档**，并内嵌了基于领域故事生成的请求与只读响应样例。在路线图中的内建生成器落地前（见 [Roadmap](https://github.com/evidence-modeling/Evidence/blob/main/ROADMAP.md)），前后端团队可直接用 `openapi-typescript`、`orval`、Prism 或 MSW 等 OpenAPI 生态工具生成类型定义（DTO / Client Types）与本地 Mock 服务，让前端开发不阻塞于后端实现。
 2. **类 Hurl 思路的黑盒端到端验证流水线**：`.evidence/acceptance/evidence-acceptance.json`（内含 AcceptancePlan，另附生成的 Bruno `.bru` 集合）把领域故事编译成可重复执行的 HTTP 验证流水线——与 Hurl 等声明式 HTTP 测试工具同源，但内置了对 `Location` 与 HAL 超媒体链路的动态追踪、异步 `ev:result` 轮询、`readOnly` 派生字段覆盖拒收（HTTP `422` / `409`）与响应 Schema 漂移检查。本地切片式迭代开发可参阅 [用 Evidence 驱动 AI Coding](./ai-coding-workflow)。
 
 <span id="演示-·-核对产物并验收逾期付款"></span>

@@ -16,6 +16,8 @@ covers:
 
 After [installing the CLI from npm](../guide/installation), run `evidence --help` or `evidence --version` in your project. Source examples below use `pnpm evidence`; replace it with `evidence` when using the installed CLI.
 
+For commands that use `examples/`, run `pnpm examples:fetch` from the Evidence root first. With an independent [example checkout](../guide/examples), pass the folder containing `.evidence/` to `--workspace`.
+
 ## Global Options
 
 - `--workspace <dir>`: Target project root containing `.evidence/` (defaults to auto-discovery from current working directory).

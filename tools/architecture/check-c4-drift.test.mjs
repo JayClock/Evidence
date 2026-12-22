@@ -222,7 +222,7 @@ test('requires explicit LikeC4 HTML entrypoints in both locales', (t) => {
     ['en', 'apps/docs/en/architecture', 'README.en.md'],
     ['zh', 'apps/docs/architecture', 'README.md'],
   ];
-  const published = 'https://jayclock.github.io/Evidence';
+  const published = 'https://evidence-modeling.github.io/Evidence';
   const view = 'index';
   const expectedErrors = [];
 

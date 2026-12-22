@@ -16,6 +16,8 @@ covers:
 
 通过 [npm 安装 CLI](../guide/installation) 后，在业务仓库运行 `evidence --help` 或 `evidence --version`。下文的源码示例使用 `pnpm evidence`；使用已安装的 CLI 时，将它替换为 `evidence`。
 
+下文命令用到 `examples/` 时，先在 Evidence 根目录运行 `pnpm examples:fetch`。若已单独下载[示例](../guide/examples)，用 `--workspace` 指向包含 `.evidence/` 的目录。
+
 ## 全局选项
 
 - `--workspace <dir>`：指定包含 `.evidence/` 的业务工作区根目录；省略时从当前工作目录向上自动发现。

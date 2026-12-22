@@ -19,7 +19,7 @@ covers:
 `@evidence/cel` is the universal CEL expression engine and static analysis package of Evidence (`layer:domain`, `platform:universal`, `scope:model`). Built on `@marcbachmann/cel-js`, it supplies **a single native CEL compiler/evaluator, static type checker, lexical diagnostics, and lossless JSON boundary codecs** for the desktop expression editor, model gates, and offline story replay.
 
 - **Runtime Boundary**: Pure computation with zero I/O—safe in browsers, Electron renderers, and Node services. Exposes both the root entrypoint `@evidence/cel` and the AST subpath `@evidence/cel/ast`.
-- **Source**: [`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel) · public exports live at `.` and `./ast`.
+- **Source**: [`libs/evidence-cel`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-cel) · public exports live at `.` and `./ast`.
 
 ### Explicit Non-Goals
 

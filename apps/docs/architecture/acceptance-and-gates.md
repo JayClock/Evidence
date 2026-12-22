@@ -91,6 +91,7 @@ import { withBase } from 'vitepress'
 pnpm nx run-many -t test -p evidence-acceptance-compiler,evidence-acceptance,evidence-delivery-pipeline
 
 # 2. 对内置参考后端跑通真实端到端 HTTP 验收
+pnpm examples:fetch
 pnpm nx build cli
 pnpm example:commodity-rfp:accept
 

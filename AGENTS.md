@@ -5,6 +5,8 @@ The workspace uses Node.js and pnpm. `pnpm install` installs workspace dependenc
 - The model checks, derived documents and API projection are TypeScript commands in `libs/`. See [ENVIRONMENT.md](ENVIRONMENT.md).
 - There is no skill tree. The modeling instructions and the JSON Schemas ship inside the libraries that read them, so a project only holds its `.evidence/` sources and the desktop discovers no instructions from a working copy.
 
+The [examples](docs/examples.en.md) are independent Git repositories. Run `pnpm examples:fetch` from the Evidence root to populate the ignored `examples/` directory at the revisions in `examples.lock.json`. Use `pnpm examples:fetch commodity-rfp` for a single workspace. Run `pnpm examples:fetch --check` to verify pinned revisions and clean working trees. Review and commit model changes in the corresponding example repository.
+
 ## Workspace
 
 One pnpm workspace, two directories: `apps/` (runnable) and `libs/` (TypeScript libraries). Package-manager settings live in `pnpm-workspace.yaml`, not `.npmrc`.

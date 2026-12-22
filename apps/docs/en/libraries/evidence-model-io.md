@@ -18,7 +18,7 @@ covers:
 `@evidence/model-io` is the Node.js workspace and disk adapter layer of Evidence (`layer:io`, `platform:node`, `scope:model`). It provides **workspace discovery, atomic `.evidence/model/` reads and writes, deterministic content digests, shared config validation, and managed GitHub workflow synchronization** for the CLI runtime and sensors.
 
 - **Runtime Boundary**: Depends on `node:fs`, `node:crypto`, and `node:path`—import only from Node process entrypoints (CLI runtime, sensors, or Node scripts). Pure in-memory parsing and serialization live in `evidence-model-core`.
-- **Source**: [`libs/evidence-model-io`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-io) · all public APIs are exported from `@evidence/model-io`.
+- **Source**: [`libs/evidence-model-io`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-model-io) · all public APIs are exported from `@evidence/model-io`.
 
 ### Explicit Non-Goals
 

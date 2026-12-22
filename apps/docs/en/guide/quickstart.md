@@ -7,24 +7,26 @@ nxProjects:
 nxTargets:
   - cli:build
 covers:
-  - examples/commodity-rfp/.evidence/model/model.json
+  - examples.lock.json
+  - tools/examples/fetch.mjs
 ---
 
 # 5-Minute Quickstart
 
 This walkthrough uses the completed `examples/commodity-rfp` workspace to answer a concrete question: **when a supplier quotes 12 units at 1,250 minor currency units each, who determines the order total, and which receipts authorize payment, delivery, and invoicing?**
 
-Steps 1–4 run offline with no AI API key or external service required; the final HTTP acceptance section uses the bundled zero-dependency reference server.
+Once you have installed dependencies and fetched the example, you can inspect the model and replay stories offline. No AI API key or external database is required. The HTTP acceptance section uses the example’s local reference server.
 
 ## Step 1: Build the CLI and Inspect the Model
 
-If you have not installed dependencies yet, follow [Installation & Setup](./installation) first. From the repository root:
+Follow [Installation & Setup](./installation) to clone Evidence and install dependencies. Run all `pnpm` commands from the Evidence root. The first command fetches the [Commodity RFP repository](https://github.com/evidence-modeling/example-commodity-rfp) at the revision in `examples.lock.json`.
 
 ::: tip Choosing Your CLI Setup
-This walkthrough runs the CLI from a local source build (`pnpm nx build cli`). You can also install the standalone CLI with `npm install -g @jayclock/evidence-cli`, or grab a Desktop installer from [GitHub Releases](https://github.com/JayClock/Evidence/releases).
+To explore the model separately, clone the example or use **Code → Download ZIP** and extract it. Open the folder containing `.evidence/` in the [desktop app](https://github.com/evidence-modeling/Evidence/releases), or pass it to the [npm CLI](./installation) with `--workspace`. For the reference service scripts, use the source checkout below.
 :::
 
 ```sh
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence inspect --workspace examples/commodity-rfp
 ```

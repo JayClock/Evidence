@@ -25,10 +25,10 @@ artifacts contain the seven `.tgz` files and `SHA256SUMS.txt`.
 
 ## Configure npm and create a release
 
-1. In `JayClock/Evidence`, protect the GitHub environment named `npm` with
+1. In `evidence-modeling/Evidence`, protect the GitHub environment named `npm` with
    reviewers and allow only `cli-v*` tags to deploy to it.
 2. Configure a [trusted publisher](https://docs.npmjs.com/trusted-publishers) for
-   **each** of the seven npm packages: GitHub owner `JayClock`, repository
+   **each** of the seven npm packages: GitHub owner `evidence-modeling`, repository
    `Evidence`, workflow filename `release-cli.yml`, environment `npm`. Use a
    GitHub-hosted runner. If a package must be published once before its trusted
    publisher can be configured, temporarily set a narrowly scoped granular

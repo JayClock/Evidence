@@ -91,10 +91,11 @@ Three packages take a validated model and its projected contract from in-memory 
 pnpm nx run-many -t test -p evidence-acceptance-compiler,evidence-acceptance,evidence-delivery-pipeline
 
 # 2. Run end-to-end HTTP acceptance against the bundled reference server
+pnpm examples:fetch
 pnpm nx build cli
 pnpm example:commodity-rfp:accept
 
-# 3. Verify all 7 graded examples (check, story parity, export --verify)
+# 3. Verify all business examples and workflows (check, story parity, export --verify)
 pnpm examples:verify
 ```
 

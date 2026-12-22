@@ -15,7 +15,7 @@ covers:
 
 本模块位于 `layer:projection`（`scope:api`），负责把领域模型与故事**确定性地投影为可审查的 HTTP 契约、超媒体导航与服务拓扑**，并且绝不反向依赖验收执行层或捏造模型之外的接口。
 
-- **源码位置**：[`libs/evidence-api`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-api)
+- **源码位置**：[`libs/evidence-api`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-api)
 - **边界约束**：标记 `surface:browser-safe`，允许桌面端交付中心直接导入投影逻辑进行实时预览；禁止依赖 `evidence-acceptance`、`@usebruno/lang` 或原生 `oasdiff`。
 
 ---
@@ -83,6 +83,7 @@ covers:
 pnpm nx test evidence-api
 
 # 内存重投影并与工作区已提交发布物逐字节比对
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```

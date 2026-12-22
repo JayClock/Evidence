@@ -39,7 +39,7 @@ const version = await cliVersion();
 releaseTag(version);
 const cliDir = path.join(stageDir, 'cli');
 const dist = path.join(cliDir, 'dist');
-const repo = 'https://github.com/JayClock/Evidence';
+const repo = 'https://github.com/evidence-modeling/Evidence';
 const metadata = {
   version,
   license: 'MIT',

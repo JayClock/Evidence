@@ -6,9 +6,9 @@
 
 在提交 Issue 前，请先排查以下资源：
 
-1. **在线文档与排错指南**：查看 [使用文档](https://jayclock.github.io/Evidence/) 与 [常见问题与排错](https://jayclock.github.io/Evidence/how-to/troubleshooting)。
-2. **检查已有示例**：仓库内的 [7 个可运行示例](examples/README.md) 覆盖常见契约、CEL 派生、跨合同 `plays_role` 与异常分支模式。
-3. **搜索已有 Issue**：查看是否已有相同问题或讨论在 [GitHub Issues](https://github.com/JayClock/Evidence/issues) 中记录。
+1. **在线文档与排错指南**：查看 [使用文档](https://evidence-modeling.github.io/Evidence/) 与 [常见问题与排错](https://evidence-modeling.github.io/Evidence/how-to/troubleshooting)。
+2. **检查已有示例**：[分级案例索引](docs/examples.md) 覆盖常见契约、CEL 派生、跨合同 `plays_role` 与异常分支模式。
+3. **搜索已有 Issue**：查看是否已有相同问题或讨论在 [GitHub Issues](https://github.com/evidence-modeling/Evidence/issues) 中记录。
 
 若仍无法解决，请按对应模板提交 Issue：
 
@@ -22,9 +22,9 @@
 
 Before opening an issue, check these resources:
 
-1. **Documentation & Troubleshooting**: Browse the [English Handbook](https://jayclock.github.io/Evidence/en/) and [Troubleshooting Guide](https://jayclock.github.io/Evidence/en/how-to/troubleshooting).
-2. **Runnable Workspaces**: Review the [7 graded examples](examples/README.en.md) covering CEL derivations, cross-contract `plays_role`, and breach branching.
-3. **Existing Issues**: Search [GitHub Issues](https://github.com/JayClock/Evidence/issues) to see if your question has already been answered.
+1. **Documentation & Troubleshooting**: Browse the [English Handbook](https://evidence-modeling.github.io/Evidence/en/) and [Troubleshooting Guide](https://evidence-modeling.github.io/Evidence/en/how-to/troubleshooting).
+2. **Runnable Workspaces**: Review the [graded examples](docs/examples.en.md) covering CEL derivations, cross-contract `plays_role`, and breach branching.
+3. **Existing Issues**: Search [GitHub Issues](https://github.com/evidence-modeling/Evidence/issues) to see if your question has already been answered.
 
 When opening a new report:
 

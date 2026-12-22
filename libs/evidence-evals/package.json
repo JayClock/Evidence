@@ -37,7 +37,7 @@
         "inputs": [
           "...",
           "{workspaceRoot}/apps/desktop/src/renderer/components/dashboard/presets.ts",
-          "{workspaceRoot}/examples/{column-subscription,commodity-rfp,freight-dispatch,multi-channel-retail,video-vip-membership}/.evidence/**/*"
+          "{workspaceRoot}/examples.lock.json"
         ]
       },
       "eval-regression": {

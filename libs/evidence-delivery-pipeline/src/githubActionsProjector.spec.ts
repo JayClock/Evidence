@@ -98,7 +98,7 @@ describe('native GitHub workflows', () => {
           if: source,
           with: {
             repository:
-              "${{ vars.EVIDENCE_FRAMEWORK_REPOSITORY || 'JayClock/Evidence' }}",
+              "${{ vars.EVIDENCE_FRAMEWORK_REPOSITORY || 'evidence-modeling/Evidence' }}",
             ref: "${{ vars.EVIDENCE_FRAMEWORK_REF || 'main' }}",
             path: '.evidence-toolchain',
             'persist-credentials': false,

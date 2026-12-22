@@ -40,6 +40,10 @@ Workspace libraries resolve from TypeScript `src/` via the `@evidence/source` ex
 
 ---
 
+### Missing example workspace or unexpected revision
+
+A fresh Evidence checkout contains `examples.lock.json`. Run `pnpm examples:fetch` from the Evidence root to populate `examples/`, then `pnpm examples:fetch --check` to check for local changes and mismatched commits. Fetch updates only clean repositories with a detached HEAD. If you checked out a branch, save your changes there before detaching HEAD in the example repository and fetching again.
+
 ## Checks, Export Sync & Stories
 
 ### 4. `evidence export --verify` reports out-of-sync deliverables

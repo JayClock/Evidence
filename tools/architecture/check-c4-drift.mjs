@@ -303,7 +303,7 @@ export function imageUrl(locale, view) {
 
 export function checkArchitectureReferences(rootDir, views) {
   const errors = [];
-  const published = 'https://jayclock.github.io/Evidence';
+  const published = 'https://evidence-modeling.github.io/Evidence';
   for (const locale of LOCALES) {
     const docsDir =
       locale === 'en' ? 'apps/docs/en/architecture' : 'apps/docs/architecture';

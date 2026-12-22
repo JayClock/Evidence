@@ -12,7 +12,9 @@ on:
       - 'libs/evidence-fulfillment/**'
       - 'libs/evidence-model-session/**'
       - 'libs/evidence-evals/**'
-      - 'examples/**'
+      - 'examples.lock.json'
+      - 'tools/examples/fetch.mjs'
+      - 'tools/example-workspaces.mjs'
       - '.github/workflows/agent-evals.yml'
       - 'pnpm-lock.yaml'
   workflow_dispatch:

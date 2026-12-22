@@ -38,6 +38,7 @@
         "options": {
           "parallel": false,
           "commands": [
+            "node tools/examples/fetch.mjs --check",
             "node tools/check-domain-naming.mjs",
             "node tools/check-fulfillment-actions.mjs",
             "node tools/verify-fulfillment-examples.mjs"

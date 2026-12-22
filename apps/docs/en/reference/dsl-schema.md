@@ -15,16 +15,16 @@ covers:
 
 Evidence captures business agreements in a language-independent JSON AST (`ruleLanguage: "CEL"`). All 10 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
 
-- [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
-- [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
-- [`relationship.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/relationship.schema.json)
-- [`rule.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/rule.schema.json)
-- [`story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
-- [`domain-story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/domain-story.schema.json)
-- [`journey.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/journey.schema.json)
-- [`workspace-config.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/workspace-config.schema.json)
-- [`compiled-model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/compiled-model.schema.json) (compiled document snapshot emitted by `evidence compile`)
-- [`traceability.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/traceability.schema.json) (attribute lineage graph emitted by `evidence lineage`)
+- [`model.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
+- [`entity.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
+- [`relationship.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/relationship.schema.json)
+- [`rule.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/rule.schema.json)
+- [`story.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
+- [`domain-story.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/domain-story.schema.json)
+- [`journey.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/journey.schema.json)
+- [`workspace-config.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/workspace-config.schema.json)
+- [`compiled-model.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/compiled-model.schema.json) (compiled document snapshot emitted by `evidence compile`)
+- [`traceability.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/traceability.schema.json) (attribute lineage graph emitted by `evidence lineage`)
 
 ## 1. Model Manifest (`model.json`)
 
@@ -122,7 +122,7 @@ A file declares `type: "domain_story"`, a unique `id`, `title`, `contextRef`, `r
 - Use `create` for a root. To create a child, set `parentStepRef` to an earlier step for its parent. `read`, `update`, `replace` and `delete` take a `targetStepRef` to an earlier live instance. Reads and deletes have no inputs. `immutable: true` on a participant attribute excludes it from all request bodies. Evidence attributes cannot use it.
 - A `precondition` with `trigger.event: "before_write"` compares `previous` and `next`. The former is null on create and the latter is null on delete. An `invariant` with `trigger.event: "on_write"` checks the candidate tree before commit. Both use the participant UUID as `trigger.subjectRef`. Bind `column` to the column UUID to require `column.status == 'published' ? size(column.chapters) >= 1 : true`.
 
-See the [complete publishing lifecycle](https://github.com/JayClock/Evidence/blob/main/examples/column-subscription/.evidence/model/domain-stories/domain-story--column-lifecycle.json). The compiler captures generated IDs and the latest strong aggregate ETag for subsequent writes.
+See the [complete publishing lifecycle](https://github.com/evidence-modeling/example-column-subscription/blob/main/.evidence/model/domain-stories/domain-story--column-lifecycle.json). The compiler captures generated IDs and the latest strong aggregate ETag for subsequent writes.
 
 ## 7. Journeys (`journeys/*.json`)
 

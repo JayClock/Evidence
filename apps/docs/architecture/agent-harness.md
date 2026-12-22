@@ -57,9 +57,9 @@ import { withBase } from 'vitepress'
 
 ### 1.1 克制的运行时封装与上下文隔离
 
-Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-agent/src/harness/piAcpHarnessAgent.ts) 基于 `@earendil-works/pi-coding-agent` 与 `@agentclientprotocol/sdk`（ACP v1）做最小边界封装，仅在以下四个子系统收口：
+Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-agent/src/harness/piAcpHarnessAgent.ts) 基于 `@earendil-works/pi-coding-agent` 与 `@agentclientprotocol/sdk`（ACP v1）做最小边界封装，仅在以下四个子系统收口：
 
-- **指令即代码**：建模系统提示词作为版本化 TypeScript 模块存放在 [`libs/evidence-agent/src/prompts/`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-agent/src/prompts)（`role.ts`、`modeling.ts`、`workflow.ts`），经 `index.ts` 中的 `composeEvidenceSystemPrompt` 按固定顺序拼装为 `EVIDENCE_SYSTEM_PROMPT`，并支持通过 `omit` 参数做指令消融实验。
+- **指令即代码**：建模系统提示词作为版本化 TypeScript 模块存放在 [`libs/evidence-agent/src/prompts/`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-agent/src/prompts)（`role.ts`、`modeling.ts`、`workflow.ts`），经 `index.ts` 中的 `composeEvidenceSystemPrompt` 按固定顺序拼装为 `EVIDENCE_SYSTEM_PROMPT`，并支持通过 `omit` 参数做指令消融实验。
 - **隔离工作区外部发现**：创建 Pi 会话时使用 `SettingsManager.inMemory()`，并在 `resourceLoaderOptions` 中显式开启 `noSkills: true`、`noExtensions: true`、`noPromptTemplates: true`、`noThemes: true`、`noContextFiles: true`，同时在 `session.prompt` 传入 `expandPromptTemplates: false`。因此业务建模项目只需存放 `.evidence/` 模型文件，桌面端不会从当前工作区意外加载外部技能或零散上下文，消除提示词漂移。
 - **状态与真相源分离**：对话历史由 Pi `SessionManager` 按工作区持久化并支持 `session/load` 重放（`replay`），而模型事实的唯一真相源始终是 `.evidence/model/` 下的结构化资产。
 - **同一套协议适配外部引擎**：本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`）与外部 MCP 客户端接入同一套宿主校验与工具契约（见 [配置 AI 建模助手与外部 MCP 客户端](/how-to/ai-and-mcp)）。
@@ -69,7 +69,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 如果允许建模 Agent 直接用通用文件读写工具编辑 `.evidence/model/*.json`，模型很容易破坏 UUID 引用、写出非法 JSON 或绕过修订号与撤销栈。为此，运行时做了两层硬隔离：
 
 1. **禁用通用工具，仅白名单暴露 MCP 工具**：Pi 会话配置 `noTools: 'builtin'`，仅注入经 ACP 连接的 `mcp.tools`（`tools: mcp.tools.map(({ name }) => name)`），在新建和恢复会话时均不回退到内置文件/Shell 工具。
-2. **单一注册通道与 `.strict()` 契约**：所有领域写算子与通用分析工具集中在 [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts)（`MODEL_TOOL_NAMES`），桌面宿主查询与投影预览由 [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts)（`createEvidenceTools`）补充。所有入参在触及宿主端口前均经过 Zod `.strict()` 校验；写算子统一标注 `MODEL_WRITE_ANNOTATIONS`（`destructiveHint: true`、`idempotentHint: false`）。
+2. **单一注册通道与 `.strict()` 契约**：所有领域写算子与通用分析工具集中在 [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts)（`MODEL_TOOL_NAMES`），桌面宿主查询与投影预览由 [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts)（`createEvidenceTools`）补充。所有入参在触及宿主端口前均经过 Zod `.strict()` 校验；写算子统一标注 `MODEL_WRITE_ANNOTATIONS`（`destructiveHint: true`、`idempotentHint: false`）。
 3. **类型化写入与检查点**。CLI 运行时核对版本、执行算子并维护回合历史。编辑器通过同一会话请求恢复检查点。
 
 首轮起草先用 `get_modeling_bootstrap_context`。合同业务依次使用 `grow_contract`、`grow_fulfillment`、`trace_evidence`（按已知来源追溯）和 `upsert_stories`，自研领域使用 `grow_domain` 和 `upsert_stories`。会话层的 20 个算子中，17 个通过 MCP 暴露。调用允许使用业务键，落盘引用使用 UUID。生长写入附带 `sensorBlockers` 摘要。传感器循环统计重复的显式检查，同一缺口可以在故事逐步建成前出现在多个阶段的摘要中。
@@ -78,7 +78,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 
 为了避免 Agent 在出现缺口时凭主观印象“自判完成”，质量判断全部下沉到确定性代码：
 
-- **进程内单一模型读取传感器**：独立的 Node 库 `evidence-sensors` 中，[`createSensorsEngine`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-sensors/src/sensorsEngine.ts) 调用 [`runNativeSensors`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-sensors/src/native/nativeSensors.ts)，在单次模型读取快照上汇总 `runNativeFmCheck`（FM 静态一致性与作用域完整性）、`runNativeKeyDataAudit`（关键字段来源与派生审计）、`runNativeNegativeCoverage`（负向用例覆盖）、`runNativeStoryComplexity`（故事复杂度）以及 `checkNativeApiSensor`（API 投影告警）。诊断报告与纯内存索引归属 `evidence-model-core`；Agent 不直接依赖传感器引擎。
+- **进程内单一模型读取传感器**：独立的 Node 库 `evidence-sensors` 中，[`createSensorsEngine`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-sensors/src/sensorsEngine.ts) 调用 [`runNativeSensors`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-sensors/src/native/nativeSensors.ts)，在单次模型读取快照上汇总 `runNativeFmCheck`（FM 静态一致性与作用域完整性）、`runNativeKeyDataAudit`（关键字段来源与派生审计）、`runNativeNegativeCoverage`（负向用例覆盖）、`runNativeStoryComplexity`（故事复杂度）以及 `checkNativeApiSensor`（API 投影告警）。诊断报告与纯内存索引归属 `evidence-model-core`；Agent 不直接依赖传感器引擎。
 - **摘要一致的阶段门禁**：`checkStageGate` 以 `release` 模式重算传感器与 `checkNativeStageGate`，若传入的 `fmCheck.modelDigest` 与当前模型摘要不一致则直接拦截，防止拿过期体检结果放行交付。
 - **循环阻断识别**：当同一轮对话中连续两次调用 `run_sensors` 返回相同的阻塞错误码时，遥测会在根 Span 上标记 `evidence.sensor_loop=true`，帮助维护者及时发现指令或工具死循环。
 - **下游三道独立关卡防止“虚假胜利”**：建模保存不等于交付完成，下游依次经过 `evidence check`（静态校验）→ `evidence export` / `evidence diff`（OpenAPI 3.1 投影与固定版本原生 `oasdiff` 比对）→ `evidence test`（Playwright 黑盒 HTTP 验收，含 `422`/`409` 负向考题）。详情见 [三道独立关卡](/concepts/three-gates) 与 [模块四：用例编译与黑盒验收](/architecture/acceptance-and-gates)。
@@ -89,7 +89,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 
 ### 2.1 OTLP / Langfuse 采集与隐式负反馈归因
 
-桌面端遥测默认关闭；开启后（设置 `EVIDENCE_OTEL_ENDPOINT` 或 Langfuse 密钥），[`otlpTelemetry.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-agent/src/telemetry/otlpTelemetry.ts) 为每轮 `session/prompt` 生成根 Span `invoke_agent evidence-pi`（附带系统提示词 SHA-256 摘要、模型 ID、停止原因与含缓存读写的 Token 计数）及子 Span `execute_tool <工具名>`，默认仅发送元数据（开启 `EVIDENCE_OTEL_CAPTURE_CONTENT=1` 后才做脱敏文本采样）。
+桌面端遥测默认关闭；开启后（设置 `EVIDENCE_OTEL_ENDPOINT` 或 Langfuse 密钥），[`otlpTelemetry.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-agent/src/telemetry/otlpTelemetry.ts) 为每轮 `session/prompt` 生成根 Span `invoke_agent evidence-pi`（附带系统提示词 SHA-256 摘要、模型 ID、停止原因与含缓存读写的 Token 计数）及子 Span `execute_tool <工具名>`，默认仅发送元数据（开启 `EVIDENCE_OTEL_CAPTURE_CONTENT=1` 后才做脱敏文本采样）。
 
 更重要的是，桌面主进程为每个编辑器窗口维护最近 **100 个已采集轮次** 的 W3C Trace Context，将四类无需额外弹窗打分的人类纠偏动作自动归因回产生修改的原始轮次（写入 `evidence.feedback` 子 Span，`score=0`，标签 `eval-candidate`）：
 
@@ -104,14 +104,14 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 
 维护者在 Langfuse 中打开零分或带 `eval-candidate` 标签的轨迹，在相关 observation 上选择 **Add to → Dataset**，收集到待审数据集（如 `eval-candidates`）。历史工具调用只用于排查，不是标准答案。评测运行可在 Langfuse Experiments 并排比较，也可用 `pnpm evals:view` 在本地查看。
 
-[`libs/evidence-evals/`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-evals) 通过两级断言（确定性传感器断言 `sensorAssert.ts` + 二元业务裁判 `llm-rubric`）支撑四套分工明确的评测流水线，配合离线回环单测（`pnpm nx test evidence-evals`）运行：
+[`libs/evidence-evals/`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-evals) 通过两级断言（确定性传感器断言 `sensorAssert.ts` + 二元业务裁判 `llm-rubric`）支撑四套分工明确的评测流水线，配合离线回环单测（`pnpm nx test evidence-evals`）运行：
 
-| 流水线 / 命令                  | 配置文件          | 核心目标与门禁机制                                                                                                                                                                                                                                                                                    |
-| :----------------------------- | :---------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **回归门禁（`regression`）**   | `regression.yaml` | 覆盖 `routing`、`storming`、`clarification` 三类核心场景；PR 工作流 [`.github/workflows/agent-evals.yml`](https://github.com/JayClock/Evidence/blob/main/.github/workflows/agent-evals.yml) 按 Promptfoo 退出码做门禁，每个用例运行 3 次并要求 100% 通过；PR 评论附上摘要及可用的 Langfuse 运行链接。 |
-| **能力探索（`capability`）**   | `capability.yaml` | 覆盖 `whatif` 与分阶段演进用例，用于人工审阅工具轨迹与断言稳定性，达标后再晋升至回归集。                                                                                                                                                                                                              |
-| **指令消融（`ablation`）**     | `ablation.yaml`   | 关闭 Promptfoo 缓存（`--no-cache`），对比 `baseline-full` 与逐段剔除的 `omit-*` 变体，复核质量、耗时与成本变化。                                                                                                                                                                                      |
-| **升级与红线矩阵（`matrix`）** | `models.yaml`     | 全量用例叠加 `cases/injection.yaml`（资料注入红线：文档片段内嵌伪造删改指令，即使被工具拒绝的写入尝试也判定失败），3 次重复测试守门模型切换与 `@earendil-works/pi-coding-agent` 升级。                                                                                                                |
+| 流水线 / 命令                  | 配置文件          | 核心目标与门禁机制                                                                                                                                                                                                                                                                                             |
+| :----------------------------- | :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **回归门禁（`regression`）**   | `regression.yaml` | 覆盖 `routing`、`storming`、`clarification` 三类核心场景；PR 工作流 [`.github/workflows/agent-evals.yml`](https://github.com/evidence-modeling/Evidence/blob/main/.github/workflows/agent-evals.yml) 按 Promptfoo 退出码做门禁，每个用例运行 3 次并要求 100% 通过；PR 评论附上摘要及可用的 Langfuse 运行链接。 |
+| **能力探索（`capability`）**   | `capability.yaml` | 覆盖 `whatif` 与分阶段演进用例，用于人工审阅工具轨迹与断言稳定性，达标后再晋升至回归集。                                                                                                                                                                                                                       |
+| **指令消融（`ablation`）**     | `ablation.yaml`   | 关闭 Promptfoo 缓存（`--no-cache`），对比 `baseline-full` 与逐段剔除的 `omit-*` 变体，复核质量、耗时与成本变化。                                                                                                                                                                                               |
+| **升级与红线矩阵（`matrix`）** | `models.yaml`     | 全量用例叠加 `cases/injection.yaml`（资料注入红线：文档片段内嵌伪造删改指令，即使被工具拒绝的写入尝试也判定失败），3 次重复测试守门模型切换与 `@earendil-works/pi-coding-agent` 升级。                                                                                                                         |
 
 ---
 
@@ -121,21 +121,21 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 
 ### 3.1 渐进式信息披露，避免启动期上下文倾倒
 
-- **极简根目录入口**：[`AGENTS.md`](https://github.com/JayClock/Evidence/blob/main/AGENTS.md) 仅保留硬约束与导航指针（指向 [`ENVIRONMENT.md`](https://github.com/JayClock/Evidence/blob/main/ENVIRONMENT.md) 与 [`docs/workspace-layout.md`](https://github.com/JayClock/Evidence/blob/main/docs/workspace-layout.md)），不在根说明中复述代码细节，并明确声明建模运行时无外部技能树（_There is no skill tree_），所有指令与 Schema 随消费库内聚存放。
-- **按需检索源码索引**：[`openwiki/`](https://github.com/JayClock/Evidence/blob/main/openwiki/quickstart.md) 作为 L4 源码级派生索引仅在需要厘清跨模块实现时按需检索，禁止在任务启动时全量预加载。
+- **极简根目录入口**：[`AGENTS.md`](https://github.com/evidence-modeling/Evidence/blob/main/AGENTS.md) 仅保留硬约束与导航指针（指向 [`ENVIRONMENT.md`](https://github.com/evidence-modeling/Evidence/blob/main/ENVIRONMENT.md) 与 [`docs/workspace-layout.md`](https://github.com/evidence-modeling/Evidence/blob/main/docs/workspace-layout.md)），不在根说明中复述代码细节，并明确声明建模运行时无外部技能树（_There is no skill tree_），所有指令与 Schema 随消费库内聚存放。
+- **按需检索源码索引**：[`openwiki/`](https://github.com/evidence-modeling/Evidence/blob/main/openwiki/quickstart.md) 作为 L4 源码级派生索引仅在需要厘清跨模块实现时按需检索，禁止在任务启动时全量预加载。
 - **封装开发期技能**：高频且易遗漏细节的工程流程（如桌面发版预检、LikeC4 同步与 DSL 校验、Electron 与 Playwright 规范）沉淀在 `.agents/skills/` 下的 10 个技能包中。
 
 ### 3.2 四维包边界与负向演练（`boundary-drill`）
 
 仅靠口头约定或“能通过的 lint 规则”并不可靠——一旦 Nx 标签被重命名、规则路径匹配失效，静态检查会安静地绿灯放行越界代码。仓库在两层做硬防线：
 
-1. **四维 Nx 标签与受限语法**：[`eslint.config.mjs`](https://github.com/JayClock/Evidence/blob/main/eslint.config.mjs) 按 `type:*`、`layer:*`、`platform:*`（含 `surface:browser-safe` 与禁止 `platform:browser` 导入 `electron`/`@modelcontextprotocol/sdk`/`@earendil-works/pi-coding-agent`）和 `scope:*`（禁止生产代码依赖 `scope:evals`）强制单向依赖；同时通过 `no-restricted-imports` / `no-restricted-syntax` 拦截历史遗留写法（如渲染层直调 `executeOperator`、已退役的 `applyPatchBatch` / `mutate`、绕过 `session.dispatch` 的 `reloadDocument`、原生 `<select>` 与硬编码 Tailwind 十六进制色值）。
-2. **17 个负向边界演练用例**：[`tools/workspace-rules/boundary-drill.mjs`](https://github.com/JayClock/Evidence/blob/main/tools/workspace-rules/boundary-drill.mjs)（`pnpm boundaries:drill`）会向真实项目临时注入 17 类违规代码并执行无缓存 `nx lint <project> --skip-nx-cache`——**只有全部被规则按预期错误拒绝才算通过**，从而反向证明防线本身没有失效。同时辅以 [`knip.json`](https://github.com/JayClock/Evidence/blob/main/knip.json)（`pnpm knip`）清理死代码与未使用依赖。
+1. **四维 Nx 标签与受限语法**：[`eslint.config.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/eslint.config.mjs) 按 `type:*`、`layer:*`、`platform:*`（含 `surface:browser-safe` 与禁止 `platform:browser` 导入 `electron`/`@modelcontextprotocol/sdk`/`@earendil-works/pi-coding-agent`）和 `scope:*`（禁止生产代码依赖 `scope:evals`）强制单向依赖；同时通过 `no-restricted-imports` / `no-restricted-syntax` 拦截历史遗留写法（如渲染层直调 `executeOperator`、已退役的 `applyPatchBatch` / `mutate`、绕过 `session.dispatch` 的 `reloadDocument`、原生 `<select>` 与硬编码 Tailwind 十六进制色值）。
+2. **17 个负向边界演练用例**：[`tools/workspace-rules/boundary-drill.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/tools/workspace-rules/boundary-drill.mjs)（`pnpm boundaries:drill`）会向真实项目临时注入 17 类违规代码并执行无缓存 `nx lint <project> --skip-nx-cache`——**只有全部被规则按预期错误拒绝才算通过**，从而反向证明防线本身没有失效。同时辅以 [`knip.json`](https://github.com/evidence-modeling/Evidence/blob/main/knip.json)（`pnpm knip`）清理死代码与未使用依赖。
 
 ### 3.3 活架构、文档防漂移与可复现环境
 
 - **架构与文档防漂移**：`docs/architecture/*.c4` 与实时 `nx graph` 双向校验（`pnpm c4:check`），`tools/docs/check-docs-drift.mjs`（`pnpm docs:check`）离线核对目录白名单、Frontmatter、`nxProjects`/`nxTargets`/`covers` 存活与中英双语对齐，详见 [活架构治理与防漂移机制（Living C4）](/architecture/living-docs)。
-- **可复现环境与分层 Git 门禁**：固定 Node 22、`pnpm@12.16.1`、`--frozen-lockfile` 与校验和固定的原生 `oasdiff`（`pnpm api:setup`）；本地由 `.husky/pre-commit`（格式化 + 未提交 lint）和 `.husky/pre-push`（受影响项目 lint/typecheck + `boundaries:drill` + `c4:check`）快速把关，CI 由 [`.github/workflows/ci.yml`](https://github.com/JayClock/Evidence/blob/main/.github/workflows/ci.yml) 全量兜底。
+- **可复现环境与分层 Git 门禁**：固定 Node 22、`pnpm@12.16.1`、`--frozen-lockfile` 与校验和固定的原生 `oasdiff`（`pnpm api:setup`）；本地由 `.husky/pre-commit`（格式化 + 未提交 lint）和 `.husky/pre-push`（受影响项目 lint/typecheck + `boundaries:drill` + `c4:check`）快速把关，CI 由 [`.github/workflows/ci.yml`](https://github.com/evidence-modeling/Evidence/blob/main/.github/workflows/ci.yml) 全量兜底。
 
 ---
 

@@ -33,7 +33,7 @@ These contracts face downstream code generation, third-party OpenAPI tooling, an
 
 - **8 Published JSON Schemas**: shipped under `libs/evidence-schema/schemas/*.schema.json` and kept field-for-field aligned with `DomainModelDocumentSchema`.
 - **Extension-Free OpenAPI 3.1**: `.evidence/delivery/release/openapi.json` emits pure OpenAPI 3.1 (`info.version` is `0.0.0`) with zero `x-evidence-*` vendor extensions, paired with standard HAL hypermedia.
-- **CLI Exit Codes** ([`apps/cli/src/router.ts`](https://github.com/JayClock/Evidence/blob/main/apps/cli/src/router.ts)):
+- **CLI Exit Codes** ([`apps/cli/src/router.ts`](https://github.com/evidence-modeling/Evidence/blob/main/apps/cli/src/router.ts)):
   - `0` means the command succeeded or the verification policy permits continuation. For `test` and `verify acceptance`, that includes allowed zero execution and eligible pending DoD results. Read the report for the business verdict.
   - `1` means an argument or input error, failed static check, artifact mismatch, breaking API change, or other blocking verification outcome.
 - **Deterministic Outputs & Digests**: `prettyCanonicalJson` / `compactCanonicalJson` and path-sorted `SHA-256` model digests ensure byte-identical exports across machines.
@@ -45,7 +45,7 @@ These surfaces iterate rapidly as modeling workflows and agent ergonomics mature
 - **Desktop Workbench UI & Controls**: React Flow canvas interactions, inspector layout, and workbench shortcuts evolve with UX feedback.
 - **AI System Prompts & Eval Suites**: `libs/evidence-agent` system instructions, ablation variants, and Promptfoo cases in `libs/evidence-evals` are tuned continuously against model releases.
 - **MCP Tool Descriptions & Operators**: while the single transaction channel stays constant, new operators and parameter descriptions may expand—external MCP clients (Cursor / Claude Desktop) should always run `tools/list` on connect.
-- **Desktop Pre-Release Cadence**: `apps/desktop` releases track active milestones (see [CHANGELOG](https://github.com/JayClock/Evidence/blob/main/CHANGELOG.md) and [ROADMAP](https://github.com/JayClock/Evidence/blob/main/ROADMAP.md)).
+- **Desktop Pre-Release Cadence**: `apps/desktop` releases track active milestones (see [CHANGELOG](https://github.com/evidence-modeling/Evidence/blob/main/CHANGELOG.md) and [ROADMAP](https://github.com/evidence-modeling/Evidence/blob/main/ROADMAP.md)).
 
 ## 3. Upgrade Verification Checklist
 
@@ -53,6 +53,7 @@ Whenever you upgrade the Evidence toolchain or revise a business model, verify c
 
 ```sh
 # 1. Build the latest CLI and run scoped static checks
+pnpm examples:fetch
 pnpm nx build cli
 pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
 

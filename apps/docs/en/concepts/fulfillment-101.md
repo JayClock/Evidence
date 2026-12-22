@@ -80,7 +80,7 @@ Around the moment a contract is signed, an end-to-end business journey unfolds a
 
 ## 4. Three Element Categories & Five Role Kinds
 
-Across the canvas legend and [entity.schema.json](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json), models compose three element categories:
+Across the canvas legend and [entity.schema.json](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json), models compose three element categories:
 
 1. **Evidence (Rose)**: Immutable business records (`rfp`, `proposal`, `contract`, `fulfillment_request`, `fulfillment_confirmation`, plus supporting `other_evidence` with `created_at`).
 2. **Participant (Green)**: Contract-independent entities, including concrete parties (`party`) and subject matters (`thing`).

@@ -17,6 +17,13 @@ Linux and Windows (x64 and arm64). Keep optional npm dependencies enabled.
 On other platforms, set `EVIDENCE_OASDIFF_BIN` to a compatible executable;
 the CLI reports the required version if it cannot run the tool.
 
+Try the [Commodity RFP example](https://github.com/evidence-modeling/example-commodity-rfp) with the installed CLI. Clone it or extract its GitHub ZIP and pass the folder containing `.evidence/` to `--workspace`.
+
+```sh
+git clone https://github.com/evidence-modeling/example-commodity-rfp.git
+evidence inspect --workspace ./example-commodity-rfp
+```
+
 ## Edit a project
 
 Use an empty directory for `evidence init --name "My model" --no-github`.
@@ -61,7 +68,7 @@ model and also accepts `full`, `backend` and `testing`. For offline readers,
 `.evidence/acceptance/evidence-acceptance.json` stores `AcceptancePlan` with
 complete steps under `data.flows` and policy under `data.execution`. The generated
 `.evidence/acceptance/README.md` explains how to run mapped cases with the official
-Bruno CLI. See [workspace migration](https://jayclock.github.io/Evidence/en/reference/workspace-layout#migrate-an-existing-workspace)
+Bruno CLI. See [workspace migration](https://evidence-modeling.github.io/Evidence/en/reference/workspace-layout#migrate-an-existing-workspace)
 for upgrading existing releases and preserving local edits.
 
 The frontend view identifies caller inputs, role-specific readable results and
@@ -123,7 +130,7 @@ exit `0`. Read the report conclusion and executed count for the business result.
 A full export generates the three GitHub Actions workflows by default. Refresh
 only the YAML with `evidence export --github-only`. Review the regenerated files
 and keep the CI toolchain version aligned with the exporter. See the
-[CI gates guide](https://jayclock.github.io/Evidence/en/how-to/ci-gates) for
+[CI gates guide](https://evidence-modeling.github.io/Evidence/en/how-to/ci-gates) for
 workflow inputs, permissions, and upgrades.
 
 ## Local services
@@ -134,5 +141,5 @@ workflow inputs, permissions, and upgrades.
 - `evidence mcp --stdio --workspace .` owns a standalone session until EOF. Use `evidence mcp --stdio --bridge` with the authorized desktop endpoint and token to work with the open canvas.
 - `evidence acp --stdio` serves a configured built-in provider. For a local ACP agent, set `EVIDENCE_ACP_EXECUTABLE` to its absolute path. Use `evidence agent` interactively or `evidence agent exec --prompt "Review the contract"` for one turn. Provider charges can apply.
 
-See the [Evidence documentation](https://jayclock.github.io/Evidence/) and
-[issue tracker](https://github.com/JayClock/Evidence/issues).
+See the [Evidence documentation](https://evidence-modeling.github.io/Evidence/) and
+[issue tracker](https://github.com/evidence-modeling/Evidence/issues).

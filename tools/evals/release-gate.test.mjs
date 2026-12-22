@@ -16,6 +16,8 @@ import {
   baselineRound,
   runControlledRound,
   checkRevision,
+  digestTree,
+  exampleInventory,
   isolated,
   inspectReviewedRun,
   journal,
@@ -647,6 +649,63 @@ for (const fault of [false, true])
       fault ? 'invalid' : 'completed',
     );
   });
+
+test('example digests exclude Git metadata but bind model files and lock revisions', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'gate-digest-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const base = join(root, 'examples');
+  const model = join(base, 'network/.evidence/model');
+  mkdirSync(model, { recursive: true });
+  const manifest = join(model, 'model.json');
+  const lock = join(root, 'examples.lock.json');
+  writeFileSync(manifest, '{}');
+  writeFileSync(lock, JSON.stringify({ network: 'a'.repeat(40) }));
+  const digest = () => digestTree(root, ['examples', 'examples.lock.json']);
+  const original = digest();
+  const metadata = join(base, 'network/.git');
+  mkdirSync(metadata);
+  writeFileSync(join(metadata, 'HEAD'), 'checkout-specific');
+  assert.equal(digest(), original);
+  rmSync(metadata, { recursive: true });
+  writeFileSync(metadata, 'gitdir: /elsewhere');
+  assert.equal(digest(), original);
+  writeFileSync(manifest, '{"changed":true}');
+  assert.notEqual(digest(), original);
+  writeFileSync(manifest, '{}');
+  writeFileSync(lock, JSON.stringify({ network: 'b'.repeat(40) }));
+  assert.notEqual(digest(), original);
+});
+
+test('gate requires both workflow repositories and both order revisions', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'gate-examples-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const base = join(root, 'examples');
+  const revisions = JSON.parse(
+    readFileSync(new URL('../../examples.lock.json', import.meta.url), 'utf8'),
+  );
+  const workspace = (name) => {
+    const model = join(base, name, '.evidence/model');
+    mkdirSync(model, { recursive: true });
+    writeFileSync(join(model, 'model.json'), '{}');
+  };
+  for (const name of Object.keys(revisions))
+    if (!name.includes('/')) workspace(name);
+  const lock = join(root, 'examples.lock.json');
+  writeFileSync(lock, JSON.stringify(revisions));
+  const ingestion = 'workflows/ingestion-playground';
+  mkdirSync(join(base, ingestion), { recursive: true });
+  workspace('workflows/order-evolution/v1');
+  assert.throws(() => exampleInventory(root), /Example list changed/);
+  workspace('workflows/order-evolution/v2');
+  assert.deepEqual(exampleInventory(root), revisions);
+  const partial = { ...revisions };
+  delete partial[ingestion];
+  writeFileSync(lock, JSON.stringify(partial));
+  assert.throws(() => exampleInventory(root), /Example list changed/);
+  writeFileSync(lock, JSON.stringify(revisions));
+  workspace('workflows/order-evolution/v3');
+  assert.throws(() => exampleInventory(root), /Example list changed/);
+});
 
 for (const [scenario, expected] of [
   ['unchanged', 'completed'],

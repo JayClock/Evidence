@@ -18,7 +18,7 @@ Evidence ships as a **Desktop Modeling Workbench** (Electron + React Flow) and a
 
 ## Option 1: Prebuilt Desktop Installer
 
-1. Visit [GitHub Releases](https://github.com/JayClock/Evidence/releases) to download the installer and SHA-256 checksum file for your platform:
+1. Visit [GitHub Releases](https://github.com/evidence-modeling/Evidence/releases) to download the installer and SHA-256 checksum file for your platform:
    - **macOS**: Apple Silicon (`arm64`) and Intel (`x64`)
    - **Windows**: `x64`
    - **Linux**: `x64`
@@ -26,7 +26,7 @@ Evidence ships as a **Desktop Modeling Workbench** (Electron + React Flow) and a
    ```sh
    shasum -a 256 Evidence-*.dmg
    ```
-3. Grab the example workspaces: click **Code → Download ZIP** on [the repository page](https://github.com/JayClock/Evidence), extract it, and open `examples/commodity-rfp` inside the desktop app.
+3. On the [Commodity RFP repository](https://github.com/evidence-modeling/example-commodity-rfp), choose **Code → Download ZIP** and extract the archive. In the desktop app, open the extracted folder containing `.evidence/`.
 
 ::: tip Zero External Runtimes Required
 The packaged desktop app bundles all in-process sensors, the CEL evaluator, and the pinned native `oasdiff` binary. No Python, Go, or Docker installation is needed.
@@ -60,10 +60,12 @@ To run without a global install, use `npx @jayclock/evidence-cli --help`. Stable
 ### Clone and Install
 
 ```sh
-git clone https://github.com/JayClock/Evidence.git
+git clone https://github.com/evidence-modeling/Evidence.git
 cd Evidence
 pnpm install
 ```
+
+The [examples](./examples) live in independent repositories. From the Evidence root, run `pnpm examples:fetch commodity-rfp` for the quickstart, or `pnpm examples:fetch` for all examples. Git places the pinned checkouts under the ignored `examples/` directory.
 
 ### Build CLI and Optional Tools
 
@@ -87,6 +89,7 @@ pnpm install
 Run the following commands from the repository root:
 
 ```sh
+pnpm examples:fetch
 pnpm evidence inspect --workspace examples/commodity-rfp
 pnpm examples:verify
 ```

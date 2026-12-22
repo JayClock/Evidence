@@ -82,7 +82,11 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "inputs": ["...", "{workspaceRoot}/tools/vitest/**/*"]
+      "inputs": [
+        "...",
+        "{workspaceRoot}/tools/vitest/**/*",
+        "{workspaceRoot}/examples.lock.json"
+      ]
     }
   },
   "sync": {

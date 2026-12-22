@@ -78,7 +78,7 @@ import { withBase } from 'vitepress'
 
 ## 四、三类核心元素与五种角色
 
-在画布图例与 [entity.schema.json](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json) 中，模型由三类元素组成：
+在画布图例与 [entity.schema.json](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json) 中，模型由三类元素组成：
 
 1. **凭证（Evidence，粉色）**：业务事实与不可变单据，含 `rfp`、`proposal`、`contract`、`fulfillment_request`、`fulfillment_confirmation` 与佐证类的 `other_evidence`（`created_at`）。
 2. **参与元素（Participant，绿色）**：独立于单次合同存在的主体与对象，包括具体当事人（`party`）和交易标的物（`thing`）。

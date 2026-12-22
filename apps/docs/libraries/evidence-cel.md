@@ -19,7 +19,7 @@ covers:
 `@evidence/cel` 是 Evidence 的通用 CEL 规则引擎与静态分析包（`layer:domain`、`platform:universal`、`scope:model`），基于 `@marcbachmann/cel-js` 为桌面表达式编辑器、模型门禁与离线故事推演提供**同一套原生 CEL 编译求值、类型检查、词法诊断与无损 JSON 值转换**。
 
 - **运行环境**：纯计算零 I/O，可在浏览器、Electron 渲染进程与 Node 服务端直接导入；同时提供子路径 `@evidence/cel/ast` 暴露原生 AST 遍历与词法引用解析。
-- **源码位置**：[`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel) · 公开入口为 `@evidence/cel` 与 `@evidence/cel/ast`。
+- **源码位置**：[`libs/evidence-cel`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-cel) · 公开入口为 `@evidence/cel` 与 `@evidence/cel/ast`。
 
 ### 明确非目标（Non-Goals）
 

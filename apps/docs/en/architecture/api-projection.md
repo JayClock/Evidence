@@ -15,7 +15,7 @@ covers:
 
 This module occupies `layer:projection` (`scope:api`), deterministically projecting a domain model and its stories into OpenAPI 3.1 contracts, HAL affordances, and logical service topology.
 
-- **Source Package**: [`libs/evidence-api`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-api)
+- **Source Package**: [`libs/evidence-api`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-api)
 - **Boundary Discipline**: Marked `surface:browser-safe` so the Desktop Delivery Hub shares the exact same projection engine as the CLI; never depends on `evidence-acceptance`, `@usebruno/lang`, or `oasdiff`.
 
 ---
@@ -82,6 +82,7 @@ The release is a self-contained `openapi.json`. Paths, schemas and examples live
 ```sh
 pnpm nx test evidence-api
 
+pnpm examples:fetch commodity-rfp
 pnpm nx build cli
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```

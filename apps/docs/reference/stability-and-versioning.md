@@ -33,7 +33,7 @@ CLI 与桌面安装包继续使用工程发布版本。`openapi`、OpenAPI 的 `
 
 - **8 份正式 JSON Schema**：随 `libs/evidence-schema/schemas/*.schema.json` 发布，与 `DomainModelDocumentSchema` 保持字段级同步。
 - **零私有扩展 OpenAPI 3.1 投影**：`.evidence/delivery/release/openapi.json` 严格遵循标准 OpenAPI 3.1（`info.version` 固定为 `0.0.0`），不包含任何 `x-evidence-*` 私有扩展字段，超媒体链接固定使用标准 HAL。
-- **CLI 退出码契约**（[`apps/cli/src/router.ts`](https://github.com/JayClock/Evidence/blob/main/apps/cli/src/router.ts)）：
+- **CLI 退出码契约**（[`apps/cli/src/router.ts`](https://github.com/evidence-modeling/Evidence/blob/main/apps/cli/src/router.ts)）：
   - `0` 表示命令成功或验证策略允许继续。`test` 与 `verify acceptance` 允许的零执行或符合条件的 DoD pending 也返回 `0`。实际业务结论以报告为准。
   - `1` 表示参数或输入错误、静态检查失败、产物不一致、破坏性接口变更，或其他阻断验证的结果。
 - **确定性导出与摘要**：`prettyCanonicalJson` / `compactCanonicalJson` 与路径排序 `SHA-256` 模型摘要保证相同模型在不同机器上逐字节可复现。
@@ -45,7 +45,7 @@ CLI 与桌面安装包继续使用工程发布版本。`openapi`、OpenAPI 的 `
 - **桌面工作台 UI 与快捷键**：画布交互布局、面板结构与右键/快捷操作随体验反馈持续完善。
 - **AI 提示词与评测基线**：`libs/evidence-agent` 的系统提示词、消融段落与 `libs/evidence-evals` 的 Promptfoo 回归用例随模型能力演进持续调优。
 - **MCP 工具描述与增量算子**：虽然核心工具通道保持统一，新算子与字段描述可能增补——外部 MCP 客户端（Cursor / Claude Desktop）应在每次连接时先调用 `tools/list` 读取当前工具 Schema。
-- **桌面发布版本与分支**：`apps/desktop` 处于预发布演进期（详见 [CHANGELOG](https://github.com/JayClock/Evidence/blob/main/CHANGELOG.md) 与 [ROADMAP](https://github.com/JayClock/Evidence/blob/main/ROADMAP.md)）。
+- **桌面发布版本与分支**：`apps/desktop` 处于预发布演进期（详见 [CHANGELOG](https://github.com/evidence-modeling/Evidence/blob/main/CHANGELOG.md) 与 [ROADMAP](https://github.com/evidence-modeling/Evidence/blob/main/ROADMAP.md)）。
 
 ## 3. 升级与变更核验清单
 
@@ -53,6 +53,7 @@ CLI 与桌面安装包继续使用工程发布版本。`openapi`、OpenAPI 的 `
 
 ```sh
 # 1. 构建最新 CLI 并执行受作用域约束的静态检查
+pnpm examples:fetch
 pnpm nx build cli
 pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
 
