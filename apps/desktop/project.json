@@ -121,6 +121,10 @@
       "cache": false,
       "dependsOn": [
         {
+          "projects": ["workspace"],
+          "target": "api-setup"
+        },
+        {
           "projects": ["cli"],
           "target": "stage-host"
         }
