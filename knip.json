@@ -4,7 +4,7 @@
   "workspaces": {
     ".": {
       "entry": [
-        ".github/scripts/release/{preflight,verify,github,verify-desktop,*.test}.mjs"
+        ".github/scripts/release/{preflight,verify,desktop-release,*.test}.mjs"
       ],
       "project": [".github/scripts/**/*.mjs"],
       "ignoreBinaries": ["promptfoo"],

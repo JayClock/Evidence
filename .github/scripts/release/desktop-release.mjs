@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { releaseNotes } from './notes.mjs';
 import path from 'node:path';
 import {
+  releaseDir,
   targets,
+  verifyGithubAssets,
   verifyLocal,
 } from '../../../apps/desktop/scripts/release-assets.mjs';
 
@@ -12,50 +14,34 @@ const env = process.env;
 const manual = env.GITHUB_EVENT_NAME === 'workflow_dispatch';
 // Only consume the verified job outputs, never the raw dispatch tag here.
 const { RELEASE_TAG: tag, RELEASE_VERSION: version } = env;
-assert(tag && version, 'Missing verified release metadata');
 const prerelease = env.RELEASE_PRERELEASE === 'true';
 const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8' }).trim();
-const file = path.join(env.RUNNER_TEMP, 'release-notes.md');
-const repo = `repos/${env.GITHUB_REPOSITORY}`;
-const releaseTags = () =>
-  gh(
-    'api',
-    '--paginate',
-    `${repo}/releases?per_page=100`,
-    '--jq',
-    '.[].tag_name',
-  ).split('\n');
+const repo = 'repos/{owner}/{repo}';
 const preview =
   manual && (env.INPUT_DRAFT === 'true' || env.SKIP_PUBLISH === 'true');
 
 switch (process.argv[2]) {
-  case 'cli': {
-    assert.equal(tag, `cli-v${version}`);
-    assert.equal(env.GITHUB_REF, `refs/tags/${tag}`);
-    const checksum = 'dist/npm-release/tarballs/SHA256SUMS.txt';
-    const notes = releaseNotes('cli', version, tag);
-    writeFileSync(file, notes);
-    if (releaseTags().includes(tag)) {
-      gh('release', 'upload', tag, checksum, '--clobber');
-    } else {
-      // Desktop owns the repository's Latest release.
-      gh(
-        'release',
-        'create',
-        tag,
-        checksum,
-        '--verify-tag',
-        '--latest=false',
-        `--prerelease=${prerelease}`,
-        '--title',
-        tag,
-        '--notes-file',
-        file,
-      );
-    }
+  case 'bind-cli': {
+    const { bindPublishedCli } = await import(
+      '../../../apps/cli/scripts/desktop-binding.mjs'
+    );
+    const cli = await bindPublishedCli(prerelease);
+    appendFileSync(env.GITHUB_OUTPUT, `cli=${JSON.stringify(cli)}\n`);
+    break;
+  }
+  case 'preview-version': {
+    assert(
+      preview && version,
+      'Only a manual preview can override the desktop version',
+    );
+    const file = 'apps/desktop/package.json';
+    const pkg = JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(file, JSON.stringify({ ...pkg, version }, null, 2) + '\n');
     break;
   }
   case 'prepare': {
+    assert(tag && version, 'Missing verified release metadata');
+    const file = path.join(env.RUNNER_TEMP, 'release-notes.md');
     if (manual) {
       const ref = `refs/tags/${tag}`;
       // The peeled annotated tag sorts after its ref. Lightweight tags have just the ref.
@@ -83,17 +69,24 @@ switch (process.argv[2]) {
     }
     writeFileSync(file, notes);
     // PublisherGithub searches the newest 100 releases. Refuse an older draft to prevent a duplicate.
-    const releases = JSON.parse(gh('api', `${repo}/releases?per_page=100`));
-    const allTags = releaseTags();
-    assert(
-      allTags.filter((name) => name === tag).length ===
-        releases.filter((release) => release.tag_name === tag).length,
-      'Existing release outside Forge lookup range',
-    );
+    const releases = gh(
+      'api',
+      '--paginate',
+      `${repo}/releases?per_page=100`,
+      '--jq',
+      '.[] | {tag_name, draft, target_commitish} | @json',
+    )
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
     const matches = releases.filter((release) => release.tag_name === tag);
     assert(matches.length <= 1, `Duplicate releases for ${tag}`);
     if (matches.length) {
       const [release] = matches;
+      assert(
+        releases.indexOf(release) < 100,
+        'Existing release outside Forge lookup range',
+      );
       assert(
         release.draft && release.target_commitish === env.GITHUB_SHA,
         'The draft must belong to this commit',
@@ -123,6 +116,31 @@ switch (process.argv[2]) {
     }
     break;
   }
+  case 'verify-local': {
+    const target = process.argv[3] ?? `${process.platform}-${process.arch}`;
+    assert(targets.includes(target), `Unknown target ${target}`);
+    console.log(await verifyLocal(path.join(releaseDir, target), target));
+    break;
+  }
+  case 'verify-published': {
+    const { parseTag } = await import('./version.mjs');
+    const { tag } = parseTag('desktop', process.argv[3]);
+    const release = JSON.parse(
+      gh('release', 'view', tag, '--json', 'databaseId,isDraft,url'),
+    );
+    const checksums = execFileSync(
+      'gh',
+      ['release', 'download', tag, '-p', 'SHA256SUMS.txt', '-O', '-'],
+      { encoding: 'utf8' },
+    );
+    verifyGithubAssets(checksums, assetsFor(release), true);
+    console.log(
+      release.url,
+      release.isDraft ? '(draft)' : '(published)',
+      '\n' + checksums,
+    );
+    break;
+  }
   case 'finalize': {
     const checksums = (
       await Promise.all(
@@ -133,6 +151,7 @@ switch (process.argv[2]) {
     ).join('');
     writeFileSync('SHA256SUMS.txt', checksums);
     if (env.SKIP_PUBLISH === 'true') break;
+    assert(tag, 'Missing verified desktop tag');
     const release = JSON.parse(
       gh(
         'release',
@@ -146,28 +165,18 @@ switch (process.argv[2]) {
       release.isDraft && release.targetCommitish === env.GITHUB_SHA,
       'Expected the prepared draft',
     );
-    const assets = JSON.parse(
-      gh('api', `${repo}/releases/${release.databaseId}/assets?per_page=100`),
-    );
-    const entries = checksums.trimEnd().split('\n');
-    assert.equal(
-      assets.filter((asset) => asset.name !== 'SHA256SUMS.txt').length,
-      entries.length,
-    );
-    for (const entry of entries) {
-      const [hash, name] = entry.split('  ');
-      const asset = assets.find((item) => item.name === name);
-      assert.equal(
-        asset?.digest,
-        `sha256:${hash}`,
-        `GitHub asset mismatch: ${name}`,
-      );
-    }
+    verifyGithubAssets(checksums, assetsFor(release), false);
     gh('release', 'upload', tag, 'SHA256SUMS.txt', '--clobber');
     if (!manual || env.INPUT_DRAFT === 'false')
       gh('release', 'edit', tag, '--draft=false');
     break;
   }
   default:
-    throw new Error('Expected cli, prepare or finalize');
+    throw new Error(`Unknown desktop release operation: ${process.argv[2]}`);
+}
+
+function assetsFor(release) {
+  return JSON.parse(
+    gh('api', `${repo}/releases/${release.databaseId}/assets?per_page=100`),
+  );
 }

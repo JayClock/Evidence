@@ -62,7 +62,9 @@ jobs:
         if: github.event_name == 'push' || (!inputs.draft && !inputs.skip_publish_release)
         run: |
           pnpm nx run cli:stage-host
-          node .github/scripts/release/verify.mjs desktop bind-cli
+          node .github/scripts/release/desktop-release.mjs bind-cli
+        env:
+          RELEASE_PRERELEASE: ${{ steps.version.outputs.prerelease }}
       - name: Lint and typecheck
         run: pnpm nx run-many -t lint,typecheck
       - name: Run workspace tests
@@ -88,7 +90,7 @@ jobs:
           RELEASE_VERSION: ${{ needs.verify.outputs.version }}
           RELEASE_PRERELEASE: ${{ needs.verify.outputs.prerelease }}
           RELEASE_CLI: ${{ needs.verify.outputs.cli }}
-        run: node .github/scripts/release/github.mjs prepare
+        run: node .github/scripts/release/desktop-release.mjs prepare
 
   build-and-publish:
     needs: [verify, prepare-release]
@@ -121,7 +123,9 @@ jobs:
           key: electron-${{ matrix.target }}-${{ hashFiles('pnpm-lock.yaml') }}
       - *install
       - if: github.event_name == 'workflow_dispatch' && (inputs.draft || inputs.skip_publish_release)
-        run: node .github/scripts/release/verify.mjs desktop preview-version
+        env:
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+        run: node .github/scripts/release/desktop-release.mjs preview-version
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y rpm fakeroot dpkg xvfb
       - name: Import Apple signing identity
@@ -204,8 +208,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.verify.outputs.tag }}
-          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
-        run: node .github/scripts/release/github.mjs finalize
+        run: node .github/scripts/release/desktop-release.mjs finalize
       - uses: actions/upload-artifact@v4
         with:
           name: checksums

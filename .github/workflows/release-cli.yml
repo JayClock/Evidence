@@ -163,4 +163,15 @@ jobs:
           RELEASE_TAG: ${{ needs.verify.outputs.tag }}
           RELEASE_VERSION: ${{ needs.verify.outputs.version }}
           RELEASE_PRERELEASE: ${{ needs.verify.outputs.prerelease }}
-        run: node .github/scripts/release/github.mjs cli
+        run: |
+          test "$RELEASE_TAG" = "cli-v$RELEASE_VERSION"
+          test "$GITHUB_REF" = "refs/tags/$RELEASE_TAG"
+          checksum=dist/npm-release/tarballs/SHA256SUMS.txt
+          if gh release view "$RELEASE_TAG" >/dev/null; then
+            gh release upload "$RELEASE_TAG" "$checksum" --clobber
+          else
+            node .github/scripts/release/notes.mjs cli "$RELEASE_VERSION" "$RELEASE_TAG" > "$RUNNER_TEMP/cli-notes.md"
+            # Reserve GitHub Latest for desktop.
+            gh release create "$RELEASE_TAG" "$checksum" --verify-tag --latest=false \
+              --prerelease="$RELEASE_PRERELEASE" --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/cli-notes.md"
+          fi

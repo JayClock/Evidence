@@ -15,3 +15,6 @@ export function releaseNotes(group, version, tag) {
   }
   throw new Error(`${file} is missing the ${version} section.`);
 }
+
+if (import.meta.main)
+  process.stdout.write(releaseNotes(...process.argv.slice(2)));
