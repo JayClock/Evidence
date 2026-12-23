@@ -33,20 +33,20 @@ Each story link identifies a specific commit in the corresponding example reposi
 
 State the need, obtain a quote, and decide whether to accept it. Confirm whether the quotation or the contract fixes the price and which charges the quote covers. An agreed direct-signing path can skip this step.
 
-- Commodity RFP and Order. The buyer specifies goods and quantity, and the supplier quotes the order. The quoted signing route then uses the quotation to form the order. [`commodity-rfp` · 1–2](https://github.com/evidence-modeling/example-commodity-rfp/blob/b9e77da43f7c7e404b15dece8906944b79976b42/.evidence/stories/story.md#story-order-from-quotation-procurement-negotiation)
+- Commodity RFP and Order. The buyer specifies goods and quantity, and the supplier quotes the order. The quoted signing route then uses the quotation to form the order. [`commodity-rfp` · 1–2](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/stories/story.md#story-order-from-quotation-procurement-negotiation)
 - Website Redesign. The client describes the redesign, the studio quotes a price and delivery schedule, and the client accepts the quote by signing. The quote applies to the design scope at hand. [`network` · 1–3](https://github.com/evidence-modeling/example-network/blob/3d42a8d705ecbbd06e51a2f34396d103d2be3801/.evidence/stories/journeys.md#journey-journey.redesign-step-1)
 
 ### Sign directly {#direct-contract}
 
 The parties agree to the final terms at signing. Confirm who can sign and what establishes the final price. If an entry point requires accepting a quote first, keep the quotation evidence in that sequence.
 
-- Commodity RFP and Order. The direct signing route submits the SKU, quantity, and unit price, and the contract calculates the total. The example has a separate quoted signing route. [`commodity-rfp` · 1](https://github.com/evidence-modeling/example-commodity-rfp/blob/b9e77da43f7c7e404b15dece8906944b79976b42/.evidence/stories/story.md#story-direct-order)
+- Commodity RFP and Order. The direct signing route submits the SKU, quantity, and unit price, and the contract calculates the total. The example has a separate quoted signing route. [`commodity-rfp` · 1](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/stories/story.md#story-direct-order)
 
 ### Validity window {#validity-window}
 
 Confirm when a commitment can be accepted. Ask which event starts the clock, when acceptance closes, and how to handle expiry. Record quote validity, response deadlines, and post-signing fulfillment deadlines separately when they apply.
 
-- Commodity RFP and Order. The inquiry and the quotation have separate deadlines measured from issuance. The quotation’s 48 hours are a term of this case. [`commodity-rfp` · 1–2](https://github.com/evidence-modeling/example-commodity-rfp/blob/b9e77da43f7c7e404b15dece8906944b79976b42/.evidence/stories/story.md#story-order-from-quotation-procurement-negotiation)
+- Commodity RFP and Order. The inquiry and the quotation have separate deadlines measured from issuance. The quotation’s 48 hours are a term of this case. [`commodity-rfp` · 1–2](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/stories/story.md#story-order-from-quotation-procurement-negotiation)
 - Home Renovation Bidding. The design brief and the design plan have separate deadlines. These steps establish timing for the design proposal and leave the price unspecified. [`home-renovation` · 1–2](https://github.com/evidence-modeling/example-home-renovation/blob/1228df1161d845fd37ffa6a613bff461f33df078/.evidence/stories/story.md#story-design-bidding)
 - Website Redesign. The quotation deadline follows the agreed validity period. The document records the proposed delivery date separately. [`network` · 2](https://github.com/evidence-modeling/example-network/blob/3d42a8d705ecbbd06e51a2f34396d103d2be3801/.evidence/stories/journeys.md#journey-journey.redesign-step-2)
 

@@ -73,7 +73,7 @@ npx --yes @usebruno/cli@4.3.0 run "$BRUNO_FLOW_DIR" --env test --sandbox safe --
 
 每条独立流程开始前重置测试账本并重载种子，派生用例和重试也按此处理。运行失败时在 `bruno-tool-binding.json` 中定位失败请求的调用实例、义务 ID 与反例来源，再查 `.evidence/delivery/implementation/triage.json`。Bruno 提供可执行请求序列，并标记未覆盖义务。用原生 `evidence test` 执行正式验收，包括幂等、真实并发、有界轮询和完整响应 Schema 校验。Bruno 运行与离线查阅分别提供实际完成的检查证据。
 
-测试自己的服务时，使用本地测试凭据运行 `evidence test --target "$TEST_URL"`。用 `evidence export --verify` 离线核对已发布的文件。可按[采购实录](../guide/ai-coding-walkthrough)追踪禁填字段检查。完整应用的运行入口见[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)。
+测试自己的服务时，使用本地测试凭据运行 `evidence test --target "$TEST_URL"`。用 `evidence export --verify` 离线核对已发布的文件。可按[采购实录](../guide/ai-coding-walkthrough)追踪禁填字段检查。完整应用的运行入口见[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557#readme)。
 
 ## 4. 在产品仓库编写前端测试
 

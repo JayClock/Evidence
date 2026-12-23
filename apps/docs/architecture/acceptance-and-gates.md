@@ -91,6 +91,6 @@ import { withBase } from 'vitepress'
 pnpm nx run-many -t test -p evidence-acceptance-compiler,evidence-acceptance,evidence-delivery-pipeline
 ```
 
-核心测试使用仓库内的模型与 HTTP 样本。公开案例由各自的仓库验证，例如服务验收在[采购应用仓库](https://github.com/evidence-modeling/example-commodity-rfp#readme)执行。
+核心测试使用仓库内的模型与 HTTP 样本。公开案例由各自的仓库验证，例如服务验收在[采购应用仓库](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557#readme)执行。
 
 > 参考关联：[分级案例与工作流](/guide/examples) · [接入 CI 契约与验收门禁](/how-to/ci-gates)

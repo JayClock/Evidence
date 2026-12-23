@@ -33,20 +33,20 @@ covers:
 
 先提出需求，再取得报价并决定是否接受。先核对报价与最终合同哪个确定价格，以及报价包含哪些费用。约定直接签约时可略过这条路径。
 
-- 商品询价与订单签约。采购方提出商品和数量，供货方报价并核算整单金额。经报价签约时，再由订单记录承接报价。[`commodity-rfp` · 1–2](https://github.com/evidence-modeling/example-commodity-rfp/blob/b9e77da43f7c7e404b15dece8906944b79976b42/.evidence/stories/story.md#story-order-from-quotation-procurement-negotiation)
+- 商品询价与订单签约。采购方提出商品和数量，供货方报价并核算整单金额。经报价签约时，再由订单记录承接报价。[`commodity-rfp` · 1–2](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/stories/story.md#story-order-from-quotation-procurement-negotiation)
 - 官网改版。客户提出改版范围，工作室交付有价格和交稿安排的报价，客户接受后签约。报价以设计范围为依据。[`network` · 1–3](https://github.com/evidence-modeling/example-network/blob/3d42a8d705ecbbd06e51a2f34396d103d2be3801/.evidence/stories/journeys.md#journey-journey.redesign-step-1)
 
 ### 直接签约 {#direct-contract}
 
 双方在签约时确认最终条款。核对有权签约的角色和最终价格的来源。须先采纳报价的入口应保留该前置凭证。
 
-- 商品询价与订单签约。直接签约入口提交货号、数量和单价，由合同计算总价。经报价签约是同一案例的另一入口。[`commodity-rfp` · 1](https://github.com/evidence-modeling/example-commodity-rfp/blob/b9e77da43f7c7e404b15dece8906944b79976b42/.evidence/stories/story.md#story-direct-order)
+- 商品询价与订单签约。直接签约入口提交货号、数量和单价，由合同计算总价。经报价签约是同一案例的另一入口。[`commodity-rfp` · 1](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/stories/story.md#story-direct-order)
 
 ### 有效期 {#validity-window}
 
 确认一个承诺在什么时间范围内可被接受。询问起算事件、截止边界及失效后的处理。区分报价有效期、询价答复期限和签约后的履约时限。
 
-- 商品询价与订单签约。询价书和报价单分别从发出时起算，报价单的 48 小时是案例条款。[`commodity-rfp` · 1–2](https://github.com/evidence-modeling/example-commodity-rfp/blob/b9e77da43f7c7e404b15dece8906944b79976b42/.evidence/stories/story.md#story-order-from-quotation-procurement-negotiation)
+- 商品询价与订单签约。询价书和报价单分别从发出时起算，报价单的 48 小时是案例条款。[`commodity-rfp` · 1–2](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/stories/story.md#story-order-from-quotation-procurement-negotiation)
 - 房屋装修招标。需求书和设计方案分别计算截止时间，设计报价的价格条款未在这段故事中体现。[`home-renovation` · 1–2](https://github.com/evidence-modeling/example-home-renovation/blob/1228df1161d845fd37ffa6a613bff461f33df078/.evidence/stories/story.md#story-design-bidding)
 - 官网改版。报价单按本次约定的有效时长计算截止时间，和拟交稿日期分别记录。[`network` · 2](https://github.com/evidence-modeling/example-network/blob/3d42a8d705ecbbd06e51a2f34396d103d2be3801/.evidence/stories/journeys.md#journey-journey.redesign-step-2)
 
