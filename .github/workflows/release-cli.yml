@@ -59,7 +59,10 @@ jobs:
       - *pnpm
       - *node
       - *install
-      - run: pnpm release:cli:stage
+      - run: pnpm nx run cli:stage-packages
+      - run: pnpm nx release publish --groups=cli --dry-run
+        env:
+          CLI_DRY_RUN: 'true'
       - uses: actions/upload-artifact@v4
         with:
           name: cli-tarballs
@@ -126,17 +129,17 @@ jobs:
       id-token: write
     steps:
       - *checkout
-      - *artifacts
+      - *pnpm
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           registry-url: https://registry.npmjs.org
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: npm install --global npm@11.18.0
-      - name: Verify the tested tarball
-        working-directory: dist/npm-release/tarballs
-        run: sha256sum --check --strict SHA256SUMS.txt
-      - name: Publish @evidence-modeling/cli
-        run: node apps/cli/scripts/release.mjs publish
+      - *artifacts
+      - name: Publish the tested @evidence-modeling/cli tarball
+        run: pnpm nx release publish --groups=cli
         env:
           # Leave empty for npm Trusted Publishing. Use only for bootstrapping.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

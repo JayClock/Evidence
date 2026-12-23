@@ -12,6 +12,7 @@ import {
   root,
   tarballDir,
   tarballName,
+  verifyReleaseArchive,
 } from './packages.mjs';
 
 const npmPublic = (args) =>
@@ -76,29 +77,35 @@ switch (command) {
     const spec = `${cliName}@${candidate}`;
     if (await lookup(spec, 'version'))
       throw new Error(`${spec} is already published.`);
-    console.log(
-      `Tag and registry preflight passed for ${planned.tag}. Checking the CLI tarball at disk version ${version}.`,
-    );
-    const result = await execute(
-      process.execPath,
-      [path.join(import.meta.dirname, 'stage-cli-packages.mjs')],
-      { cwd: root, timeout: 600_000, maxBuffer: 4 * 1024 * 1024 },
-    );
-    process.stdout.write(result.stdout);
+    console.log(`Tag and registry preflight passed for ${planned.tag}.`);
     break;
   }
   case 'publish': {
+    // Nx executes custom publish targets even during a dry run.
+    const dryRun = process.env.NX_DRY_RUN === 'true';
     if (
-      process.env.GITHUB_ACTIONS !== 'true' ||
-      process.env.GITHUB_REF !== `refs/tags/${tag}` ||
-      process.env.CLI_DRY_RUN !== 'false'
+      !dryRun &&
+      (process.env.GITHUB_ACTIONS !== 'true' ||
+        process.env.GITHUB_REPOSITORY !== 'evidence-modeling/Evidence' ||
+        process.env.GITHUB_REF !== `refs/tags/${tag}` ||
+        process.env.CLI_DRY_RUN !== 'false')
     )
       throw new Error(
         'Public publishing is only supported in a non-dry-run release workflow on the matching tag.',
       );
-    const file = path.resolve(argument ?? tarballDir, tarballName(version));
-    const integrity = 'sha512-' + (await hashFile(file, 'sha512', 'base64'));
+    const file = path.join(tarballDir, tarballName(version));
+    await verifyReleaseArchive(
+      file,
+      await readFile(path.join(tarballDir, 'SHA256SUMS.txt'), 'utf8'),
+    );
     const spec = `${cliName}@${version}`;
+    if (dryRun) {
+      console.log(
+        `[dry-run] Would publish ${spec} from ${file} with tag ${distTag}.`,
+      );
+      break;
+    }
+    const integrity = 'sha512-' + (await hashFile(file, 'sha512', 'base64'));
     const existing = await lookup(spec);
     if (existing) {
       if (existing !== integrity)
@@ -116,7 +123,7 @@ switch (command) {
     break;
   default:
     throw new Error(
-      'Usage: release.mjs verify | preflight [version] | publish [tarball-dir] | notes <file>',
+      'Usage: release.mjs verify | preflight [version] | publish | notes <file>',
     );
 }
 

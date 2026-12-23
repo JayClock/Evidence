@@ -172,7 +172,7 @@ jobs:
           if [[ "$SKIP_PUBLISH" == true ]]; then
             pnpm nx run desktop:make -- --arch=${{ matrix.arch }} --skip-package
           else
-            pnpm nx release publish --projects=desktop -- --arch=${{ matrix.arch }} --skip-package
+            pnpm nx release publish --groups=desktop -- --arch=${{ matrix.arch }} --skip-package
           fi
       - uses: actions/upload-artifact@v4
         with:
