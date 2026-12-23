@@ -230,6 +230,20 @@ and protocol version. The desktop works without a separate installation of Node
 or a global CLI. Each window receives an opaque handle. Edits carry the expected
 revision and an operation ID. Only the runtime holds the workspace write lock.
 
+Choose **关于 Evidence Modeling** from the macOS application menu or press
+**F1** on Windows/Linux for the desktop version, embedded CLI version, RPC
+protocol and host build ID. Copy these details when reporting a difference with CI. The
+terminal CLI is installed separately; updating it does not update the desktop.
+
+Desktop `v…` and CLI `cli-v…` tags advance independently. A UI-only release can
+reuse the same CLI. For a change to the shared engine or its resources, publish
+the CLI first. Public desktop releases verify the exact version in
+`apps/cli/package.json` against npm and the CLI release checksums, compare the
+host and CLI on a common model, and require every installer to carry that build.
+The desktop release notes record both commits, protocol, CLI archive checksum
+and build ID. Stable desktop versions require a stable CLI; a desktop RC can use
+an RC or stable CLI. Local builds and draft rehearsals use the workspace host.
+
 If the host disconnects, the canvas stays locked and unconfirmed writes have an
 unknown outcome. The View menu and its reload shortcuts cannot replace a
 disconnected canvas. **重新加载** compares the canvas revision with a read-only copy

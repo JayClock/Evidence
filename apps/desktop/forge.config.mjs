@@ -105,7 +105,18 @@ const config = {
             ? path.join(output, productName + '.app', 'Contents', 'Resources')
             : path.join(output, 'resources');
         const binary = platform === 'win32' ? 'oasdiff.exe' : 'oasdiff';
-        await verifyHost(path.join(resources, 'cli-host'), platform, arch);
+        const buildId = await verifyHost(
+          path.join(resources, 'cli-host'),
+          platform,
+          arch,
+        );
+        if (
+          process.env.RELEASE_CLI &&
+          JSON.parse(process.env.RELEASE_CLI).buildId !== buildId
+        )
+          throw new Error(
+            'Packaged CLI does not match the verified public release',
+          );
         const tools = path.join(resources, 'oasdiff');
         if (
           (await readdir(tools)).sort().join(',') !==

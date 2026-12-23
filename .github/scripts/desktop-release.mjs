@@ -26,18 +26,34 @@ const output = (name, value) =>
 const prerelease = manual
   ? env.INPUT_PRERELEASE === 'true'
   : version.includes('-');
+const preview =
+  manual && (env.INPUT_DRAFT === 'true' || env.SKIP_PUBLISH === 'true');
 
 switch (process.argv[2]) {
   case 'verify':
-    if (!manual || (env.INPUT_DRAFT !== 'true' && env.SKIP_PUBLISH !== 'true'))
+    if (!preview) {
       assert.equal(
         version,
         pkg.version,
         'Public release tag must match the desktop manifest',
       );
+      assert.equal(
+        prerelease,
+        version.includes('-'),
+        'Desktop release channel must match its version',
+      );
+    }
     output('tag', tag);
     output('prerelease', prerelease);
     break;
+  case 'bind-cli': {
+    const { bindPublishedCli } = await import(
+      '../../tools/cli-release/desktop-binding.mjs'
+    );
+    const cli = await bindPublishedCli(prerelease);
+    output('cli', JSON.stringify(cli));
+    break;
+  }
   case 'preview-version':
     // PublisherGithub derives its tag from packageJSON.version. Align only the disposable CI checkout.
     if (manual && pkg.version !== version)
@@ -70,6 +86,14 @@ switch (process.argv[2]) {
         .find((section) => section.split(/\s+/, 3)[1] === version)
         ?.trim();
       assert(notes, `Missing changelog for ${tag}`);
+    }
+    if (!preview) {
+      assert(env.RELEASE_CLI, 'Missing verified CLI release');
+      const cli = JSON.parse(env.RELEASE_CLI);
+      const desktop = { version, commit: env.GITHUB_SHA };
+      notes += `\n\n### Bundled [Evidence CLI ${cli.version}](https://github.com/evidence-modeling/Evidence/releases/tag/${cli.tag})\n\n`;
+      notes +=
+        '```json\n' + JSON.stringify({ desktop, cli }, null, 2) + '\n```';
     }
     const file = path.join(env.RUNNER_TEMP, 'release-notes.md');
     writeFileSync(file, notes);
@@ -170,5 +194,7 @@ switch (process.argv[2]) {
     break;
   }
   default:
-    throw new Error('Expected verify, preview-version, prepare or finalize');
+    throw new Error(
+      'Expected verify, bind-cli, preview-version, prepare or finalize',
+    );
 }

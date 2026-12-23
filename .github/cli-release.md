@@ -64,6 +64,23 @@ npm dist-tag ls @jayclock/evidence-cli
 The workflow creates a GitHub Release with the CLI changelog section and checksums.
 It does not replace desktop as the repository's GitHub “Latest” release.
 
+## Coordinating a desktop release
+
+Publish an engine change under its own `cli-v…` tag before pushing the desktop
+`v…` tag. Desktop-only fixes do not need a new CLI release. Both RCs are
+prereleases, not `latest`. To rehearse the public binding after the CLI is
+available, run `pnpm nx run cli:stage-host`, then run the following from the
+repository root (use `false` for a stable desktop):
+
+```sh
+node --input-type=module -e "import { bindPublishedCli } from './tools/cli-release/desktop-binding.mjs'; console.log(await bindPublishedCli(true))"
+```
+
+If the host differs, publish a new CLI or restore the matching engine inputs.
+Do not retag an existing package or substitute a local CLI. The desktop release
+workflow repeats this check before preparing a public release. A draft-only or
+artifact-only rehearsal does not prove the public CLI is available.
+
 ## Recover from a partial or faulty release
 
 - For a partial publish, rerun the failed job against the **same** staged
