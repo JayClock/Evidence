@@ -60,7 +60,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
       - name: Run offline evaluation checks
         env:
           REVISION: ${{ inputs.revision || github.sha }}
@@ -104,7 +103,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
       - name: Run the pinned evaluation
         env:
           REVISION: ${{ inputs.revision }}
