@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { archives } from '../oasdiff/platforms.mjs';
 
 export const root = fileURLToPath(new URL('../../', import.meta.url));
-export const cliName = '@jayclock/evidence-cli';
+export const cliName = '@evidence-modeling/cli';
 export const platformPackage = (platform) => `${cliName}-oasdiff-${platform}`;
 export const packages = [
   ...Object.keys(archives).map(platformPackage),

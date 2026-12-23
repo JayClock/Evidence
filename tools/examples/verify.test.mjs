@@ -438,7 +438,7 @@ test(
       ],
       [
         { VERIFY_TEST_NATIVE_VERSION: '2.0.0' },
-        /evidence-cli-oasdiff-.*@2\.0\.0/,
+        /@evidence-modeling\/cli-oasdiff-.*@2\.0\.0/,
       ],
       [{ VERIFY_TEST_INSTALL_FAILURE: '1' }, /fixture package missing/],
     ]) {

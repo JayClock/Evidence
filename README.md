@@ -117,7 +117,7 @@ pnpm desktop
 安装 CLI 后，在包含 `.evidence/model/` 的工作区根目录执行以下命令。可以先在桌面端用内置采购模板创建并保存项目。
 
 ```sh
-npm install -g @jayclock/evidence-cli
+npm install -g @evidence-modeling/cli@next
 evidence --version
 evidence check
 evidence story

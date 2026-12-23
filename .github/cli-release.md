@@ -1,8 +1,8 @@
 # CLI release runbook
 
-The public npm package is `@jayclock/evidence-cli`; its executable is `evidence`.
-The `@evidence` npm scope is already registered to another owner. Workspace package
-names did not change and all workspaces remain private. Only the seven tarballs
+The public npm package is `@evidence-modeling/cli`; its executable is `evidence`.
+The public packages use the `@evidence-modeling` npm organization. The internal
+workspace packages remain private under `@evidence`. Only the seven tarballs
 created by `pnpm release:cli:stage` are publishable. For agent-assisted releases,
 use the [CLI release skill](../.agents/skills/cli-release/SKILL.md).
 
@@ -57,8 +57,8 @@ for stable releases. After the first prerelease, check both the installation and
 that `latest` did not change:
 
 ```sh
-npx @jayclock/evidence-cli@next --version
-npm dist-tag ls @jayclock/evidence-cli
+npx @evidence-modeling/cli@next --version
+npm dist-tag ls @evidence-modeling/cli
 ```
 
 The workflow creates a GitHub Release with the CLI changelog section and checksums.
@@ -92,8 +92,8 @@ artifact-only rehearsal does not prove the public CLI is available.
   last known-good stable version while the fix is prepared:
 
   ```sh
-  npm deprecate '@jayclock/evidence-cli@<bad-version>' 'Critical bug: upgrade to <fixed-version>'
-  npm dist-tag add '@jayclock/evidence-cli@<last-good-version>' latest
+  npm deprecate '@evidence-modeling/cli@<bad-version>' 'Critical bug: upgrade to <fixed-version>'
+  npm dist-tag add '@evidence-modeling/cli@<last-good-version>' latest
   ```
 
   Wrap these commands in the usual release approval process. Do not unpublish

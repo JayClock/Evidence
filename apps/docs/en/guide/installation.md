@@ -37,12 +37,12 @@ The packaged desktop app bundles all in-process sensors, the CEL evaluator, and 
 The published CLI requires Node.js 22.22.2 or later. You do not need to clone the Evidence repository.
 
 ```sh
-npm install -g @jayclock/evidence-cli
+npm install -g @evidence-modeling/cli@next
 evidence --version
 evidence inspect --workspace ./my-project
 ```
 
-To run without a global install, use `npx @jayclock/evidence-cli --help`. Stable releases use the default `latest` tag. To try a prerelease, run `npx @jayclock/evidence-cli@next --version`.
+To run without a global install, use `npx @evidence-modeling/cli@next --help`. Stable releases use the default `latest` tag. To try a prerelease, run `npx @evidence-modeling/cli@next --version`.
 
 - `evidence test` uses Playwright for HTTP requests only and requires no browser.
 - On macOS, Linux, and Windows (x64 and arm64), npm installs the matching `oasdiff` binary automatically. Keep optional dependencies enabled. On other platforms, set `EVIDENCE_OASDIFF_BIN` to an executable of the version reported in the error message.

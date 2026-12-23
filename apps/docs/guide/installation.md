@@ -37,12 +37,12 @@ Evidence 由 **桌面建模工作台**（Electron + React Flow）与 **统一 CL
 已发布的 CLI 需要 Node.js 22.22.2 或更高版本。不需要克隆 Evidence 仓库。
 
 ```sh
-npm install -g @jayclock/evidence-cli
+npm install -g @evidence-modeling/cli@next
 evidence --version
 evidence inspect --workspace ./my-project
 ```
 
-也可以不全局安装：`npx @jayclock/evidence-cli --help`。正式版使用默认的 `latest`，预发布可显式使用 `npx @jayclock/evidence-cli@next --version`。
+也可以不全局安装：`npx @evidence-modeling/cli@next --help`。正式版使用默认的 `latest`，预发布可显式使用 `npx @evidence-modeling/cli@next --version`。
 
 - `evidence test` 通过 Playwright 发起 HTTP 请求，无需浏览器。
 - macOS、Linux、Windows 的 x64 和 arm64 平台会自动安装匹配的 `oasdiff`，请勿省略 npm 的可选依赖。其他平台可设置 `EVIDENCE_OASDIFF_BIN`，指向错误提示中要求的版本。

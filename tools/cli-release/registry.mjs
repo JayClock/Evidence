@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
+  cliName,
   cliVersion,
   npm,
   packages,
@@ -121,7 +122,7 @@ uplinks:
   npmjs:
     url: ${publicRegistry}
 packages:
-  '@jayclock/*':
+  '${cliName.split('/')[0]}/*':
     access: $all
     publish: $authenticated
   '**':

@@ -144,11 +144,11 @@ describe('native GitHub workflows', () => {
         );
         const missing = run('1.2.3\n');
         expect(missing.status).toBe(1);
-        expect(missing.stderr).toContain('@jayclock/evidence-cli-oasdiff-');
+        expect(missing.stderr).toContain('@evidence-modeling/cli-oasdiff-');
         expect(existsSync(pathFile)).toBe(false);
         const pack = path.join(
           bin,
-          'node_modules/@jayclock/evidence-cli-oasdiff-' +
+          'node_modules/@evidence-modeling/cli-oasdiff-' +
             process.platform +
             '-' +
             process.arch,
@@ -165,7 +165,7 @@ describe('native GitHub workflows', () => {
         );
         const ok = run('1.2.3\n');
         expect(ok.status, ok.stderr).toBe(0);
-        expect(ok.stdout).toContain('@jayclock/evidence-cli@1.2.3');
+        expect(ok.stdout).toContain('@evidence-modeling/cli@1.2.3');
         expect(readFileSync(pathFile, 'utf8').trim()).toBe(bin);
       });
     },

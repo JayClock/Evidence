@@ -14,7 +14,7 @@ vi.mock('node:util', () => ({ promisify: () => execute }));
 const manifest = path.resolve('installed', 'package.json');
 const filename = process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff';
 const platform = `${process.platform}-${process.arch}`;
-const packageName = `@jayclock/evidence-cli-oasdiff-${platform}`;
+const packageName = `@evidence-modeling/cli-oasdiff-${platform}`;
 
 beforeEach(() => {
   vi.stubEnv('EVIDENCE_OASDIFF_BIN', undefined);

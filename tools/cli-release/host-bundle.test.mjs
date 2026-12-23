@@ -19,7 +19,7 @@ import {
 it('rejects missing, substituted or ambiguous CLI checksums', () => {
   const bytes = Buffer.from('archive');
   const hash = createHash('sha256').update(bytes).digest('hex');
-  const entry = `${hash}  jayclock-evidence-cli-0.2.0-rc.1.tgz`;
+  const entry = `${hash}  evidence-modeling-cli-0.2.0-rc.1.tgz`;
   const verify = (data, lines) =>
     verifyReleaseArchive(data, lines, '0.2.0-rc.1');
   assert.equal(verify(bytes, entry + '\r\n'), hash);
@@ -40,7 +40,7 @@ it('rejects a prerelease engine for a stable desktop and same-version engine dri
     await mkdir(path.join(dir, 'dist'), { recursive: true });
     await writeFile(
       path.join(dir, 'package.json'),
-      JSON.stringify({ name: '@jayclock/evidence-cli', version }),
+      JSON.stringify({ name: '@evidence-modeling/cli', version }),
     );
     await writeFile(path.join(dir, 'dist/cli.js'), source);
     const buildId = await buildManifest(dir, version, protocol);

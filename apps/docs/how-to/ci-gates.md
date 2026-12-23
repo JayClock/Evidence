@@ -42,7 +42,7 @@ evidence export --workspace "$MODEL_DIR"
 
 ### 升级工具链与工作流
 
-在业务仓库根目录提交 `.evidence-cli-version`，用一行写明已发布的 `@jayclock/evidence-cli` 精确版本。使用同一版本生成支持 `verify contract`、`verify acceptance` 和 `verify contract-fuzz` 的工作流。三个工作流均从 npm 官方仓库安装该包及可选依赖，并核对 `evidence --version` 与原生 `oasdiff` 包的版本。版本文件无效或包缺失、不可用时，作业会在运行检查前失败。
+在业务仓库根目录提交 `.evidence-cli-version`，用一行写明已发布的 `@evidence-modeling/cli` 精确版本。使用同一版本生成支持 `verify contract`、`verify acceptance` 和 `verify contract-fuzz` 的工作流。三个工作流均从 npm 官方仓库安装该包及可选依赖，并核对 `evidence --version` 与原生 `oasdiff` 包的版本。版本文件无效或包缺失、不可用时，作业会在运行检查前失败。
 
 如果只有工作流模板变化，运行 `export --github-only`。发布格式或模型也有变化时，运行完整 `export`，再运行 `export --verify`。受管 YAML 带有内容摘要。可识别的原版旧工作流可以直接重生成。出现 `WORKFLOW_NOT_MANAGED` 时，将自定义或改动过的文件移出受管路径并备份后再生成。审阅变更，随匹配的工具链设置提交。
 
