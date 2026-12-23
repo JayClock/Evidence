@@ -87,6 +87,9 @@ jobs:
               alpine: true,
             }
     steps:
+      - name: Enable Git long paths before checkout
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
       - *checkout
       - &artifacts
         uses: actions/download-artifact@v4
