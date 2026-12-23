@@ -1,6 +1,7 @@
 {
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "workspace",
+  "tags": ["scope:workspace"],
   "targets": {
     "c4-check": {
       "command": "node tools/architecture/check-c4-drift.mjs",

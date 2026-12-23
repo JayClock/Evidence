@@ -30,6 +30,13 @@ const ROOT = path.resolve(
  */
 const CASES = [
   {
+    name: 'desktop bundler importing workspace governance',
+    project: 'desktop',
+    file: 'apps/desktop/scripts/desktop-bundle.drill.mjs',
+    body: "import '../../../tools/workspace-rules/desktop-writer.mjs';",
+    expects: 'Projects cannot be imported by a relative or absolute path',
+  },
+  {
     name: 'renderer importing native config',
     project: 'desktop',
     file: 'apps/desktop/src/renderer/__boundary-drill.ts',

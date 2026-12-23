@@ -187,7 +187,12 @@ export default [
     },
   },
   {
-    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
+    basePath: import.meta.dirname,
+    files: [
+      '**/*.{ts,tsx,js,jsx}',
+      'apps/desktop/vite.{main,preload,renderer}.config.mjs',
+      'apps/desktop/scripts/desktop-bundle*.mjs',
+    ],
     rules: {
       '@nx/enforce-module-boundaries': [
         'error',
@@ -201,6 +206,10 @@ export default [
             {
               sourceTag: 'type:app',
               onlyDependOnLibsWithTags: ['type:lib'],
+            },
+            {
+              allSourceTags: ['type:app', 'scope:desktop'],
+              notDependOnLibsWithTags: ['scope:workspace'],
             },
             {
               sourceTag: 'type:lib',
