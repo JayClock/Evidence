@@ -3,8 +3,8 @@
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
-      "entry": [".github/scripts/*.mjs", "tools/**/*.mjs"],
-      "project": [".github/scripts/*.mjs", "tools/**/*.mjs"],
+      "entry": [".github/scripts/*.mjs"],
+      "project": [".github/scripts/*.mjs"],
       "ignoreBinaries": ["promptfoo"],
       "ignoreDependencies": [
         "@eslint/js",
@@ -20,6 +20,7 @@
       "entry": [
         "scripts/*.mjs",
         "tests/offline-documentation.mjs",
+        "tests/parity/*.mjs",
         "tests/fixtures/review-agent.mjs"
       ],
       "project": [
@@ -32,7 +33,13 @@
       "ignoreBinaries": ["sips", "iconutil"]
     },
     "apps/cli": {
-      "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
+      "entry": ["scripts/*.mjs"],
+      "project": [
+        "src/**/*.ts!",
+        "!src/**/*.spec.ts!",
+        "tests/**/*.ts",
+        "scripts/*.mjs"
+      ]
     },
     "libs/evidence-acceptance": {
       "entry": ["src/schemaArtifacts.ts!"],
@@ -57,7 +64,8 @@
     },
     "libs/evidence-evals": {
       "entry": [
-        "src/promptfoo/{evidenceProvider,langfuseReporter,sensorAssert}.ts!"
+        "src/promptfoo/{evidenceProvider,langfuseReporter,sensorAssert}.ts!",
+        "scripts/release/*.mjs"
       ],
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!"]
     },
@@ -65,7 +73,7 @@
       "project": ["src/**/*.{ts,tsx}!", "!src/**/*.spec.{ts,tsx}!"]
     },
     "libs/evidence-model-core": {
-      "entry": ["src/schemaArtifacts.ts!"],
+      "entry": ["src/schemaArtifacts.ts!", "benchmarks/*.mjs"],
       "project": [
         "src/**/*.ts!",
         "!src/**/*.spec.ts!",
@@ -80,8 +88,13 @@
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
     },
     "libs/evidence-schema": {
-      "entry": ["src/schemaArtifacts.ts!"],
-      "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
+      "entry": ["src/schemaArtifacts.ts!", "scripts/*.mjs"],
+      "project": [
+        "src/**/*.ts!",
+        "!src/**/*.spec.ts!",
+        "tests/**/*.ts",
+        "scripts/*.mjs"
+      ]
     },
     "libs/*": {
       "project": ["src/**/*.{ts,tsx}!", "!src/**/*.{spec,test}.{ts,tsx}!"]

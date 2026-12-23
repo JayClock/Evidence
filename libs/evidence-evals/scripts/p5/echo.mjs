@@ -4,7 +4,7 @@ import { mkdir, open, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
-import { grader } from '../../../../tools/evals/batches.mjs';
+import { grader } from '../release/batches.mjs';
 
 const project = path.resolve(import.meta.dirname, '../..');
 const cli = fileURLToPath(

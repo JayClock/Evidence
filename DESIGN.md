@@ -419,7 +419,7 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
    - Row 2 (`02a`–`02n`): Core Workbench Views (Business Lens, Engineering Lens, Delivery Center, Overlays, Domain Zoom, Variation Comparison, Chain Debug, Delivery artifacts and the four Business Glossary views)
    - Row 3 (`03a`–`03e`): Unified Settings (5 Tabs)
    - Row 4 (`04a`–`04f`): Local draft & save, conversation, confirmation, provenance, chain debug and Bruno review. `04c` uses the procurement assumption fixture, not the `02a` story. Example counts are not product constants.
-3. **Verification**: `workspace:docs-check` checks references, overrides and literal paints, and compares the token contract in this file, renderer CSS and Pencil. `workspace:desktop-motion-check` rejects legacy motion classes. Packaged Chromium smoke tests run both motion preferences.
+3. **Verification**: Review token changes alongside renderer CSS and Pencil. Packaged Chromium smoke tests run both motion preferences.
 4. **Sync Rule**: When updating a visual or motion token, update `DESIGN.md`, `styles.css` (or `categoryVisuals.ts` / `dev-mode.css`), and `docs/ui.lib.pen` variables together. Reopen a relocated copy with the consumer before replacing a pair; verify both changed styles and unchanged local labels.
 
 ### Pencil 2.28 sizing and review

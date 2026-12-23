@@ -40,14 +40,17 @@ jobs:
         uses: nrwl/nx-set-shas@v5
         with:
           workflow-id: ci.yml
-      - name: Verify module boundaries
-        # The drill creates temporary writer violations in the checkout.
-        run: pnpm boundaries:drill
-      - name: Verify architecture, documentation and unused code
-        run: pnpm exec nx run-many -p workspace -t c4-check,docs-check,desktop-motion-check,knip
-      - run: pnpm c4:test && pnpm docs:test
-      - name: Check TypeScript references and derived artifacts
+      - name: Check TypeScript project references
         run: pnpm exec nx sync:check
+      - name: Check generated JSON schemas
+        run: |
+          pnpm schemas:generate
+          changes=$(git status --porcelain --untracked-files=all -- ':(glob)libs/*/schemas/**')
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo 'Run pnpm schemas:generate and commit the generated schemas.'
+            exit 1
+          fi
       - name: Check formatting (Nx)
         run: pnpm nx format:check --base="$NX_BASE" --head="$NX_HEAD"
       - name: Validate commit messages
@@ -56,15 +59,10 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: pnpm exec commitlint --from "$PR_BASE_SHA" --to "$PR_HEAD_SHA" --verbose
-      - name: Install Chromium and CJK fonts for affected LikeC4 exports
-        run: |
-          docs=$(pnpm exec nx show projects --affected --projects docs --json)
-          if jq -e 'length > 0' <<< "$docs"; then
-            pnpm exec playwright install --with-deps --only-shell chromium
-            sudo apt-get install -y fonts-noto-cjk
-          fi
-      - name: Lint, typecheck and build affected projects
-        run: pnpm exec nx affected -t lint,typecheck,build
+      - name: Lint and typecheck affected projects
+        run: pnpm exec nx affected -t lint,typecheck
+      - name: Build affected projects (the Docs workflow builds the site)
+        run: pnpm exec nx affected -t build --exclude=docs
 
   unit-tests:
     runs-on: ubuntu-latest
@@ -76,8 +74,6 @@ jobs:
       - *node
       - *install
       - *shas
-      - name: Test explicit downloads and isolated verification against local fixtures
-        run: node --test tools/examples/fetch.test.mjs tools/examples/verify.test.mjs
       - name: Check affected recording scripts
         run: pnpm exec nx affected -t recording-check
       - name: Run affected workspace tests

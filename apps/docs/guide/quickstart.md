@@ -7,7 +7,6 @@ nxProjects:
 nxTargets:
   - cli:build
 covers:
-  - examples.lock.json
   - apps/cli/src/commands/story.ts
 ---
 
@@ -42,4 +41,4 @@ evidence export --verify
 
 应用依赖、固定 CLI 版本以及服务和浏览器验收入口见案例仓库。[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
 
-更多模型、按名获取的锁定快照与独立验证结果见[分级案例与工作流](./examples)。
+更多公开模型和各案例的运行说明见[分级案例与工作流](./examples)。

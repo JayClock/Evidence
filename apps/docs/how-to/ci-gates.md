@@ -42,7 +42,7 @@ evidence export --workspace "$MODEL_DIR"
 
 ### 升级工具链与工作流
 
-在业务仓库根目录提交 `.evidence-cli-version`，用一行写明已发布的 `@evidence-modeling/cli` 精确版本。使用同一版本生成支持 `verify contract`、`verify acceptance` 和 `verify contract-fuzz` 的工作流。三个工作流均从 npm 官方仓库安装该包及可选依赖，并核对 `evidence --version` 与原生 `oasdiff` 包的版本。版本文件无效或包缺失、不可用时，作业会在运行检查前失败。
+在业务仓库根目录提交 `.evidence-cli-version`，用一行写明已发布的 `@evidence-modeling/cli` 精确版本。使用同一版本生成支持 `verify contract`、`verify acceptance` 和 `verify contract-fuzz` 的工作流。三个工作流均从 npm 官方仓库安装该包及可选依赖，并核对 `evidence --version` 与版本文件是否一致，再按 CLI 声明的版本检查原生 `oasdiff`。版本文件无效或包缺失、不可用时，作业会在运行检查前失败。
 
 如果只有工作流模板变化，运行 `export --github-only`。发布格式或模型也有变化时，运行完整 `export`，再运行 `export --verify`。受管 YAML 带有内容摘要。可识别的原版旧工作流可以直接重生成。出现 `WORKFLOW_NOT_MANAGED` 时，将自定义或改动过的文件移出受管路径并备份后再生成。审阅变更，随匹配的工具链设置提交。
 
@@ -54,7 +54,7 @@ evidence export --workspace "$MODEL_DIR"
 
 工作流在 push 和 PR 上运行 `evidence verify contract`，依次检查严格模型规则（含待确认假设）及受管产物的一致性。PR 另外检出 `pull_request.base.sha` 并作为基线，有有效发布时通过 CLI 的原生 `oasdiff` 比较自包含 OpenAPI。push 不传基线。PR 基准提交没有 `.evidence/` 或目录为空时，API 兼容检查记为首次发布不适用。已有 Evidence 内容却缺少发布契约、必需基线缺失或仍为旧拆分格式时，门禁阻断。旧格式应在独立工作区从对应的已发布模型版本重建基线。
 
-在本地用同一入口检查和比较指定版本，设 `$BASE_DIR` 为基线工作区路径。已有发布时用 `--require-baseline` 要求有效基线。仅从源码直接运行原生兼容检查时需先执行 `pnpm api:setup`。
+在本地用同一入口检查和比较指定版本，设 `$BASE_DIR` 为基线工作区路径。已有发布时用 `--require-baseline` 要求有效基线。
 
 ```sh
 evidence verify contract --workspace "$MODEL_DIR" --baseline-workspace "$BASE_DIR" --require-baseline

@@ -78,7 +78,7 @@ it.each([
     expect.objectContaining({
       path: '/orders',
       operation: 'POST',
-      level: change === 'input-removal' ? 2 : 3,
+      level: 3,
     }),
   );
 });

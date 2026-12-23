@@ -6,25 +6,13 @@ nxProjects:
   - cli
 nxTargets:
   - cli:build
-covers:
-  - examples.lock.json
-  - tools/examples/fetch.mjs
 ---
 
 # Business Examples and Engineering Workflows
 
-Use the desktop’s built-in templates or open a model from one of the repositories below. Use the engineering workflows for application acceptance and the independent workflow for pinned-snapshot results.
+Use the desktop’s built-in templates or open a model from one of the repositories below. Follow the repository’s README for application acceptance tests.
 
 For a published example, use **Code → Download ZIP** or clone its repository. In the desktop app, open the folder containing `.evidence/`. Open `v1` and `v2` separately in the order evolution repository.
-
-To compare a specific snapshot, run both commands from the Evidence repository root with Git, Node.js 22.22.2 or later in the 22.x line, and pnpm. Pass one or more keys from [examples.lock.json](https://github.com/evidence-modeling/Evidence/blob/main/examples.lock.json). Running the command without a name exits with usage information.
-
-```sh
-pnpm examples:fetch commodity-rfp
-pnpm examples:fetch --check commodity-rfp
-```
-
-The fetch command checks out the selected commit under `examples/`. `--check` compares the local HEAD and working tree to the pin without accessing the network. A clean checkout at the pinned commit stays on its current branch. Updating to a different commit requires a clean, detached HEAD. The procurement pin predates the Spring Boot application, and an existing local checkout may contain a newer revision. Use the [current procurement README](https://github.com/evidence-modeling/example-commodity-rfp#readme) for the application.
 
 ## Patterns by example {#patterns-by-example}
 
@@ -203,10 +191,6 @@ Find flows in `data.flows` in `mock/scenarios.json` and check `data.unsupported`
 - For other flows, send each step in prerequisite order. In `order-from-quotation` first request and receive a quote, then follow the signing link for 12 units at 1,250 each, totaling 15,000. In `direct-order__neg__bill__state-duplicate-singleton`, repeat billing after the first bill to get `409` and `state.conflict`.
 
 To switch to the real service, stop the mock or interception, remove development headers and use the test deployment’s address and credentials. Verify the service with Bruno and [Evidence HTTP acceptance](../how-to/ci-gates). Keep UI tests in the product repository.
-
-## Independent snapshot verification
-
-The independent workflow checks each selected commit in a fresh checkout. It installs the exact CLI version for the run and verifies declared model scopes, flows, story bytes and exported artifacts. Material-only workspaces get an integrity check. Run it manually for a lock key or `all`, or open the scheduled run and download the per-example result and log. Application and browser tests run in the example repositories, whose Actions links appear in each result. [Evidence example verification](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)
 
 ## Recommended Study Path
 

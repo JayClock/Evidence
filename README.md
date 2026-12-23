@@ -167,7 +167,7 @@ evidence export --verify
 
 ## 业务领域案例
 
-在[案例索引](docs/examples.md)浏览独立模型仓库，按名获取锁定快照，或查阅定时运行的[案例验证结果](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)。
+在[案例索引](docs/examples.md)浏览独立模型仓库。按各仓库的 README 下载模型、运行示例并验证结果。
 
 | 梯度                                | 案例仓库                                                                                         | 核心模式与核对重点                                                                                                                                       |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -224,7 +224,6 @@ evidence export --verify
 │   ├── desktop/      # Electron + React Flow 桌面建模工作台
 │   └── docs/         # VitePress 中英双语用户文档站（含双语 C4 架构图）
 ├── libs/             # 各分层库包（完整拓扑与边界见 docs/architecture/）
-├── examples.lock.json # 记录各示例仓库的提交，按需获取到本地 examples/ 目录
 ├── docs/             # LikeC4 单模型源（docs/architecture/）与工程规范
 └── openwiki/         # 自动生成的源码架构 Wiki（contrib 索引）
 ```

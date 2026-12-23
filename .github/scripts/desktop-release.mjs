@@ -48,7 +48,7 @@ switch (process.argv[2]) {
     break;
   case 'bind-cli': {
     const { bindPublishedCli } = await import(
-      '../../tools/cli-release/desktop-binding.mjs'
+      '../../apps/cli/scripts/desktop-binding.mjs'
     );
     const cli = await bindPublishedCli(prerelease);
     output('cli', JSON.stringify(cli));

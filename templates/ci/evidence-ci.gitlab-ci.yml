@@ -22,15 +22,16 @@ verify-contract:
       actual=$("$prefix/bin/evidence" --version)
       echo "$actual"
       test "$actual" = "evidence/$CLI_VERSION" || { echo "Expected evidence/$CLI_VERSION" >&2; exit 1; }
-      node - "$prefix/bin/evidence" "$CLI_VERSION" <<'NODE'
+      node - "$prefix/bin/evidence" <<'NODE'
       const fs = require('node:fs');
       const path = require('node:path');
       const cli = fs.realpathSync(process.argv[2]);
-      const platform = '@evidence-modeling/cli-oasdiff-' + process.platform + '-' + process.arch;
-      const file = require('node:module').createRequire(cli).resolve(platform + '/package.json');
-      if (!file.startsWith(fs.realpathSync(path.resolve(path.dirname(process.argv[2]), '..')) + path.sep) || require(file).version !== process.argv[3])
-        throw Error('Expected local ' + platform + '@' + process.argv[3]);
-      require('node:child_process').execFileSync(path.join(path.dirname(file), 'bin', 'oasdiff'), ['--version']);
+      const prefix = fs.realpathSync(path.resolve(path.dirname(process.argv[2]), '..')) + path.sep;
+      const pin = require(path.resolve(path.dirname(cli), '../package.json')).dependencies['@oasdiff/oasdiff'];
+      const launcher = require('node:module').createRequire(cli).resolve('@oasdiff/oasdiff/bin/oasdiff.js');
+      if (!launcher.startsWith(prefix)) throw Error('Expected local @oasdiff/oasdiff');
+      const version = require('node:child_process').execFileSync(process.execPath, [launcher, '--version'], { encoding: 'utf8' });
+      if (version.trim() !== 'oasdiff version ' + pin) throw Error('Expected oasdiff ' + pin);
       NODE
       export PATH="$prefix/bin:$PATH"
   script:

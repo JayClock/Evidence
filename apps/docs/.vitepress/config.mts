@@ -250,7 +250,7 @@ export default defineConfig({
                 link: '/architecture/acceptance-and-gates',
               },
               {
-                text: '活架构治理与防漂移（Living C4）',
+                text: 'Living C4：维护架构图',
                 link: '/architecture/living-docs',
               },
               {
@@ -478,7 +478,7 @@ export default defineConfig({
                 link: '/en/architecture/acceptance-and-gates',
               },
               {
-                text: 'Living C4 & Anti-Drift Governance',
+                text: 'Living C4: Maintaining Architecture Diagrams',
                 link: '/en/architecture/living-docs',
               },
               {

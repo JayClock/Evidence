@@ -25,15 +25,6 @@
     ],
     "targets": {
       "test": {
-        "dependsOn": [
-          "^build",
-          {
-            "projects": [
-              "workspace"
-            ],
-            "target": "api-setup"
-          }
-        ],
         "inputs": [
           "...",
           "{workspaceRoot}/apps/desktop/src/renderer/components/dashboard/presets.ts"
@@ -45,12 +36,8 @@
         "dependsOn": [
           "build"
         ],
-        "inputs": [
-          "{projectRoot}/**/*",
-          "{workspaceRoot}/tools/evals/**/*"
-        ],
         "options": {
-          "command": "node --test tools/evals/*.test.mjs libs/evidence-evals/scripts/p5/*.test.mjs",
+          "command": "node --test libs/evidence-evals/scripts/release/*.test.mjs libs/evidence-evals/scripts/p5/*.test.mjs",
           "cwd": "."
         }
       },

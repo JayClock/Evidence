@@ -87,10 +87,10 @@ import { withBase } from 'vitepress'
 ## 5. 最小验证命令
 
 ```sh
-# 运行验收与对比单元测试（oasdiff 测试依赖 pnpm api:setup）
+# 运行验收与对比单元测试
 pnpm nx run-many -t test -p evidence-acceptance-compiler,evidence-acceptance,evidence-delivery-pipeline
 ```
 
-核心测试使用仓库内的模型与 HTTP 样本。公开快照由[独立案例作业](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)检查，服务验收在[采购应用仓库](https://github.com/evidence-modeling/example-commodity-rfp#readme)执行。
+核心测试使用仓库内的模型与 HTTP 样本。公开案例由各自的仓库验证，例如服务验收在[采购应用仓库](https://github.com/evidence-modeling/example-commodity-rfp#readme)执行。
 
 > 参考关联：[分级案例与工作流](/guide/examples) · [接入 CI 契约与验收门禁](/how-to/ci-gates)

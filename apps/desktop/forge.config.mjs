@@ -1,5 +1,5 @@
 import { extractFile, listPackage, statFile } from '@electron/asar';
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { MakerDMG } from '@electron-forge/maker-dmg';
 import { PublisherGithub } from '@electron-forge/publisher-github';
@@ -11,7 +11,7 @@ import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 
-import { verifyHost } from '../../tools/cli-release/host-bundle.mjs';
+import { verifyHost } from '../cli/scripts/host-bundle.mjs';
 import { stageMakeResults } from './scripts/release-assets.mjs';
 
 const productName = 'Evidence Modeling';
@@ -20,14 +20,6 @@ const envPath = /(?:^|\/)\.env(?:[./]|$)/;
 const asset = (name) => path.join(import.meta.dirname, 'build-assets', name);
 const windowIcon = asset('icon.png');
 const host = path.resolve(import.meta.dirname, '../../dist/cli-host');
-const stagedOasdiff =
-  process.env.FORGE_OASDIFF_DIR ??
-  path.join(
-    import.meta.dirname,
-    'resources',
-    `${process.platform}-${process.arch}`,
-    'oasdiff',
-  );
 const linuxOptions = {
   name: 'evidence-modeling',
   bin: 'evidence-modeling',
@@ -62,8 +54,7 @@ const config = {
     asar: true,
     executableName: 'evidence-modeling',
     icon: asset('icon'),
-    // The CLI host projects documentation and carries the pinned Scalar assets.
-    extraResource: [stagedOasdiff, windowIcon, host],
+    extraResource: [windowIcon, host],
     // Ship the main/renderer bundles and the JSON seeds read relative to the app root.
     ignore: (file) =>
       Boolean(file) &&
@@ -104,7 +95,6 @@ const config = {
           platform === 'darwin' || platform === 'mas'
             ? path.join(output, productName + '.app', 'Contents', 'Resources')
             : path.join(output, 'resources');
-        const binary = platform === 'win32' ? 'oasdiff.exe' : 'oasdiff';
         const buildId = await verifyHost(
           path.join(resources, 'cli-host'),
           platform,
@@ -117,19 +107,6 @@ const config = {
           throw new Error(
             'Packaged CLI does not match the verified public release',
           );
-        const tools = path.join(resources, 'oasdiff');
-        if (
-          (await readdir(tools)).sort().join(',') !==
-          ['LICENSE', binary].sort().join(',')
-        )
-          throw new Error('Unexpected oasdiff resources');
-        const native = await stat(path.join(tools, binary));
-        if (
-          !native.isFile() ||
-          !native.size ||
-          (platform !== 'win32' && !(native.mode & 0o111))
-        )
-          throw new Error('Invalid packaged oasdiff');
         const archive = path.join(resources, 'app.asar');
         for (const entry of [
           '.vite/build/main.js',

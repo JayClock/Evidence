@@ -20,7 +20,6 @@ export interface CliOptions {
   drafts: string;
   resolveProfiles?: (origins: string[], roles: string[]) => Promise<string>;
   resolveLaunchSpec?: (directory: string) => Promise<unknown>;
-  native: string;
   onEvent?: (event: RuntimeEvent) => void;
   onExit?: (closed: Promise<void>) => void;
   buildId?: string;
@@ -28,8 +27,8 @@ export interface CliOptions {
 const digest = (data: Buffer | string) =>
   createHash('sha256').update(data).digest('hex');
 export async function launchCli(options: CliOptions) {
-  const { directory, executable, drafts, native } = options;
-  if (![directory, executable, drafts, native].every((p) => path.isAbsolute(p)))
+  const { directory, executable, drafts } = options;
+  if (![directory, executable, drafts].every((p) => path.isAbsolute(p)))
     throw Error('INVALID_HOST_PATH');
   const file = (name: string) => readFileSync(path.join(directory, name));
   const deployment = JSON.parse(file('deployment.json').toString());
@@ -64,7 +63,6 @@ export async function launchCli(options: CliOptions) {
     ELECTRON_RUN_AS_NODE: '1',
     EVIDENCE_DESKTOP_HOST: '1',
     EVIDENCE_DRAFTS_DIR: drafts,
-    EVIDENCE_OASDIFF_BIN: native,
     PATH: '',
   };
   for (const key of [

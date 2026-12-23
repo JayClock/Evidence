@@ -1,6 +1,6 @@
 ---
 title: Agent 驾驭架构与自进化闭环（Agent Harness）
-description: 解析 Evidence 如何通过双层 Harness（运行时建模 Agent 约束与仓库级防漂移治理）实现确定性交付与持续回归。
+description: 解析 Evidence 如何在运行时约束建模 Agent，以及在开发期用 Nx 检查包边界与类型。
 docType: architecture
 nxProjects:
   - evidence-agent
@@ -21,7 +21,7 @@ covers:
   - libs/evidence-sensors/src/native/nativeSensors.ts
   - libs/evidence-model-core/src/diagnostics/*.ts
   - libs/evidence-evals/promptfoo/regression.yaml
-  - tools/workspace-rules/boundary-drill.mjs
+  - eslint.config.mjs
 ---
 
 # Agent 驾驭架构与自进化闭环（Agent Harness）
@@ -33,15 +33,15 @@ import { withBase } from 'vitepress'
 大模型生成具有概率波动性，单纯堆砌自然语言提示词无法保证模型产物一致、接口兼容或代码边界不腐化。Evidence 在两个层面构建了确定性的 **Agent 驾驭架构（Agent Harness）**，将“概率推断”包裹在“确定性工程约束”之中：
 
 1. **产品内置的建模 Agent Harness（运行时内环）**：约束桌面端内置 Pi 与外部 ACP/MCP 助手对 `.evidence/model/` 的分析与写入，确保每轮变更可控、可校验、可撤回，并通过遥测与 Promptfoo 持续回归。
-2. **仓库级 Agent-First Workspace（开发期外环）**：约束贡献者与 AI 编码助手对 Monorepo 源码与文档的改动，依靠静态边界、负向演练与活架构门禁防止代码库随迭代漂移。
+2. **仓库级 Agent-First Workspace（开发期外环）**：用 Nx 与 ESLint 检查贡献者和编码助手的源码改动；架构变化时，由贡献者一并更新 LikeC4 模型和文档。
 
-| 维度           | 运行时内环（建模 Agent Harness）                                                             | 开发期外环（Agent-First Workspace）                                               |
-| :------------- | :------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| **作用对象**   | 建模对话中的内置 Pi、本地 ACP CLI 与 MCP 客户端                                              | 修改框架源码、架构模型与文档的研发者及编码 Agent                                  |
-| **前馈约束**   | 代码化提示词、禁用工作区外部技能/上下文发现、禁用内置文件工具，仅开放 `.strict()` MCP 工具集 | 精简 `AGENTS.md`、按需检索 `openwiki/`、四维 Nx 标签与受限导入规则                |
-| **确定性校验** | 进程内传感器 `createSensorsEngine`、`checkStageGate` 与三道交付关卡                          | `pnpm boundaries:drill` 负向演练、`pnpm c4:check`、`pnpm docs:check`、`pnpm knip` |
-| **状态与审阅** | `SessionManager` 会话回放 + CLI 运行时 `PatchTransaction` 轮次 Checkpoint                    | Git 提交契约、`husky` 本地门禁与 GitHub Actions CI 流水线                         |
-| **演化闭环**   | OTLP / Langfuse 隐式负反馈归因 → Dataset 评审 → `regression` / `ablation` / `matrix`         | PR 门禁阻断回归，代码重构与 C4 / 文档同步收口                                     |
+| 维度           | 运行时内环（建模 Agent Harness）                                                             | 开发期外环（Agent-First Workspace）                                |
+| :------------- | :------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
+| **作用对象**   | 建模对话中的内置 Pi、本地 ACP CLI 与 MCP 客户端                                              | 修改框架源码、架构模型与文档的研发者及编码 Agent                   |
+| **前馈约束**   | 代码化提示词、禁用工作区外部技能/上下文发现、禁用内置文件工具，仅开放 `.strict()` MCP 工具集 | 精简 `AGENTS.md`、按需检索 `openwiki/`、四维 Nx 标签与受限导入规则 |
+| **确定性校验** | 进程内传感器 `createSensorsEngine`、`checkStageGate` 与三道交付关卡                          | Nx 执行受影响项目的 lint 与类型检查                                |
+| **状态与审阅** | `SessionManager` 会话回放 + CLI 运行时 `PatchTransaction` 轮次 Checkpoint                    | Git 提交契约、`husky` 本地门禁与 GitHub Actions CI 流水线          |
+| **演化闭环**   | OTLP / Langfuse 隐式负反馈归因 → Dataset 评审 → `regression` / `ablation` / `matrix`         | PR 门禁阻断回归，代码重构与 C4 / 文档同步收口                      |
 
 核心原则只有一条：**确定性归代码与传感器，语义推断归模型，关键裁决归人类（Human-in-the-Loop）。**
 
@@ -123,19 +123,18 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 
 - **极简根目录入口**：[`AGENTS.md`](https://github.com/evidence-modeling/Evidence/blob/main/AGENTS.md) 仅保留硬约束与导航指针（指向 [`ENVIRONMENT.md`](https://github.com/evidence-modeling/Evidence/blob/main/ENVIRONMENT.md) 与 [`docs/workspace-layout.md`](https://github.com/evidence-modeling/Evidence/blob/main/docs/workspace-layout.md)），不在根说明中复述代码细节，并明确声明建模运行时无外部技能树（_There is no skill tree_），所有指令与 Schema 随消费库内聚存放。
 - **按需检索源码索引**：[`openwiki/`](https://github.com/evidence-modeling/Evidence/blob/main/openwiki/quickstart.md) 作为 L4 源码级派生索引仅在需要厘清跨模块实现时按需检索，禁止在任务启动时全量预加载。
-- **封装开发期技能**：高频且易遗漏细节的工程流程（如桌面发版预检、LikeC4 同步与 DSL 校验、Electron 与 Playwright 规范）沉淀在 `.agents/skills/` 下的 10 个技能包中。
+- **开发期技能**：桌面发版预检、LikeC4 DSL 校验、Electron 与 Playwright 等操作指引收在 `.agents/skills/` 中。
 
-### 3.2 四维包边界与负向演练（`boundary-drill`）
+### 3.2 四维包边界与代码检查
 
-仅靠口头约定或“能通过的 lint 规则”并不可靠——一旦 Nx 标签被重命名、规则路径匹配失效，静态检查会安静地绿灯放行越界代码。仓库在两层做硬防线：
+[`eslint.config.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/eslint.config.mjs) 使用 `@nx/enforce-module-boundaries`，按 `type:*`、`layer:*`、`platform:*` 和 `scope:*` 限制包间依赖。ESLint 的受限导入与语法规则补充检查具体代码写法，例如禁止渲染层直接调用模型写入算子、使用原生 `<select>` 或硬编码 Tailwind 十六进制色值。
 
-1. **四维 Nx 标签与受限语法**：[`eslint.config.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/eslint.config.mjs) 按 `type:*`、`layer:*`、`platform:*`（含 `surface:browser-safe` 与禁止 `platform:browser` 导入 `electron`/`@modelcontextprotocol/sdk`/`@earendil-works/pi-coding-agent`）和 `scope:*`（禁止生产代码依赖 `scope:evals`）强制单向依赖；同时通过 `no-restricted-imports` / `no-restricted-syntax` 拦截历史遗留写法（如渲染层直调 `executeOperator`、已退役的 `applyPatchBatch` / `mutate`、绕过 `session.dispatch` 的 `reloadDocument`、原生 `<select>` 与硬编码 Tailwind 十六进制色值）。
-2. **17 个负向边界演练用例**：[`tools/workspace-rules/boundary-drill.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/tools/workspace-rules/boundary-drill.mjs)（`pnpm boundaries:drill`）会向真实项目临时注入 17 类违规代码并执行无缓存 `nx lint <project> --skip-nx-cache`——**只有全部被规则按预期错误拒绝才算通过**，从而反向证明防线本身没有失效。同时辅以 [`knip.json`](https://github.com/evidence-modeling/Evidence/blob/main/knip.json)（`pnpm knip`）清理死代码与未使用依赖。
+清理未使用的文件、导出或依赖时，可按需运行 `pnpm exec knip`，规则见 [`knip.json`](https://github.com/evidence-modeling/Evidence/blob/main/knip.json)。
 
-### 3.3 活架构、文档防漂移与可复现环境
+### 3.3 架构文档与可复现环境
 
-- **架构与文档防漂移**：`docs/architecture/*.c4` 与实时 `nx graph` 双向校验（`pnpm c4:check`），`tools/docs/check-docs-drift.mjs`（`pnpm docs:check`）离线核对目录白名单、Frontmatter、`nxProjects`/`nxTargets`/`covers` 存活与中英双语对齐，详见 [活架构治理与防漂移机制（Living C4）](/architecture/living-docs)。
-- **可复现环境与分层 Git 门禁**：固定 Node 22、`pnpm@12.16.1`、`--frozen-lockfile` 与校验和固定的原生 `oasdiff`（`pnpm api:setup`）；本地由 `.husky/pre-commit`（格式化 + 未提交 lint）和 `.husky/pre-push`（受影响项目 lint/typecheck + `boundaries:drill` + `c4:check`）快速把关，CI 由 [`.github/workflows/ci.yml`](https://github.com/evidence-modeling/Evidence/blob/main/.github/workflows/ci.yml) 全量兜底。
+- **架构文档**：架构或包依赖变动时，对照 `pnpm exec nx graph` 更新 LikeC4 模型、翻译和受影响的中英文页面，再运行 `pnpm docs:build`。详见 [Living C4：维护架构图](/architecture/living-docs)。
+- **可复现环境与 Git 钩子**：使用 Node 22、`pnpm@12.16.1`、`--frozen-lockfile` 和由锁文件固定的 `@oasdiff/oasdiff`。`.husky/pre-commit` 检查格式与未提交改动的 lint，`.husky/pre-push` 只运行受影响项目的 lint 与类型检查。CI 作业见 [`.github/workflows/ci.yml`](https://github.com/evidence-modeling/Evidence/blob/main/.github/workflows/ci.yml)。
 
 ---
 
@@ -157,10 +156,8 @@ pnpm nx test evidence-sensors
 pnpm nx test evidence-mcp
 pnpm nx test evidence-evals
 
-# 2. 运行 17 个边界负向演练、C4 架构校验与文档防漂移检查
-pnpm boundaries:drill
-pnpm c4:check && pnpm c4:test
-pnpm docs:check && pnpm docs:test
+# 2. 检查受影响项目的 lint（含包边界规则）与类型
+pnpm exec nx affected -t lint,typecheck
 ```
 
 ::: info 方法论说明

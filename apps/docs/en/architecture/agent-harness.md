@@ -1,6 +1,6 @@
 ---
 title: 'Agent Harness & Self-Evolution Loop'
-description: 'How Evidence pairs a runtime modeling Agent Harness with an Agent-First workspace governance loop to deliver deterministic models and continuous regression safety.'
+description: 'How Evidence constrains the modeling agent at runtime and checks package boundaries and types during development.'
 docType: architecture
 nxProjects:
   - evidence-agent
@@ -21,7 +21,7 @@ covers:
   - libs/evidence-sensors/src/native/nativeSensors.ts
   - libs/evidence-model-core/src/diagnostics/*.ts
   - libs/evidence-evals/promptfoo/regression.yaml
-  - tools/workspace-rules/boundary-drill.mjs
+  - eslint.config.mjs
 ---
 
 # Agent Harness & Self-Evolution Loop
@@ -33,15 +33,15 @@ import { withBase } from 'vitepress'
 Large language models are probabilistic. Stacking more natural-language instructions alone cannot guarantee consistent domain models, stable API contracts, or clean module boundaries. Evidence enforces a **two-layer Agent Harness** that wraps probabilistic inference inside deterministic engineering guardrails:
 
 1. **In-Product Modeling Agent Harness (Runtime Inner Loop)**: Constrains how built-in Pi and external ACP/MCP assistants inspect and mutate `.evidence/model/`, ensuring every turn is typed, sensor-checked, and atomically reversible—while feeding real-world traces back into Promptfoo regression suites.
-2. **Agent-First Workspace Governance (Development Outer Loop)**: Constrains how human contributors and coding agents evolve the Monorepo itself using strict module boundaries, negative lint drills, and living architecture/documentation checks.
+2. **Agent-First Workspace Governance (Development Outer Loop)**: Nx and ESLint check source changes made by contributors and coding agents. Contributors update the LikeC4 model and docs when the architecture changes.
 
-| Dimension                | Runtime Inner Loop (Modeling Agent Harness)                                                         | Development Outer Loop (Agent-First Workspace)                                           |
-| :----------------------- | :-------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| **Target**               | Built-in Pi, local ACP CLIs, and MCP clients                                                        | Contributors and coding agents modifying source code, C4 models, and docs                |
-| **Feedforward Controls** | Versioned prompts in code, disabled external skill/context discovery, `.strict()` MCP tool registry | Minimal `AGENTS.md`, on-demand `openwiki/`, 4D Nx tags, and restricted-import rules      |
-| **Deterministic Checks** | In-process `createSensorsEngine`, `checkStageGate`, and three independent delivery gates            | `pnpm boundaries:drill` negative probes, `pnpm c4:check`, `pnpm docs:check`, `pnpm knip` |
-| **State & Review**       | `SessionManager` transcript replay + CLI runtime `PatchTransaction` checkpoint history              | Commit conventions, `.husky` hooks, and GitHub Actions CI pipelines                      |
-| **Evolution Loop**       | OTLP / Langfuse implicit feedback → Dataset review → `regression` / `ablation` / `matrix`           | PR regression blocking + coordinated C4 and documentation sync before merge              |
+| Dimension                | Runtime Inner Loop (Modeling Agent Harness)                                                         | Development Outer Loop (Agent-First Workspace)                                      |
+| :----------------------- | :-------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| **Target**               | Built-in Pi, local ACP CLIs, and MCP clients                                                        | Contributors and coding agents modifying source code, C4 models, and docs           |
+| **Feedforward Controls** | Versioned prompts in code, disabled external skill/context discovery, `.strict()` MCP tool registry | Minimal `AGENTS.md`, on-demand `openwiki/`, 4D Nx tags, and restricted-import rules |
+| **Deterministic Checks** | In-process `createSensorsEngine`, `checkStageGate`, and three independent delivery gates            | Nx lint and typecheck for affected projects                                         |
+| **State & Review**       | `SessionManager` transcript replay + CLI runtime `PatchTransaction` checkpoint history              | Commit conventions, `.husky` hooks, and GitHub Actions CI pipelines                 |
+| **Evolution Loop**       | OTLP / Langfuse implicit feedback → Dataset review → `regression` / `ablation` / `matrix`           | PR regression blocking + coordinated C4 and documentation sync before merge         |
 
 The guiding rule is simple: **determinism belongs to code and sensors, semantic inference belongs to the model, and final judgment belongs to humans (Human-in-the-Loop).**
 
@@ -123,19 +123,18 @@ The same discipline applies to the repository itself so contributors and coding 
 
 - **Compact Root Entry**: [`AGENTS.md`](https://github.com/evidence-modeling/Evidence/blob/main/AGENTS.md) stays minimal, holding hard invariants and navigation links to [`ENVIRONMENT.md`](https://github.com/evidence-modeling/Evidence/blob/main/ENVIRONMENT.md) and [`docs/workspace-layout.md`](https://github.com/evidence-modeling/Evidence/blob/main/docs/workspace-layout.md) rather than duplicating code explanations. It explicitly notes that modeling runtime has no external skill tree—prompts and JSON Schemas ship inside the libraries that consume them.
 - **On-Demand L4 Index**: [`openwiki/`](https://github.com/evidence-modeling/Evidence/blob/main/openwiki/quickstart.md) serves as a generated source-level index retrieved only when architectural or dependency questions cannot be resolved directly from source, never preloaded at task start.
-- **Encapsulated Contributor Skills**: Ten workflow skills under `.agents/skills/` (covering desktop releases, LikeC4 synchronization, Electron, Playwright, and frontend patterns) capture procedural details outside root instructions.
+- **Contributor Skills**: `.agents/skills/` holds guides for desktop releases, LikeC4 DSL validation, Electron, and Playwright.
 
-### 3.2 Four-Dimensional Boundaries & Negative Drills (`boundary-drill`)
+### 3.2 Four-Dimensional Package Boundaries and Linting
 
-Passing lint rules alone is weak evidence—if an Nx tag is renamed or a path glob drifts, ESLint silently passes violations. Evidence guards against silent rule rot in two steps:
+[`eslint.config.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/eslint.config.mjs) uses `@nx/enforce-module-boundaries` to constrain dependencies across `type:*`, `layer:*`, `platform:*`, and `scope:*`. ESLint's restricted import and syntax rules also catch patterns such as calling model write operators directly from the renderer, using native `<select>` elements, or hard-coding Tailwind hex colors.
 
-1. **Four-Dimensional Nx Tags & Syntax Rules**: [`eslint.config.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/eslint.config.mjs) enforces unidirectional dependencies across `type:*`, `layer:*`, `platform:*` (including `surface:browser-safe` and banning `electron`, `@modelcontextprotocol/sdk`, and `@earendil-works/pi-coding-agent` in `platform:browser`), and `scope:*` (blocking `scope:evals` in production code). Additional `no-restricted-imports` and `no-restricted-syntax` rules block retired or bypass patterns (such as calling `executeOperator` from the renderer, `applyPatchBatch` / `mutate`, direct `reloadDocument`, native `<select>`, or hard-coded Tailwind hex colors).
-2. **17 Negative Boundary Drills**: [`tools/workspace-rules/boundary-drill.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/tools/workspace-rules/boundary-drill.mjs) (`pnpm boundaries:drill`) writes 17 temporary violation probes into real packages and runs uncached `nx lint <project> --skip-nx-cache`, failing CI unless every probe is rejected with its expected diagnostic. [`knip.json`](https://github.com/evidence-modeling/Evidence/blob/main/knip.json) (`pnpm knip`) complements this by catching dead files, exports, and unused dependencies.
+Run `pnpm exec knip` manually when looking for unused files, exports, or dependencies. See [`knip.json`](https://github.com/evidence-modeling/Evidence/blob/main/knip.json) for its configuration.
 
-### 3.3 Living Architecture, Docs Anti-Drift & Reproducibility
+### 3.3 Architecture Documentation and Reproducibility
 
-- **C4 & Documentation Parity**: `docs/architecture/*.c4` stays synchronized with the live `nx graph` (`pnpm c4:check`), while `tools/docs/check-docs-drift.mjs` (`pnpm docs:check`) verifies markdown allowlists, frontmatter contracts, Nx target liveness, `covers` file globs, and bilingual sidebar alignment (see [Living C4 & Anti-Drift Governance](/en/architecture/living-docs)).
-- **Reproducible Toolchain & Layered Hooks**: Node 22, `pnpm@12.16.1`, `--frozen-lockfile`, and checksum-verified `oasdiff` (`pnpm api:setup`) keep environments consistent across local machines and CI, backed by `.husky/pre-commit`, `.husky/pre-push`, and [`.github/workflows/ci.yml`](https://github.com/evidence-modeling/Evidence/blob/main/.github/workflows/ci.yml).
+- **Architecture documentation**: When the architecture or package dependencies change, consult `pnpm exec nx graph`, update the LikeC4 model, translations, and affected pages in both languages, then run `pnpm docs:build`. See [Living C4: Maintaining Architecture Diagrams](/en/architecture/living-docs).
+- **Reproducible toolchain and Git hooks**: Use Node 22, `pnpm@12.16.1`, `--frozen-lockfile`, and the locked `@oasdiff/oasdiff` package. The `.husky/pre-commit` hook checks formatting and lints uncommitted changes; `.husky/pre-push` runs only lint and typecheck for affected projects. See [`.github/workflows/ci.yml`](https://github.com/evidence-modeling/Evidence/blob/main/.github/workflows/ci.yml) for the CI jobs.
 
 ---
 
@@ -155,10 +154,8 @@ pnpm nx test evidence-sensors
 pnpm nx test evidence-mcp
 pnpm nx test evidence-evals
 
-# 2. Run the 17 negative boundary drills, C4 parity, and docs anti-drift checks
-pnpm boundaries:drill
-pnpm c4:check && pnpm c4:test
-pnpm docs:check && pnpm docs:test
+# 2. Lint (including package boundaries) and typecheck affected projects
+pnpm exec nx affected -t lint,typecheck
 ```
 
 ::: info Methodology Note

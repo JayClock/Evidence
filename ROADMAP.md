@@ -24,26 +24,10 @@ Start with the lowest `Sequence` in Ready. The two first-phase tasks can run in 
 ### 如何维护顺序 / Scheduling
 
 - 新 Issue 由 GitHub Projects 自动收录。未排期的任务在[储备需求](https://github.com/users/JayClock/projects/2/views/7)。排期时选 `Workstream` 和 `Phase`，填写 `Sequence`（批次 × 100 + 批内顺序，例如 201），设置 `Planned`。用 `Ready` 可提前开放任务。优先级标签只代表重要性。
-- 在 Issue 的 `Blocked by` 维护真实前置。例如 #46 升级案例锁定版本前，先由 #56 迁走旧服务依赖。「阻塞关系」直接查询 GitHub 依赖。「可以开始」会排除仍被阻塞的任务，原先 `Blocked` 的任务在最后一个前置关闭后即可出现。`Prerequisites` 显示最近同步的编号。
-- 领取后设为 `In Progress`，暂缓用 `Paused`。关闭 Issue 记为 `Done`，正式发布后再标记 `Shipped`。同步只调整已排期任务的 `Planned`、`Blocked`、`Ready`，按最早可执行批次开放计划内任务，保留手工状态。
+- 在 Issue 的 `Blocked by` 维护真实前置，例如 #46 迁移采购案例前，先由 #56 迁走旧服务依赖。以 GitHub 的依赖关系为准，前置关闭后手动更新排期状态。
+- 领取后设为 `In Progress`，暂缓用 `Paused`。关闭 Issue 记为 `Done`，正式发布后再标记 `Shipped`。
 
-GitHub adds new issues to the [backlog](https://github.com/users/JayClock/projects/2/views/7). Assign a workstream, phase and sequence (phase × 100 + position), then choose Planned or Ready. Set actual dependencies on the issue. Ready and Blockers query GitHub directly. The sync refreshes prerequisite numbers and advances the earliest eligible wave. It preserves manual states such as In Progress and Paused. Done means closed. Mark Shipped after release.
-
-<details>
-<summary>维护者同步说明 / Maintainer sync</summary>
-
-在仓库根目录用获授权的 GitHub CLI 预览，确认后应用。同步不会修改 Issue 的优先级、依赖或里程碑。
-
-```sh
-node tools/sync-roadmap.mjs
-node tools/sync-roadmap.mjs --apply
-```
-
-部署 `.github/workflows/roadmap.yml` 到默认分支后，配置 Actions 仓库密钥 `ROADMAP_PROJECT_TOKEN`，需要能读取公开 Issue 并写入 JayClock 的个人 Project 2。仓库默认的 `GITHUB_TOKEN` 没有该个人项目的写权限。工作流响应 Issue 开关等事件，每小时补查依赖变化，手动触发默认只预览。未配置时仅 GitHub 原生工作流和动态筛选生效。
-
-Preview locally with the first command and apply with the second. For event-driven and hourly reconciliation, deploy the workflow to the default branch and set the Actions secret `ROADMAP_PROJECT_TOKEN` with read access to public issues and write access to the user-owned project. Manual runs default to preview. Without it, native project workflows and live filters continue to work.
-
-</details>
+GitHub adds new issues to the [backlog](https://github.com/users/JayClock/projects/2/views/7). Assign a workstream, phase and sequence (phase × 100 + position), then choose Planned or Ready. Track dependencies on the issue and update the schedule when blockers close. Use In Progress or Paused while working, Done when closed and Shipped after release.
 
 ## 当前能力与后续方向
 

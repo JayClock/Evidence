@@ -25,7 +25,7 @@
     ],
     "targets": {
       "generate-schemas": {
-        "command": "node libs/evidence-schema/tools/generate-schemas.mjs"
+        "command": "node libs/evidence-schema/scripts/generate-schemas.mjs {projectRoot}"
       }
     }
   },

@@ -1,27 +1,13 @@
 import { defineConfig } from 'vitest/config';
+import { nodeConfig } from '../../vitest.shared.mjs';
 
-export default defineConfig(() => ({
+export default defineConfig({
+  ...nodeConfig,
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/libs/evidence-evals',
-  resolve: {
-    conditions: ['@evidence/source', 'node', 'import', 'default'],
-  },
-  ssr: {
-    resolve: {
-      conditions: ['@evidence/source', 'node', 'import', 'default'],
-    },
-  },
   test: {
+    ...nodeConfig.test,
     name: '@evidence/evals',
-    server: { deps: { inline: [/@evidence\//] } },
-    watch: false,
-    globals: true,
-    environment: 'node',
     include: ['src/**/*.spec.ts'],
-    reporters: ['default'],
-    coverage: {
-      reportsDirectory: './test-output/vitest/coverage',
-      provider: 'v8' as const,
-    },
   },
-}));
+});

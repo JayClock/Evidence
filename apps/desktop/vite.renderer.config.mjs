@@ -1,4 +1,4 @@
-import { desktopBoundary } from '../../tools/workspace-rules/desktop-bundle.mjs';
+import { desktopBoundary } from './scripts/desktop-bundle.mjs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';

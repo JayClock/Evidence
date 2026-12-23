@@ -1,28 +1,14 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, mergeConfig } from 'vitest/config';
+import { nodeConfig } from '../../vitest.shared.mjs';
 
-export default defineConfig(() => ({
-  root: import.meta.dirname,
-  cacheDir: '../../node_modules/.vite/libs/evidence-delivery-pipeline',
-  resolve: {
-    conditions: ['@evidence/source', 'node', 'import', 'default'],
-  },
-  ssr: {
-    resolve: {
-      conditions: ['@evidence/source', 'node', 'import', 'default'],
+export default mergeConfig(
+  nodeConfig,
+  defineConfig({
+    root: import.meta.dirname,
+    cacheDir: '../../node_modules/.vite/libs/evidence-delivery-pipeline',
+    test: {
+      name: 'evidence-delivery-pipeline',
+      setupFiles: ['../evidence-canvas-interaction/tests/setupRouting.ts'],
     },
-  },
-  test: {
-    name: 'evidence-delivery-pipeline',
-    server: { deps: { inline: [/@evidence\//] } },
-    watch: false,
-    globals: true,
-    environment: 'node',
-    setupFiles: ['../evidence-canvas-interaction/tests/setupRouting.ts'],
-    include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
-    reporters: ['default'],
-    coverage: {
-      reportsDirectory: './test-output/vitest/coverage',
-      provider: 'v8' as const,
-    },
-  },
-}));
+  }),
+);

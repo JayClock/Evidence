@@ -124,7 +124,7 @@
     "external-tooling": {
       "title": "oasdiff 与 Schemathesis",
       "technology": "原生二进制 + GitHub Actions",
-      "summary": "本地 oasdiff 1.38.0 与契约对比、模糊测试的官方 Actions"
+      "summary": "本地 oasdiff 1.46.0 与契约对比、模糊测试的官方 Actions"
     },
     "evidence": {
       "title": "Evidence",
@@ -398,7 +398,7 @@
     "Checks read story generation in integration tests": "在集成测试中校验读取故事生成",
     "Inspects rule derivations for readOnly field origins": "解析派生规则以识别只读字段来源",
     "Invokes native oasdiff for breaking checks": "调用原生 oasdiff 检查破坏性变更",
-    "Invokes oasdiff 1.38.0 for native diff": "调用 oasdiff 1.38.0 执行原生契约比对",
+    "Invokes oasdiff 1.46.0 for native diff": "调用 oasdiff 1.46.0 执行原生契约比对",
     "Invokes pinned oasdiff locally": "在本地调用固定版本 oasdiff",
     "Reads SensorReport and links issues to model entities": "读取 SensorReport 并将诊断关联至对应模型实体",
     "Loads example benchmark fixtures": "加载示例基准评测夹具",
@@ -456,7 +456,7 @@
     "Runs managed contract CI workflows": "执行受管的契约 CI 工作流",
     "Runs native sensors and stage gates on workspace models": "对工作区模型执行原生传感器与阶段门禁",
     "Runs non-interactive verification in CI workflows": "在 CI 工作流中执行非交互式验证",
-    "Runs oasdiff 1.38.0 for compatibility": "用 oasdiff 1.38.0 检查兼容性",
+    "Runs oasdiff 1.46.0 for compatibility": "用 oasdiff 1.46.0 检查兼容性",
     "Serializes and parses .evidence/model trees": "序列化并解析 .evidence/model 目录树",
     "Serves authenticated Streamable HTTP to IDE and Pi clients": "为 IDE 和 Pi 客户端提供鉴权 Streamable HTTP",
     "Stores userData preferences, credentials, and cache": "存储 userData 偏好设置、加密凭据与本地缓存",

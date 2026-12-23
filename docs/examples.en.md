@@ -10,15 +10,6 @@ For verified story steps and applicability, use the online handbook to [browse p
 
 Open your own workspace or create a project from a built-in desktop template. For a published model, choose **Code → Download ZIP** from the relevant repository below or clone it directly. Open the folder containing `.evidence/` in the desktop app. Order evolution includes two workspaces, `v1` and `v2`, in a single repository.
 
-To compare a specific snapshot, run both commands from the Evidence repository root with Git, Node.js 22.22.2 or later in the 22.x line, and pnpm. Pass one or more keys from [examples.lock.json](../examples.lock.json). Running the command without a name exits with usage information.
-
-```sh
-pnpm examples:fetch commodity-rfp
-pnpm examples:fetch --check commodity-rfp
-```
-
-The fetch command checks out the selected commit under `examples/`. `--check` compares the local HEAD and working tree to the pin without accessing the network. A clean checkout at the pinned commit stays on its current branch. Updating to a different commit requires a clean, detached HEAD. The procurement pin predates the Spring Boot application, and an existing local checkout may contain a newer revision. Use the [current procurement README](https://github.com/evidence-modeling/example-commodity-rfp#readme) for the application.
-
 ## Frontend integration
 
 Before deployment, follow the [procurement walkthrough](../apps/docs/en/guide/examples.md#procurement-with-typescript-http-and-msw) to select TypeScript types, local HTTP replay or MSW. Try signing and forbidden input in separate sessions. Switch to the real test service for acceptance.
@@ -54,7 +45,3 @@ New workspaces default to Bearer authentication and offset pagination. Check eac
 - The complete procurement application provides the service and browser acceptance entry point. [Procurement README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
 
 For order evolution and freight acceptance, use Node.js 22.22.2 or newer in the 22.x line. From each example repository root, run `scripts/install-evidence` and `scripts/evidence --version`. The output must match `evidence/<version>` for the exact version in the root `.evidence-cli-version`. Follow the example’s README for its commands and test setup.
-
-## Independent snapshot verification
-
-The independent workflow checks each selected commit in a fresh checkout. It installs the exact CLI version for the run and verifies declared model scopes, flows, story bytes and exported artifacts. Material-only workspaces get an integrity check. Run it manually for a lock key or `all`, or open the scheduled run and download the per-example result and log. Application and browser tests run in the example repositories, whose Actions links appear in each result. [Evidence example verification](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)

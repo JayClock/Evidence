@@ -65,19 +65,16 @@ cd Evidence
 pnpm install
 ```
 
-### 按需准备组件
+请保留可选依赖。`@oasdiff/oasdiff` 会为 `evidence diff` 和测试安装当前平台的原生程序。
+
+### 构建 CLI 和启动桌面端
 
 1. **构建统一 CLI**（使用 `pnpm evidence ...` 前必需）：
    ```sh
    pnpm nx build cli
    pnpm evidence --version
    ```
-2. **下载并校验原生 `oasdiff`**（使用 `evidence diff` 比较接口契约或运行全量单测前必需）：
-   ```sh
-   pnpm api:setup
-   ```
-   `api:setup` 会从官方 Release 下载对应平台二进制、校验归档 SHA-256 与版本并缓存到 `node_modules/.cache/`。若删掉 `node_modules`，重新运行一次即可。
-3. **启动桌面端开发态**：
+2. **启动桌面端开发态**：
    ```sh
    pnpm desktop
    ```

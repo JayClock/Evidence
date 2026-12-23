@@ -1,6 +1,6 @@
 ---
 title: 贡献者与扩展开发指南
-description: 在 Monorepo 中新增 Nx 库、声明四维边界标签与 source 导出条件、通过架构/文档门禁，以及扩展 MCP 工具与 Promptfoo 评测用例。
+description: 如何新增 Nx 库、声明边界标签与 source 导出条件，以及扩展 MCP 工具与 Promptfoo 评测用例。
 docType: how-to
 nxProjects:
   - evidence-schema
@@ -13,7 +13,7 @@ nxTargets:
 covers:
   - libs/evidence-mcp/src/server/toolset.ts
   - libs/evidence-evals/promptfoo/regression.yaml
-  - tools/workspace-rules/boundary-drill.mjs
+  - eslint.config.mjs
 ---
 
 # 贡献者与扩展开发指南
@@ -36,15 +36,14 @@ covers:
    - 如 Node 包需要向浏览器端暴露纯计算子路径（如 `/delivery`、`/projection`），额外声明 `surface:browser-safe`。
 2. **`@evidence/source` 条件导出**：在 `package.json` 的 `exports["."]` 中保留 `"@evidence/source": "./src/index.ts"`，确保 Vitest、Vite 与本地开发直接解析 `src/` 而非陈旧的 `dist/`。
 3. **依赖声明与 `workspace:*` 协议**：运行时依赖必须写在直接导入它的子包 `package.json` 中（根目录仅放开发工具链）；工作区内部包互相依赖统一写 `"workspace:*"`（`@nx/dependency-checks` 会双向检查漏写或冗余依赖）。
-4. **同步 TypeScript 引用与 C4 架构图**：
+4. **同步 TypeScript 项目引用**：安装依赖并用 Nx 更新项目引用，将改动一并提交。
 
 ```sh
 pnpm install
-pnpm exec nx sync:check
 pnpm exec nx sync
 ```
 
-> 新增或删除 Nx 包、或调整包间依赖后，先更新 `docs/architecture/*.c4` 与 `i18n.zh-CN.json`，再运行 `pnpm exec nx sync` 刷新双语架构图与 `c4-snapshot.json`。
+> 如果新增、删除了 Nx 包或调整了包间依赖，请对照 `pnpm exec nx graph` 更新 `docs/architecture/` 下受影响的 `.c4` 文件与 `i18n.zh-CN.json`。
 
 ## 2. 扩展 MCP 工具
 
@@ -83,28 +82,24 @@ pnpm evals:regression
 
 > 若从桌面 Langfuse 轨迹回流案例，用 **Add to Dataset** 收集候选，人工脱敏并补写 `vars.criterion` 与 `vars.checks` 后再放入 `capability` 验证。
 
-## 4. 提交前必过门禁清单
-
-所有改动合并前须通过以下自动化防漂移与边界门禁：
+## 4. 提交 PR 前的检查
 
 ```sh
-# 1. 静态规范、类型检查与跨层边界负向演练
-pnpm check
-pnpm boundaries:drill
+# 检查受影响项目的 lint（含包边界规则）与类型
+pnpm exec nx affected -t lint,typecheck
 
-# 2. LikeC4 架构模型、官方双语交互站与 PNG 静态图
-pnpm c4:check && pnpm c4:test
-
-# 3. 文档 Frontmatter、Nx target 存活、双语对齐与 VitePress 死链门禁
-pnpm docs:check && pnpm docs:test
-pnpm docs:build
+# 检查 TypeScript 项目引用
+pnpm exec nx sync:check
 ```
 
-影响公开案例时，在对应案例仓库重新导出并核验。锁定快照和应用 CI 的结果各自记录。[独立案例作业](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)
+- **修改发布契约**：运行 `pnpm schemas:generate`，检查并提交生成的 JSON Schema。CI 会重新生成并检查是否有新增、修改或删除的文件。
+- **修改文档或架构图**：运行 `pnpm docs:build`，构建中英文文档站、LikeC4 交互站和静态 PNG。
+
+影响公开案例时，在对应案例仓库重新导出并核验。
 
 ## 延伸阅读
 
-- [活架构治理与防漂移机制（Living C4）](/architecture/living-docs) — 了解 `nx sync`、`c4:check` 与四层防漂移架构。
-- [Agent 驾驭架构与自进化闭环（Agent Harness）](/architecture/agent-harness) — 了解建模 Agent 运行时约束、Promptfoo 回归/消融门禁与仓库级 `boundary-drill` 治理。
+- [Living C4：维护架构图](/architecture/living-docs) — 更新 LikeC4 模型与翻译，并生成双语架构图。
+- [Agent 驾驭架构与自进化闭环（Agent Harness）](/architecture/agent-harness) — 了解建模 Agent 的运行时约束、Promptfoo 回归评测与仓库的包边界规则。
 - [MCP 工具清单与写入边界](/reference/mcp-tools) — 查看现有全部 MCP 工具名称与只读/写入语义。
 - [采集 OTLP / Langfuse 建模轨迹与评测回流](/how-to/observability) — 配置追踪采集并回流评测草稿。

@@ -18,7 +18,7 @@ import {
   model,
   preflight,
   validateReport,
-} from '../../../../tools/evals/batches.mjs';
+} from '../release/batches.mjs';
 
 import { targeted } from './trials.mjs';
 import { replyRequirements } from '../../dist/promptfoo/judgeAssert.js';

@@ -26,11 +26,7 @@ pnpm nx build cli
 
 ### 2. 运行 `evidence diff` 或全量测试报错找不到 `oasdiff`
 
-`oasdiff` 不会随 `pnpm install` 自动安装，删除 `node_modules` 也会一并清除 `node_modules/.cache` 中的二进制缓存。运行以下命令重新下载并校验：
-
-```sh
-pnpm api:setup
-```
+重新安装时请保留可选依赖。源码仓库运行 `pnpm install`；全局安装则运行 `npm install -g --include=optional @evidence-modeling/cli@<版本号>`，指定原来的 CLI 版本。
 
 如果环境已自行安装兼容版本的 `oasdiff`，也可通过环境变量 `EVIDENCE_OASDIFF_BIN=/path/to/oasdiff` 显式指定。
 
@@ -42,7 +38,7 @@ pnpm api:setup
 
 ### 找不到示例工作区或版本不匹配
 
-在 Evidence 根目录用 `pnpm examples:fetch commodity-rfp` 获取锁文件中指定的快照，用 `pnpm examples:fetch --check commodity-rfp` 离线核对本地检出。将 `commodity-rfp` 换成所需的锁文件名称。干净且已匹配的工作区保留当前分支。若切换提交会改动手动分支或覆盖本地修改，获取操作会失败。[案例下载说明](../guide/examples)
+从[案例索引](../guide/examples)选择并克隆案例仓库，打开包含 `.evidence/` 的目录。如需复现指定版本，在案例仓库中检出对应的提交。
 
 ## 模型检查、导出与故事报告
 
@@ -54,7 +50,7 @@ pnpm api:setup
 2. **超媒体契约不一致**：重新运行 `evidence export` 刷新交付与验收文件，确认后端成功响应使用 `application/hal+json`，动作由 `_links` 和 OpenAPI 操作描述。
 3. **受管工作流未同步**。核对 `delivery.githubWorkflows` 并在校验时沿用导出范围。只有 YAML 过期时，运行 `evidence export --github-only`。遇到 `WORKFLOW_NOT_MANAGED` 时先备份并移开改动过的工作流，再重新生成。详见 [CI 工作流升级](./ci-gates)。
 
-### 5. 独立案例验证报告故事过期
+### 5. 案例中的故事报告已过期
 
 更新模型或故事描述后，在工作区根目录用该工作区的 CLI 版本刷新 Markdown。
 

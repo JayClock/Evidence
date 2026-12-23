@@ -29,7 +29,7 @@ Record the running tool version, then check the workspace source, the shape of e
 ## Versions, snapshots and digests
 
 - CLI SemVer identifies the installed package. Record the MCP protocol and advertised server versions separately. Neither OpenAPI version field identifies the CLI.
-- `examples.lock.json` selects example Git snapshots only. Record the actual checkout SHA and the version and origin of the CLI that verified it. Include the build ID for a candidate package.
+- For each example, record its repository and commit SHA and the version and origin of the CLI that verified it. Include the build ID for a candidate package.
 - `evidence inspect --digest --json` returns `sourceDigest` for source paths and bytes. Implementation and acceptance documents use `kind`, `source` and `data`. `source.modelDigest` identifies the normalized model and `source.policyDigest` identifies the delivery policy. Use the manifest’s `byteDigest` to check individual files.
 
 ## Breaking changes

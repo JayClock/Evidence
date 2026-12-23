@@ -25,14 +25,13 @@
         }
       },
       "stage-host": {
-        "command": "node tools/cli-release/stage-cli-packages.mjs --host",
+        "command": "node apps/cli/scripts/stage-cli-packages.mjs --host",
         "dependsOn": [
           "^build"
         ],
         "inputs": [
           "production",
           "^production",
-          "{workspaceRoot}/tools/cli-release/**/*",
           "{workspaceRoot}/apps/desktop/starter-models/**/*",
           "{workspaceRoot}/apps/desktop/delivery-resources.json",
           "{workspaceRoot}/pnpm-lock.yaml",
@@ -45,7 +44,7 @@
         ]
       },
       "stage-packages": {
-        "command": "node tools/cli-release/stage-cli-packages.mjs",
+        "command": "node apps/cli/scripts/stage-cli-packages.mjs",
         "dependsOn": [
           "^build"
         ],
@@ -55,13 +54,7 @@
       },
       "test": {
         "dependsOn": [
-          "build",
-          {
-            "projects": [
-              "workspace"
-            ],
-            "target": "api-setup"
-          }
+          "build"
         ],
         "cache": false
       },
@@ -91,6 +84,7 @@
   },
   "devDependencies": {
     "@evidence/fulfillment": "workspace:*",
+    "esbuild": "0.28.2",
     "vitest": "~4.1.0"
   }
 }

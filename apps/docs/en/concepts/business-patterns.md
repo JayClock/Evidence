@@ -4,7 +4,6 @@ description: Find a fulfillment structure by business intent, trace evidence in 
 docType: concept
 covers:
   - libs/evidence-model-core/src/archetypes/catalog.ts
-  - examples.lock.json
 ---
 
 # Business Patterns
@@ -28,7 +27,7 @@ Matching returns read-only suggestions based on the business brief. Check `evide
 
 ## Browse patterns by business intent {#patterns}
 
-Each story link uses the full commit SHA in [examples.lock.json](https://github.com/evidence-modeling/Evidence/blob/main/examples.lock.json). The numbers in link labels identify steps in the story report or end-to-end journey. Each association covers the structure supported by those steps. Use your own project material to establish terms. You can also [look up patterns by example](../guide/examples#patterns-by-example). Built-in matching works offline with no examples downloaded.
+Each story link identifies a specific commit in the corresponding example repository. The numbers in link labels identify steps in the story report or end-to-end journey. Each association covers the structure supported by those steps. Use your own project material to establish terms. You can also [look up patterns by example](../guide/examples#patterns-by-example). Built-in matching works offline with no examples downloaded.
 
 ### Request a quote {#request-quote}
 

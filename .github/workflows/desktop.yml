@@ -1,8 +1,6 @@
 name: Desktop checks
 
 on:
-  schedule:
-    - cron: '17 2 * * *'
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -42,9 +40,9 @@ jobs:
         run: pnpm nx build cli
       - name: Compare CLI and stdio workspaces and interrupt writes
         run: |
-          node tools/p6/faults.mjs
-          node --test --test-concurrency=2 tools/p6/faults.test.mjs tools/cli-release/host-bundle.test.mjs tools/p6/performance-metrics.test.mjs
-          node tools/p6/paired-rpc.mjs
+          node apps/desktop/tests/parity/faults.mjs
+          node --test --test-concurrency=2 apps/desktop/tests/desktop-bundle.test.mjs apps/desktop/tests/parity/*.test.mjs apps/cli/scripts/host-bundle.test.mjs
+          node apps/desktop/tests/parity/paired-rpc.mjs
       - name: Verify the paired desktop runtime
         run: pnpm nx run desktop:verify-packaged -- --check-build --runtime-only
       - name: Verify desktop motion in Chromium
@@ -54,7 +52,7 @@ jobs:
       - name: Detect stale rehearsal locators and verify recovery
         run: xvfb-run -a node --test apps/desktop/scripts/recording/tests/locator.desktop.mjs
       - name: Verify CLI and editor handoff
-        run: xvfb-run -a node tools/p6/baseline.mjs ${{ !inputs.functional_only && '--samples' || '' }}
+        run: xvfb-run -a node apps/desktop/tests/parity/baseline.mjs ${{ !inputs.functional_only && '--samples' || '' }}
       - name: Keep parity reports and CLI samples
         if: always()
         uses: actions/upload-artifact@v4
@@ -62,9 +60,9 @@ jobs:
           name: cli-desktop-parity
           retention-days: 7
           path: |
-            dist/p6/*/*/paired-rpc.json
-            dist/p6/*/*/faults.json
-            dist/p6/*/*/cli-samples.json
+            dist/desktop-parity/*/*/paired-rpc.json
+            dist/desktop-parity/*/*/faults.json
+            dist/desktop-parity/*/*/cli-samples.json
 
   scope:
     runs-on: ubuntu-latest
@@ -110,7 +108,7 @@ jobs:
         with:
           name: desktop-installed
           retention-days: 7
-          path: dist/p6/*/*/installed.json
+          path: dist/desktop-parity/*/*/installed.json
 
   performance:
     if: ${{ !inputs.functional_only }}
@@ -126,11 +124,11 @@ jobs:
       - *install
       - *desktop
       - name: Measure editor performance after warmup
-        run: xvfb-run -a node tools/p6/performance.mjs 30 "${{ matrix.mode }}"
+        run: xvfb-run -a node apps/desktop/tests/parity/performance.mjs 30 "${{ matrix.mode }}"
       - name: Keep editor performance samples
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: desktop-performance-${{ matrix.mode }}
           retention-days: 7
-          path: dist/p6/*/*/performance.json
+          path: dist/desktop-parity/*/*/performance.json

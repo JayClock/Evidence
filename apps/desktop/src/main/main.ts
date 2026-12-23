@@ -63,13 +63,6 @@ const startApplication = async (): Promise<void> => {
       rendererResponse(root, request.url),
     );
   }
-  if (app.isPackaged) {
-    process.env.EVIDENCE_OASDIFF_BIN ??= path.join(
-      process.resourcesPath,
-      'oasdiff',
-      process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff',
-    );
-  }
   const userData = app.getPath('userData');
   const projectCatalog = createProjectCatalog({
     draftDirectory: path.join(userData, 'drafts'),
@@ -102,15 +95,6 @@ const startApplication = async (): Promise<void> => {
     directory: cliDirectory,
     executable: process.execPath,
     drafts: path.join(userData, 'drafts'),
-    native:
-      process.env.EVIDENCE_OASDIFF_BIN ??
-      path.join(
-        app.getAppPath(),
-        'resources',
-        process.platform + '-' + process.arch,
-        'oasdiff',
-        process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff',
-      ),
     resolveProfiles: (origins, roles) =>
       requestProfiles(origins, roles, process.env, async () => {
         const { response } = await dialog.showMessageBox({

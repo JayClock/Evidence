@@ -26,7 +26,7 @@
     ],
     "targets": {
       "generate-schemas": {
-        "command": "node libs/evidence-acceptance-compiler/tools/generate-schemas.mjs"
+        "command": "node libs/evidence-schema/scripts/generate-schemas.mjs {projectRoot}"
       }
     }
   },

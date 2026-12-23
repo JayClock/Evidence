@@ -20,7 +20,6 @@ nxTargets:
   - docs:build
 covers:
   - docs/architecture/*.c4
-  - docs/architecture/c4-snapshot.json
 ---
 
 # System Architecture Overview (C4 Model)
@@ -29,7 +28,7 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
-Evidence maintains its system architecture using **LikeC4 (Architecture as Code)**, verified continuously against the live Nx dependency graph and four-dimensional ESLint module boundaries. The pipeline from **Schema → Model Building → OpenAPI Projection → Acceptance Generation** is documented in four focused module guides, followed by our Living C4 anti-drift workflow.
+Evidence uses **LikeC4** to maintain its architectural views and the Nx project graph to inspect actual package dependencies. Four module guides cover the pipeline from **Schema → Model Building → OpenAPI Projection → Acceptance Generation**, followed by a guide to maintaining and building the diagrams.
 
 ---
 
@@ -57,7 +56,7 @@ Only **6 C4 containers** run as independent processes or storage units. Shared T
 
 ## 3. Four-Dimensional Architectural Rings
 
-`eslint.config.mjs` enforces unidirectional dependencies across four `nx.tags` dimensions, backed by negative regression checks in `pnpm boundaries:drill`:
+Packages declare their boundaries with `nx.tags`. When you run `nx lint`, `@nx/enforce-module-boundaries` in `eslint.config.mjs` checks imports between packages:
 
 | Dimension                  | Values & Boundary Rule                                                                                        | Representative Packages                                                                                                      |
 | :------------------------- | :------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------- |
@@ -116,11 +115,11 @@ The editor connects the five features through callbacks and slots. Story owns na
 
 ## 6. Modular Pipeline Guides
 
-| Stage             | Guide                                                                             | Core Packages                                                                                                          | Input → Output                                                                                       |
-| :---------------- | :-------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| **Module 1**      | [Schema Contracts & Workspace IO](/en/architecture/schema-and-io)                 | `evidence-schema`, `evidence-model-io`                                                                                 | `.evidence/model/*.json` → `DomainModelDocument` + `modelDigest`                                     |
-| **Module 2**      | [Model Building, CEL & Static Gates](/en/architecture/model-and-derivation)       | `evidence-model-core`, `evidence-fulfillment`, `evidence-model-session`, `evidence-cel`, `evidence-canvas-interaction` | Operators / CEL → `DomainGraph`, `ModelSession`, `FmCheckReport`, `SensorReport` / `DiagnosticIndex` |
-| **Module 3**      | [OpenAPI 3.1 & Hypermedia Projection](/en/architecture/api-projection)            | `evidence-api`                                                                                                         | Validated model and stories → `EvidenceApiSnapshot`, OpenAPI 3.1, `topology.json`                    |
-| **Module 4**      | [Acceptance Compilation & Black-Box Gates](/en/architecture/acceptance-and-gates) | `evidence-acceptance-compiler`, `evidence-acceptance`, `evidence-delivery-pipeline`                                    | Stories + routes → acceptance suite, negative derived flows, `oasdiff` & HTTP/Fuzz reports           |
-| **Governance**    | [Living C4 & Anti-Drift Governance](/en/architecture/living-docs)                 | `docs/architecture/*.c4`, `tools/architecture/`                                                                        | Single LikeC4 source + automated Nx drift gate (`pnpm c4:check`)                                     |
-| **Agent Harness** | [Agent Harness & Self-Evolution Loop](/en/architecture/agent-harness)             | `evidence-agent`, `evidence-sensors`, `evidence-mcp`, `evidence-evals`                                                 | Isolated prompts + disabled builtin tools + native sensors + Promptfoo repeat stability / ablation   |
+| Stage                   | Guide                                                                             | Core Packages                                                                                                          | Input → Output                                                                                       |
+| :---------------------- | :-------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| **Module 1**            | [Schema Contracts & Workspace IO](/en/architecture/schema-and-io)                 | `evidence-schema`, `evidence-model-io`                                                                                 | `.evidence/model/*.json` → `DomainModelDocument` + `modelDigest`                                     |
+| **Module 2**            | [Model Building, CEL & Static Gates](/en/architecture/model-and-derivation)       | `evidence-model-core`, `evidence-fulfillment`, `evidence-model-session`, `evidence-cel`, `evidence-canvas-interaction` | Operators / CEL → `DomainGraph`, `ModelSession`, `FmCheckReport`, `SensorReport` / `DiagnosticIndex` |
+| **Module 3**            | [OpenAPI 3.1 & Hypermedia Projection](/en/architecture/api-projection)            | `evidence-api`                                                                                                         | Validated model and stories → `EvidenceApiSnapshot`, OpenAPI 3.1, `topology.json`                    |
+| **Module 4**            | [Acceptance Compilation & Black-Box Gates](/en/architecture/acceptance-and-gates) | `evidence-acceptance-compiler`, `evidence-acceptance`, `evidence-delivery-pipeline`                                    | Stories + routes → acceptance suite, negative derived flows, `oasdiff` & HTTP/Fuzz reports           |
+| **Diagram Maintenance** | [Living C4: Maintaining Architecture Diagrams](/en/architecture/living-docs)      | `docs/architecture/*.c4`, `apps/docs/scripts/`                                                                         | LikeC4 model and translations → bilingual interactive sites and PNGs                                 |
+| **Agent Harness**       | [Agent Harness & Self-Evolution Loop](/en/architecture/agent-harness)             | `evidence-agent`, `evidence-sensors`, `evidence-mcp`, `evidence-evals`                                                 | Isolated prompts + disabled builtin tools + native sensors + Promptfoo repeat stability / ablation   |

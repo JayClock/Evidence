@@ -132,7 +132,7 @@ views {
     evidence.cli -> evidence.libs.evidence-acceptance 'Executes evidence test --target <url> or diff'
     evidence.libs.evidence-acceptance -> target-service 'Checks fixture GETs, If-Match writes and HAL navigation'
     evidence.libs.evidence-acceptance <- target-service 'Returns HTTP status & JSON responses'
-    evidence.libs.evidence-acceptance -> external-tooling 'Invokes oasdiff 1.38.0 for native diff'
+    evidence.libs.evidence-acceptance -> external-tooling 'Invokes oasdiff 1.46.0 for native diff'
   }
 
   // Dynamic View 2: Desktop + MCP Single-Transaction Write Invariant

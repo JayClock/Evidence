@@ -5,29 +5,13 @@ on:
     branches: [main]
   pull_request:
     paths:
-      - 'apps/**'
-      - 'docs/**'
-      - 'libs/**'
-      - 'README*.md'
-      - 'CONTRIBUTING*.md'
-      - 'AGENTS.md'
-      - 'ENVIRONMENT.md'
-      - 'CHANGELOG.md'
-      - 'ROADMAP.md'
-      - 'CODE_OF_CONDUCT.md'
-      - 'SECURITY.md'
-      - 'SUPPORT.md'
+      - 'apps/docs/**'
+      - 'docs/architecture/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'nx.json'
       - 'tsconfig*.json'
-      - 'tools/eslint/**'
-      - 'tools/architecture/**'
-      - 'tools/nx-plugin/**'
-      - 'tools/workspace-rules/project.json'
-      - 'tools/docs/**'
-      - 'tools/oasdiff/**'
       - '.github/workflows/docs.yml'
 
 permissions:
@@ -47,12 +31,11 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm c4:check
+      - run: node --test apps/docs/scripts/localize-architecture.test.mjs
       - name: Install Chromium and CJK fonts for LikeC4 exports
         run: |
           pnpm exec playwright install --with-deps --only-shell chromium
           sudo apt-get install -y fonts-noto-cjk
-      - run: pnpm docs:check && pnpm docs:test
       - name: Read the Pages site path
         id: pages
         if: github.event_name == 'push'

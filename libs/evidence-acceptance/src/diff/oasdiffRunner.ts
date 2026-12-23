@@ -1,59 +1,34 @@
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { fileURLToPath } from 'node:url';
 import { canonicalJson } from '@evidence/api';
+import oasdiff from '@oasdiff/oasdiff/package.json' with { type: 'json' };
 
 const execute = promisify(execFile);
-export const OASDIFF_VERSION = '1.38.0';
-
-const platform = `${process.platform}-${process.arch}`;
-const filename = process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff';
-const platformPackage = `@evidence-modeling/cli-oasdiff-${platform}`;
+export const OASDIFF_VERSION = oasdiff.version;
 const overrideHint = `Set EVIDENCE_OASDIFF_BIN to an executable oasdiff ${OASDIFF_VERSION}.`;
 
-function packagedBinary(): string | undefined {
-  if (!import.meta.url.startsWith('file:')) return;
+function installedBinary(): string {
+  // Run the native child directly so the timeout terminates the comparator, not a JS launcher.
+  const { platform, arch } = process;
+  const target = platform === 'darwin' ? 'darwin' : `${platform}-${arch}`;
+  const filename = platform === 'win32' ? 'oasdiff.exe' : 'oasdiff';
   try {
     const manifest = createRequire(import.meta.url).resolve(
-      `${platformPackage}/package.json`,
+      '@oasdiff/oasdiff/package.json',
     );
-    const binary = path.join(path.dirname(manifest), 'bin', filename);
-    if (existsSync(binary)) return binary;
+    return createRequire(manifest).resolve(
+      `@oasdiff/oasdiff-${target}/bin/${filename}`,
+    );
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND')
       throw error;
-  }
-  return undefined;
-}
-
-function defaultBinary(): { binary: string; hint: string } {
-  const bundled = packagedBinary();
-  if (bundled) return { binary: bundled, hint: overrideHint };
-  const supported =
-    ['darwin', 'linux', 'win32'].includes(process.platform) &&
-    ['arm64', 'x64'].includes(process.arch);
-  const hint = `${supported ? `Optional npm package ${platformPackage} is missing; reinstall the CLI without --omit=optional / --no-optional, or run pnpm api:setup in a source checkout.` : `No npm platform package is provided for ${platform}.`} ${overrideHint}`;
-  // Resolve the tool's cache, not the caller's model directory.
-  let directory = import.meta.url.startsWith('file:')
-    ? path.dirname(fileURLToPath(import.meta.url))
-    : process.cwd(); // DOM test/bundler URLs are not filesystem locations.
-  for (;;) {
-    const binary = path.join(
-      directory,
-      'node_modules/.cache/evidence/oasdiff',
-      OASDIFF_VERSION,
-      platform,
-      filename,
+    throw new OasdiffError(
+      `Missing native oasdiff for ${platform}-${arch}. Reinstall with optional dependencies enabled (without --omit=optional). ${overrideHint}`,
     );
-    if (existsSync(binary)) return { binary, hint };
-    const parent = path.dirname(directory);
-    if (parent === directory) return { binary: 'oasdiff', hint };
-    directory = parent;
   }
 }
 
@@ -116,23 +91,17 @@ const changesOf = (output: string): OasdiffChange[] => {
 
 /** Runs local contracts in a private directory without a shell. */
 export class OasdiffRunner {
-  private readonly binary: string;
-  private readonly hint: string;
+  private binary: string | undefined;
   private readonly timeout: number;
 
   constructor(options: OasdiffOptions = {}) {
-    const override =
+    this.binary =
       options.binary ?? (process.env['EVIDENCE_OASDIFF_BIN'] || undefined);
-    const { binary, hint } =
-      override === undefined
-        ? defaultBinary()
-        : { binary: override, hint: overrideHint };
-    this.binary = binary;
-    this.hint = hint;
     this.timeout = options.timeoutMs ?? 30_000;
   }
 
   private async run(args: string[], cwd: string): Promise<string> {
+    this.binary ??= installedBinary();
     try {
       const { stdout } = await execute(this.binary, args, {
         cwd,
@@ -148,7 +117,7 @@ export class OasdiffRunner {
         stderr?: string;
       };
       throw new OasdiffError(
-        `oasdiff failed: ${failure.message}. ${failure.code === 'ENOENT' ? this.hint : overrideHint}`,
+        `oasdiff failed: ${failure.message}. ${overrideHint}`,
         failure.stdout ?? '',
         failure.stderr ?? '',
       );
@@ -165,7 +134,7 @@ export class OasdiffRunner {
       const version = await this.run(['--version'], directory);
       if (version.trim() !== `oasdiff version ${OASDIFF_VERSION}`)
         throw new OasdiffError(
-          `Expected oasdiff ${OASDIFF_VERSION}, received ${version.trim()}. ${this.hint}`,
+          `Expected oasdiff ${OASDIFF_VERSION}, received ${version.trim()}. ${overrideHint}`,
         );
       const before = 'base.json';
       const after = 'target.json';
