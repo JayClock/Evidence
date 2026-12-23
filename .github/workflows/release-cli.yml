@@ -78,7 +78,6 @@ jobs:
       matrix:
         include:
           - { runner: ubuntu-latest, arch: x64, target: linux-x64 }
-          - { runner: macos-latest, arch: arm64, target: darwin-arm64 }
           - { runner: windows-latest, arch: x64, target: win32-x64 }
           - {
               runner: ubuntu-latest,
