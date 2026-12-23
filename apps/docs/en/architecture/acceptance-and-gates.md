@@ -91,6 +91,6 @@ Three packages take a validated model and its projected contract from in-memory 
 pnpm nx run-many -t test -p evidence-acceptance-compiler,evidence-acceptance,evidence-delivery-pipeline
 ```
 
-The core tests run against repository fixtures. Verify each example in its own repository. For example, run service acceptance in the [procurement application repository](https://github.com/evidence-modeling/example-commodity-rfp#readme).
+The core tests run against repository fixtures. Verify each example in its own repository. For example, run service acceptance in the [procurement application repository](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557#readme).
 
 > Related: [Examples and Workflows](/en/guide/examples) · [CI Contract & Acceptance Gates](/en/how-to/ci-gates)

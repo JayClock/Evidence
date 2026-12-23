@@ -45,7 +45,7 @@ In `commodity-rfp`, search the glossary for `total_amount_minor` on the Commodit
 
 > _"Bind `total_amount_minor` to a CEL derivation rule computing `quantity * unit_price_minor` and remove conflicting external input sources."_
 
-Read the procurement model’s rule to check the binding, expression and target. [rule--order-total.json](https://github.com/evidence-modeling/example-commodity-rfp/blob/main/.evidence/model/rules/rule--order-total.json)
+Read the procurement model’s rule to check the binding, expression and target. [rule--order-total.json](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/model/rules/rule--order-total.json)
 
 - `bindings.order.ref` binds the CEL variable `order` to the Commodity Order entity UUID.
 - `expression` evaluates exact integer minor-unit arithmetic (`order.quantity * order.unit_price_minor`).

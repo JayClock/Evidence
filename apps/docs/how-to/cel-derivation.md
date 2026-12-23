@@ -45,7 +45,7 @@ covers:
 
 > 「将订单总价绑定到 `quantity * unit_price_minor` 的 CEL 派生规则，并移除与之冲突的输入来源。」
 
-在采购模型的规则文件里核对绑定、表达式和目标字段。[rule--order-total.json](https://github.com/evidence-modeling/example-commodity-rfp/blob/main/.evidence/model/rules/rule--order-total.json)
+在采购模型的规则文件里核对绑定、表达式和目标字段。[rule--order-total.json](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/model/rules/rule--order-total.json)
 
 - `bindings.order.ref` 指向订单合同实体 UUID；
 - `expression` 使用高精度整数运算（分单位 `int`）计算 `order.quantity * order.unit_price_minor`；

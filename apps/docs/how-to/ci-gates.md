@@ -146,4 +146,4 @@ evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL" --mo
   这段录制先用内置 Stub 调试，再向当时的本地测试服务发送请求。直接签约返回 201 和 4,500 分。请求中额外提交只读总价，服务返回 422，错误指针指向 /total_amount_minor。
 </DemoFilm>
 
-片中实连只核对直接签约和覆盖总价这两个用例。检查报告时记录目标服务、状态码、字段指针和实际命中的断言。运行当前的完整应用见[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)。
+片中实连只核对直接签约和覆盖总价这两个用例。检查报告时记录目标服务、状态码、字段指针和实际命中的断言。运行当前的完整应用见[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557#readme)。

@@ -137,7 +137,7 @@ evidence export --verify
 
 ### 运行 HTTP 黑盒验收
 
-完整应用的安装、服务与浏览器验收见[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)。
+完整应用的安装、服务与浏览器验收见[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557#readme)。
 
 测试自己的服务时，在工作区根目录用测试凭据运行 `evidence test --target "$TEST_URL"`。实现任务与验收计划可从 `.evidence/INDEX.md` 进入。
 
@@ -169,29 +169,29 @@ evidence export --verify
 
 在[案例索引](docs/examples.md)浏览独立模型仓库。按各仓库的 README 下载模型、运行示例并验证结果。
 
-| 梯度                                | 案例仓库                                                                                         | 核心模式与核对重点                                                                                                                                       |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **L1 · 入门**                       | [商品询价与订单签约](https://github.com/evidence-modeling/example-commodity-rfp)                 | 报价签约与直接签约双入口、CEL 总额派生、HTTP 422 拒收覆盖                                                                                                |
-| **L2 · 时间窗**                     | [场地预订与阶梯退改](https://github.com/evidence-modeling/example-venue-booking-cancellation)    | 按 72 / 24 小时阶梯退押金，已核销拒绝取消，超售后升级并赔付差价。                                                                                        |
-| **L2 · 一对多**                     | [研发敏捷迭代交付](https://github.com/evidence-modeling/example-sprint-delivery)                 | 认领一次清单后逐条登记并去重核验多个用户故事                                                                                                             |
-| **L2 · 多对一**                     | [销售绩效协议](https://github.com/evidence-modeling/example-performance-agreement)               | 一份大客户签约凭证同时核销季度和年度销售 KPI；复核前禁止锁账（HTTP 409）                                                                                 |
-| **L2 · 规则反例**                   | [官网改版设计与源文件交付](https://github.com/evidence-modeling/example-network)                 | 沿 17 步旅程核对定金、定稿和尾款的前置条件，以及两轮免费大改的次数限制。                                                                                 |
-| **L2 · 周期计费**                   | [SaaS 周期用量计费](https://github.com/evidence-modeling/example-saas-usage-billing)             | 多笔用量按账期核销，超额分档计价，欠费冻结与补缴恢复。                                                                                                   |
-| **L3 · 凭证核验**                   | [保险理赔与复议](https://github.com/evidence-modeling/example-insurance-claim)                   | 核对报案、定损与费用票据，按免赔额、比例和上限赔付，支持拒赔后补件复议。                                                                                 |
-| **L3 · 多协议出版协作与凭证角色化** | [内容专栏订阅与多协议出版协作](https://github.com/evidence-modeling/example-column-subscription) | 统一 `role.payment-proof` 经 `plays_role` 接入第三方代付与预付费扣款双渠道；覆盖 `pre_contract` 立项门槛、跨合同版税结算、编辑目标驳回与断更退赔递归边界 |
-| **L3 · 共享标的与角色扮演**         | [在线视频会员订阅与自动续费](https://github.com/evidence-modeling/example-video-vip-membership)  | 共享套餐标的、`Party → role.party` 跨协议身份与 `Evidence → role.evidence` 多期代扣扮演，以及冷静期退款分支                                              |
-| **L3 · 跨协议结算**                 | [三方货运调度与托运履约](https://github.com/evidence-modeling/example-freight-dispatch)          | 跨合同直连卸货与签收凭证、按时间阶梯扣款与发票金额分叉                                                                                                   |
-| **L3 · 多渠道协商**                 | [多渠道零售](https://github.com/evidence-modeling/example-multi-channel-retail)                  | 多商品组合定价、企业多轮反要约、统一采购订单、逾期退款与 HTTP 422 覆盖拒绝                                                                               |
-| **L3 · 领域自治与跨上下文**         | [房屋装修招标与施工履约](https://github.com/evidence-modeling/example-home-renovation)           | 从房产 URI 发起设计招标，再按中选方案签约与验收，核对写入归属与整树 ETag。                                                                               |
-| **L3 · 异步检测**                   | [第三方合规检测委托](https://github.com/evidence-modeling/example-lab-testing-commission)        | 资质与采样交接门槛、第三方回调与结果轮询、引用原样品复检。                                                                                               |
-| **L4 · 四方协作与医保结算**         | [门诊处方外配与医保结算](https://github.com/evidence-modeling/example-outpatient-dispensing)     | 跨三份约定追溯外配处方，核对院内审方与药店复核，以医保结算回执作为费用分担凭证，结清个人应付部分后发药。                                                 |
+| 梯度                                | 案例仓库                                                                                                                       | 核心模式与核对重点                                                                                                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **L1 · 入门**                       | [商品询价与订单签约](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557) | 报价签约与直接签约双入口、CEL 总额派生、HTTP 422 拒收覆盖                                                                                                |
+| **L2 · 时间窗**                     | [场地预订与阶梯退改](https://github.com/evidence-modeling/example-venue-booking-cancellation)                                  | 按 72 / 24 小时阶梯退押金，已核销拒绝取消，超售后升级并赔付差价。                                                                                        |
+| **L2 · 一对多**                     | [研发敏捷迭代交付](https://github.com/evidence-modeling/example-sprint-delivery)                                               | 认领一次清单后逐条登记并去重核验多个用户故事                                                                                                             |
+| **L2 · 多对一**                     | [销售绩效协议](https://github.com/evidence-modeling/example-performance-agreement)                                             | 一份大客户签约凭证同时核销季度和年度销售 KPI；复核前禁止锁账（HTTP 409）                                                                                 |
+| **L2 · 规则反例**                   | [官网改版设计与源文件交付](https://github.com/evidence-modeling/example-network)                                               | 沿 17 步旅程核对定金、定稿和尾款的前置条件，以及两轮免费大改的次数限制。                                                                                 |
+| **L2 · 周期计费**                   | [SaaS 周期用量计费](https://github.com/evidence-modeling/example-saas-usage-billing)                                           | 多笔用量按账期核销，超额分档计价，欠费冻结与补缴恢复。                                                                                                   |
+| **L3 · 凭证核验**                   | [保险理赔与复议](https://github.com/evidence-modeling/example-insurance-claim)                                                 | 核对报案、定损与费用票据，按免赔额、比例和上限赔付，支持拒赔后补件复议。                                                                                 |
+| **L3 · 多协议出版协作与凭证角色化** | [内容专栏订阅与多协议出版协作](https://github.com/evidence-modeling/example-column-subscription)                               | 统一 `role.payment-proof` 经 `plays_role` 接入第三方代付与预付费扣款双渠道；覆盖 `pre_contract` 立项门槛、跨合同版税结算、编辑目标驳回与断更退赔递归边界 |
+| **L3 · 共享标的与角色扮演**         | [在线视频会员订阅与自动续费](https://github.com/evidence-modeling/example-video-vip-membership)                                | 共享套餐标的、`Party → role.party` 跨协议身份与 `Evidence → role.evidence` 多期代扣扮演，以及冷静期退款分支                                              |
+| **L3 · 跨协议结算**                 | [三方货运调度与托运履约](https://github.com/evidence-modeling/example-freight-dispatch)                                        | 跨合同直连卸货与签收凭证、按时间阶梯扣款与发票金额分叉                                                                                                   |
+| **L3 · 多渠道协商**                 | [多渠道零售](https://github.com/evidence-modeling/example-multi-channel-retail)                                                | 多商品组合定价、企业多轮反要约、统一采购订单、逾期退款与 HTTP 422 覆盖拒绝                                                                               |
+| **L3 · 领域自治与跨上下文**         | [房屋装修招标与施工履约](https://github.com/evidence-modeling/example-home-renovation)                                         | 从房产 URI 发起设计招标，再按中选方案签约与验收，核对写入归属与整树 ETag。                                                                               |
+| **L3 · 异步检测**                   | [第三方合规检测委托](https://github.com/evidence-modeling/example-lab-testing-commission)                                      | 资质与采样交接门槛、第三方回调与结果轮询、引用原样品复检。                                                                                               |
+| **L4 · 四方协作与医保结算**         | [门诊处方外配与医保结算](https://github.com/evidence-modeling/example-outpatient-dispensing)                                   | 跨三份约定追溯外配处方，核对院内审方与药店复核，以医保结算回执作为费用分担凭证，结清个人应付部分后发药。                                                 |
 
 ## 工程工作流专题
 
 - 起草练习场提供公开合同、服务蓝图和口头需求，用于练习起草与审阅。[起草练习场 README](https://github.com/evidence-modeling/example-ingestion-playground#readme)
 - 订单演进比较 `v1` 和 `v2`，分别验证回归门禁与增量完成门禁。[订单契约演进 README](https://github.com/evidence-modeling/example-order-evolution#readme)
 - 货运分服务验收将托运依赖指向独立的 HTTP 端点，专门验证结算。[货运调度 README](https://github.com/evidence-modeling/example-freight-dispatch#readme)
-- 完整采购应用提供服务与浏览器验收入口。[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
+- 完整采购应用提供服务与浏览器验收入口。[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557#readme)
 
 订单和货运案例使用 Node.js 22.22.2 或更新的 22.x 版本。在各自仓库根目录运行 `scripts/install-evidence` 与 `scripts/evidence --version`。输出应为 `evidence/<版本>`，版本与仓库根目录的 `.evidence-cli-version` 一致。业务命令与测试环境以案例 README 为准。
 
