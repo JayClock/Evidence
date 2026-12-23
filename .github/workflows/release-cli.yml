@@ -104,6 +104,9 @@ jobs:
       - if: ${{ !matrix.alpine }}
         env:
           EXPECTED_TARGET: ${{ matrix.target }}
+          # Keep the registry, npm cache and extracted CLI on the runner's scratch volume.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: node tools/cli-release/smoke-tarballs.mjs
       - name: Verify native oasdiff and the installed CLI on musl
         if: ${{ matrix.alpine }}
