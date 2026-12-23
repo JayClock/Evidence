@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { createReadStream, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { hashFile } from '../../../.github/scripts/release/checksums.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,14 +20,8 @@ export const execute = promisify(execFile);
 export const cliVersion = async () =>
   (await readJson(path.join(root, 'apps/cli/package.json'))).version;
 
-export async function hashFile(file, algorithm, encoding) {
-  const hash = createHash(algorithm);
-  for await (const chunk of createReadStream(file)) hash.update(chunk);
-  return hash.digest(encoding);
-}
-
 export async function verifyReleaseArchive(file, checksums) {
-  const digest = await hashFile(file, 'sha256', 'hex');
+  const digest = await hashFile(file);
   const name = path.basename(file);
   assert.equal(
     checksums.trimEnd(),
@@ -50,13 +44,26 @@ export function npm(args, options) {
   return execute(process.execPath, [entry, ...args], options);
 }
 
-export function releaseTag(version) {
-  const core =
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
-  const match = typeof version === 'string' && core.exec(version);
-  if (!match || match[4]?.split('.').some((part) => /^0\d+$/.test(part)))
-    throw new Error(
-      `Expected a CLI SemVer without build metadata, got ${version}.`,
-    );
-  return { tag: `cli-v${version}`, distTag: match[4] ? 'next' : 'latest' };
+export const npmPublic = (args) =>
+  npm([...args, '--registry', publicRegistry, '--fetch-retries=1'], {
+    cwd: root,
+    timeout: 90_000,
+    maxBuffer: 4 * 1024 * 1024,
+  });
+
+export async function publishedIntegrity(spec) {
+  try {
+    const { stdout } = await npmPublic([
+      'view',
+      spec,
+      'dist.integrity',
+      '--json',
+      '--prefer-online',
+    ]);
+    if (!stdout.trim()) throw new Error(`Missing npm integrity for ${spec}.`);
+    return JSON.parse(stdout);
+  } catch (error) {
+    if (/\bE404\b/.test(error.stderr ?? '')) return undefined;
+    throw error;
+  }
 }

@@ -7,12 +7,13 @@ import {
   readFile,
   realpath,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { it } from 'node:test';
-import { execute, tarballName } from './packages.mjs';
+import { execute, root, tarballName } from './packages.mjs';
 
 // The publish job runs on Linux. Give the subprocess only a recording npm
 // executable on PATH; never inherit registry credentials or run a real publish.
@@ -26,7 +27,8 @@ async function fixture(t, version) {
   const dir = path.join(cwd, 'dist/npm-release/tarballs');
   await mkdir(path.join(cli, 'scripts'), { recursive: true });
   await mkdir(dir, { recursive: true });
-  for (const file of ['packages.mjs', 'release.mjs'])
+  await symlink(path.join(root, '.github'), path.join(cwd, '.github'));
+  for (const file of ['packages.mjs', 'publish.mjs'])
     await copyFile(
       new URL(file, import.meta.url),
       path.join(cli, 'scripts', file),
@@ -56,7 +58,7 @@ esac\n`,
     { mode: 0o755 },
   );
   const run = (env = {}) =>
-    execute(process.execPath, ['apps/cli/scripts/release.mjs', 'publish'], {
+    execute(process.execPath, ['apps/cli/scripts/publish.mjs'], {
       cwd,
       env: {
         PATH: cwd,

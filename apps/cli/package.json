@@ -52,13 +52,6 @@
           "{workspaceRoot}/dist/npm-release"
         ]
       },
-      "release-preflight": {
-        "command": "node apps/cli/scripts/release.mjs preflight",
-        "dependsOn": [
-          "stage-packages"
-        ],
-        "cache": false
-      },
       "smoke-tarball": {
         "command": "node apps/cli/scripts/smoke-tarballs.mjs",
         "cache": false
@@ -67,7 +60,7 @@
         "executor": "nx:run-commands",
         "cache": false,
         "options": {
-          "command": "node apps/cli/scripts/release.mjs publish",
+          "command": "node apps/cli/scripts/publish.mjs",
           "forwardAllArgs": false
         }
       },

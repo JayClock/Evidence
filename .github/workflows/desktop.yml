@@ -41,7 +41,7 @@ jobs:
       - name: Compare CLI and stdio workspaces and interrupt writes
         run: |
           node apps/desktop/tests/parity/faults.mjs
-          node --test --test-concurrency=2 apps/desktop/tests/desktop-bundle.test.mjs apps/desktop/tests/parity/*.test.mjs apps/cli/scripts/*.test.mjs
+          node --test --test-concurrency=2 apps/desktop/tests/desktop-bundle.test.mjs apps/desktop/tests/parity/*.test.mjs apps/cli/scripts/*.test.mjs .github/scripts/release/*.test.mjs
           node apps/desktop/tests/parity/paired-rpc.mjs
       - name: Verify the paired desktop runtime
         run: pnpm nx run desktop:verify-packaged -- --check-build --runtime-only

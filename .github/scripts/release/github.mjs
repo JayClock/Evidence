@@ -1,69 +1,61 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { releaseNotes } from './notes.mjs';
 import path from 'node:path';
 import {
   targets,
   verifyLocal,
-} from '../../apps/desktop/scripts/release-assets.mjs';
+} from '../../../apps/desktop/scripts/release-assets.mjs';
 
 const env = process.env;
 const manual = env.GITHUB_EVENT_NAME === 'workflow_dispatch';
-const tag = manual ? env.INPUT_TAG : env.GITHUB_REF_NAME;
-// Keep workflow outputs single-line and limit inputs to desktop SemVer tags.
-assert(
-  /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(
-    tag,
-  ),
-  `Invalid desktop tag ${tag}`,
-);
-const version = tag.slice(1);
-const pkgPath = 'apps/desktop/package.json';
-const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+// Only consume the verified job outputs, never the raw dispatch tag here.
+const { RELEASE_TAG: tag, RELEASE_VERSION: version } = env;
+assert(tag && version, 'Missing verified release metadata');
+const prerelease = env.RELEASE_PRERELEASE === 'true';
 const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8' }).trim();
-const output = (name, value) =>
-  appendFileSync(env.GITHUB_OUTPUT, `${name}=${value}\n`);
-const prerelease = manual
-  ? env.INPUT_PRERELEASE === 'true'
-  : version.includes('-');
+const file = path.join(env.RUNNER_TEMP, 'release-notes.md');
+const repo = `repos/${env.GITHUB_REPOSITORY}`;
+const releaseTags = () =>
+  gh(
+    'api',
+    '--paginate',
+    `${repo}/releases?per_page=100`,
+    '--jq',
+    '.[].tag_name',
+  ).split('\n');
 const preview =
   manual && (env.INPUT_DRAFT === 'true' || env.SKIP_PUBLISH === 'true');
 
 switch (process.argv[2]) {
-  case 'verify':
-    if (!preview) {
-      assert.equal(
-        version,
-        pkg.version,
-        'Public release tag must match the desktop manifest',
-      );
-      assert.equal(
-        prerelease,
-        version.includes('-'),
-        'Desktop release channel must match its version',
+  case 'cli': {
+    assert.equal(tag, `cli-v${version}`);
+    assert.equal(env.GITHUB_REF, `refs/tags/${tag}`);
+    const checksum = 'dist/npm-release/tarballs/SHA256SUMS.txt';
+    const notes = releaseNotes('cli', version, tag);
+    writeFileSync(file, notes);
+    if (releaseTags().includes(tag)) {
+      gh('release', 'upload', tag, checksum, '--clobber');
+    } else {
+      // Desktop owns the repository's Latest release.
+      gh(
+        'release',
+        'create',
+        tag,
+        checksum,
+        '--verify-tag',
+        '--latest=false',
+        `--prerelease=${prerelease}`,
+        '--title',
+        tag,
+        '--notes-file',
+        file,
       );
     }
-    output('tag', tag);
-    output('prerelease', prerelease);
-    break;
-  case 'bind-cli': {
-    const { bindPublishedCli } = await import(
-      '../../apps/cli/scripts/desktop-binding.mjs'
-    );
-    const cli = await bindPublishedCli(prerelease);
-    output('cli', JSON.stringify(cli));
     break;
   }
-  case 'preview-version':
-    // PublisherGithub derives its tag from packageJSON.version. Align only the disposable CI checkout.
-    if (manual && pkg.version !== version)
-      writeFileSync(
-        pkgPath,
-        JSON.stringify({ ...pkg, version }, null, 2) + '\n',
-      );
-    break;
   case 'prepare': {
-    let notes;
     if (manual) {
       const ref = `refs/tags/${tag}`;
       // The peeled annotated tag sorts after its ref. Lightweight tags have just the ref.
@@ -77,16 +69,10 @@ switch (process.argv[2]) {
         !commit || commit === env.GITHUB_SHA,
         `Existing tag ${tag} points to another commit`,
       );
-      notes = `Desktop workflow preview for ${tag} at ${env.GITHUB_SHA}.`;
-    } else {
-      const sections = readFileSync('apps/desktop/CHANGELOG.md', 'utf8').split(
-        /(?=^## )/m,
-      );
-      notes = sections
-        .find((section) => section.split(/\s+/, 3)[1] === version)
-        ?.trim();
-      assert(notes, `Missing changelog for ${tag}`);
     }
+    let notes = preview
+      ? `Desktop workflow preview for ${tag} at ${env.GITHUB_SHA}.`
+      : releaseNotes('desktop', version, tag);
     if (!preview) {
       assert(env.RELEASE_CLI, 'Missing verified CLI release');
       const cli = JSON.parse(env.RELEASE_CLI);
@@ -95,18 +81,10 @@ switch (process.argv[2]) {
       notes +=
         '```json\n' + JSON.stringify({ desktop, cli }, null, 2) + '\n```';
     }
-    const file = path.join(env.RUNNER_TEMP, 'release-notes.md');
     writeFileSync(file, notes);
-    const repo = `repos/${env.GITHUB_REPOSITORY}`;
     // PublisherGithub searches the newest 100 releases. Refuse an older draft to prevent a duplicate.
     const releases = JSON.parse(gh('api', `${repo}/releases?per_page=100`));
-    const allTags = gh(
-      'api',
-      '--paginate',
-      `${repo}/releases?per_page=100`,
-      '--jq',
-      '.[].tag_name',
-    ).split('\n');
+    const allTags = releaseTags();
     assert(
       allTags.filter((name) => name === tag).length ===
         releases.filter((release) => release.tag_name === tag).length,
@@ -169,10 +147,7 @@ switch (process.argv[2]) {
       'Expected the prepared draft',
     );
     const assets = JSON.parse(
-      gh(
-        'api',
-        `repos/${env.GITHUB_REPOSITORY}/releases/${release.databaseId}/assets?per_page=100`,
-      ),
+      gh('api', `${repo}/releases/${release.databaseId}/assets?per_page=100`),
     );
     const entries = checksums.trimEnd().split('\n');
     assert.equal(
@@ -194,7 +169,5 @@ switch (process.argv[2]) {
     break;
   }
   default:
-    throw new Error(
-      'Expected verify, bind-cli, preview-version, prepare or finalize',
-    );
+    throw new Error('Expected cli, prepare or finalize');
 }

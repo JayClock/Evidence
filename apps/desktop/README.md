@@ -15,7 +15,7 @@ nx build desktop        # cached host build for nx run-many
 pnpm desktop:package    # unpacked app with bundled CLI host in apps/desktop/out/
 pnpm desktop:verify-packaged     # run the packaged app and bundled ACP/MCP commands
 pnpm desktop:make -- --skip-package   # make installers from the verified app
-pnpm release:desktop:dry-run          # preview the version, tag and changelog
+pnpm release:preflight desktop          # preview the version, tag and changelog
 ```
 
 `package`, `verify-packaged` and `make` accept `-- --arch=x64` or `-- --arch=arm64`.

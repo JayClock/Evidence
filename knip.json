@@ -3,8 +3,10 @@
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
-      "entry": [".github/scripts/*.mjs"],
-      "project": [".github/scripts/*.mjs"],
+      "entry": [
+        ".github/scripts/release/{preflight,verify,github,verify-desktop,*.test}.mjs"
+      ],
+      "project": [".github/scripts/**/*.mjs"],
       "ignoreBinaries": ["promptfoo"],
       "ignoreDependencies": [
         "@eslint/js",

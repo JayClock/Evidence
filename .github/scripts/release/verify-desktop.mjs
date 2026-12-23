@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { hash } from 'node:crypto';
+import { parseTag } from './version.mjs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -11,7 +12,7 @@ import {
   releaseDir,
   targets,
   verifyLocal,
-} from '../../../../apps/desktop/scripts/release-assets.mjs';
+} from '../../../apps/desktop/scripts/release-assets.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -26,8 +27,7 @@ if (!values.tag) {
   const dir = path.join(releaseDir, values.target);
   console.log(dir, '\n' + (await verifyLocal(dir, values.target)));
 } else {
-  const tag = values.tag;
-  assert(/^v\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(tag));
+  const { tag } = parseTag('desktop', values.tag);
   if (values.watch) {
     const sha = execFileSync('git', ['rev-parse', `${tag}^{commit}`], {
       encoding: 'utf8',
@@ -71,10 +71,9 @@ if (!values.tag) {
       ),
     );
     gh('release', 'download', tag, '-p', 'SHA256SUMS.txt', '-D', dir);
-    const checksums = await readFile(path.join(dir, 'SHA256SUMS.txt'), 'utf8');
-    const expected = new Map([
-      ['SHA256SUMS.txt', createHash('sha256').update(checksums).digest('hex')],
-    ]);
+    const file = path.join(dir, 'SHA256SUMS.txt');
+    const checksums = await readFile(file, 'utf8');
+    const expected = new Map([['SHA256SUMS.txt', hash('sha256', checksums)]]);
     for (const line of checksums.trimEnd().split(/\r?\n/)) {
       const match = /^([0-9a-f]{64})  ([\w.+-]+)$/.exec(line);
       assert(match && !expected.has(match[2]), `Invalid checksum row: ${line}`);

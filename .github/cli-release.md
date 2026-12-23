@@ -41,18 +41,18 @@ that matrix. The `cli-tarballs` artifact contains one `.tgz` and `SHA256SUMS.txt
    `NPM_TOKEN` in the `npm` environment with permission to publish the CLI and
    bypass 2FA. Remove the secret after the trusted publisher is configured.
    Both paths use npm provenance.
-3. Log into npm as a release maintainer and run preflight against the proposed
-   version. It checks git tag conflicts, npm scope membership and existing package
-   write access, version conflicts, and local packaging. It does not prove that
-   CI's trusted publisher or token is configured correctly.
+3. Preview a release, then require a clean, synchronized `main` before cutting
+   it. Both commands check remote tags and the public registry without needing
+   npm login. The strict check also stages the on-disk version. Neither can
+   verify CI's publishing permissions.
 
    ```sh
-   pnpm nx run cli:release-preflight -- 0.1.0-rc.2
-   pnpm nx release 0.1.0-rc.2 --groups=cli --skip-publish --dry-run
+   pnpm release:preflight cli 0.1.0-rc.2
+   pnpm release:preflight cli 0.1.0-rc.2 --require-ready
    ```
 
-4. Remove `--dry-run` when ready; include `--first-release` only for the first
-   release. Review the version in `apps/cli/package.json`, the matching section
+4. After approval, run `pnpm nx release` with the returned `releaseArgs`
+   (including `--skip-publish`). Review `apps/cli/package.json`, the matching section
    in `apps/cli/CHANGELOG.md`, and the generated `cli-v<version>` tag. Push the
    release commit and then push only that tag to start the workflow. Never
    publish from `apps/cli` or run a live publish locally.

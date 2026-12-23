@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
+import { checksumLine } from '../../../.github/scripts/release/checksums.mjs';
 import {
   copyFile,
   mkdir,
@@ -16,12 +15,6 @@ export const releaseDir = fileURLToPath(
   new URL('../out/release/', import.meta.url),
 );
 export const targets = ['darwin-arm64', 'darwin-x64', 'linux-x64', 'win32-x64'];
-
-export async function sha256(file) {
-  const hash = createHash('sha256');
-  for await (const chunk of createReadStream(file)) hash.update(chunk);
-  return hash.digest('hex');
-}
 
 export function checkAssetSet(target, names) {
   const [platform, arch] = target.split('-');
@@ -46,11 +39,7 @@ export async function inventory(dir, target) {
   const names = (await readdir(dir)).filter((name) => name !== manifest).sort();
   checkAssetSet(target, names);
   return (
-    await Promise.all(
-      names.map(
-        async (name) => `${await sha256(path.join(dir, name))}  ${name}\n`,
-      ),
-    )
+    await Promise.all(names.map((name) => checksumLine(path.join(dir, name))))
   ).join('');
 }
 

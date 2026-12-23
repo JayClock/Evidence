@@ -217,8 +217,10 @@ nx affected --target=test --base=main        # only what a branch touched
 Root scripts are thin wrappers: `pnpm build`, `pnpm test`, `pnpm lint` all call
 `nx run-many`, so the target graph — not the script — decides what runs. Use `pnpm desktop` for the modeling workbench and `pnpm docs:dev` for the user documentation site.
 
-CLI and desktop releases use separate Nx groups. Preview versions with
-`pnpm nx release --groups=cli --skip-publish --dry-run` or substitute `desktop`.
+CLI and desktop releases use separate Nx groups. Preview versions and release
+notes with `pnpm release:preflight cli` or `pnpm release:preflight desktop`.
+Append `--require-ready` to fail on blockers. Run `pnpm nx release` with the
+approved `releaseArgs` only after reviewing the proposed tag and changelog.
 The tag workflows run `pnpm nx release publish --groups=cli` for the tested npm
 tarball and `pnpm nx release publish --groups=desktop` for packaged installers.
 Only the release workflows should run live publishes.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { releaseInfo } from '../../../.github/scripts/release/version.mjs';
 import { checkHostParity } from './check-host-parity.mjs';
 import { verifyHost, verifyHostResources } from './host-bundle.mjs';
 import {
@@ -11,7 +12,6 @@ import {
   npm,
   publicRegistry,
   readJson,
-  releaseTag,
   root,
   tarballName,
   verifyReleaseArchive,
@@ -20,7 +20,7 @@ import {
 const repo = 'https://github.com/evidence-modeling/Evidence';
 
 export async function verifyPair(host, installed, version, prerelease) {
-  if (!prerelease && releaseTag(version).distTag !== 'latest')
+  if (!prerelease && releaseInfo('cli', version).prerelease)
     throw Error('A stable desktop cannot bundle a prerelease CLI');
   const manifest = await readJson(path.join(host, 'dist/host.json'));
   const local = await readJson(path.join(host, 'package.json'));
@@ -43,7 +43,7 @@ export async function verifyPair(host, installed, version, prerelease) {
 
 export async function bindPublishedCli(prerelease) {
   const version = await cliVersion();
-  const { tag } = releaseTag(version);
+  const { tag } = releaseInfo('cli', version);
   const ref = `refs/tags/${tag}`;
   const { stdout } = await execute('git', [
     'ls-remote',

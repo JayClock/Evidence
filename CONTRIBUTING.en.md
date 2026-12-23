@@ -66,7 +66,7 @@ Run the narrowest targeted check during iteration (for example `pnpm nx test cli
 | `pnpm desktop:package && pnpm desktop:verify-packaged` | Packaged desktop binary, ACP, and MCP smoke tests        | Requires a display; run before building installers                  |
 
 > [!TIP]
-> Preview the next desktop SemVer tag (`vX.Y.Z`) and release notes with `pnpm release:desktop:dry-run`. See [the desktop release workflow](.agents/skills/desktop-release/SKILL.md).
+> Preview the next version, tag and release notes with `pnpm release:preflight desktop` or `pnpm release:preflight cli`. See the [desktop](.agents/skills/desktop-release/SKILL.md) and [CLI](.github/cli-release.md) release guides.
 
 ---
 

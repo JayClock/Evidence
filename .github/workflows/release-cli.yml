@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - &checkout
@@ -39,10 +40,11 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
-      - id: version
-        run: node apps/cli/scripts/release.mjs verify
       - &install
         run: pnpm install --frozen-lockfile
+      - id: version
+        run: node .github/scripts/release/verify.mjs cli
+      - run: node --test .github/scripts/release/*.test.mjs apps/cli/scripts/publish.test.mjs
       - name: Lint and typecheck
         run: pnpm nx run-many -t lint,typecheck
       - name: Run workspace tests
@@ -155,19 +157,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node apps/cli/scripts/release.mjs notes "$RUNNER_TEMP/cli-notes.md"
       - name: Publish GitHub release notes and checksums
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.verify.outputs.tag }}
-          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
-        run: |
-          checksum=dist/npm-release/tarballs/SHA256SUMS.txt
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$checksum" --clobber
-          else
-            # Reserve the repository's GitHub “Latest” release for desktop.
-            args=(--latest=false)
-            if [[ "$PRERELEASE" == true ]]; then args+=(--prerelease); fi
-            gh release create "$TAG" "$checksum" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/cli-notes.md" "${args[@]}"
-          fi
+          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+          RELEASE_PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+        run: node .github/scripts/release/github.mjs cli
