@@ -24,6 +24,8 @@ import DemoFilm from '../../.vitepress/theme/DemoFilm.vue'
 
 Evidence exports managed GitHub Actions workflows alongside OpenAPI specs and acceptance manifests so static checks, contract compatibility, and post-deploy black-box tests run automatically.
 
+Use [parallel development](../concepts/parallel-development) to divide application work. The [procurement report](./parallel-acceptance#report) separates model, business, engineering and product results. Its scripts run in the application repository and are not prerequisites for Evidence CI.
+
 ## Step 1: Export and Commit Deliverables
 
 Use the [installed CLI](../guide/installation) to export your business repository (`$MODEL_DIR`). For a source checkout, replace `evidence` with `pnpm evidence`.

@@ -30,6 +30,8 @@ import { withBase } from 'vitepress'
 
 Evidence 用 **LikeC4** 维护系统架构视图，用 Nx 项目图查看实际包依赖。本系列文档按 **“Schema 契约 → 模型构建与派生 → API 投影 → 用例编译与黑盒验收”** 拆分为四个核心模块，并说明如何维护与构建架构图。
 
+如果你接手的是已发布的业务工作区，转到[并行研发：从同一版发布物到验收](../concepts/parallel-development)，按产品、后端、前端或验收职责查找输入和交付物。
+
 ---
 
 ## 1. Level 1 · 系统上下文（System Context）

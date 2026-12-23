@@ -30,6 +30,8 @@ import { withBase } from 'vitepress'
 
 Evidence uses **LikeC4** to maintain its architectural views and the Nx project graph to inspect actual package dependencies. Four module guides cover the pipeline from **Schema → Model Building → OpenAPI Projection → Acceptance Generation**, followed by a guide to maintaining and building the diagrams.
 
+Taking over a published workspace? [Parallel development from release to acceptance](../concepts/parallel-development) maps the artifacts to product, backend, frontend and acceptance work.
+
 ---
 
 ## 1. Level 1 · System Context

@@ -59,6 +59,8 @@ jq '.data.cases[] | select(.flowId == "direct-order" or .flowId == "order-from-q
 
 ## 最小工作交接约定 {#minimal-work-handoff}
 
+按角色领取工作时，先从[并行研发指南](../concepts/parallel-development)选产品、后端、前端或验收路径。四条路径用同一版采购发布物，分别给出开工条件和交付样例。
+
 只给接手者一个固定的仓库版本和一条下游工作链接（Issue、PR 或功能文档）。把决定和结果写在链接指向的条目里，不另建任务库，也不把原会话当作唯一记录。
 
 **发布物已有的依据。** 从案例的 [`.evidence/INDEX.md`](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/INDEX.md) 进入 `.evidence/delivery/implementation/`：[任务列表](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/delivery/implementation/tasks.md)和[计划](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/delivery/implementation/plan.json)给出任务、批次与工程依赖；从[清单](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/delivery/implementation/manifest.json)按操作 ID 找到[签约能力卡](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/delivery/implementation/slices/cap-write-sign-58bdffd7-04fb-5037-9f60-d1ae6-282753dee90865e7e95f8cb05200797fe0962e41131cedc71e5cbeecf94ad88d.json)，用[交互说明](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/delivery/implementation/interactions.md)区分实例，再定位到[HTTP 验收义务](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/acceptance/evidence-acceptance.json)。引用这些依据，不在工作条目里复制业务规则。
