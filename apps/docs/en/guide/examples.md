@@ -10,6 +10,8 @@ nxTargets:
 
 # Business Examples and Engineering Workflows
 
+[Procurement · Delivery timeline](./parallel-record): see when four tracks started from the same order search brief, what each delivered, and where they had to wait for integration.
+
 Use the desktop’s built-in templates or open a model from one of the repositories below. Follow the repository’s README for application acceptance tests.
 
 For a published example, use **Code → Download ZIP** or clone its repository. In the desktop app, open the folder containing `.evidence/`. Open `v1` and `v2` separately in the order evolution repository.

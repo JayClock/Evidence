@@ -6,6 +6,8 @@ docType: concept
 
 # Parallel development from release to acceptance
 
+[See the delivery timeline](../guide/parallel-record) for four independent workspaces using the same order search brief. Follow the work from kickoff through handoff and integration.
+
 A buyer can sign directly or accept a quotation. Both paths create the same kind of order. Without a live quotation, the backend team can implement totals, the frontend team can replay scenarios, and a tester can find the expected amounts. Nobody can claim that signing against a real quotation works yet.
 
 <script setup>

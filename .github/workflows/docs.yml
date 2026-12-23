@@ -31,7 +31,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: node --test apps/docs/scripts/localize-architecture.test.mjs
+      - run: node --test apps/docs/scripts/*.test.mjs
       - name: Install Chromium and CJK fonts for LikeC4 exports
         run: |
           pnpm exec playwright install --with-deps --only-shell chromium
