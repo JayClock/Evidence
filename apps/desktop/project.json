@@ -15,6 +15,16 @@
         "cwd": "apps/desktop"
       }
     },
+    "bundle-check": {
+      "command": "node --test scripts/desktop-bundle.test.mjs",
+      "options": { "cwd": "apps/desktop" },
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/scripts/desktop-bundle.mjs",
+        "{projectRoot}/scripts/desktop-bundle.test.mjs",
+        { "runtime": "node --version" }
+      ]
+    },
     "build": {
       "executor": "nx:run-commands",
       "dependsOn": [
@@ -31,7 +41,7 @@
         "{workspaceRoot}/apps/cli/src/**/*",
         "{workspaceRoot}/tools/cli-release/**/*",
         "{workspaceRoot}/pnpm-lock.yaml",
-        "{workspaceRoot}/tools/workspace-rules/desktop-bundle.mjs"
+        "!{projectRoot}/scripts/desktop-bundle.test.mjs"
       ],
       "outputs": ["{projectRoot}/.vite", "{projectRoot}/out/check"],
       "options": {

@@ -1,4 +1,4 @@
-import { desktopBoundary } from '../../tools/workspace-rules/desktop-bundle.mjs';
+import { desktopBoundary } from './scripts/desktop-bundle.mjs';
 import { defineConfig } from 'vite';
 
 /**

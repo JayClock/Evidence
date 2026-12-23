@@ -75,6 +75,13 @@
       "outputs": ["{workspaceRoot}/node_modules/.cache/evidence/oasdiff"]
     },
     "writer-check": {
+      "dependsOn": [
+        {
+          "projects": ["desktop"],
+          "target": "bundle-check",
+          "params": "ignore"
+        }
+      ],
       "command": "node tools/workspace-rules/desktop-writer.mjs && node --test tools/workspace-rules/desktop-writer.test.mjs",
       "cache": true,
       "inputs": [
