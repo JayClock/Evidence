@@ -18,7 +18,8 @@ pnpm release:cli:smoke
 
 The smoke script publishes to an ephemeral **loopback** registry, installs only
 the main package in an isolated global prefix, and exercises native `diff` and
-HTTP `test` outside the checkout. It does not download Playwright browsers. The
+HTTP `test` outside the checkout. Only `@evidence-modeling` resolves to loopback;
+third-party dependencies come directly from npm. No browsers are downloaded. The
 GitHub `Release CLI` workflow also runs this check on Linux, macOS, Windows, and
 Alpine Linux; dispatch it with **dry_run** enabled to rehearse that matrix. The
 artifacts contain the seven `.tgz` files and `SHA256SUMS.txt`.
