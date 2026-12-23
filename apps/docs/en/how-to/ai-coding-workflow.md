@@ -73,7 +73,7 @@ npx --yes @usebruno/cli@4.3.0 run "$BRUNO_FLOW_DIR" --env test --sandbox safe --
 
 Reset the test ledger and reload seeds before each independent flow, including retries and derived flows. Match a failed request to its occurrence, obligation IDs and negative-case source in `bruno-tool-binding.json`, then check the matching symptom in `.evidence/delivery/implementation/triage.json`. Bruno maps runnable sequences and declares uncovered obligations. Use native `evidence test` for formal acceptance, including idempotency, true concurrency, bounded polling, and full response-schema validation. Bruno commands and offline inspection provide evidence only for the checks they actually execute.
 
-For your own deployment, use `evidence test --target "$TEST_URL"` with local test profiles. Run `evidence export --verify` to check the publication offline. Follow the [procurement walkthrough](../guide/ai-coding-walkthrough) to trace a forbidden-field check. For the complete application, see its [README](https://github.com/evidence-modeling/example-commodity-rfp#readme).
+For your own deployment, use `evidence test --target "$TEST_URL"` with local test profiles. Run `evidence export --verify` to check the publication offline. Follow the [procurement walkthrough](../guide/ai-coding-walkthrough) to trace a forbidden-field check. For the complete application, see its [README](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557#readme).
 
 ## 4. Write frontend tests in your product repository
 

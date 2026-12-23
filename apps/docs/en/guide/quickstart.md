@@ -39,6 +39,17 @@ Start at `.evidence/INDEX.md`. Open `.evidence/delivery/release/openapi.json` fo
 
 ## Run the full procurement application
 
-Follow the application repository for environment requirements, the pinned CLI and service and browser acceptance. [Procurement README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
+Follow the [procurement README](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557#readme) to prepare the application dependencies. From the case repository, run the following commands. The installer reads the CLI version from `.evidence-cli-version`; no Evidence source checkout or global CLI is needed.
+
+```sh
+git fetch origin 48bd63d77ef59af2b37171bc6e261b297c7f0557
+git switch --detach 48bd63d77ef59af2b37171bc6e261b297c7f0557
+scripts/install-evidence
+scripts/evidence --version
+scripts/evidence export --verify
+npm --prefix frontend ci
+(cd frontend && npx playwright install chromium)
+scripts/accept --with-ui
+```
 
 For more models and instructions for running each example, see [Examples and Workflows](./examples).

@@ -146,4 +146,4 @@ When the runner returns valid reports, `.evidence/reports/schemathesis.json` pre
   This recording uses the built-in stub first, then sends requests to the local test service used for the recording. Direct signing returns 201 and 4,500 minor units. Supplying the read-only total returns 422 with a pointer to /total_amount_minor.
 </DemoFilm>
 
-The recording checks two cases against the local test service. Record the service target, status, error pointer and executed assertions for each. [Current procurement application README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
+The recording checks two cases against the local test service. Record the service target, status, error pointer and executed assertions for each. [Current procurement application README](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557#readme)

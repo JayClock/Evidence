@@ -39,6 +39,17 @@ evidence export --verify
 
 ## 运行完整采购应用
 
-应用依赖、固定 CLI 版本以及服务和浏览器验收入口见案例仓库。[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
+按[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557#readme) 准备应用依赖。在案例仓库根目录执行以下命令。安装脚本按 `.evidence-cli-version` 获取固定版本，无需检出 Evidence 源码或全局安装 CLI。
+
+```sh
+git fetch origin 48bd63d77ef59af2b37171bc6e261b297c7f0557
+git switch --detach 48bd63d77ef59af2b37171bc6e261b297c7f0557
+scripts/install-evidence
+scripts/evidence --version
+scripts/evidence export --verify
+npm --prefix frontend ci
+(cd frontend && npx playwright install chromium)
+scripts/accept --with-ui
+```
 
 更多公开模型和各案例的运行说明见[分级案例与工作流](./examples)。
