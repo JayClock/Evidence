@@ -113,21 +113,17 @@ export async function withCandidateRegistry(tarballs, run) {
     );
     const port = await availablePort();
     const registry = `http://127.0.0.1:${port}`;
+    const scope = cliName.split('/')[0];
     await writeFile(
       config,
       `storage: ./storage
 # npm base64-encodes tarballs in publish requests; Darwin alone is ~14 MB.
 max_body_size: 32mb
-uplinks:
-  npmjs:
-    url: ${publicRegistry}
+uplinks: {}
 packages:
-  '${cliName.split('/')[0]}/*':
+  '${scope}/*':
     access: $all
     publish: $authenticated
-  '**':
-    access: $all
-    proxy: npmjs
 log: { type: stdout, format: pretty, level: warn }
 `,
     );
@@ -203,10 +199,11 @@ log: { type: stdout, format: pretty, level: warn }
           );
         }
       } finally {
-        // Public installs use no registry credentials.
-        await writeFile(userConfig, '');
+        // Replace publish credentials with a read-only scope mapping. npm fetches
+        // third-party dependencies directly instead of caching them twice.
+        await writeFile(userConfig, `${scope}:registry=${registry}/\n`);
       }
-      return await run({ registry, env, npmArgs, version });
+      return await run({ registry: publicRegistry, env, npmArgs, version });
     } finally {
       if (child.exitCode === null && child.signalCode === null && child.pid) {
         child.kill();

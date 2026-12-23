@@ -85,7 +85,8 @@ async function smokeInstalledCli({ registry, env, npmArgs, version }) {
       ...npmArgs,
       `${cliName}@${version}`,
     ],
-    { cwd: project, env, timeout: 300_000, maxBuffer: 4 * 1024 * 1024 },
+    // The isolated prefix and empty cache require a full dependency download.
+    { cwd: project, env, timeout: 600_000, maxBuffer: 4 * 1024 * 1024 },
   );
   const windows = process.platform === 'win32';
   const globalModules = path.join(
