@@ -130,7 +130,7 @@ The same discipline applies to the repository itself so contributors and coding 
 Passing lint rules alone is weak evidence—if an Nx tag is renamed or a path glob drifts, ESLint silently passes violations. Evidence guards against silent rule rot in two steps:
 
 1. **Four-Dimensional Nx Tags & Syntax Rules**: [`eslint.config.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/eslint.config.mjs) enforces unidirectional dependencies across `type:*`, `layer:*`, `platform:*` (including `surface:browser-safe` and banning `electron`, `@modelcontextprotocol/sdk`, and `@earendil-works/pi-coding-agent` in `platform:browser`), and `scope:*` (blocking `scope:evals` in production code). Additional `no-restricted-imports` and `no-restricted-syntax` rules block retired or bypass patterns (such as calling `executeOperator` from the renderer, `applyPatchBatch` / `mutate`, direct `reloadDocument`, native `<select>`, or hard-coded Tailwind hex colors).
-2. **17 Negative Boundary Drills**: [`tools/workspace-rules/boundary-drill.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/tools/workspace-rules/boundary-drill.mjs) (`pnpm boundaries:drill`) writes 17 temporary violation probes into real packages and runs uncached `nx lint <project> --skip-nx-cache`, failing CI unless every probe is rejected with its expected diagnostic. [`knip.json`](https://github.com/evidence-modeling/Evidence/blob/main/knip.json) (`pnpm knip`) complements this by catching dead files, exports, and unused dependencies.
+2. **Negative boundary drills**: `pnpm boundaries:drill` uses [`boundary-drill.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/tools/workspace-rules/boundary-drill.mjs) to inject temporary violations into real projects, such as a desktop bundler importing workspace checks. Each probe must trigger its expected lint diagnostic. After cleanup, Nx runs `desktop:bundle-check` to test the bundle guard before `workspace:writer-check` checks source and installed dependencies. `pnpm knip` separately checks for unused files, exports and dependencies.
 
 ### 3.3 Living Architecture, Docs Anti-Drift & Reproducibility
 
@@ -155,7 +155,7 @@ pnpm nx test evidence-sensors
 pnpm nx test evidence-mcp
 pnpm nx test evidence-evals
 
-# 2. Run the 17 negative boundary drills, C4 parity, and docs anti-drift checks
+# 2. Run the negative boundary drills, C4 parity, and docs anti-drift checks
 pnpm boundaries:drill
 pnpm c4:check && pnpm c4:test
 pnpm docs:check && pnpm docs:test

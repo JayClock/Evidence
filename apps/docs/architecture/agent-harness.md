@@ -130,7 +130,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 仅靠口头约定或“能通过的 lint 规则”并不可靠——一旦 Nx 标签被重命名、规则路径匹配失效，静态检查会安静地绿灯放行越界代码。仓库在两层做硬防线：
 
 1. **四维 Nx 标签与受限语法**：[`eslint.config.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/eslint.config.mjs) 按 `type:*`、`layer:*`、`platform:*`（含 `surface:browser-safe` 与禁止 `platform:browser` 导入 `electron`/`@modelcontextprotocol/sdk`/`@earendil-works/pi-coding-agent`）和 `scope:*`（禁止生产代码依赖 `scope:evals`）强制单向依赖；同时通过 `no-restricted-imports` / `no-restricted-syntax` 拦截历史遗留写法（如渲染层直调 `executeOperator`、已退役的 `applyPatchBatch` / `mutate`、绕过 `session.dispatch` 的 `reloadDocument`、原生 `<select>` 与硬编码 Tailwind 十六进制色值）。
-2. **17 个负向边界演练用例**：[`tools/workspace-rules/boundary-drill.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/tools/workspace-rules/boundary-drill.mjs)（`pnpm boundaries:drill`）会向真实项目临时注入 17 类违规代码并执行无缓存 `nx lint <project> --skip-nx-cache`——**只有全部被规则按预期错误拒绝才算通过**，从而反向证明防线本身没有失效。同时辅以 [`knip.json`](https://github.com/evidence-modeling/Evidence/blob/main/knip.json)（`pnpm knip`）清理死代码与未使用依赖。
+2. **负向边界演练**：`pnpm boundaries:drill` 通过 [`boundary-drill.mjs`](https://github.com/evidence-modeling/Evidence/blob/main/tools/workspace-rules/boundary-drill.mjs) 向真实项目临时注入违规代码，例如让桌面打包脚本导入仓库检查工具。每个用例都必须触发预期的 lint 错误。清理探针后，Nx 先运行 `desktop:bundle-check` 验证打包守卫，再运行 `workspace:writer-check` 检查源码和安装依赖。`pnpm knip` 另行检查未使用的文件、导出和依赖。
 
 ### 3.3 活架构、文档防漂移与可复现环境
 
@@ -157,7 +157,7 @@ pnpm nx test evidence-sensors
 pnpm nx test evidence-mcp
 pnpm nx test evidence-evals
 
-# 2. 运行 17 个边界负向演练、C4 架构校验与文档防漂移检查
+# 2. 运行边界负向演练、C4 架构校验与文档防漂移检查
 pnpm boundaries:drill
 pnpm c4:check && pnpm c4:test
 pnpm docs:check && pnpm docs:test
