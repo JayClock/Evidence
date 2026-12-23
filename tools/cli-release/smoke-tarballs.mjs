@@ -37,6 +37,7 @@ const target = `${process.platform}-${process.arch}`;
 if (process.env.EXPECTED_TARGET)
   assert.equal(target, process.env.EXPECTED_TARGET);
 const native = platformPackage(target);
+const [scope, unscopedCli] = cliName.split('/');
 assert.ok(packages.includes(native), `No test package for ${target}`);
 const scratch = await mkdtemp(path.join(tmpdir(), 'evidence-cli-smoke-'));
 const project = path.join(scratch, 'workspace');
@@ -97,7 +98,7 @@ async function smokeInstalledCli({ registry, env, npmArgs, version }) {
   const installed = (
     await Promise.all(
       [globalModules, privateModules].map((modules) =>
-        readdir(path.join(modules, '@jayclock')).catch((error) => {
+        readdir(path.join(modules, scope)).catch((error) => {
           if (error.code !== 'ENOENT') throw error;
           return [];
         }),
@@ -105,7 +106,7 @@ async function smokeInstalledCli({ registry, env, npmArgs, version }) {
     )
   )
     .flat()
-    .filter((name) => name.startsWith('evidence-cli-oasdiff-'));
+    .filter((name) => name.startsWith(`${unscopedCli}-oasdiff-`));
   assert.deepEqual(installed, [native.split('/')[1]]);
   const nativeManifest = createRequire(cli).resolve(`${native}/package.json`);
   assert.equal((await readJson(nativeManifest)).version, version);

@@ -3,13 +3,13 @@
 Model-driven API contracts and black-box HTTP acceptance for `.evidence/` workspaces.
 
 ```sh
-npm install --global @jayclock/evidence-cli
+npm install --global @evidence-modeling/cli@next
 evidence --help
 evidence --version
 ```
 
 Requires Node.js 22.22.2 or later. Use the installed CLI from your workspace root. Business CI workflows read the exact published version from `.evidence-cli-version` in the repository root. To run without a global install, use
-`npx @jayclock/evidence-cli --help`.
+`npx @evidence-modeling/cli@next --help`.
 
 `evidence test` uses Playwright for HTTP requests only; no browser installation
 is needed. `evidence diff` automatically uses its pinned oasdiff on macOS,

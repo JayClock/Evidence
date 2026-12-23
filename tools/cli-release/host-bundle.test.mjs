@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { checkAppServer } from './app-server-smoke.mjs';
+import { verifyPair, verifyReleaseArchive } from './desktop-binding.mjs';
 import { once } from 'node:events';
 import { root, readJson } from './packages.mjs';
 import {
@@ -14,6 +15,66 @@ import {
   verifyHostResources,
   workflowFiles,
 } from './host-bundle.mjs';
+
+it('rejects missing, substituted or ambiguous CLI checksums', () => {
+  const bytes = Buffer.from('archive');
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  const entry = `${hash}  evidence-modeling-cli-0.2.0-rc.1.tgz`;
+  const verify = (data, lines) =>
+    verifyReleaseArchive(data, lines, '0.2.0-rc.1');
+  assert.equal(verify(bytes, entry + '\r\n'), hash);
+  assert.throws(
+    () => verify(bytes, entry.replace('rc.1', 'rc.2')),
+    /Unverified/,
+  );
+  assert.throws(() => verify(Buffer.from('different'), entry), /Unverified/);
+  assert.throws(() => verify(bytes, `${entry}\n${entry}`), /Unverified/);
+});
+
+it('rejects a prerelease engine for a stable desktop and same-version engine drift', async (t) => {
+  const scratch = await mkdtemp(path.join(tmpdir(), 'evidence-binding-'));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  const version = '0.2.0-rc.1';
+  const pair = async (name, protocol, source) => {
+    const dir = path.join(scratch, name);
+    await mkdir(path.join(dir, 'dist'), { recursive: true });
+    await writeFile(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: '@evidence-modeling/cli', version }),
+    );
+    await writeFile(path.join(dir, 'dist/cli.js'), source);
+    const buildId = await buildManifest(dir, version, protocol);
+    await writeFile(
+      path.join(dir, 'deployment.json'),
+      JSON.stringify({
+        platform: process.platform,
+        arch: process.arch,
+        buildId,
+      }),
+    );
+    return dir;
+  };
+  const protocol = { major: 2, minor: 0 };
+  const host = await pair('host', protocol, 'export {};');
+  await assert.rejects(
+    verifyPair(host, host, version, false),
+    /stable desktop/,
+  );
+  const changed = await pair(
+    'changed',
+    protocol,
+    'export const updated = true;',
+  );
+  await assert.rejects(
+    verifyPair(host, changed, version, true),
+    /differ from the released CLI/,
+  );
+  const previous = await pair('previous', { major: 1, minor: 0 }, 'export {};');
+  await assert.rejects(
+    verifyPair(host, previous, version, true),
+    /differ from the released CLI/,
+  );
+});
 
 it('rejects missing contract resources even when the host manifest is rehashed', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'evidence-host-resources-'));

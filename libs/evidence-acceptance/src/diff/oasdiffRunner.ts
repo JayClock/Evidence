@@ -13,7 +13,7 @@ export const OASDIFF_VERSION = '1.38.0';
 
 const platform = `${process.platform}-${process.arch}`;
 const filename = process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff';
-const platformPackage = `@jayclock/evidence-cli-oasdiff-${platform}`;
+const platformPackage = `@evidence-modeling/cli-oasdiff-${platform}`;
 const overrideHint = `Set EVIDENCE_OASDIFF_BIN to an executable oasdiff ${OASDIFF_VERSION}.`;
 
 function packagedBinary(): string | undefined {

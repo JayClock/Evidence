@@ -42,7 +42,7 @@ Review these paths and commit them with the model in your business repository.
 
 ### Upgrade the toolchain and workflows
 
-Commit `.evidence-cli-version` in the business repository root. Put the exact published `@jayclock/evidence-cli` version on one line and use that version to generate workflows supporting `verify contract`, `verify acceptance` and `verify contract-fuzz`. All three workflows install the package from the public npm registry with optional dependencies and check that `evidence --version` and the native `oasdiff` package match the pin. An invalid pin or a missing or unusable package fails the job before verification.
+Commit `.evidence-cli-version` in the business repository root. Put the exact published `@evidence-modeling/cli` version on one line and use that version to generate workflows supporting `verify contract`, `verify acceptance` and `verify contract-fuzz`. All three workflows install the package from the public npm registry with optional dependencies and check that `evidence --version` and the native `oasdiff` package match the pin. An invalid pin or a missing or unusable package fails the job before verification.
 
 Run `export --github-only` when only the workflow templates have changed. If the publication format or model also changed, run a full `export` followed by `export --verify`. Managed YAML carries a content digest. Recognized, unedited legacy workflows can be regenerated in place. If export reports `WORKFLOW_NOT_MANAGED`, move the custom or edited file outside the managed path and keep a backup before regenerating. Review the changes and commit them with the matching toolchain settings.
 

@@ -18,6 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  NX_DAEMON: 'false'
   CLI_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
 
 jobs:
@@ -45,7 +46,13 @@ jobs:
       - run: pnpm boundaries:drill
       - run: pnpm c4:check
       - run: pnpm docs:check
-      - run: pnpm nx run-many -t lint,typecheck,test
+      - name: Lint and typecheck
+        run: pnpm nx run-many -t lint,typecheck
+      - name: Run workspace tests
+        env:
+          # Acceptance tests also start Playwright API workers.
+          VITEST_MAX_WORKERS: '2'
+        run: pnpm nx run-many -t test --parallel=1
 
   stage-packages:
     needs: verify

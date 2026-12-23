@@ -117,7 +117,7 @@ pnpm desktop
 Install the CLI and run these commands from a workspace containing `.evidence/model/`, such as a project saved from the desktop’s built-in procurement template.
 
 ```sh
-npm install -g @jayclock/evidence-cli
+npm install -g @evidence-modeling/cli@next
 evidence --version
 evidence check
 evidence story

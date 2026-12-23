@@ -41,6 +41,7 @@ jobs:
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       prerelease: ${{ steps.version.outputs.prerelease }}
+      cli: ${{ steps.binding.outputs.cli }}
     steps:
       - &checkout
         uses: actions/checkout@v4
@@ -55,6 +56,12 @@ jobs:
         run: node .github/scripts/desktop-release.mjs verify
       - &install
         run: pnpm install --frozen-lockfile
+      - name: Compare the bundled host with the public CLI release
+        id: binding
+        if: github.event_name == 'push' || (!inputs.draft && !inputs.skip_publish_release)
+        run: |
+          pnpm nx run cli:stage-host
+          node .github/scripts/desktop-release.mjs bind-cli
       - run: pnpm boundaries:drill
       - name: Lint and typecheck
         run: pnpm nx run-many -t lint,typecheck
@@ -77,6 +84,7 @@ jobs:
       - if: ${{ !inputs.skip_publish_release }}
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_CLI: ${{ needs.verify.outputs.cli }}
         run: node .github/scripts/desktop-release.mjs prepare
 
   build-and-publish:
@@ -144,6 +152,7 @@ jobs:
           }
       - name: Package application
         env:
+          RELEASE_CLI: ${{ needs.verify.outputs.cli }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

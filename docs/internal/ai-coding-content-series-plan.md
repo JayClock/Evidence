@@ -238,7 +238,7 @@
   - 在“为什么选择 Evidence？”下方增加引导链接，指向 `concepts/ai-coding-paradigm`（总览）与 `how-to/ai-coding-workflow`（下游 AI Coding 实战）；
   - 在文档导航表格的“入门教程”“核心概念”和“实践指南”行同步补入新增 4 篇页面的中英链接；
   - 同步最新代码实践：补充 `.evidence/INDEX.md`、`AGENTS.md` 受管区块、`index/slices/*.json`、`evidence export --watch`、HAL-only 契约、桌面端工程视角原位联调（`Shift+D`），并将 `commodity-rfp` HTTP 黑盒验收示例更新为携带 `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` 的可运行命令。
-- 同步修复开源文档站中与最新代码存在漂移的页面（`apps/docs/index.md`、`apps/docs/en/index.md`、`apps/docs/reference/cli.md`、`apps/docs/en/reference/cli.md`、`apps/docs/guide/quickstart.md`、`apps/docs/en/guide/quickstart.md`、`apps/docs/guide/first-model.md`、`apps/docs/en/guide/first-model.md`、`apps/docs/reference/desktop-shortcuts.md`、`apps/docs/en/reference/desktop-shortcuts.md`、`apps/docs/how-to/ci-gates.md`、`apps/docs/en/how-to/ci-gates.md`、`apps/docs/how-to/troubleshooting.md`、`apps/docs/en/how-to/troubleshooting.md`），涵盖 `@jayclock/evidence-cli` npm 分发说明、`--auth-profiles`/`--bail`/`acceptance.targetHost` 参数、13 项 `negativeDerivationRules` 与 4 档 `acceptanceTiers`、以及 `Shift+D` 右侧链式联调面板说明。
+- 同步修复开源文档站中与最新代码存在漂移的页面（`apps/docs/index.md`、`apps/docs/en/index.md`、`apps/docs/reference/cli.md`、`apps/docs/en/reference/cli.md`、`apps/docs/guide/quickstart.md`、`apps/docs/en/guide/quickstart.md`、`apps/docs/guide/first-model.md`、`apps/docs/en/guide/first-model.md`、`apps/docs/reference/desktop-shortcuts.md`、`apps/docs/en/reference/desktop-shortcuts.md`、`apps/docs/how-to/ci-gates.md`、`apps/docs/en/how-to/ci-gates.md`、`apps/docs/how-to/troubleshooting.md`、`apps/docs/en/how-to/troubleshooting.md`），涵盖 `@evidence-modeling/cli` npm 分发说明、`--auth-profiles`/`--bail`/`acceptance.targetHost` 参数、13 项 `negativeDerivationRules` 与 4 档 `acceptanceTiers`、以及 `Shift+D` 右侧链式联调面板说明。
 
 ### 6.3 合并前强制验证清单
 

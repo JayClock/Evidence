@@ -26,7 +26,7 @@ CLI_VERSION=$(node -e '
     throw Error("Expected an exact CLI SemVer in .evidence-cli-version");
   process.stdout.write(value);
 ')
-npm install --global --prefix "$prefix" --registry https://registry.npmjs.org --include=optional "@jayclock/evidence-cli@$CLI_VERSION"
+npm install --global --prefix "$prefix" --registry https://registry.npmjs.org --include=optional "@evidence-modeling/cli@$CLI_VERSION"
 actual=$("$prefix/bin/evidence" --version)
 echo "$actual"
 test "$actual" = "evidence/$CLI_VERSION" || { echo "Expected evidence/$CLI_VERSION" >&2; exit 1; }
@@ -34,7 +34,7 @@ node - "$prefix/bin/evidence" "$CLI_VERSION" <<'NODE'
 const fs = require('node:fs');
 const path = require('node:path');
 const cli = fs.realpathSync(process.argv[2]);
-const platform = '@jayclock/evidence-cli-oasdiff-' + process.platform + '-' + process.arch;
+const platform = '@evidence-modeling/cli-oasdiff-' + process.platform + '-' + process.arch;
 const file = require('node:module').createRequire(cli).resolve(platform + '/package.json');
 if (!file.startsWith(fs.realpathSync(path.resolve(path.dirname(process.argv[2]), '..')) + path.sep) || require(file).version !== process.argv[3])
   throw Error('Expected local ' + platform + '@' + process.argv[3]);

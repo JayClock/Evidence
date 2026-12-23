@@ -1,8 +1,8 @@
 # CLI release runbook
 
-The public npm package is `@jayclock/evidence-cli`; its executable is `evidence`.
-The `@evidence` npm scope is already registered to another owner. Workspace package
-names did not change and all workspaces remain private. Only the seven tarballs
+The public npm package is `@evidence-modeling/cli`; its executable is `evidence`.
+The public packages use the `@evidence-modeling` npm organization. The internal
+workspace packages remain private under `@evidence`. Only the seven tarballs
 created by `pnpm release:cli:stage` are publishable. For agent-assisted releases,
 use the [CLI release skill](../.agents/skills/cli-release/SKILL.md).
 
@@ -57,12 +57,29 @@ for stable releases. After the first prerelease, check both the installation and
 that `latest` did not change:
 
 ```sh
-npx @jayclock/evidence-cli@next --version
-npm dist-tag ls @jayclock/evidence-cli
+npx @evidence-modeling/cli@next --version
+npm dist-tag ls @evidence-modeling/cli
 ```
 
 The workflow creates a GitHub Release with the CLI changelog section and checksums.
 It does not replace desktop as the repository's GitHub “Latest” release.
+
+## Coordinating a desktop release
+
+Publish an engine change under its own `cli-v…` tag before pushing the desktop
+`v…` tag. Desktop-only fixes do not need a new CLI release. Both RCs are
+prereleases, not `latest`. To rehearse the public binding after the CLI is
+available, run `pnpm nx run cli:stage-host`, then run the following from the
+repository root (use `false` for a stable desktop):
+
+```sh
+node --input-type=module -e "import { bindPublishedCli } from './tools/cli-release/desktop-binding.mjs'; console.log(await bindPublishedCli(true))"
+```
+
+If the host differs, publish a new CLI or restore the matching engine inputs.
+Do not retag an existing package or substitute a local CLI. The desktop release
+workflow repeats this check before preparing a public release. A draft-only or
+artifact-only rehearsal does not prove the public CLI is available.
 
 ## Recover from a partial or faulty release
 
@@ -75,8 +92,8 @@ It does not replace desktop as the repository's GitHub “Latest” release.
   last known-good stable version while the fix is prepared:
 
   ```sh
-  npm deprecate '@jayclock/evidence-cli@<bad-version>' 'Critical bug: upgrade to <fixed-version>'
-  npm dist-tag add '@jayclock/evidence-cli@<last-good-version>' latest
+  npm deprecate '@evidence-modeling/cli@<bad-version>' 'Critical bug: upgrade to <fixed-version>'
+  npm dist-tag add '@evidence-modeling/cli@<last-good-version>' latest
   ```
 
   Wrap these commands in the usual release approval process. Do not unpublish

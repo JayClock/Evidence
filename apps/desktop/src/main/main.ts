@@ -16,6 +16,7 @@ import { createAiConfiguration } from '@evidence/desktop-native/ai';
 import { registerAiConfigIpc } from './ai/aiConfigIpc';
 import handlingInstallerEvent from 'electron-squirrel-startup';
 import { startAutoUpdates } from './autoUpdate';
+import { showDesktopAbout } from './desktopAbout';
 import { requestProfiles } from './debugCredentials';
 import { createAppPreferences } from './appPreferences';
 import { registerSettingsIpc } from './settingsIpc';
@@ -263,9 +264,36 @@ const startApplication = async (): Promise<void> => {
     app.once('will-quit', () => {
       void bridge.dispose().catch(() => console.warn('MCP bridge 关闭失败。'));
     });
+  const about: Electron.MenuItemConstructorOptions = {
+    id: 'desktop-about',
+    label: '关于 Evidence Modeling',
+    // Frameless Windows/Linux windows retain native menu accelerators, but no menu bar.
+    accelerator: isMac ? undefined : 'F1',
+    click: (_item, window) => {
+      void showDesktopAbout(cliDirectory, window).catch((error: unknown) => {
+        console.warn('[about]', error);
+      });
+    },
+  };
+  const aboutMenu: Electron.MenuItemConstructorOptions = isMac
+    ? {
+        role: 'appMenu',
+        submenu: [
+          about,
+          { type: 'separator' },
+          { role: 'services' },
+          { type: 'separator' },
+          { role: 'hide' },
+          { role: 'hideOthers' },
+          { role: 'unhide' },
+          { type: 'separator' },
+          { role: 'quit' },
+        ],
+      }
+    : { role: 'help', label: '帮助', submenu: [about] };
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
-      ...(isMac ? [{ role: 'appMenu' as const }] : []),
+      ...(isMac ? [aboutMenu] : []),
       {
         label: '文件',
         submenu: [
@@ -291,6 +319,7 @@ const startApplication = async (): Promise<void> => {
       { role: 'editMenu' },
       viewMenu(persistence.reloadWindow),
       { role: 'windowMenu' },
+      ...(!isMac ? [aboutMenu] : []),
     ]),
   );
   const local = await preferences.get().catch((error: unknown) => {
