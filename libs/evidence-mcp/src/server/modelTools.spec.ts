@@ -446,6 +446,65 @@ describe('shared model tool registry', () => {
     expect(receipt.value).not.toHaveProperty('pendingReview');
   });
 
+  it('matches a brief without loading or changing the workspace and retains the legacy example key', async () => {
+    const { tool, loadDocument, commitOperator } = setup();
+    const match = tool(names.matchBusinessArchetype);
+    const result = await match.run({ summary: '  询价  ' });
+    expect(JSON.parse(result.text)).toEqual(result.value);
+    expect(result.value).toEqual({
+      matchVersion: 2,
+      catalogVersion: 1,
+      businessBrief: '询价',
+      matches: [
+        expect.objectContaining({
+          archetypeId: 'goods-procurement',
+          example: 'commodity-rfp',
+          title: expect.any(String),
+          spine: expect.any(String),
+          assumption: expect.any(String),
+          source: 'builtin',
+          evidence: ['询价'],
+          reason: expect.any(String),
+        }),
+      ],
+      patterns: [
+        expect.objectContaining({
+          patternId: 'request-quote',
+          source: 'builtin',
+          evidence: ['询价'],
+          reason: expect.any(String),
+          roles: expect.any(Array),
+          questions: expect.any(Array),
+        }),
+      ],
+      questions: expect.arrayContaining([expect.stringContaining('有效期')]),
+    });
+    expect(
+      (await match.run({ summary: '不需要报价，按固定价格直接签约' })).value,
+    ).toMatchObject({
+      patterns: [expect.objectContaining({ patternId: 'direct-contract' })],
+    });
+    expect(loadDocument).not.toHaveBeenCalled();
+    expect(commitOperator).not.toHaveBeenCalled();
+  });
+
+  it('rejects missing, blank and invalid standalone matching inputs', async () => {
+    const { tool, loadDocument, commitOperator } = setup();
+    const match = tool(names.matchBusinessArchetype);
+    for (const input of [
+      {},
+      { summary: '' },
+      { summary: '  ' },
+      { summary: null },
+      { summary: 42 },
+      { businessBrief: '询价' },
+    ]) {
+      await expect(match.run(input)).rejects.toThrow();
+    }
+    expect(loadDocument).not.toHaveBeenCalled();
+    expect(commitOperator).not.toHaveBeenCalled();
+  });
+
   it('marks document queries as read-only', () => {
     const { tools, tool } = setup();
     expect(tools.map(({ name }) => name)).toEqual(Object.values(names));

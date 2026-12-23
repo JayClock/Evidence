@@ -342,7 +342,29 @@ describe('EvidenceAgentThread', () => {
         toolName: 'match_business_archetype',
         input: {},
         output: { matches: [{ title: '采购' }] },
-        title: '匹配业务范式 · 命中 1 个范式',
+        title: '匹配业务范式与履约模式 · 命中 1 个范式',
+      },
+      {
+        toolName: 'get_modeling_bootstrap_context',
+        input: { businessBrief: '按月计费' },
+        output: {
+          matchVersion: 2,
+          matches: [],
+          patterns: [{ patternId: 'periodic-billing' }],
+        },
+        title: '读取建模起点 · 命中 1 个履约模式',
+      },
+      {
+        toolName: 'get_modeling_bootstrap_context',
+        input: { businessBrief: '今天天气很好' },
+        output: { matchVersion: 2, matches: [], patterns: [], questions: [] },
+        title: '读取建模起点 · 未匹配到业务范式或履约模式',
+      },
+      {
+        toolName: 'get_modeling_bootstrap_context',
+        input: {},
+        output: { focus: {}, model: { entities: [], rules: [], stories: [] } },
+        title: '读取建模起点 · 已读取',
       },
       {
         toolName: 'mcp__evidence_mcp__inspect_story',
@@ -402,7 +424,7 @@ describe('EvidenceAgentThread', () => {
     );
     fireEvent.click(
       screen.getByRole('button', {
-        name: '完成 2 项建模调整，查阅 5 项上下文，完成交付核验',
+        name: '完成 2 项建模调整，查阅 8 项上下文，完成交付核验',
       }),
     );
     expect(container.querySelectorAll('[data-status="ok"]')).toHaveLength(

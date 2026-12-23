@@ -24,6 +24,8 @@
         "!{workspaceRoot}/examples/**/*",
         "{workspaceRoot}/apps/docs/.vitepress/config.mts",
         "{workspaceRoot}/tools/docs/*.mjs",
+        "{workspaceRoot}/examples.lock.json",
+        "{workspaceRoot}/libs/evidence-model-core/src/archetypes/catalog.ts",
         "{workspaceRoot}/apps/desktop/src/renderer/styles.css",
         "{workspaceRoot}/apps/desktop/src/renderer/state/workspacePaneWidths.ts",
         "{workspaceRoot}/libs/desktop/ui-kit/src/tokens/**/*",

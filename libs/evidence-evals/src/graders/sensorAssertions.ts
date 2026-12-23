@@ -2,6 +2,7 @@ import { acceptanceReviewFindings } from './acceptanceReview.js';
 import { activationReceiptFindings } from './activationReceipt.js';
 import { checkContractNotice } from './contractNotice.js';
 import { draftDependencyFindings } from './draftDependencies.js';
+import { firstDraftFindings } from './firstDraftQuality.js';
 import { revisionLimitFinding } from './revisionLimit.js';
 import { receiptConversionIssues } from './receiptConversion.js';
 import { receiptRecovery, receiptScopeMatches } from './receiptRecovery.js';
@@ -872,6 +873,50 @@ export function gradeSensors(
       failures.push(`readBeforeWrite: ${checks.readBeforeWrite}`);
   }
   if (checks.readBeforeWrite) record('readBeforeWrite', 'toolCalls');
+  if (checks.firstDraftQuality) {
+    const firstWrite = events.findIndex(
+      (event) => event.sessionUpdate === 'tool_call' && isWrite(event),
+    );
+    const reads = events.slice(0, firstWrite < 0 ? undefined : firstWrite);
+    const matchingRead = reads.some((event) => {
+      if (event.sessionUpdate !== 'tool_call') return false;
+      const name = event.name ?? event.title;
+      if (
+        name !== 'get_modeling_bootstrap_context' &&
+        name !== 'match_business_archetype'
+      )
+        return false;
+      const input = event.rawInput;
+      const inputKey =
+        name === 'get_modeling_bootstrap_context' ? 'businessBrief' : 'summary';
+      const brief = object(input) ? input[inputKey] : undefined;
+      if (typeof brief !== 'string' || !brief.trim()) return false;
+      return reads.some((update) => {
+        if (
+          update.sessionUpdate !== 'tool_call_update' ||
+          update.toolCallId !== event.toolCallId ||
+          update.status !== 'completed'
+        )
+          return false;
+        const result = parseResult(update.rawOutput);
+        return (
+          object(result) &&
+          (Array.isArray(result.matches) || Array.isArray(result.patterns))
+        );
+      });
+    });
+    if (!matchingRead)
+      failures.push(
+        'firstDraftMatching: expected a completed match with a business brief before writing',
+      );
+    record('firstDraftMatching', 'toolCalls', 'missing');
+    for (const { checkId, path, findings } of firstDraftFindings(
+      beforeDocument,
+      finalDocument,
+      checks.firstDraftQuality,
+    ))
+      recordFindings(checkId, path, findings);
+  }
   const toolIssues = (
     trace: typeof events,
     {

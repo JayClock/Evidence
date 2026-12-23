@@ -262,11 +262,40 @@ it('keeps the staged cases in capability and checks every turn of the evolution 
   ]);
 });
 
+it('keeps first-draft quality in its own three-case modeling suite', () => {
+  const ref = 'file://cases/first-draft-quality.yaml';
+  expect(yaml('first-draft-quality').tests).toEqual([ref]);
+  for (const suite of [
+    'regression',
+    'capability',
+    'homepage-presets',
+    'staged-evolution',
+    'ablation',
+    'models',
+  ])
+    expect(yaml(suite).tests).not.toContain(ref);
+  const cases = yaml('cases/first-draft-quality') as {
+    description: string;
+    vars: { checks: unknown; criterion: string; turns?: string[] };
+  }[];
+  expect(cases.map(({ description }) => description.split(' ')[0])).toEqual([
+    'FD01',
+    'FD02',
+    'FD03',
+  ]);
+  for (const { vars } of cases) {
+    expect(caseChecks.parse(vars.checks).firstDraftQuality).toBeDefined();
+    expect(vars.criterion.trim()).toBeTruthy();
+    expect(vars.turns).toBeUndefined();
+  }
+});
+
 it.each([
   'regression',
   'capability',
   'homepage-presets',
   'staged-evolution',
+  'first-draft-quality',
   'ablation',
   'models',
   'grader-calibration',

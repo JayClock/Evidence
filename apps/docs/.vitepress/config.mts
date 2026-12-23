@@ -117,6 +117,7 @@ export default defineConfig({
                 text: '履约建模法与 plays_role',
                 link: '/concepts/fulfillment-101',
               },
+              { text: '业务模式库', link: '/concepts/business-patterns' },
               {
                 text: '统一语言、模型到 API 绑定',
                 link: '/concepts/model-to-api-binding',
@@ -319,6 +320,10 @@ export default defineConfig({
               {
                 text: 'Fulfillment Modeling & plays_role',
                 link: '/en/concepts/fulfillment-101',
+              },
+              {
+                text: 'Business Patterns',
+                link: '/en/concepts/business-patterns',
               },
               {
                 text: 'Language, Model to RESTful API',

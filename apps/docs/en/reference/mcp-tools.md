@@ -23,7 +23,7 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `get_app_state`                  | Confirms the open workspace, canvas selection, sensor status, and MCP connections.                                                                                                                                                                         |
 | `get_canvas_screenshot`          | Renders a 1:1 PNG of the canvas or target node without editor chrome.                                                                                                                                                                                      |
-| `get_modeling_bootstrap_context` | Selection, model summary and optional business-pattern matches.                                                                                                                                                                                            |
+| `get_modeling_bootstrap_context` | Current focus, entity, rule and story summaries, and optional matching against a business brief.                                                                                                                                                           |
 | `get_focus_context`              | Current selection or an explicit target.                                                                                                                                                                                                                   |
 | `search_model_entities`          | Matches `query` against key, name, or label and filters by `category`, `kind` or `contextRef`. Returns compact records with UUIDs and the total before truncation; `limit` defaults to 20 and is capped at 100.                                            |
 | `get_domain_model`               | Returns entities, relationships, rules, and stories. With `contextRef`, it retains whole stories whose primary context matches or whose steps reference an entity in that context. Omit collections with `includeRules: false` or `includeStories: false`. |
@@ -38,7 +38,7 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 | `get_aggregate_tree`          | List aggregate paths, write roles and ownership for a domain.                                                                                                                                                                                                                                        |
 | `list_domain_stories`         | Read lifecycle steps, optionally filtered by `contextRef`.                                                                                                                                                                                                                                           |
 | `get_implementation_context`  | Find capabilities and tasks by slice key, operation, flow and occurrence, or obligation. Use `frontend` for field ownership, role-specific readable results and next actions, `backend` for service rules, `testing` for HTTP obligations, and `full` for the complete card.                         |
-| `match_business_archetype`    | Matches a business description against standard fulfillment patterns and their typical assumptions.                                                                                                                                                                                                  |
+| `match_business_archetype`    | Suggests built-in business archetypes and fulfillment patterns from a description, with evidence and open questions.                                                                                                                                                                                 |
 | `inspect_story`               | Without a `storyId`, lists story summaries, the fork tree, and issue counts. With an ID, returns the authored story, resolved steps and fixtures, and diagnostics. Set `includeResolvedSteps: false` or `includeDrift: false` to skip those computations.                                            |
 | `evaluate_rule_or_scenario`   | Use `mode: 'rule'` and `ruleId` for the rule AST and input references. Pass `inputs` keyed by rule binding alias to evaluate it, and `asOf` if the rule binds a business clock. With `mode: 'scenario'`, pass only `storyId` to rehearse it in memory and inspect per-step rule outcomes and values. |
 | `scan_model_health`           | Checks responsibilities, breach remedies, subject matter, and cross-contract collaboration without blocking saving or delivery.                                                                                                                                                                      |
@@ -59,7 +59,7 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 | Model information             | `update_model_manifest`                                                                                                           |
 | Business review and variation | `record_assumptions`, `resolve_assumptions`, `upsert_dispute_playbacks`, `spawn_variation_story`, `roleify_and_invert_dependency` |
 
-Entity references accept a business key or a UUID. The saved model stores UUIDs. Use `get_modeling_bootstrap_context` with `businessBrief` to read the selection, a compact model index, and matching patterns. Omit `target` or pass `null` to `get_focus_context` for the current focus. For an explicit target, set `target.kind` to `entities`, `relationship`, `gap_slot`, or `story_review`, with `nodeRefs`, `edgeRef`, `gapSlotFocus`, or `storyReviewFocus` respectively. For example: `{"target":{"kind":"entities","nodeRefs":["contract.procurement"]}}`.
+Entity references accept a business key or a UUID. The saved model stores UUIDs. Omit `target` or pass `null` to `get_focus_context` for the current focus. For an explicit target, set `target.kind` to `entities`, `relationship`, `gap_slot`, or `story_review`, with `nodeRefs`, `edgeRef`, `gapSlotFocus`, or `storyReviewFocus` respectively. For example: `{"target":{"kind":"entities","nodeRefs":["contract.procurement"]}}`.
 
 Use `grow_contract` to establish a contract and its channel. `signedFromProposalRef` connects the final proposal to the agreement. In `grow_fulfillment`, draft the `result` before the `request` for embedded pairs. When `result.kind` is `confirmation`, omit `request.responsibleRoleRef` to infer the other party from the root contract. A `proof_role` result still requires an explicit request role. Use `breachOutcomes` to attach a remedy to a normal `requestRef`.
 
@@ -72,6 +72,24 @@ Pass arrays to general edits. For example, this call renames one entity and upda
 ```json
 { "entities": [{ "ref": "proposal.subscription", "label": "Annual Subscription Quote", "notes": "Price reflects annual billing." }] }
 ```
+
+## Matching a business brief {#business-pattern-matching}
+
+Use `get_modeling_bootstrap_context` to check a brief against the current workspace or `match_business_archetype` to match the same brief independently of the workspace. Both calls are read-only. For example, these are the parameters for two MCP `tools/call` requests with the same material.
+
+```json
+{ "name": "get_modeling_bootstrap_context", "arguments": { "businessBrief": "先询价租设备，按月结算用量，退租检查后退押金" } }
+```
+
+```json
+{ "name": "match_business_archetype", "arguments": { "summary": "先询价租设备，按月结算用量，退租检查后退押金" } }
+```
+
+With a brief, both responses return the same matching fields at the top level, including `matchVersion: 2`, `catalogVersion: 1`, and the trimmed `businessBrief`. `matches` lists up to three archetypes with `archetypeId`, `title`, `spine` and `assumption`. The original `matches[].example` key is deprecated and retained in version 2 for compatibility. Use `archetypeId` as the stable identifier. `patterns` lists up to six fulfillment patterns, each with a `patternId`, `title`, `spine`, possible `roles` and `questions`. Both lists include `source: "builtin"`, the phrases that matched in `evidence`, and a `reason`. The top-level `questions` covers indirect signals, conflicts in the brief, and gaps to check.
+
+Bootstrap also returns `focus` and `model` with summaries of existing entities, rules and stories. `model.briefMentions` lists IDs of entities and rules mentioned in the text, including rules attached to the mentioned entities. Use these as leads to confirm against the model. Omit `businessBrief` or pass `null` to get only `focus` and `model` without `briefMentions`. Standalone matching requires `summary`. Both tools reject empty or whitespace-only strings. A valid brief with no hits still returns empty candidate arrays and you can draft from the material.
+
+Before writing, reuse existing objects by business key or UUID and check existing rules. Follow explicit material and confirmed facts when a candidate conflicts with them. If the material conflicts with an existing rule or fact, explain the disagreement and leave the model as it is until the user confirms which applies. Record unresolved choices as reviewable assumptions. Specific prices, deadlines, parties, responsibilities, and acceptance outcomes require business evidence.
 
 ## Architectural & Safety Rules
 

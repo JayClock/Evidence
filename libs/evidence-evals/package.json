@@ -72,6 +72,12 @@
           "build"
         ]
       },
+      "eval-first-draft-quality": {
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/first-draft-quality.yaml --no-cache --no-share -o dist/evals/first-draft-quality.json",
+        "dependsOn": [
+          "build"
+        ]
+      },
       "eval-capability": {
         "command": "promptfoo eval -c libs/evidence-evals/promptfoo/capability.yaml -o dist/evals/capability.json",
         "dependsOn": [

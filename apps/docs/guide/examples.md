@@ -26,6 +26,21 @@ pnpm examples:fetch --check commodity-rfp
 
 命令按指定的提交将案例检出到 `examples/`。`--check` 离线核对本地 HEAD 和工作区是否与锁定值一致。干净且已匹配的工作区保留当前分支。切换到不同提交需要干净的工作区和分离的 HEAD。采购锁定快照早于 Spring Boot 应用，本地检出也可能有更新的版本。运行完整应用请查阅[采购案例当前的 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)。
 
+## 按案例反查模式 {#patterns-by-example}
+
+以下关联以锁定版本的故事为依据。点击模式可查看适用条件、待确认问题和故事步骤。[按业务意图查找模式](../concepts/business-patterns#patterns)
+
+- `column-subscription` · [条件退款](../concepts/business-patterns#conditional-refund)
+- `commodity-rfp` · [询价报价](../concepts/business-patterns#request-quote) · [直接签约](../concepts/business-patterns#direct-contract) · [有效期](../concepts/business-patterns#validity-window)
+- `freight-dispatch` · [跨合同引用](../concepts/business-patterns#cross-contract-reference)
+- `home-renovation` · [有效期](../concepts/business-patterns#validity-window)
+- `insurance-claim` · [第三方核验](../concepts/business-patterns#third-party-verification)
+- `lab-testing-commission` · [异步履约](../concepts/business-patterns#async-fulfillment)
+- `network` · [询价报价](../concepts/business-patterns#request-quote) · [有效期](../concepts/business-patterns#validity-window) · [分阶段履约](../concepts/business-patterns#staged-delivery)
+- `saas-usage-billing` · [周期计费](../concepts/business-patterns#periodic-billing)
+- `sprint-delivery` · [分项履约](../concepts/business-patterns#itemized-delivery)
+- `venue-booking-cancellation` · [条件退款](../concepts/business-patterns#conditional-refund)
+
 ## 业务领域案例
 
 | 梯度                                | 案例名称                                                                                                                      | 核心建模模式与关键验证点                                                                                                                                                                                                                                                                                            |

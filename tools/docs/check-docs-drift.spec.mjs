@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { checkPencil, controls } from './check-pencil.mjs';
+import { checkPatternIndex } from './pattern-index.mjs';
 import { checkWorkbench, resolveBoards } from './workbench-contract.mjs';
 import { color, designContract, checkDesignTokens } from './design-tokens.mjs';
 import {
@@ -24,6 +25,29 @@ import {
   parseFrontmatter,
   runDocsDriftCheck,
 } from './check-docs-drift.mjs';
+
+test('rejects unknown patterns and duplicate example evidence offline', () => {
+  const file = 'concepts/business-patterns.md';
+  const pages = new Map([
+    [file, '## Patterns {#patterns}\n### Unknown {#unknown}\n'],
+  ]);
+  assert.throws(() => checkPatternIndex(pages, {}), /unknown pattern/);
+  const evidence =
+    '- [`demo` · 1](https://github.com/evidence-modeling/example-demo/blob/pin/.evidence/stories/story.md#story-demo)';
+  pages.set(
+    file,
+    [
+      '## Patterns {#patterns}',
+      '### Quote {#request-quote}',
+      evidence,
+      evidence,
+    ].join('\n'),
+  );
+  assert.throws(
+    () => checkPatternIndex(pages, { demo: 'pin' }),
+    /duplicate association demo\/request-quote/,
+  );
+});
 
 function sampleInputs() {
   const nxGraph = {

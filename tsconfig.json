@@ -89,6 +89,9 @@
     },
     {
       "path": "./libs/desktop/native"
+    },
+    {
+      "path": "./apps/docs"
     }
   ]
 }

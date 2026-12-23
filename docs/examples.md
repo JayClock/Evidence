@@ -4,6 +4,8 @@
 
 业务案例包含完整模型与导出的故事报告。完整导出生成自包含 OpenAPI 3.1、离线 Scalar 文档、按能力组织的实现卡、研发任务、业务调用说明、HTTP 验收计划及 Bruno 交接材料。从各工作区的 `.evidence/INDEX.md` 开始。
 
+查看已核对的故事步骤与适用边界，可在在线文档[按业务意图查找模式](https://evidence-modeling.github.io/Evidence/concepts/business-patterns#patterns)，也可[按案例反查模式](https://evidence-modeling.github.io/Evidence/guide/examples#patterns-by-example)。
+
 ## 获取案例
 
 在桌面端打开自己的工作区，或用内置模板新建项目。查看公开模型时，到下表的案例仓库选择 **Code → Download ZIP**，也可以克隆仓库，再打开包含 `.evidence/` 的目录。订单演进的 `v1` 和 `v2` 是同一仓库中的两个工作区。

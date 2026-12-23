@@ -987,9 +987,53 @@ describe('createEvidenceTools', () => {
     },
   );
 
-  it('bootstraps the current focus and resolves explicit business keys', async () => {
+  it('preserves focus and the model index when a brief is omitted or null', async () => {
     const document = createProcurementModel();
-    const entity = document.entities[0]!;
+    const story = createPaymentStory();
+    document.stories.push(story);
+    const getDomainModel = vi.fn(async () => ({
+      document,
+      summary: {
+        contracts: 1,
+        fulfillments: 1,
+        entities: document.entities.length,
+        rules: document.rules.length,
+      },
+    }));
+    const bootstrap = createEvidenceTools(
+      createClient({ getDomainModel }),
+    ).find(({ name }) => name === TOOL_NAMES.modelingBootstrapContext)!;
+    const result = await bootstrap.run({});
+    expect(result.value).toEqual({
+      focus: expect.anything(),
+      model: {
+        entities: document.entities.map(
+          ({ id, key, label, category, kind }) => ({
+            id,
+            key,
+            label,
+            category,
+            kind,
+          }),
+        ),
+        rules: document.rules.map(
+          ({ id, label, kind, description, contextRef }) => ({
+            id,
+            label,
+            kind,
+            description,
+            contextRef,
+          }),
+        ),
+        stories: [{ id: story.id, title: story.title, type: story.type }],
+      },
+    });
+    expect(await bootstrap.run({ businessBrief: null })).toEqual(result);
+  });
+
+  it('returns the same match payload while surfacing existing objects and rules for review', async () => {
+    const document = createProcurementModel();
+    const original = structuredClone(document);
     const client = createClient({
       getDomainModel: vi.fn(async () => ({
         document,
@@ -1005,19 +1049,103 @@ describe('createEvidenceTools', () => {
     const bootstrap = tools.find(
       ({ name }) => name === TOOL_NAMES.modelingBootstrapContext,
     )!;
-    const focus = tools.find(({ name }) => name === TOOL_NAMES.focusContext)!;
+    const match = tools.find(
+      ({ name }) => name === TOOL_NAMES.matchBusinessArchetype,
+    )!;
+    const businessBrief =
+      '  采购合同先询价。付款请求过期后仍可确认付款。货运运费按月结算用量。  ';
+    const standalone = await match.run({ summary: businessBrief });
+    expect(client.getAppState).not.toHaveBeenCalled();
+    expect(client.getDomainModel).not.toHaveBeenCalled();
+    const result = await bootstrap.run({ businessBrief });
+    const contract = document.entities.find(
+      ({ key }) => key === 'contract.procurement',
+    )!;
+    const request = document.entities.find(
+      ({ key }) => key === 'request.payment',
+    )!;
+    const completion = document.rules.find(
+      ({ id }) => id === 'rule.payment-completed',
+    )!;
+    const { focus, model, ...matching } = JSON.parse(result.text);
+    expect(focus).toBeDefined();
+    expect(result.value).toEqual({ focus, model, ...matching });
+    expect(matching).toEqual(standalone.value);
+    expect(matching).toMatchObject({
+      matchVersion: 2,
+      catalogVersion: 1,
+      businessBrief: businessBrief.trim(),
+      matches: expect.arrayContaining([
+        expect.objectContaining({ archetypeId: 'goods-procurement' }),
+        expect.objectContaining({ archetypeId: 'freight-transport' }),
+      ]),
+      patterns: expect.arrayContaining([
+        expect.objectContaining({ patternId: 'request-quote' }),
+        expect.objectContaining({ patternId: 'periodic-billing' }),
+      ]),
+    });
+    expect(model.briefMentions.entityIds).toEqual([contract.id, request.id]);
+    expect(model.briefMentions.ruleIds).toContain(completion.id);
+    expect(model.rules).toContainEqual({
+      id: completion.id,
+      label: completion.label,
+      kind: completion.kind,
+      description: completion.description,
+      contextRef: completion.contextRef,
+    });
+    expect(client.getDomainModel).toHaveBeenCalledWith({ includeRules: true });
+    expect(bootstrap.annotations).toMatchObject({
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+    });
+    expect(client.commitOperator).not.toHaveBeenCalled();
+    expect(document).toEqual(original);
+  });
+
+  it('returns empty candidates for unrelated material and rejects invalid briefs before reading', async () => {
+    const { tool, client } = toolOf(TOOL_NAMES.modelingBootstrapContext);
+    for (const input of [
+      { businessBrief: '' },
+      { businessBrief: '  ' },
+      { businessBrief: 42 },
+      { summary: '询价' },
+    ]) {
+      await expect(tool.run(input)).rejects.toThrow(z.ZodError);
+    }
+    expect(client.getAppState).not.toHaveBeenCalled();
+    expect(client.getDomainModel).not.toHaveBeenCalled();
     expect(
-      (await bootstrap.run({ businessBrief: '采购商品' })).value,
+      (await tool.run({ businessBrief: '　今天天气很好　' })).value,
     ).toMatchObject({
       focus: expect.anything(),
-      model: {
-        entities: expect.arrayContaining([
-          expect.objectContaining({ key: entity.key }),
-        ]),
-      },
-      matches: expect.anything(),
+      model: { briefMentions: { entityIds: [], ruleIds: [] } },
+      matchVersion: 2,
+      catalogVersion: 1,
+      businessBrief: '今天天气很好',
+      matches: [],
+      patterns: [],
+      questions: [],
     });
-    expect(client.getDomainModel).toHaveBeenCalledOnce();
+    expect(client.commitOperator).not.toHaveBeenCalled();
+  });
+
+  it('resolves focus targets by explicit business keys or UUIDs', async () => {
+    const document = createProcurementModel();
+    const entity = document.entities[0]!;
+    const client = createClient({
+      getDomainModel: vi.fn(async () => ({
+        document,
+        summary: {
+          contracts: 1,
+          fulfillments: 1,
+          entities: document.entities.length,
+          rules: document.rules.length,
+        },
+      })),
+    });
+    const tools = createEvidenceTools(client);
+    const focus = tools.find(({ name }) => name === TOOL_NAMES.focusContext)!;
     expect(
       await focus.run({ target: { kind: 'entities', nodeRefs: [entity.key] } }),
     ).toEqual(
@@ -1270,6 +1398,12 @@ describe('createEvidenceTools', () => {
     );
     expect(SERVER_INSTRUCTIONS).toMatch(
       /grow_fulfillment\.rules[^\n]+do not call mutate_rules separately/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /model\.entities and model\.rules[^\n]+reuse their business keys or UUIDs/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /material and model disagree[^\n]+preserve the existing model/,
     );
     expect(SERVER_INSTRUCTIONS).toMatch(
       /result[^\n]+before request[^\n]+omit request\.responsibleRoleRef[^\n]+breachOutcomes/,

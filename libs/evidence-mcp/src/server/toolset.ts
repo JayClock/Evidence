@@ -1,4 +1,4 @@
-import { matchBusinessArchetype } from '@evidence/model-core';
+import { createDomainGraph, matchBusinessPatterns } from '@evidence/model-core';
 import {
   EntityRefSchema,
   resolveEntityInDraft,
@@ -9,6 +9,7 @@ import {
   EntityIdSchema,
   JsonPatchSchema,
   implementationQuerySchema,
+  type DomainModelDocument,
 } from '@evidence/schema';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -154,7 +155,7 @@ async function readFocus(
 }
 
 function currentFocus(
-  document: import('@evidence/schema').DomainModelDocument,
+  document: DomainModelDocument,
   state: Awaited<ReturnType<EvidenceMcpAppClient['getAppState']>>,
 ) {
   return canvasFocus(
@@ -168,6 +169,43 @@ function currentFocus(
     state.whatIf,
     state.storyReadiness,
   );
+}
+
+function findBriefMentions(
+  document: DomainModelDocument,
+  businessBrief: string,
+) {
+  const brief = businessBrief.toLowerCase();
+  const mentions = (value: string) => {
+    const term = value.trim().toLowerCase();
+    return term.length > 0 && brief.includes(term);
+  };
+  const entityIds = new Set<string>();
+  for (const { id, key, label, name } of document.entities) {
+    if (mentions(id) || mentions(key) || mentions(label) || mentions(name))
+      entityIds.add(id);
+  }
+
+  const relatedRuleIds = new Set<string>();
+  if (entityIds.size && document.rules.length) {
+    const graph = createDomainGraph(document);
+    for (const id of entityIds) {
+      for (const rule of graph.rulesAffecting(id)) relatedRuleIds.add(rule.id);
+    }
+  }
+  const ruleIds: string[] = [];
+  for (const { id, label, trigger } of document.rules) {
+    if (
+      relatedRuleIds.has(id) ||
+      mentions(id) ||
+      mentions(label) ||
+      (trigger &&
+        (entityIds.has(trigger.subjectRef) ||
+          (trigger.requestRef && entityIds.has(trigger.requestRef))))
+    )
+      ruleIds.push(id);
+  }
+  return { entityIds: [...entityIds], ruleIds };
 }
 
 async function resolveReadRef(client: EvidenceMcpAppClient, ref: string) {
@@ -243,18 +281,15 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.modelingBootstrapContext,
     title: '读取建模起点',
     description:
-      '一次读取当前画布与审阅上下文、模型对象和故事摘要，以及可选业务材料匹配。',
+      '只读获取建模焦点、现有对象、规则与故事摘要。提供 businessBrief 时返回内置业务范式、履约模式及依据，并标出现有模型与材料的文本重合项，供起草前核对。',
     inputSchema: z.strictObject({
       businessBrief: z.string().trim().min(1).nullish(),
     }),
     annotations: READ_ONLY,
     run: async ({ businessBrief }) => {
-      const [state, { document }, matches] = await Promise.all([
+      const [state, { document }] = await Promise.all([
         client.getAppState(),
         client.getDomainModel({ includeRules: true }),
-        Promise.resolve().then(
-          () => businessBrief && matchBusinessArchetype(businessBrief),
-        ),
       ]);
       return json({
         focus: currentFocus(document, state).value,
@@ -268,13 +303,25 @@ export const createEvidenceTools = (
               kind,
             }),
           ),
+          rules: document.rules.map(
+            ({ id, label, kind, description, contextRef }) => ({
+              id,
+              label,
+              kind,
+              description,
+              contextRef,
+            }),
+          ),
           stories: [
             ...document.stories,
             ...(document.domainStories ?? []),
             ...document.readStories,
           ].map(({ id, title, type }) => ({ id, title, type })),
+          ...(businessBrief && {
+            briefMentions: findBriefMentions(document, businessBrief),
+          }),
         },
-        ...(matches && { matches }),
+        ...(businessBrief && matchBusinessPatterns(businessBrief)),
       });
     },
   }),
@@ -523,7 +570,9 @@ export const SERVER_INSTRUCTIONS = `Treat business materials as evidence. The us
 
 For read-only extraction, respect the requested scope and length. Identify the parties, any delegation, each issuer and what the evidence proves. State who verifies which condition before release. Distinguish the amount due, payment request, amount paid and funds received for the same transaction. A debit alone cannot establish receipt. If approval controls release, use that approval without adding a payment condition. Identify missing evidence explicitly.
 
-For the first draft use get_modeling_bootstrap_context with the business brief. For a contract, call grow_contract, then grow_fulfillment, then trace_evidence for known upstream sources, then upsert_stories. For a self-hosted domain, call grow_domain and upsert_stories with domain items. Use model-wide business keys or UUIDs for references, including between new objects in one call. Supply a key, English name and Chinese label at creation. Keep the first draft reviewable in one minute. Submit each stage in one batch. Put fulfillment guards, invariants and derivations in grow_fulfillment.rules in the same call; do not call mutate_rules separately for these in the first draft. Use tracesTo on downstream evidence or Things to point upstream. For grow_contract, declare new parties in domainParticipants with kind: party and bind all contract and pre-contract Party Roles via roles[].playedBy, reusing the same party across roles when appropriate. Without a playing Party a role cannot call its projected API routes. Put same-contract internal records in grow_fulfillment.evidences; use trace_evidence once for upstream evidence, boundary capabilities and field sources, with supportingEvidences[].anchorRef for multiple anchors. Follow inline sensorBlockers and make at most one batch of fixes based on established facts. Reserve full run_sensors and run_stage_gate checks for delivery or an explicit request.
+For a first draft, inspect bootstrap's model.entities and model.rules before writing. Use model.briefMentions as pointers to existing objects and related rules, then reuse their business keys or UUIDs. Create only missing objects. Treat matches and patterns as optional suggestions and continue from the material when no candidate applies. Keep the facts stated in the material and the confirmed model ahead of any candidate. If the material and model disagree, report the exact conflict, preserve the existing model and ask which applies before changing it. Record unresolved decisions as reviewable assumptions. Only model concrete parties, prices, deadlines, responsibilities and acceptance results with business evidence.
+
+For the first draft use get_modeling_bootstrap_context with the business brief when available. For a contract, use grow_contract and grow_fulfillment to add the missing parts, then trace_evidence for known upstream sources, then upsert_stories. For a self-hosted domain, use grow_domain for missing domain items, then upsert_stories. Use model-wide business keys or UUIDs for references, including between new objects in one call. Supply a key, English name and Chinese label at creation. Keep the first draft reviewable in one minute. Submit each stage in one batch. Put fulfillment guards, invariants and derivations in grow_fulfillment.rules in the same call; do not call mutate_rules separately for these in the first draft. Use tracesTo on downstream evidence or Things to point upstream. For grow_contract, declare new parties in domainParticipants with kind: party and bind all contract and pre-contract Party Roles via roles[].playedBy, reusing the same party across roles when appropriate. Without a playing Party a role cannot call its projected API routes. Put same-contract internal records in grow_fulfillment.evidences; use trace_evidence once for upstream evidence, boundary capabilities and field sources, with supportingEvidences[].anchorRef for multiple anchors. Follow inline sensorBlockers and make at most one batch of fixes based on established facts. Reserve full run_sensors and run_stage_gate checks for delivery or an explicit request.
 
 A root contract takes effect at its own signed_at by default. The signed contract itself is the starting evidence; do not split signing into a request and a confirmation. Unless the material explicitly makes effectiveness conditional, do not ask which party initiates signing or what record proves the agreement took effect. Keep inquiries and negotiations in their channel, connect successive rounds, and sign only from a terminal proposal. Copy agreed terms by value. For normal pairs draft result (who issued the confirmation) before request; omit request.responsibleRoleRef to infer the other contract party. Supporting evidence can come from the claimant. Derive remedies from the paired normal requestRef via breachOutcomes. If a bilateral agreement specifies breaches by both parties, attach each to the fulfillment_request for that party's obligation, with its own breachOutcomes and breachRule. Do not invent a second party's breach if the agreement is unilateral. If the outcome creates a new obligation (including system-initiated refunds and replacements), use remedy_pair: decide which record proves completion in remedyConfirmation before drafting remedyRequest. For a breach or midstream cancellation with no further obligation (e.g. a forfeited deposit or session), use terminal with a breachRule, not an isolated other_evidence record. For What-If branches use the supplied forkSource and actual trigger time. Keep pure service entries without a domain subject at the top level and use the domain subject when the channel is anchored. When the agreement covers something bookable, redeemable, deductible, or deliverable (including a service package, slot, or membership benefit), declare it as a Thing in grow_contract.contracts[].subjectMatter and link it to the contract. Use local roles in domain lifecycles. Use roleify_and_invert_dependency only for confirmed variation between real confirmations in different contracts.
 

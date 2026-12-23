@@ -79,6 +79,6 @@ Evidence 不访问 `pi-agent/acp-agents/` 或其中的 `installed.json`。如果
 
 独立建模时，先关闭该项目的编辑窗口，在项目根目录运行 `evidence mcp --stdio --workspace .`。进程退出后会释放写锁。截图等依赖画布的工具需连接已打开的编辑器。
 
-首轮起草先用 `get_modeling_bootstrap_context` 匹配业务材料并读取现有模型。合同业务依次使用 `grow_contract`、`grow_fulfillment`、`trace_evidence`（按已知来源追溯）和 `upsert_stories`，领域生命周期使用 `grow_domain` 与 `upsert_stories`。生长时在下游凭证或标的上用 `tracesTo` 指向上游，在角色上用 `playedBy` 指明扮演方。用 `trace_evidence` 同批提交支撑凭证、边界能力、字段来源与派生规则，再查看 `sensorBlockers`。回看指定对象、关系或审阅请求时使用 `get_focus_context`。
+首轮起草先通过 `get_modeling_bootstrap_context` 的 `businessBrief` 传入材料。写入前复用已有对象并核对规则，只采纳有材料和已确认事实支持的候选。标出待审阅的冲突，把尚无依据的条款记为假设。合同业务用 `grow_contract` 和 `grow_fulfillment` 补齐缺项，再用 `trace_evidence` 追溯已知来源，用 `upsert_stories` 保存故事。领域生命周期用 `grow_domain` 补齐领域对象，再用 `upsert_stories` 保存故事。生长时在下游凭证或标的上用 `tracesTo` 指向上游，在角色上用 `playedBy` 指明扮演方。用 `trace_evidence` 同批提交支撑凭证、边界能力、字段来源与派生规则，再查看 `sensorBlockers`。回看指定对象、关系或审阅请求时使用 `get_focus_context`。[匹配业务材料](../reference/mcp-tools#business-pattern-matching)
 
 所有通过 MCP 提交的模型写入都会在 CLI 运行时经过版本校验，并与画布共用同一套逐轮审阅或撤销栈。完整工具清单见 [MCP 工具清单与边界](../reference/mcp-tools)。

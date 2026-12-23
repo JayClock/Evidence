@@ -26,6 +26,8 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 
 ### Added
 
+- Both modeling MCP tools now return [explainable built-in suggestions](apps/docs/en/reference/mcp-tools.md) with `matchVersion: 2`. Use `matches[].archetypeId` and `patterns[].patternId` for identity. The deprecated `example` field remains available throughout v2. Rankings can change. See the [migration table and offline comparison](docs/internal/business-patterns.md) before updating strict readers.
+
 - Choose [TypeScript declarations, local HTTP replay or MSW handlers](apps/docs/en/guide/examples.md#procurement-with-typescript-http-and-msw) under `delivery.development`. Start a published flow with `evidence mock --flow <id>`. Service acceptance rejects responses marked `X-Evidence-Mock: 1`.
 
 - Rebuild delivery Markdown offline from published JSON using `evidence render --workspace <dir>`. `.evidence/markdown.json` records scope and input digests, and `.evidence/stories/stories.json` carries story and journey results. Add `--report <stage>` to render a saved, redacted report without rerunning verification.

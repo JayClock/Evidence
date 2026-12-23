@@ -1,108 +1,150 @@
-/** The fulfillment spines from the standard workspace examples. */
-const archetypes = [
-  [
-    'commodity-rfp',
-    '商品询价采购',
-    '采购 询价 报价 quotation rfq procurement',
-    '询价 → 报价 → 签约 → 到货验收',
-    '以报价还是签单为价格依据',
-  ],
-  [
-    'freight-dispatch',
-    '货运派单',
-    '货运 派单 司机 freight dispatch carrier',
-    '发出运输委托 → 接单 → 签收',
-    '承运方何时接受运输责任',
-  ],
-  [
-    'insurance-claim',
-    '保险理赔',
-    '保险 理赔 保单 insurance claim',
-    '保单生效 → 提交索赔 → 核赔 → 赔付',
-    '谁有权确认事故证据',
-  ],
-  [
-    'sprint-delivery',
-    '迭代交付',
-    '迭代 冲刺 交付 sprint backlog',
-    '约定范围 → 请求交付 → 验收迭代',
-    '按任务完成还是验收结果结算',
-  ],
-  [
-    'video-vip-membership',
-    '视频会员',
-    '视频 会员 权益 video vip membership',
-    '开通资格 → 支付 → 发放并确认权益',
-    '会员权益以哪个时点开始',
-  ],
-  [
-    'column-subscription',
-    '专栏订阅',
-    '订阅 专栏 内容 column subscription',
-    '订阅 → 确认付款 → 开放内容',
-    '退款后已开放内容如何处理',
-  ],
-  [
-    'performance-agreement',
-    '绩效协议',
-    '绩效 考核 目标 performance target',
-    '确认目标 → 提交成果 → 季度和年度核算',
-    '同一凭证是否重复计入目标',
-  ],
-  [
-    'multi-channel-retail',
-    '多渠道零售',
-    '零售 门店 电商 retail store channel',
-    '下单 → 支付 → 出库 → 签收',
-    '订单由销售渠道还是发货方承诺',
-  ],
-  [
-    'venue-booking-cancellation',
-    '场地预约与取消',
-    '预约 场地 取消 venue booking cancellation',
-    '锁定场期 → 确认预约 → 取消和退款',
-    '以提出还是收到取消为截止口径',
-  ],
-  [
-    'saas-usage-billing',
-    '用量计费',
-    '用量 计费 账单 saas usage billing',
-    '约定价格 → 提交用量 → 确认账单',
-    '计费按原始用量还是取整后的用量',
-  ],
-  [
-    'home-renovation',
-    '住宅装修',
-    '装修 工程 施工 renovation construction',
-    '签约 → 请求阶段工程 → 验收 → 阶段付款',
-    '局部不合格是否阻止阶段付款',
-  ],
-  [
-    'lab-testing-commission',
-    '检测委托',
-    '检测 实验室 样本 lab testing sample',
-    '提交委托 → 接收样本 → 出具报告',
-    '样本失格后重采还是退回委托',
-  ],
-] as const;
+import { archetypes, catalogVersion, patterns } from './catalog.js';
 
+// Longest phrase first so that overlapping aliases count once. Only English
+// needs word boundaries: Chinese signals commonly adjoin other characters.
+function compile<T extends { terms: string[] }>(entry: T) {
+  const alternatives = [...entry.terms]
+    .sort((a, b) => b.length - a.length)
+    .map((term) => {
+      const literal = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return /^[a-z]/i.test(term) ? `\\b${literal}\\b` : literal;
+    });
+  return { entry, expression: new RegExp(alternatives.join('|'), 'gi') };
+}
+
+const archetypeSignals = archetypes.map(compile);
+const patternSignals = patterns.map(compile);
+const questionsById = new Map(
+  patterns.map(({ patternId, questions }) => [patternId, questions]),
+);
+const deposit = compile({ terms: ['押金', 'deposit'] });
+const negation =
+  /(?:不(?:再|用|做|走|要|需(?:要)?|必|允许|接受|涉及|提供|采用|支持|进行|通过)?|无需|无须|没有|取消了|免去|禁止|拒绝|跳过|省略|免|非|无|\b(?:no|without|not|skip|never|don't|doesn't)(?:\s+(?:need|require|use|a|an|any|the|to))*)\s*$/i;
+const deniedAfter =
+  /^\s*(?:不需要|已取消|不适用|(?:is |are )?not (?:needed|required)\b)/i;
+
+function signals(text: string, expression: RegExp) {
+  const positive = new Map<string, string>();
+  let denied = false;
+  for (const hit of text.matchAll(expression)) {
+    const phrase = hit[0];
+    const start = hit.index;
+    const end = start + phrase.length;
+    if (
+      negation.test(text.slice(Math.max(0, start - 48), start)) ||
+      deniedAfter.test(text.slice(end, end + 24))
+    ) {
+      denied = true;
+    } else if (!positive.has(phrase.toLowerCase())) {
+      positive.set(phrase.toLowerCase(), phrase);
+    }
+  }
+  return { evidence: [...positive.values()], denied };
+}
+
+function rank<T extends { id: string; evidence: string[] }>(a: T, b: T) {
+  return (
+    b.evidence.length - a.evidence.length ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  );
+}
+
+function suggestions(text: string) {
+  const questions = new Set<string>();
+  const denied = new Set<string>();
+  const candidates = [];
+  for (const { entry, expression } of patternSignals) {
+    const signal = signals(text, expression);
+    if (signal.denied) {
+      denied.add(entry.patternId);
+      if (signal.evidence.length) {
+        questions.add(`材料对“${entry.title}”的说法不一致，哪些情形适用？`);
+      }
+    } else if (signal.evidence.length) {
+      candidates.push({
+        id: entry.patternId,
+        entry,
+        evidence: signal.evidence,
+      });
+    }
+  }
+  const selected = candidates.sort(rank).slice(0, 6);
+  for (const { entry } of selected) {
+    for (const id of entry.related) {
+      if (denied.has(id) || candidates.some((item) => item.id === id)) continue;
+      questionsById.get(id)?.forEach((question) => questions.add(question));
+    }
+  }
+  const depositSignal = signals(text, deposit.expression);
+  if (depositSignal.evidence.length) {
+    questions.add(
+      depositSignal.denied
+        ? '是否需要收取押金，分别适用于哪些情形？'
+        : '押金由谁收取和保管，依据什么记录处理？',
+    );
+  }
+  const ranked = [];
+  for (const { entry, expression } of archetypeSignals) {
+    const { evidence, denied: excluded } = signals(text, expression);
+    if (!evidence.length) continue;
+    // A whole spine can imply a step the brief explicitly rejects.
+    if (
+      denied.has('request-quote') &&
+      entry.patternIds.includes('request-quote')
+    )
+      continue;
+    if (excluded) {
+      questions.add(`“${entry.title}”适用于哪些业务环节？`);
+      continue;
+    }
+    ranked.push({ id: entry.archetypeId, entry, evidence });
+  }
+  return {
+    matches: ranked
+      .sort(rank)
+      .slice(0, 3)
+      .map(({ entry, evidence }) => {
+        const { archetypeId, example, title, spine, assumption, reason } =
+          entry;
+        return {
+          archetypeId,
+          example,
+          title,
+          spine,
+          assumption,
+          source: 'builtin' as const,
+          evidence,
+          reason,
+        };
+      }),
+    patterns: selected.map(({ entry, evidence }) => {
+      const { patternId, title, spine, roles, questions, reason } = entry;
+      return {
+        patternId,
+        title,
+        spine,
+        roles: [...roles],
+        questions: [...questions],
+        source: 'builtin' as const,
+        evidence,
+        reason,
+      };
+    }),
+    questions: [...questions],
+  };
+}
+
+export function matchBusinessPatterns(summary: string) {
+  const businessBrief = summary.trim();
+  return {
+    matchVersion: 2 as const,
+    catalogVersion,
+    businessBrief,
+    ...suggestions(businessBrief),
+  };
+}
+
+/** Array API retained for existing model-core consumers. */
 export function matchBusinessArchetype(summary: string) {
-  const text = summary.toLowerCase();
-  return archetypes
-    .map(([example, title, terms, spine, assumption]) => ({
-      example,
-      title,
-      spine,
-      assumption,
-      score: terms.split(' ').filter((term) => text.includes(term)).length,
-    }))
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
-    .map(({ example, title, spine, assumption }) => ({
-      example,
-      title,
-      spine,
-      assumption,
-    }));
+  return matchBusinessPatterns(summary).matches;
 }
