@@ -1,0 +1,237 @@
+{
+  "base": "fe4d5aef366a328a4d332c707c046b2aedf9ad5a",
+  "cli": "0.1.0-rc.1",
+  "model": "sha256:5414bf30685eff43d390f0844b2ee4733988359d055093323aed11384cb0dea7",
+  "lanes": [
+    {
+      "issue": 89,
+      "name": "product",
+      "base": "fe4d5aef366a328a4d332c707c046b2aedf9ad5a",
+      "pr": 5,
+      "commit": "fc21edccddbc2b1fbe9b68be54dcad28b623b336",
+      "events": [
+        {
+          "id": 8000465955,
+          "at": "2026-12-23T16:34:58Z",
+          "kind": "start"
+        },
+        {
+          "id": 8000691695,
+          "at": "2026-12-23T16:42:01Z",
+          "kind": "delivered"
+        }
+      ]
+    },
+    {
+      "issue": 90,
+      "name": "backend",
+      "base": "fe4d5aef366a328a4d332c707c046b2aedf9ad5a",
+      "pr": 4,
+      "commit": "3c4d2b36aaf2bb514e20e2f895ce5d3846887a43",
+      "events": [
+        {
+          "id": 8000467103,
+          "at": "2026-12-23T16:35:01Z",
+          "kind": "start"
+        },
+        {
+          "id": 8000651639,
+          "at": "2026-12-23T16:40:45Z",
+          "kind": "delivered"
+        }
+      ]
+    },
+    {
+      "issue": 91,
+      "name": "frontend",
+      "base": "fe4d5aef366a328a4d332c707c046b2aedf9ad5a",
+      "pr": 7,
+      "commit": "0f3bbd42d5566769454337ac4b4c50698edd095e",
+      "events": [
+        {
+          "id": 8000469003,
+          "at": "2026-12-23T16:35:04Z",
+          "kind": "start"
+        },
+        {
+          "id": 8000840137,
+          "at": "2026-12-23T16:46:41Z",
+          "kind": "delivered"
+        }
+      ]
+    },
+    {
+      "issue": 88,
+      "name": "qa",
+      "base": "fe4d5aef366a328a4d332c707c046b2aedf9ad5a",
+      "pr": 6,
+      "commit": "719d0f20594ad3fb9b7e36492e622b264b20817d",
+      "events": [
+        {
+          "id": 8000467064,
+          "at": "2026-12-23T16:35:00Z",
+          "kind": "start"
+        },
+        {
+          "id": 8000714133,
+          "at": "2026-12-23T16:42:43Z",
+          "kind": "delivered"
+        }
+      ]
+    }
+  ],
+  "gate": {
+    "blocked": {
+      "id": 8000593432,
+      "at": "2026-12-23T16:38:56Z",
+      "kind": "blocked"
+    },
+    "resumed": {
+      "id": 8000865527,
+      "at": "2026-12-23T16:47:29Z",
+      "kind": "resumed"
+    }
+  },
+  "required": [
+    "O1-api-scope",
+    "O1-api-pages",
+    "O1-api-cursor",
+    "O1-api-filter",
+    "O1-api-guards",
+    "O1-buyer",
+    "O1-supplier",
+    "O1-narrow"
+  ],
+  "attempts": [
+    {
+      "run": "run.YDkA03",
+      "comment": 8001060244,
+      "commit": "f01f9064fcc0c7e35b1efbc97f9a2f8b55bdeedb",
+      "reportCommit": "f01f9064fcc0c7e35b1efbc97f9a2f8b55bdeedb",
+      "checks": []
+    },
+    {
+      "run": "run.os4s6z",
+      "comment": 8001061085,
+      "ci": 51386316638,
+      "commit": "f01f9064fcc0c7e35b1efbc97f9a2f8b55bdeedb",
+      "reportCommit": "f01f9064fcc0c7e35b1efbc97f9a2f8b55bdeedb",
+      "checks": [
+        {
+          "id": "O1-api-scope",
+          "passed": true
+        },
+        {
+          "id": "O1-api-pages",
+          "passed": true
+        },
+        {
+          "id": "O1-api-cursor",
+          "passed": true
+        },
+        {
+          "id": "O1-api-filter",
+          "passed": true
+        },
+        {
+          "id": "O1-api-guards",
+          "passed": true
+        },
+        {
+          "id": "O1-buyer",
+          "passed": false
+        },
+        {
+          "id": "O1-supplier",
+          "passed": false
+        },
+        {
+          "id": "O1-narrow",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "run": "run.YoaYEH",
+      "comment": 8001062295,
+      "ci": 51386769825,
+      "commit": "11e7e9e71e61063f43cd0f03f6fdf2f29ef53f5b",
+      "reportCommit": "11e7e9e71e61063f43cd0f03f6fdf2f29ef53f5b",
+      "checks": [
+        {
+          "id": "O1-api-scope",
+          "passed": true
+        },
+        {
+          "id": "O1-api-pages",
+          "passed": true
+        },
+        {
+          "id": "O1-api-cursor",
+          "passed": true
+        },
+        {
+          "id": "O1-api-filter",
+          "passed": true
+        },
+        {
+          "id": "O1-api-guards",
+          "passed": true
+        },
+        {
+          "id": "O1-buyer",
+          "passed": false
+        },
+        {
+          "id": "O1-supplier",
+          "passed": false
+        },
+        {
+          "id": "O1-narrow",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "run": "run.h2NouJ",
+      "comment": 8001076083,
+      "ci": 51387197570,
+      "commit": "178d780f043f415dc9532c435ddcad2673484e42",
+      "reportCommit": "178d780f043f415dc9532c435ddcad2673484e42",
+      "checks": [
+        {
+          "id": "O1-api-scope",
+          "passed": true
+        },
+        {
+          "id": "O1-api-pages",
+          "passed": true
+        },
+        {
+          "id": "O1-api-cursor",
+          "passed": true
+        },
+        {
+          "id": "O1-api-filter",
+          "passed": true
+        },
+        {
+          "id": "O1-api-guards",
+          "passed": true
+        },
+        {
+          "id": "O1-buyer",
+          "passed": true
+        },
+        {
+          "id": "O1-supplier",
+          "passed": true
+        },
+        {
+          "id": "O1-narrow",
+          "passed": true
+        }
+      ]
+    }
+  ]
+}

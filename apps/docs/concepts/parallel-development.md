@@ -24,6 +24,8 @@ import { withBase } from 'vitepress'
 | [前端开发](../how-to/parallel-frontend)   | 向产品交付类型化请求、两种动作来源和回放记录     | 关闭 Mock 后联调；在真实页面验证状态和金额     |
 | [业务验收](../how-to/parallel-acceptance) | 向交付负责人交付独立预期、反例和复验步骤         | 真实服务返回后才判 HTTP；页面和人工评审另列    |
 
+[查看真实并行研发实录](../guide/parallel-record)：四个独立工作区，同一份按货号查订单的约定。每条线都有开工、交付和复验记录。
+
 ## 从一条工作链接接手 {#start}
 
 打开[签约工作条目（#50）](https://github.com/evidence-modeling/example-commodity-rfp/blob/f1894b673524f0155cd0de85306c19b395f24c0f/docs/signing-handoff.md)和它指定的[发布索引](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/INDEX.md)。只查资料可在线阅读，不需要桌面端、技能或上一次会话。要动手，从[商品采购案例](https://github.com/evidence-modeling/example-commodity-rfp/blob/fe4d5aef366a328a4d332c707c046b2aedf9ad5a/README.md)下载或检出同一提交的完整仓库；以下命令都在**案例根目录**运行。使用四层报告时选用[实测记录（#51）](https://github.com/evidence-modeling/example-commodity-rfp/blob/fe4d5aef366a328a4d332c707c046b2aedf9ad5a/docs/acceptance-results.md)注明的脚本版本，勿在早期提交上找后来的报告功能。

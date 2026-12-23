@@ -135,6 +135,10 @@ export default defineConfig({
                 text: '从同一版发布物到验收',
                 link: '/concepts/parallel-development',
               },
+              {
+                text: '采购协同：并行研发实录',
+                link: '/guide/parallel-record',
+              },
               { text: '产品：交付读取需求', link: '/how-to/parallel-product' },
               { text: '后端：实现两种签约', link: '/how-to/parallel-backend' },
               { text: '前端：从回放到联调', link: '/how-to/parallel-frontend' },
@@ -370,6 +374,10 @@ export default defineConfig({
               {
                 text: 'From Release to Acceptance',
                 link: '/en/concepts/parallel-development',
+              },
+              {
+                text: 'Procurement: Delivery Timeline',
+                link: '/en/guide/parallel-record',
               },
               {
                 text: 'Product: Read Requirements',
