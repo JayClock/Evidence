@@ -57,6 +57,42 @@ jq '.data.cases[] | select(.flowId == "direct-order" or .flowId == "order-from-q
 
 从 `plan.json` 的 `data.batches` 查看研发先后，从任务的 `scenarioPrerequisites` 查看某次执行需要的账本和前置。卡片的 `dependsOn` 描述能力依赖。用 [`evidence impact`](../reference/cli#impact) 比较新旧业务摘要、依赖、任务及验证输入变化，用 `evidence diff` 另查 OpenAPI 兼容性。CLI 的 [`evidence context`](../reference/cli#context) 查询保存的模型，MCP 的 [`get_implementation_context`](../reference/mcp-tools) 和桌面交付中心在各自捕获的修订上查询同一套交互和任务。交叉核对时先对齐模型及策略摘要。`frontend` 给出前端对接任务和当前角色有权读取的结果，`backend` 给出服务任务和核算依据，`testing` 给出 HTTP 义务和业务缺口，`full` 提供完整卡及关联任务。
 
+## 最小工作交接约定 {#minimal-work-handoff}
+
+只给接手者一个固定的仓库版本和一条下游工作链接（Issue、PR 或功能文档）。把决定和结果写在链接指向的条目里，不另建任务库，也不把原会话当作唯一记录。
+
+**发布物已有的依据。** 从案例的 [`.evidence/INDEX.md`](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/INDEX.md) 进入 `.evidence/delivery/implementation/`：[任务列表](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/delivery/implementation/tasks.md)和[计划](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/delivery/implementation/plan.json)给出任务、批次与工程依赖；从[清单](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/delivery/implementation/manifest.json)按操作 ID 找到[签约能力卡](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/delivery/implementation/slices/cap-write-sign-58bdffd7-04fb-5037-9f60-d1ae6-282753dee90865e7e95f8cb05200797fe0962e41131cedc71e5cbeecf94ad88d.json)，用[交互说明](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/delivery/implementation/interactions.md)区分实例，再定位到[HTTP 验收义务](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/acceptance/evidence-acceptance.json)。引用这些依据，不在工作条目里复制业务规则。
+
+**下游工作条目补什么。**
+
+| 项目     | 最少记录                                                                                                                                                                                                   |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 依据     | `例仓提交 + modelDigest + operationId + flow/occurrenceId`，另附工作链接和证据范围。涉及具体交互才填流程和调用实例；纯产品工作引用产品决定，不编造业务调用。                                               |
+| 交付     | 目标、不做什么、输入位置、输出及接收方。                                                                                                                                                                   |
+| 开工条件 | 分列运行时业务前置、工程依赖、产品待决事项；写清阻塞部分、解除条件、裁决方和可以先做的工作。                                                                                                               |
+| 进度     | 已作决定及出处、实际产物链接、已知缺口和下一步。                                                                                                                                                           |
+| 完成判据 | 业务义务或产品标准、复验命令、按 [#51](https://github.com/evidence-modeling/Evidence/issues/51) 记录的结果链接及未验证项。证据范围标明适用的提交与工具版本、实际执行的层和用例；未执行或没有报告不算通过。 |
+
+**采购签约示例。** 两行共用[案例提交 48bd63d](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557)。清单与计划的 `source.modelDigest` 均为 `sha256:5414bf30685eff43d390f0844b2ee4733988359d055093323aed11384cb0dea7`。用卡片的 `source.contentDigest` 核对清单中对应切片的 `semanticDigest`。提交或摘要对不上时，先确认要用哪版，不沿用另一版本的结果。
+
+两个调用共用一张卡，但 HTTP 操作不同。用 `flow`（卡片中的 `flowId`）和完整的 `occurrenceId` 匹配 `data.cases[]`，从该用例的 `step.route.operationId` 取值。按[签约任务](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/delivery/implementation/tasks.md#L79-L108)选择交付项，把对应行和下游工作链接一起记录。离线查按报价签约的任务、卡片和前置，可在案例根目录运行 `scripts/tasks order-from-quotation 'order-from-quotation#sign'`。
+
+| `operationId`                                        | `flow` / `occurrenceId`                              | 业务前置和期望                                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `signContractCommodityOrder`                         | `direct-order` / `direct-order#sign`                 | 不需要报价；签约返回 `201`，总价 4,500 分。                                    |
+| `sign-from-proposal.quotationContractCommodityOrder` | `order-from-quotation` / `order-from-quotation#sign` | 真实请求需要有效报价，跟随报价详情的签约链接；签约返回 `201`，总价 15,000 分。 |
+
+产品可先决定页面入口、金额格式和异常提示；服务按卡片实现核算与拒绝条件；客户端可先用[场景包](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/.evidence/delivery/development/mock/scenarios.json)对接；验收可先准备两条路径的测试数据和命令。正式 HTTP 验收要等真实服务及对应业务前置就绪，场景回放不证明服务正确。
+
+**复验与证据范围。** 在固定的案例版本上，按[案例 README](https://github.com/evidence-modeling/example-commodity-rfp/blob/48bd63d77ef59af2b37171bc6e261b297c7f0557/README.md)准备依赖，用 `scripts/evidence --version` 核对 [CLI `0.1.0-rc.1`](https://github.com/evidence-modeling/Evidence/releases/tag/cli-v0.1.0-rc.1)，运行 `scripts/evidence export --verify` 核对发布物，再用 `scripts/accept --with-ui` 复验服务和页面。[案例 PR #1](https://github.com/evidence-modeling/example-commodity-rfp/pull/1) 的复现工作见 [#46 实测报告](https://github.com/evidence-modeling/Evidence/issues/46#issuecomment-7996299259)，本地报告目录为 `.evidence/reports/run.OQ1F4BmO/`：两条签约均返回 `201`，总价符合上表；两条禁填总价反例均返回 `422`。独立部署门禁未执行。这是原版本的基线证据，不是本约定的换人或变更演练结果。
+
+**有变更时怎么交接。**
+
+- **预期不变：** 例如直接签约出现 4,499 分，从本次 `.evidence/reports/run.*/` 按 `flow` 和 `occurrenceId` 追到能力卡和工作条目。HTTP 响应金额错误归服务修复；响应正确而页面显示错误归产品测试和客户端修复。保留原失败，按原断言复验受影响路径，不为迁就实现而改预期。
+- **预期变化：** 例如有人提出改签约核算规则，先记录问题和业务裁决出处，在隔离分支改模型并重新导出。将 `$BASE` 指向旧版已发布工作区，运行 `scripts/evidence impact --baseline-workspace "$BASE"` 查受影响任务，再运行 `scripts/evidence diff "$BASE" . --format json` 查 API 兼容性；按能力和实例从 [#48](https://github.com/evidence-modeling/Evidence/issues/48) 要求的追踪表反查功能。API 没变不代表行为没变；影响不明确就扩大复验范围。两种情况都记录问题、决定、受影响与未受影响项及理由、复验结果，并标明哪些旧证据不能沿用。
+
+[签约工作条目](https://github.com/evidence-modeling/example-commodity-rfp/blob/ea7c940d2033b59eac69c733e9116dc21dfbbb49/docs/signing-handoff.md)是[配对实验](https://github.com/evidence-modeling/Evidence/issues/52#issuecomment-7997152533)封存的版本。按实验清单分发材料，不把整个仓库、历史报告或本指南发给参与者。
+
 ## 3. 交接 Bruno 并执行正式验收
 
 单独交接一项能力时，运行 `evidence handoff <sliceKey> --out <新目录>`，将卡片、复测命令和所需文件一起交给开发者。命令只读核验发布物，不执行验收。
