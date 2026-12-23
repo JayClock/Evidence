@@ -24,6 +24,8 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 
 Evidence 支持将建模产物和自动化门禁直接托管进业务仓库的 Git 工作流，把静态一致性、OpenAPI 兼容性与部署后的黑盒验收串成流水线。
 
+应用团队可从[并行研发指南](../concepts/parallel-development)分派工作，再按[采购案例的四层报告](./parallel-acceptance#report)区分模型、业务、工程和产品结果。案例脚本在应用仓库运行，不是 Evidence 主仓库的 CI 前置。
+
 ## 第一步：导出并提交业务工作区产物
 
 使用[已安装的 CLI](../guide/installation)导出业务工作区（路径为 `$MODEL_DIR`）。从 Evidence 源码运行时，把 `evidence` 换成 `pnpm evidence`。

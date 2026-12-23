@@ -35,6 +35,8 @@ covers:
 
 ## 2. 改用 Evidence 工作区：四步从红灯修到全量跑绿
 
+多人同时开工时，参考[采购签约交接](../concepts/parallel-development#start)，从一次调用分别找到产品、后端、前端和验收工作。
+
 用采购模型查阅发布的验收预期。完整应用的安装与验收步骤在应用仓库根目录执行。[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557#readme)
 
 ### 第一步：核对发布产物

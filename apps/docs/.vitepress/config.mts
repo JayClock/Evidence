@@ -84,6 +84,7 @@ export default defineConfig({
           { text: '核心概念', link: '/concepts/ai-coding-paradigm' },
           { text: '架构原理', link: '/architecture/' },
           { text: '实践指南', link: '/how-to/ai-and-mcp' },
+          { text: '并行研发', link: '/concepts/parallel-development' },
           { text: '参考手册', link: '/reference/cli' },
           { text: '案例与工作流', link: '/guide/examples' },
           { text: 'Releases', link: `${repo}/releases` },
@@ -125,6 +126,22 @@ export default defineConfig({
               { text: '设计初衷与画布哲学', link: '/concepts/philosophy' },
               { text: '三道独立关卡', link: '/concepts/three-gates' },
               { text: '与其他方案的对比', link: '/concepts/comparisons' },
+            ],
+          },
+          {
+            text: '并行研发',
+            items: [
+              {
+                text: '从同一版发布物到验收',
+                link: '/concepts/parallel-development',
+              },
+              { text: '产品：交付读取需求', link: '/how-to/parallel-product' },
+              { text: '后端：实现两种签约', link: '/how-to/parallel-backend' },
+              { text: '前端：从回放到联调', link: '/how-to/parallel-frontend' },
+              {
+                text: '验收：核对预期与实测',
+                link: '/how-to/parallel-acceptance',
+              },
             ],
           },
           {
@@ -288,6 +305,10 @@ export default defineConfig({
           { text: 'Concepts', link: '/en/concepts/ai-coding-paradigm' },
           { text: 'Architecture', link: '/en/architecture/' },
           { text: 'How-To', link: '/en/how-to/ai-and-mcp' },
+          {
+            text: 'Parallel Development',
+            link: '/en/concepts/parallel-development',
+          },
           { text: 'Reference', link: '/en/reference/cli' },
           { text: 'Examples & Workflows', link: '/en/guide/examples' },
           { text: 'Releases', link: `${repo}/releases` },
@@ -340,6 +361,31 @@ export default defineConfig({
               {
                 text: 'Comparisons with Other Tools',
                 link: '/en/concepts/comparisons',
+              },
+            ],
+          },
+          {
+            text: 'Parallel Development',
+            items: [
+              {
+                text: 'From Release to Acceptance',
+                link: '/en/concepts/parallel-development',
+              },
+              {
+                text: 'Product: Read Requirements',
+                link: '/en/how-to/parallel-product',
+              },
+              {
+                text: 'Backend: Two Signing Paths',
+                link: '/en/how-to/parallel-backend',
+              },
+              {
+                text: 'Frontend: Replay to Integration',
+                link: '/en/how-to/parallel-frontend',
+              },
+              {
+                text: 'Acceptance: Expected vs. Actual',
+                link: '/en/how-to/parallel-acceptance',
               },
             ],
           },

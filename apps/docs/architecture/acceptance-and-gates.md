@@ -25,6 +25,8 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
+下游如何从调用实例找到工程任务和独立预期，见[并行研发指南](../concepts/parallel-development#start)。[业务验收示例](../how-to/parallel-acceptance)说明为何发布的义务不等于实测结果。
+
 三个包把已校验模型与投影契约依次变成内存验收用例、工作区交付物和可执行的 HTTP 门禁：
 
 - [`evidence-acceptance-compiler`](/libraries/evidence-acceptance-compiler) 是浏览器安全的投影层；在内存中编译故事流程、规则反例和技术拒收检查，不访问磁盘或子进程。

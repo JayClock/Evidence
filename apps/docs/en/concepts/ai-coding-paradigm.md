@@ -28,6 +28,8 @@ Most AI-assisted backend projects lose coherence not because models write bad sy
 
 ## 2. Three-Way Division of Labor: Humans, Evidence, and Coding Agents
 
+For a concrete division of work among product, backend, frontend and acceptance owners, see [parallel development](./parallel-development).
+
 In a clean delivery loop, each participant holds one clear layer:
 
 - **Humans own the macro decisions**: what business evidence the system must record (**What**), the causal order and async seams across contexts (**Order**), and the Fulfillment Modeling method used to align multi-party obligations (**Methodology**).

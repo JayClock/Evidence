@@ -25,6 +25,8 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
+See [parallel development](../concepts/parallel-development#start) to trace an occurrence to downstream tasks and independent expectations. The [business acceptance example](../how-to/parallel-acceptance) distinguishes published obligations from observed results.
+
 Three packages take a validated model and its projected contract from in-memory stories to published artifacts and executable HTTP gates:
 
 - [`evidence-acceptance-compiler`](/en/libraries/evidence-acceptance-compiler) is a browser-safe projection. It compiles story flows, rule counterexamples, and technical rejection checks without I/O or subprocesses.

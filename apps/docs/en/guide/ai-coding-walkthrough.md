@@ -35,6 +35,8 @@ Handing an 800-word Markdown spec of these requirements to a coding assistant ty
 
 ## 2. Switching to the Evidence Workspace: Four Steps to Green
 
+Working in parallel? The [procurement handoff](../concepts/parallel-development#start) shows how four roles can start from one signing occurrence.
+
 Use the procurement model to inspect the published expectations. For the full application, follow its repository’s setup and acceptance steps from the application root. [Procurement README](https://github.com/evidence-modeling/example-commodity-rfp/tree/48bd63d77ef59af2b37171bc6e261b297c7f0557#readme)
 
 ### Step 1: Verify the Publication
