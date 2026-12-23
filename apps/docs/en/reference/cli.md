@@ -250,7 +250,7 @@ When a command produces a verification result, it writes `.evidence/reports/<sta
 evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
 
-The published npm CLI uses the bundled `oasdiff` on supported platforms. For a source checkout, run `pnpm api:setup` before `evidence diff`. You can override the executable with `EVIDENCE_OASDIFF_BIN` if it matches the version required by the CLI.
+The CLI and source checkout both use the native `oasdiff` installed by `@oasdiff/oasdiff` on supported platforms. You can override the executable with `EVIDENCE_OASDIFF_BIN` if it matches the version required by the CLI.
 
 - Compares two workspace directories or two OpenAPI JSON files.
 - `--format json|markdown`: Output format (default `markdown`).

@@ -50,7 +50,7 @@ The runtime checks the saved model, effective settings, plan and self-contained 
 | :------------------------------ | :--------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- | :----------------------------------------- |
 | **Keep artifacts synchronized** | Re-run `evidence export` and verify with `evidence export --verify` after every model change         | Hand-edit `evidence-acceptance.json` or ship stale test suites                    | `evidence export --verify` mismatch        |
 | **Validate strict UTC `asOf`**  | Validate story/override clocks with `validateAsOf` (strict UTC RFC 3339)                             | Omit `asOf` to depend on host timezone or pass impossible dates like `2026-02-30` | `validateAsOf` error                       |
-| **Provision pinned `oasdiff`**  | Run `pnpm api:setup` (or set `EVIDENCE_OASDIFF_BIN`) for `oasdiff 1.38.0` before comparing contracts | Fall back to naive JSON comparison or mix incompatible `oasdiff` versions         | `OasdiffError` (fail-closed version check) |
+| **Provision pinned `oasdiff`**  | Install `@oasdiff/oasdiff` with optional dependencies enabled                                        | Fall back to naive JSON comparison or mix incompatible `oasdiff` versions         | `OasdiffError` (fail-closed version check) |
 | **Use targeted subpaths**       | Import `@evidence/acceptance-compiler` in browsers; use the root or `./runner` in Node               | Import root or `./runner` inside Electron renderer / browser bundles              | ESLint boundary & bundle errors            |
 | **Scoped stubbing**             | Always pass `--scope <id>` whenever supplying `stubMap`, and reset target service state between runs | Supply `stubMap` without `scope` or reuse dirty target state across forked flows  | `--stub-map requires --scope`              |
 
@@ -142,21 +142,21 @@ Use `compareContracts(baseSnapshot, targetSnapshot, runner?)` for in-memory mode
 
 ## 4. Common Errors & Troubleshooting
 
-| Error / Message                                                 | Typical Cause                                                                                   | How to Fix                                                               |
-| :-------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------- |
-| `Invalid generated acceptance suite`                            | Missing `evidence-acceptance.json`, invalid contract shape, or invalid capture ordering         | Regenerate the suite via `pnpm evidence export --tests`                  |
-| `validateAsOf` / `validateTargetUrl` error                      | Non-UTC timestamp, invalid calendar date, or URL with query/fragment/credentials                | Supply a valid UTC timestamp (`2026-03-31T10:00:00Z`) and clean base URL |
-| `OasdiffError`                                                  | `pnpm api:setup` not run, wrong `oasdiff` version (must be `1.38.0`), or process timeout        | Run `pnpm api:setup` or point `EVIDENCE_OASDIFF_BIN` to `oasdiff 1.38.0` |
-| `API_MODEL_MISMATCH` / `API_DIFF_INPUT_MISMATCH`                | Different model identities or operands that resolve to a model and an OpenAPI contract          | Use matching model IDs and two models or two OpenAPI contracts           |
-| `DriftIssue` (`extraneous_field` / `missing_required`)          | Backend returned undeclared fields, missed required properties, or violated JSON Schema types   | Inspect `DriftIssue.path` and align the backend response serialization   |
-| `--stub-map requires --scope` / `No acceptance steps for scope` | `stubMap` supplied without `scope`, or chosen `scope` contains zero executable acceptance steps | Pass `--scope <id>` and verify the context ID                            |
+| Error / Message                                                 | Typical Cause                                                                                   | How to Fix                                                                                    |
+| :-------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| `Invalid generated acceptance suite`                            | Missing `evidence-acceptance.json`, invalid contract shape, or invalid capture ordering         | Regenerate the suite via `pnpm evidence export --tests`                                       |
+| `validateAsOf` / `validateTargetUrl` error                      | Non-UTC timestamp, invalid calendar date, or URL with query/fragment/credentials                | Supply a valid UTC timestamp (`2026-03-31T10:00:00Z`) and clean base URL                      |
+| `OasdiffError`                                                  | Missing native package, version mismatch or timeout                                             | Reinstall with optional dependencies or set `EVIDENCE_OASDIFF_BIN` to the required executable |
+| `API_MODEL_MISMATCH` / `API_DIFF_INPUT_MISMATCH`                | Different model identities or operands that resolve to a model and an OpenAPI contract          | Use matching model IDs and two models or two OpenAPI contracts                                |
+| `DriftIssue` (`extraneous_field` / `missing_required`)          | Backend returned undeclared fields, missed required properties, or violated JSON Schema types   | Inspect `DriftIssue.path` and align the backend response serialization                        |
+| `--stub-map requires --scope` / `No acceptance steps for scope` | `stubMap` supplied without `scope`, or chosen `scope` contains zero executable acceptance steps | Pass `--scope <id>` and verify the context ID                                                 |
 
 ## 5. Development & Verification Commands
 
-Provision the pinned native `oasdiff` binary before running full tests:
+Install workspace dependencies, including optional packages, before running the tests:
 
 ```sh
-pnpm api:setup
+pnpm install
 pnpm nx build evidence-acceptance
 pnpm nx test evidence-acceptance
 pnpm nx typecheck evidence-acceptance

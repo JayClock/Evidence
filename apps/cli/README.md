@@ -12,10 +12,11 @@ Requires Node.js 22.22.2 or later. Use the installed CLI from your workspace roo
 `npx @evidence-modeling/cli@next --help`.
 
 `evidence test` uses Playwright for HTTP requests only; no browser installation
-is needed. `evidence diff` automatically uses its pinned oasdiff on macOS,
-Linux and Windows (x64 and arm64). Keep optional npm dependencies enabled.
-On other platforms, set `EVIDENCE_OASDIFF_BIN` to a compatible executable;
-the CLI reports the required version if it cannot run the tool.
+is needed. `evidence diff` uses `@oasdiff/oasdiff@1.46.0`, which installs its
+native binary on macOS, Linux, and Windows (x64 and arm64). If you omitted
+optional npm dependencies, reinstall with `--include=optional`. To supply your
+own binary, including on other platforms, set `EVIDENCE_OASDIFF_BIN` to an oasdiff
+1.46.0 executable; the CLI does not look for oasdiff on `PATH`.
 
 From a directory containing `.evidence/model/`, run `evidence check`, `evidence story` and `evidence export`. The desktop app can save a project from a built-in template. The [example index](https://evidence-modeling.github.io/Evidence/en/guide/examples) links to public models and the full application repositories.
 

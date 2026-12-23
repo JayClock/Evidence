@@ -2,7 +2,7 @@
 
 Nx versions the private `desktop` project, writes `apps/desktop/CHANGELOG.md`, commits and creates the annotated `v{version}` tag. A first release uses `--first-release` and reads the current version from disk. `desktop:nx-release-publish` runs Forge's maker and GitHub publisher on each OS. `--skip-package` reuses the exact smoke-tested app.
 
-Forge bundles main, preload and `headless.js` with Vite, serves the renderer from `evidence://app`, and checks the shipped WASM, starter models and platform-specific `oasdiff`. The installer stage copies the new maker outputs and computes one checksum list per target. The final job verifies all nine assets against their GitHub SHA-256 digests before switching visibility.
+Forge bundles main, preload and `headless.js` with Vite and serves the renderer from `evidence://app`. It verifies the shipped WASM, starter models and embedded CLI host, including the native oasdiff executable installed by `@oasdiff/oasdiff`. The installer stage copies the new maker outputs and computes one checksum list per target. The final job verifies all nine assets against their GitHub SHA-256 digests before switching visibility.
 
 Keep `RunAsNode` enabled for Pi and external MCP clients. Keep `EnableNodeCliInspectArguments` disabled. The packaged smoke test drives Chromium through Playwright CDP, launches the disposable app outside the source tree and uses its real Cursor registration to call the running editor. Linux GUI CI uses Xvfb.
 

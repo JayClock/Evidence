@@ -15,16 +15,16 @@ import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { createCliSupervisor } from './cliSupervisor';
 import { launchCli } from './cliHost';
-const directory =
-  process.env.P6_TEST_CLI_DIR ??
-  path.resolve(import.meta.dirname, '../../../../dist/cli-host');
-const executable = process.env.P6_TEST_CLI_EXE ?? process.execPath;
-const native = path.resolve(directory, '../oasdiff/oasdiff');
+const directory = path.resolve(
+  import.meta.dirname,
+  '../../../../dist/cli-host',
+);
+const executable = process.execPath;
 it('rejects a different host build before opening a workspace', async () => {
   const drafts = mkdtempSync(path.join(tmpdir(), 'host handshake '));
   try {
     await expect(
-      launchCli({ directory, executable, native, drafts, buildId: 'wrong' }),
+      launchCli({ directory, executable, drafts, buildId: 'wrong' }),
     ).rejects.toThrow('BUILD_MISMATCH');
     expect(readdirSync(drafts)).toEqual([]);
   } finally {
@@ -55,7 +55,6 @@ it('rejects a bundled host manifest from protocol 1 before spawning its executab
       launchCli({
         directory: old,
         drafts: old,
-        native,
         executable: path.join(old, 'must-not-spawn'),
       }),
     ).rejects.toThrow('PROTOCOL_VERSION_MISMATCH');
@@ -69,7 +68,6 @@ it('supervises one host for two windows, invalidates old handles and never retri
   const supervisor = createCliSupervisor({
     directory,
     executable,
-    native,
     drafts: root,
   });
   try {
@@ -152,7 +150,6 @@ it('uses acknowledged snapshots for consecutive edits, restores and local focus'
   const supervisor = createCliSupervisor({
     directory,
     executable,
-    native,
     drafts: root,
   });
   try {
@@ -209,7 +206,6 @@ it('serializes two windows and the MCP bridge while blocking standalone writers'
   const supervisor = createCliSupervisor({
     directory,
     executable,
-    native,
     drafts: root,
   });
   const compile = () =>
@@ -289,7 +285,6 @@ it('detaches a closing window only once, preserving another writer and resetting
   const supervisor = createCliSupervisor({
     directory,
     executable,
-    native,
     drafts: root,
   });
   try {

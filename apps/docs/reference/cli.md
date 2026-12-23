@@ -250,7 +250,7 @@ evidence verify contract-fuzz --workspace "$MODEL_DIR" --target "$TEST_URL"
 evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
 
-已发布的 npm CLI 会在支持的平台自动使用随包安装的 `oasdiff`。从源码运行时，先执行 `pnpm api:setup`，再用 `evidence diff`。可通过 `EVIDENCE_OASDIFF_BIN` 指定与 CLI 要求版本一致的可执行文件。
+已发布的 CLI 和源码仓库均使用 `@oasdiff/oasdiff` 自动安装的原生程序。可通过 `EVIDENCE_OASDIFF_BIN` 指定与 CLI 要求版本一致的可执行文件。
 
 - 接受两个位置参数 `<base> <target>`，可以是业务工作区目录或两个 OpenAPI JSON 文件路径。
 - `--format json|markdown`：输出结构化增量或 Markdown 兼容性摘要（默认 `markdown`）。

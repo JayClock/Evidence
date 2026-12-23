@@ -639,14 +639,12 @@ implementation still needs to serve the deprecated operations until retirement.
 ## Verification and generated documents
 
 ```bash
-pnpm api:setup
-pnpm boundaries:drill
 pnpm exec nx run-many -t lint,typecheck,test
 pnpm nx build cli
 pnpm evidence export --workspace ./my-workspace --verify
 ```
 
-Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). Local HTTP fixtures exercise HAL navigation, asynchronous results, rejected inputs, clocks and response schemas. The Docs workflow checks and builds the bilingual site. The [independent example workflow](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml) checks published artifacts against locked models. Application verification belongs to each example repository. [Example index](examples.en.md)
+Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). Local HTTP fixtures exercise HAL navigation, asynchronous results, rejected inputs, clocks and response schemas. The Docs workflow checks and builds the bilingual site. Verify model exports and applications in their respective example repositories. [Example index](examples.en.md)
 
 A full export generates three GitHub Actions workflows for the business repository. Commit the exact published CLI version in the repository root’s `.evidence-cli-version`. They run `evidence verify contract` for strict checks and applicable baseline compatibility, `evidence verify acceptance --target <url>` for HTTP acceptance, and `evidence verify contract-fuzz --target <url>` for conformance against the published OpenAPI. Use `evidence export --github-only` to regenerate the workflows alone. See the [CI gates guide](https://evidence-modeling.github.io/Evidence/en/how-to/ci-gates) for inputs, permissions, and reports.
 

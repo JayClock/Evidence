@@ -26,11 +26,7 @@ pnpm nx build cli
 
 ### 2. `evidence diff` or workspace tests fail because `oasdiff` is missing
 
-`oasdiff` is provisioned separately from `pnpm install`, and deleting `node_modules` clears `node_modules/.cache`. Re-provision and verify the pinned binary:
-
-```sh
-pnpm api:setup
-```
+Reinstall with optional dependencies enabled. In a source checkout, run `pnpm install`. For a global CLI installation, run `npm install -g --include=optional @evidence-modeling/cli@<version>` with your CLI version.
 
 If you manage a compatible `oasdiff` binary externally, set `EVIDENCE_OASDIFF_BIN=/path/to/oasdiff`.
 
@@ -42,7 +38,7 @@ Workspace libraries resolve from TypeScript `src/` via the `@evidence/source` ex
 
 ### Missing example workspace or unexpected revision
 
-From the Evidence root, use `pnpm examples:fetch commodity-rfp` to fetch a named commit from `examples.lock.json`, and `pnpm examples:fetch --check commodity-rfp` to check the local checkout offline. Substitute the lock key for the example you need. A clean checkout already at the pinned commit keeps its current branch. Fetch refuses to switch a branch to a different commit or overwrite local edits. [Example downloads](../guide/examples)
+Choose a repository from the [example index](../guide/examples), clone it and open the directory containing `.evidence/`. To reproduce a specific revision, check out its commit in the example repository.
 
 ## Checks, Export Sync & Stories
 
@@ -54,7 +50,7 @@ Common causes:
 2. **Hypermedia mismatch**. Run `evidence export` to refresh delivery and acceptance files. Verify that successful backend representations use `application/hal+json` and actions are described by `_links` and OpenAPI operations.
 3. **Managed workflows are out of sync**. Check `delivery.githubWorkflows` and use the same export scope for verification. If only the YAML is stale, run `evidence export --github-only`. For `WORKFLOW_NOT_MANAGED`, back up and move the edited workflow before regenerating. See the [CI workflow upgrade guide](./ci-gates).
 
-### 5. Independent example verification reports a stale story
+### 5. An example story report is out of date
 
 After updating the model or narration, refresh the Markdown from the workspace root using its CLI version.
 

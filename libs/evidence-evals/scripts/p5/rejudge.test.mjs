@@ -7,11 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
-import {
-  fullBatches,
-  grader,
-  model,
-} from '../../../../tools/evals/batches.mjs';
+import { fullBatches, grader, model } from '../release/batches.mjs';
 import { collectLegacy, legacyQueue } from './rejudge.mjs';
 import { sha256 } from './trials.mjs';
 

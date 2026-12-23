@@ -8,7 +8,7 @@ out-tsc
 apps/desktop/out
 *.tsbuildinfo
 
-# Independent repositories pinned by examples.lock.json.
+# Local checkouts of independent example repositories.
 /examples/
 
 # dependencies

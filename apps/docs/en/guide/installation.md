@@ -65,19 +65,16 @@ cd Evidence
 pnpm install
 ```
 
-### Build CLI and Optional Tools
+Keep optional dependencies enabled: `@oasdiff/oasdiff` installs the native comparator for `evidence diff` and the tests.
+
+### Build the CLI and start the desktop app
 
 1. **Build the unified CLI** (required before calling `pnpm evidence ...`):
    ```sh
    pnpm nx build cli
    pnpm evidence --version
    ```
-2. **Provision pinned native `oasdiff`** (required for `evidence diff` and running the full test suite):
-   ```sh
-   pnpm api:setup
-   ```
-   This downloads the pinned release binary, verifies its archive checksum and executable version, and caches it inside `node_modules/.cache/`. Re-run it if you delete `node_modules`.
-3. **Launch the desktop workbench in dev mode**:
+2. **Launch the desktop workbench in dev mode**:
    ```sh
    pnpm desktop
    ```

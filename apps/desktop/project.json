@@ -5,20 +5,9 @@
   "sourceRoot": "apps/desktop",
   "tags": ["type:app", "layer:app", "platform:node", "scope:desktop"],
   "targets": {
-    "prepare-oasdiff": {
-      "executor": "nx:run-commands",
-      "cache": true,
-      "inputs": ["oasdiffSetup", "{projectRoot}/scripts/forge-run.mjs"],
-      "outputs": ["{projectRoot}/resources/*/oasdiff"],
-      "options": {
-        "command": "node scripts/forge-run.mjs prepare-oasdiff",
-        "cwd": "apps/desktop"
-      }
-    },
     "build": {
       "executor": "nx:run-commands",
       "dependsOn": [
-        "prepare-oasdiff",
         {
           "projects": ["cli"],
           "target": "stage-host"
@@ -27,11 +16,10 @@
       "inputs": [
         "production",
         "^production",
-        "oasdiffSetup",
         "{workspaceRoot}/apps/cli/src/**/*",
-        "{workspaceRoot}/tools/cli-release/**/*",
+        "{workspaceRoot}/apps/cli/scripts/**/*",
         "{workspaceRoot}/pnpm-lock.yaml",
-        "{workspaceRoot}/tools/workspace-rules/desktop-bundle.mjs"
+        { "runtime": "node -p \"process.platform + '-' + process.arch\"" }
       ],
       "outputs": ["{projectRoot}/.vite", "{projectRoot}/out/check"],
       "options": {
@@ -52,10 +40,6 @@
       "cache": false,
       "dependsOn": [
         {
-          "target": "prepare-oasdiff",
-          "params": "forward"
-        },
-        {
           "projects": ["cli"],
           "target": "stage-host"
         }
@@ -73,10 +57,6 @@
       "cache": false,
       "dependsOn": [
         {
-          "target": "prepare-oasdiff",
-          "params": "forward"
-        },
-        {
           "projects": ["cli"],
           "target": "stage-host"
         }
@@ -90,10 +70,6 @@
       "executor": "nx:run-commands",
       "cache": false,
       "dependsOn": [
-        {
-          "target": "prepare-oasdiff",
-          "params": "forward"
-        },
         {
           "projects": ["cli"],
           "target": "stage-host"
@@ -120,10 +96,6 @@
     "test": {
       "cache": false,
       "dependsOn": [
-        {
-          "projects": ["workspace"],
-          "target": "api-setup"
-        },
         {
           "projects": ["cli"],
           "target": "stage-host"

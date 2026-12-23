@@ -1,20 +1,22 @@
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OASDIFF_VERSION, OasdiffRunner } from './oasdiffRunner.js';
+import { OasdiffRunner } from './oasdiffRunner.js';
 
-const { resolve, exists, execute } = vi.hoisted(() => ({
+const { resolve, execute } = vi.hoisted(() => ({
   resolve: vi.fn(),
-  exists: vi.fn(),
   execute: vi.fn(),
 }));
-vi.mock('node:module', () => ({ createRequire: () => ({ resolve }) }));
-vi.mock('node:fs', () => ({ existsSync: exists }));
+vi.mock('node:module', () => ({
+  createRequire: (from: string) => ({
+    resolve: (name: string) => resolve(from, name),
+  }),
+}));
 vi.mock('node:util', () => ({ promisify: () => execute }));
 
-const manifest = path.resolve('installed', 'package.json');
-const filename = process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff';
-const platform = `${process.platform}-${process.arch}`;
-const packageName = `@evidence-modeling/cli-oasdiff-${platform}`;
+const manifest = path.resolve(
+  'installed',
+  'node_modules/@oasdiff/oasdiff/package.json',
+);
 
 beforeEach(() => {
   vi.stubEnv('EVIDENCE_OASDIFF_BIN', undefined);
@@ -23,7 +25,6 @@ beforeEach(() => {
       code: 'MODULE_NOT_FOUND',
     });
   });
-  exists.mockReset().mockReturnValue(false);
   execute
     .mockReset()
     .mockRejectedValue(
@@ -48,37 +49,24 @@ describe('oasdiff executable resolution', () => {
     expect(resolve).not.toHaveBeenCalled();
   });
 
-  it('prefers the installed platform package to the workspace cache', async () => {
-    resolve.mockReturnValue(manifest);
-    exists.mockReturnValue(true);
-    await expect(new OasdiffRunner().compare({}, {})).rejects.toThrow();
-    expect(resolve).toHaveBeenCalledWith(`${packageName}/package.json`);
-    expect(execute.mock.calls[0]?.[0]).toBe(
-      path.join(path.dirname(manifest), 'bin', filename),
+  it('runs the native dependency nested under the official package', async () => {
+    const binary = path.resolve('installed', 'native tools', 'oasdiff');
+    resolve.mockImplementation((from, name) => {
+      if (name === '@oasdiff/oasdiff/package.json') return manifest;
+      if (from === manifest) return binary;
+      throw Error('Unexpected dependency owner');
+    });
+    await expect(new OasdiffRunner().compare({}, {})).rejects.toThrow(
+      'oasdiff failed',
     );
+    expect(execute.mock.calls[0]?.[0]).toBe(binary);
   });
 
-  it('uses the developer cache when the platform package is incomplete', async () => {
-    resolve.mockReturnValue(manifest);
-    const suffix = path.join(
-      'node_modules/.cache/evidence/oasdiff',
-      OASDIFF_VERSION,
-      platform,
-      filename,
-    );
-    exists.mockImplementation((file: string) => file.endsWith(suffix));
-    await expect(new OasdiffRunner().compare({}, {})).rejects.toThrow();
-    expect(execute.mock.calls[0]?.[0]).toEqual(expect.stringContaining(suffix));
-  });
-
-  it('explains how to recover from a missing or wrong PATH version', async () => {
+  it('reports missing optional dependencies without executing a PATH binary', async () => {
+    resolve.mockReturnValueOnce(manifest);
     await expect(new OasdiffRunner().compare({}, {})).rejects.toThrow(
       /--omit=optional.*EVIDENCE_OASDIFF_BIN/,
     );
-    expect(execute.mock.calls[0]?.[0]).toBe('oasdiff');
-    execute.mockResolvedValue({ stdout: 'oasdiff version 0.0.1' });
-    await expect(new OasdiffRunner().compare({}, {})).rejects.toThrow(
-      /Expected oasdiff .*--omit=optional/,
-    );
+    expect(execute).not.toHaveBeenCalled();
   });
 });

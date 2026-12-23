@@ -3,7 +3,7 @@
   "analytics": false,
   "projectsAffectedByDependencyUpdates": "auto",
   "namedInputs": {
-    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "default": ["{projectRoot}/**/*"],
     "production": [
       "default",
       "!{projectRoot}/.eslintrc.json",
@@ -12,22 +12,6 @@
       "!{projectRoot}/tsconfig.spec.json",
       "!{projectRoot}/src/test-setup.[jt]s",
       "!{projectRoot}/src/test/**/*"
-    ],
-    "sharedGlobals": ["{workspaceRoot}/tools/eslint/**/*"],
-    "nxProjectGraph": [
-      "{workspaceRoot}/nx.json",
-      "{workspaceRoot}/package.json",
-      "{workspaceRoot}/pnpm-workspace.yaml",
-      "{workspaceRoot}/pnpm-lock.yaml",
-      "{workspaceRoot}/tsconfig*.json",
-      "{workspaceRoot}/{apps,libs}/**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,json}",
-      "{workspaceRoot}/tools/**/project.json",
-      "{workspaceRoot}/tools/nx-plugin/**/*"
-    ],
-    "oasdiffSetup": [
-      "{workspaceRoot}/tools/oasdiff/setup.mjs",
-      "{workspaceRoot}/tools/oasdiff/platforms.mjs",
-      { "runtime": "node -p \"process.platform + '-' + process.arch\"" }
     ]
   },
   "plugins": [
@@ -71,31 +55,19 @@
     "lint": { "cache": true },
     "typecheck": { "cache": true },
     "generate-schemas": {
-      "cache": true,
+      "cache": false,
       "dependsOn": ["build"],
-      "inputs": [
-        "production",
-        "^production",
-        "!{projectRoot}/schemas/**/*",
-        { "dependentTasksOutputFiles": "**/*.js", "transitive": true }
-      ],
       "outputs": ["{projectRoot}/schemas"]
     },
     "test": {
       "dependsOn": ["^build"],
       "inputs": [
         "...",
-        "{workspaceRoot}/tools/vitest/**/*",
+        "{workspaceRoot}/vitest.shared.mjs",
         "{workspaceRoot}/libs/evidence-model-core/tests/fixtures/**/*",
         "{workspaceRoot}/libs/evidence-acceptance/tests/support/paymentServer.*"
       ]
     }
-  },
-  "sync": {
-    "globalGenerators": [
-      "./tools/nx-plugin/generators.json:schemas-sync",
-      "./tools/nx-plugin/generators.json:c4-sync"
-    ]
   },
   "release": {
     "groups": {

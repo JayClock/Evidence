@@ -106,9 +106,7 @@ for the current controls.
 
 pnpm is pinned in `package.json` (`"packageManager": "pnpm@12.16.1"`); the
 lockfile is `pnpm-lock.yaml` and CI should install with
-`pnpm install --frozen-lockfile`. Nx provisions the pinned native `oasdiff`
-for tests that use it. Run `pnpm api:setup` when calling `evidence diff` from a
-source checkout or running those tests directly via Vitest.
+`pnpm install --frozen-lockfile`. Keep optional dependencies enabled so the official `@oasdiff/oasdiff` package installs the native comparator used by the CLI and tests.
 
 `pnpm-workspace.yaml` is the only place workspace settings live — pnpm 10 moved
 them out of `.npmrc` and `package.json`, and an `.npmrc` setting is silently
@@ -123,9 +121,7 @@ ignored. Every key in it is there for a reason:
 
 Because the linker is hoisted, an undeclared import can still resolve locally;
 the `@nx/dependency-checks` rule, not the installer, is the guard.
-`node_modules/.cache` holds the build caches (Nx, Vite, the desktop resource
-tree) and the provisioned `oasdiff` binary. After deleting `node_modules`, rerun
-`pnpm install`. Nx will restore or provision the binary on the next dependent task.
+`node_modules/.cache` holds build caches. After deleting `node_modules`, rerun `pnpm install`.
 
 ## How imports resolve
 
@@ -175,7 +171,7 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   allowed inputs. Apps compose the layers; libraries cannot import apps.
 - `platform:universal` cannot import Node/browser projects; browser features
   may consume Node libraries only through declared browser-safe surfaces.
-  `tools/eslint/browser-platform.mjs` also prohibits Node builtins and the
+  The root ESLint config also prohibits Node builtins and the
   unsafe package roots.
 - `scope:*` records business ownership and disallows reverse edges (for example,
   the delivery pipeline composes acceptance and API, but acceptance cannot
@@ -183,21 +179,20 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
 - Model packages form a one-way graph: `evidence-model-session` depends on `evidence-fulfillment` for canonical route addressing, and both depend on the read-only `evidence-model-core`.
 - `@evidence/protocol` defines the versioned JSON-RPC messages shared by the CLI and desktop. Its schemas are browser-safe.
 - `@evidence/runtime` owns the write lock, model session, save queue, agent turns, story execution and delivery. Terminal commands call the runtime directly. Electron supervises the bundled `app-server --stdio` child and authorizes each window handle.
-- Renderer features use `@evidence/model-session/view` for read-only projections and local selection. Use `pnpm nx run workspace:writer-check` for forbidden source imports, call sites and bundle tests.
+- Renderer features use `@evidence/model-session/view` for read-only projections and local selection. The desktop build checks rendered chunks for workspace writers.
 - `desktop-contracts` contains transport types, channel constants and input
   validation. Renderer features use domain or projection entry points for
   selection, story and delivery behavior.
 - The runtime uses `evidence-model-io` for workspace files. Native path selection, external client registration and process startup stay in the desktop shell.
 - A desktop window detaches after its final save. The runtime retains the writer lease until publication drains. Reopening creates a new session and shares the same publication queue. Explicit close and shutdown wait for the queue.
 - The runtime verifies the model, settings, suite and reachable contract files before acceptance. The HTTP runner consumes only prepared in-memory inputs. Reads and the final file swap share a per-workspace queue. HTTP requests run outside it.
-- `pnpm boundaries:drill` verifies forbidden imports and writes, removes the temporary probes, then runs the writer check. Run it alone in the checkout to keep the probes out of other scans.
 
 ## Architecture & extraction boundaries (C4 source of truth)
 
 The authoritative system, container, and library dependency boundaries (all product projects under `apps/` and `libs/` and their Nx tags) live in the LikeC4 architecture model at [`docs/architecture/`](architecture/likec4.config.json) and the bilingual [Architecture Overview](../apps/docs/en/architecture/index.md).
 
-- Run `pnpm c4:check` to verify the C4 model, bilingual LikeC4 references, Nx graph/tag parity, and the external dependency inventory at Nx project roots.
-- Run `pnpm exec nx sync` after changing packages, dependency edges, the LikeC4 model or the JSON Schema contracts. Commit the generated changes together with their sources.
+- Use `pnpm graph` to inspect actual project dependencies and `pnpm exec nx sync` to update TypeScript project references.
+- Run `pnpm schemas:generate` after changing JSON Schema contracts. Commit generated changes with their sources.
 - Run `pnpm c4:build /tmp/evidence-likec4` to build the official bilingual LikeC4 sites and PNG exports, or open the generated `en/` and `zh/` sites locally.
 
 ## Common commands
@@ -206,9 +201,8 @@ The authoritative system, container, and library dependency boundaries (all prod
 pnpm desktop:check                           # package and verify desktop entries and template assets
 pnpm install                                 # from the lockfile
 pnpm install --frozen-lockfile               # dependency install in CI
-pnpm examples:fetch commodity-rfp             # optional: fetch just the named snapshot
-pnpm examples:fetch --check commodity-rfp     # verify that checkout offline
-pnpm api:setup                              # pinned oasdiff for API diff/tests
+
+
 pnpm add --filter @evidence/desktop zustand     # add a dep to one project
 pnpm add -Dw vitest                          # add root dev tooling
 
@@ -223,26 +217,21 @@ nx affected --target=test --base=main        # only what a branch touched
 Root scripts are thin wrappers: `pnpm build`, `pnpm test`, `pnpm lint` all call
 `nx run-many`, so the target graph — not the script — decides what runs. Use `pnpm desktop` for the modeling workbench and `pnpm docs:dev` for the user documentation site.
 
-`apps/desktop` defines `prepare-oasdiff`, `build`, `package`, `verify-packaged`,
+`apps/desktop` defines `build`, `package`, `verify-packaged`,
 `make`, `nx-release-publish`, `start` and `typecheck`. The cached `build` writes
 an unsigned host app to `out/check`; the uncached release targets use `out/` and
-forward the target architecture to Forge. `lint` and `test` are inferred from
-`eslint.config.mjs` and `vitest.config.mts` by
-`@nx/eslint/plugin` and `@nx/vitest`. All Vitest projects use `vitest.config.mts`
-and the same `nx test <project>` target locally and in CI. Project-level overrides
-can add prerequisites or disable caching without replacing the inferred command.
+forward the target architecture to Forge. `@nx/eslint/plugin` infers `lint`
+from the root `eslint.config.mjs`. `@nx/vitest` infers `test` from each
+`vitest.config.mts`. Shared test settings live in `vitest.shared.mjs`.
+Project-level overrides can add prerequisites without replacing the inferred command.
 
 `docs` has `build`, `lint`, and `typecheck` targets. `pnpm docs:build` uses
-the cached VitePress build; `DOCS_BASE` is part of its cache key. The internal
-`workspace` project owns the architecture, docs, boundary and Knip gates and
-the pinned native comparator setup. These tool targets are not C4 components.
+the cached VitePress build; `DOCS_BASE` is part of its cache key. Run `pnpm knip`
+for an optional unused-code report.
 
-`nx.json` holds common cache and dependency defaults. Inferred TypeScript
-targets keep their more precise inputs, including test files for `typecheck`.
-`nx sync` runs the TypeScript reference sync plus the local C4 and schema
-sync generators in `tools/nx-plugin/`. Use `nx sync:check` in CI to detect
-stale generated artifacts without writing them. `pnpm schemas:generate` can
-also regenerate just the schema packages through their build tasks.
+`nx.json` holds common cache and dependency defaults. CI runs `nx sync:check`
+for TypeScript references, then runs `pnpm schemas:generate` and checks for
+changed, missing or untracked schemas. Each project runs the shared generator in `libs/evidence-schema/scripts/` against its own compiled artifacts.
 
 ## Story-first desktop workbench
 
@@ -293,7 +282,7 @@ pnpm exec nx sync:check
 TypeScript sync generator manages project references; do not hand-maintain a
 second dependency graph. Check the `exports` source condition, `workspace:*`
 dependencies in each consumer, the generated references, and the new project's
-`nx.tags`. React library configs must repeat the source export condition and
-apply `tools/eslint/browser-platform.mjs`. Use an existing `libs/desktop/feature-*`
+`nx.tags`. For a browser library, check that the root ESLint browser scope
+covers its directory. Use an existing `libs/desktop/feature-*`
 package as the template for JSX, browser tests and tagging; the workspace does
 not install the Nx React/Vite scaffolders.

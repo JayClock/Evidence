@@ -21,4 +21,4 @@ body:
     id: alternatives
     attributes:
       label: Alternatives & Related Examples / 已尝试的替代方案或相关案例
-      description: Mention any workaround or related workspace under `examples/`. / 可附上当前替代方案或相关的示例工作区。
+      description: Mention any workaround or a link to the relevant example repository. / 可附上当前替代方案或相关的示例工作区。

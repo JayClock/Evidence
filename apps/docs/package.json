@@ -3,11 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node ../../tools/architecture/build-architecture.mjs public/diagrams/c4 && vitepress dev",
-    "build": "vitepress build && node ../../tools/architecture/build-architecture.mjs .vitepress/dist/diagrams/c4",
+    "dev": "node scripts/build-architecture.mjs public/diagrams/c4 && vitepress dev",
+    "build": "vitepress build && node scripts/build-architecture.mjs .vitepress/dist/diagrams/c4",
     "preview": "vitepress preview"
   },
   "devDependencies": {
+    "likec4": "1.61.1",
+    "playwright": "1.64.1",
+    "vite": "^8.0.0",
     "vitepress": "1.6.4"
   },
   "nx": {
@@ -27,8 +30,6 @@
           "!{projectRoot}/.vitepress/cache/**/*",
           "!{projectRoot}/.vitepress/dist/**/*",
           "{workspaceRoot}/docs/architecture/**/*",
-          "{workspaceRoot}/tools/architecture/*.mjs",
-          "{workspaceRoot}/README*.md",
           {
             "externalDependencies": [
               "vitepress",

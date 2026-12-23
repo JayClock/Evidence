@@ -29,7 +29,7 @@ covers:
 ## 区分版本、快照和摘要
 
 - CLI 的 SemVer 标识安装包。MCP 的协议版本与服务器自报版本分别记录。OpenAPI 的两个版本字段均不能用来判断 CLI 版本。
-- `examples.lock.json` 只选择案例 Git 快照。记录实际检出的提交 SHA，另记验证它的 CLI 版本和来源。候选包还需记录构建标识。
+- 记录案例仓库和实际检出的提交 SHA，另记验证它的 CLI 版本和来源。候选包还需记录构建标识。
 - `evidence inspect --digest --json` 输出 `sourceDigest`，反映源文件路径与字节。实现和验收文件用 `kind`、`source`、`data` 表达当前结构。`source.modelDigest` 标识规范化模型，`source.policyDigest` 标识交付策略。清单中的 `byteDigest` 用于核对具体文件。
 
 ## 破坏性变更

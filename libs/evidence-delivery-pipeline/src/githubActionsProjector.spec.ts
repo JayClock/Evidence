@@ -142,26 +142,22 @@ describe('native GitHub workflows', () => {
         expect(run('1.2.3', '1.2.2').stderr).toContain(
           'Expected evidence/1.2.3',
         );
+        writeFileSync(
+          path.join(bin, '../package.json'),
+          JSON.stringify({ dependencies: { '@oasdiff/oasdiff': '1.46.0' } }),
+        );
         const missing = run('1.2.3\n');
         expect(missing.status).toBe(1);
-        expect(missing.stderr).toContain('@evidence-modeling/cli-oasdiff-');
+        expect(missing.stderr).toContain('@oasdiff/oasdiff');
+        const pack = path.join(bin, '../node_modules/@oasdiff/oasdiff/bin');
+        mkdirSync(pack, { recursive: true });
+        const launcher = path.join(pack, 'oasdiff.js');
+        writeFileSync(launcher, 'console.log("oasdiff version 1.2.3")');
+        expect(run('1.2.3').stderr).toContain('Expected oasdiff 1.46.0');
         expect(existsSync(pathFile)).toBe(false);
-        const pack = path.join(
-          bin,
-          'node_modules/@evidence-modeling/cli-oasdiff-' +
-            process.platform +
-            '-' +
-            process.arch,
-        );
-        mkdirSync(path.join(pack, 'bin'), { recursive: true });
         writeFileSync(
-          path.join(pack, 'package.json'),
-          JSON.stringify({ version: '1.2.3' }),
-        );
-        writeFileSync(
-          path.join(pack, 'bin/oasdiff'),
-          '#!/bin/sh\ntest "$1" = --version\n',
-          { mode: 0o755 },
+          launcher,
+          'if (process.argv[2] === "--version") console.log("oasdiff version 1.46.0")',
         );
         const ok = run('1.2.3\n');
         expect(ok.status, ok.stderr).toBe(0);

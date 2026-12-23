@@ -1,9 +1,7 @@
 # Environment
 
 Use Node.js 22 and pnpm. `pnpm install` installs the workspace dependencies.
-Nx provisions the pinned native `oasdiff` for tests that need it. Run
-`pnpm api:setup` yourself before direct source-checkout API diffs or raw Vitest
-runs that use the comparator. The prebuilt binary needs neither Go nor Docker.
+Keep optional dependencies enabled. The official `@oasdiff/oasdiff` package installs the native comparator without Go or Docker.
 
 ```bash
 pnpm install
@@ -11,7 +9,7 @@ npx nx run-many -t test typecheck lint
 npx nx start desktop
 ```
 
-Use your own workspace for the commands below. Public repositories and optional snapshot downloads are in the [example index](docs/examples.en.md).
+Use your own workspace for the commands below. Find public model repositories in the [example index](docs/examples.en.md).
 
 ## Local environment variables
 
@@ -34,7 +32,7 @@ for the Langfuse and OTLP settings.
 
 ## Architecture & runtime boundaries
 
-Runtime containers, shared library responsibilities, and browser-safe boundaries are maintained in the single-source C4 model at [`docs/architecture/`](docs/architecture/likec4.config.json) (verified by `pnpm c4:check`; see the [Architecture Overview](https://evidence-modeling.github.io/Evidence/en/architecture/)).
+The [C4 model](docs/architecture/likec4.config.json) describes runtime containers and shared library responsibilities. See the [Architecture Overview](https://evidence-modeling.github.io/Evidence/en/architecture/) or run `pnpm graph` for the current Nx dependency graph.
 
 There is no skill tree. The agent's instructions are code, and the data they
 used to point at belongs to the library that consumes it:
@@ -72,7 +70,6 @@ pnpm evidence --help
 pnpm evidence check --workspace ./my-workspace --json
 pnpm evidence export --workspace ./my-workspace
 pnpm evidence test --workspace ./my-workspace --target "$TEST_URL" --auth-profiles "$AUTH_PROFILES"
-pnpm api:setup
 pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
 
@@ -114,17 +111,7 @@ values. Configure `acceptance.clockHeader: null` for a service with no trusted t
 clock. Playwright API Testing needs no browser download. See the
 [example index](docs/examples.en.md) for the teaching workspaces.
 
-API diff uses the pinned native `oasdiff` provisioned explicitly by
-`pnpm api:setup`, not by `pnpm install`. Setup downloads the official release and
-verifies its archive checksum and executable version; a matching cached binary
-is reused. Rerun setup after deleting `node_modules` or the tool cache. See
-[Acceptance setup](libs/evidence-acceptance/README.md#setup) for details.
-
-The runner resolves the cache relative to the installed Evidence package even
-when the caller's working directory is elsewhere, then falls back to `oasdiff`
-on `PATH`. `EVIDENCE_OASDIFF_BIN` takes precedence to select an explicitly installed
-matching binary. Missing/incompatible tools fail closed with full diagnostics;
-comparison never downloads a binary.
+API diff runs the native executable installed by `@oasdiff/oasdiff`. The runner checks its version and never downloads a binary or searches `PATH`. To use an explicit executable, set `EVIDENCE_OASDIFF_BIN` to a matching version. Missing or incompatible tools stop comparison.
 
 The generated workflows install the published CLI pinned in `.evidence-cli-version` at the business repository root. They call `evidence verify contract`, `evidence verify acceptance`
 and `evidence verify contract-fuzz`. The last two require an explicit test target.
@@ -171,15 +158,15 @@ Every PR runs the desktop build, CLI parity and smoke checks. PRs confined to
 and packaged integration checks. Pushes to `main` run all functional checks.
 
 The [Desktop checks workflow](.github/workflows/desktop.yml) also runs full
-performance sampling daily at 02:17 UTC, on manual dispatch and before desktop
+performance sampling on manual dispatch and before desktop
 release preparation. Each editor mode runs on its own runner. Download the
 `cli-desktop-parity`, `desktop-installed` and `desktop-performance-<mode>`
 artifacts from the Actions run within seven days.
 
-After building, run `node tools/p6/performance.mjs 30 fresh` to time opening
+After building, run `node apps/desktop/tests/parity/performance.mjs 30 fresh` to time opening
 new directories. Use `same` to reopen one workspace, `alternate` to switch
 between two, and `delivered` to wait for publication before closing each window.
-Each mode runs five warmups and records 30 measured iterations under `dist/p6/`.
+Each mode runs five warmups and records 30 measured iterations under `dist/desktop-parity/`.
 Run each mode separately on an otherwise idle host. Linux CI uses `xvfb-run -a`.
-Compare CLI startup with `node tools/p6/compare-check.mjs /path/to/previous/cli.js`.
+Compare CLI startup with `node apps/desktop/tests/parity/compare-check.mjs /path/to/previous/cli.js`.
 The comparison checks identical output and an unchanged fixture on disk.

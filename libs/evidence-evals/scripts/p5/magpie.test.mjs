@@ -6,8 +6,8 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import test from 'node:test';
-import { grader } from '../../../../tools/evals/batches.mjs';
-import { judgeAttempts } from '../../../../tools/evals/judge-attempts.mjs';
+import { grader } from '../release/batches.mjs';
+import { judgeAttempts } from '../release/judge-attempts.mjs';
 
 for (const scoped of [false, true])
   test(

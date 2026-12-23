@@ -12,13 +12,14 @@ nx start desktop        # Electron Forge dev (Vite HMR for the renderer)
 nx test desktop         # vitest: project IPC + jsdom renderer
 nx typecheck desktop    # tsc for app and spec configs
 nx build desktop        # cached host build for nx run-many
-pnpm desktop:package    # unpacked app with native oasdiff in apps/desktop/out/
+pnpm desktop:package    # unpacked app with bundled CLI host in apps/desktop/out/
 pnpm desktop:verify-packaged     # run the packaged app and bundled ACP/MCP commands
 pnpm desktop:make -- --skip-package   # make installers from the verified app
 pnpm release:desktop:dry-run          # preview the version, tag and changelog
 ```
 
 `package`, `verify-packaged` and `make` accept `-- --arch=x64` or `-- --arch=arm64`.
+Use a Node runtime matching the installer target so the CLI host stages that platform's native dependencies.
 `make` stages the installers and their SHA-256 checksums under
 `apps/desktop/out/release/<platform>-<arch>/`. The development app and the
 packaged smoke test need a display. On Linux CI the smoke test runs under Xvfb.
@@ -226,8 +227,9 @@ Terminal command ─────────────────────
 
 Electron starts the bundled `cli-host/dist/cli.js app-server --stdio` in Node mode. Desktop and CLI handshake using the paired build ID and app-server protocol 2.0 over Content-Length frames. Replace or restore both together.
 Keep the RunAsNode fuse enabled. Startup verifies resources and negotiates a build
-and protocol version. The desktop works without a separate installation of Node
-or a global CLI. Each window receives an opaque handle. Edits carry the expected
+and protocol version. The desktop works without a separate installation of Node,
+the CLI or oasdiff. Both development and packaged builds use the CLI host's
+installed oasdiff package. Each window receives an opaque handle. Edits carry the expected
 revision and an operation ID. Only the runtime holds the workspace write lock.
 
 Choose **关于 Evidence Modeling** from the macOS application menu or press

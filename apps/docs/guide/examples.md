@@ -6,25 +6,13 @@ nxProjects:
   - cli
 nxTargets:
   - cli:build
-covers:
-  - examples.lock.json
-  - tools/examples/fetch.mjs
 ---
 
 # 分级案例与工作流
 
-可以从桌面内置模板开始建模，也可以打开下表中的业务模型。运行应用验收请进入案例仓库，查锁定快照的验证结果请打开独立作业。
+可以从桌面内置模板开始建模，也可以打开下表中的业务模型。运行应用验收时，请按各案例仓库的 README 操作。
 
 在示例仓库选择 **Code → Download ZIP** 或克隆仓库，再在桌面端打开包含 `.evidence/` 的目录。订单演进的 `v1` 和 `v2` 在同一仓库，可以分别打开。
-
-如需核对指定快照，请在 Evidence 仓库根目录准备 Git、Node.js 22.22.2 或更新的 22.x 版本和 pnpm，再从 [examples.lock.json](https://github.com/evidence-modeling/Evidence/blob/main/examples.lock.json) 中选一个或多个名称。省略名称时，命令会显示用法并退出。
-
-```sh
-pnpm examples:fetch commodity-rfp
-pnpm examples:fetch --check commodity-rfp
-```
-
-命令按指定的提交将案例检出到 `examples/`。`--check` 离线核对本地 HEAD 和工作区是否与锁定值一致。干净且已匹配的工作区保留当前分支。切换到不同提交需要干净的工作区和分离的 HEAD。采购锁定快照早于 Spring Boot 应用，本地检出也可能有更新的版本。运行完整应用请查阅[采购案例当前的 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)。
 
 ## 按案例反查模式 {#patterns-by-example}
 
@@ -203,10 +191,6 @@ try {
 - 其他流程须按前置顺序发送各步请求。`order-from-quotation` 先询价、报价，再沿签约链接提交 12 件 × 1,250 分，总价为 15,000 分。`direct-order__neg__bill__state-duplicate-singleton` 完成首次请款后再次请款，返回 `409` 和 `state.conflict`。
 
 切换到真实服务时，停止 Mock 或关闭拦截，移除开发请求头，使用测试部署的地址和授权方式。用 Bruno 和 [Evidence HTTP 验收](../how-to/ci-gates) 核对服务，页面测试留在产品仓库。
-
-## 独立快照验证
-
-独立作业在临时目录检出指定提交，安装本次运行固定的 CLI 版本，检查已声明的模型范围、流程、故事内容和导出字节。纯材料仓库只检查文件完整性。手动运行时选择一个锁文件中的名称或 `all`，也可打开定时运行记录，下载各案例的结果和日志。应用与浏览器测试由各案例仓库执行，结果中附对应的 Actions 链接。[Evidence 案例验证](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)
 
 ## 重点推荐学习路线
 

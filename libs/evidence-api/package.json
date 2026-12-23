@@ -39,7 +39,7 @@
     ],
     "targets": {
       "generate-schemas": {
-        "command": "node libs/evidence-api/tools/generate-schemas.mjs"
+        "command": "node libs/evidence-schema/scripts/generate-schemas.mjs {projectRoot} schemas/schemaArtifacts.js"
       },
       "export-openapi": {
         "executor": "nx:run-commands",

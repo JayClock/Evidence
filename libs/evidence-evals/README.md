@@ -2,7 +2,7 @@
 
 Collect tagged or zero-score desktop observations with **Add to → Dataset** in Langfuse. See [Langfuse setup and candidate review](../../docs/observability-langfuse.md).
 
-From the workspace root, use Node 22.22.2 or later in the 22.x line, the pinned pnpm, and the workspace dependencies. `pnpm api:setup` provisions the comparator for cases that ask for API differences.
+From the workspace root, use Node 22.22.2 or later in the 22.x line, the pinned pnpm, and the workspace dependencies. Include optional dependencies for cases that compare APIs.
 
 ```sh
 pnpm nx test evidence-evals
@@ -128,7 +128,7 @@ Before switching the default model or upgrading `@earendil-works/pi-coding-agent
 Keep the two native reports and status.json from the 20261216-163609 run in a private read-only directory. The source hashes live in [trials.mjs](scripts/p5/trials.mjs). A missing file, a byte change or a missing trial stops replay. The original run started on 0de1923ae3 and drifted, so its 13/21 is diagnostic only.
 
     pnpm nx build evidence-evals
-    node --test tools/evals/*.test.mjs libs/evidence-evals/scripts/p5/*.test.mjs
+    node --test libs/evidence-evals/scripts/release/*.test.mjs libs/evidence-evals/scripts/p5/*.test.mjs
     node libs/evidence-evals/scripts/p5/replay.mjs --archive "$ARCHIVE" --output "$NEW_FILE"
 
 Replay resolves current criteria by case ID and passes the entire frozen provider response to the structural grader offline. To reproduce the historical JS verdicts, build revision de3c2b279e and run its replay script in a separate checkout. Later checks intentionally reject retired case keys. The output retains source references, token counts, ordered tool statuses, both old verdicts and the new structural verdict. Null means unreviewed. To attach independent labels, supply --human with a private JSON array keyed by suite, caseId and repeatIndex, with boolean pass and a reason. Only with a separate budget and approval, --judge NEW_DIRECTORY --authorize sends the fixed answers to the pinned judge via OPENAI_API_BASE_URL and OPENAI_API_KEY. This adds judge usage and never generates new agent replies. Keep all outputs local.
@@ -160,7 +160,7 @@ The original S07 and HP02 controls each passed all three repeats. No human label
 Run the committed entry point from the repository root with the full candidate SHA, a new verification worktree outside the development checkout, and a fresh private output directory.
 
 ```sh
-node tools/evals/release-gate.mjs --revision "$REV" --worktree "$VERIFY_DIR" --output "$RUN_DIR"
+node libs/evidence-evals/scripts/release/release-gate.mjs --revision "$REV" --worktree "$VERIFY_DIR" --output "$RUN_DIR"
 ```
 
 | Stage         | Scope                                                                                                                                                                                  |

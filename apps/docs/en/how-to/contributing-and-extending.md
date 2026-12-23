@@ -1,6 +1,6 @@
 ---
 title: Contributing & Extending Evidence
-description: Standard workflow for adding Nx libraries with four-dimensional boundary tags, passing architecture and docs anti-drift gates, extending MCP tools, and adding Promptfoo eval cases.
+description: How to add Nx libraries with boundary tags and source exports, extend MCP tools, and add Promptfoo eval cases.
 docType: how-to
 nxProjects:
   - evidence-schema
@@ -13,7 +13,7 @@ nxTargets:
 covers:
   - libs/evidence-mcp/src/server/toolset.ts
   - libs/evidence-evals/promptfoo/regression.yaml
-  - tools/workspace-rules/boundary-drill.mjs
+  - eslint.config.mjs
 ---
 
 # Contributing & Extending Evidence
@@ -36,15 +36,14 @@ After generating a TypeScript or React library with Nx, verify all four workspac
    - Add `surface:browser-safe` if a Node library exposes pure, browser-safe sub-entrypoints (such as `/delivery` or `/projection`).
 2. **`@evidence/source` Export Condition**: keep `"@evidence/source": "./src/index.ts"` in `package.json` `exports["."]` so Vitest, Vite, and local tooling resolve TypeScript sources directly instead of stale `dist/` builds.
 3. **Dependency Declarations (`workspace:*`)**: declare every runtime dependency in the `package.json` of the package that imports it (root `package.json` holds dev tooling only), and reference sibling packages via `"workspace:*"` (`@nx/dependency-checks` checks both missing and unused declarations).
-4. **Sync TypeScript Project References and C4 Architecture**:
+4. **Sync TypeScript Project References**: Install dependencies, use Nx to update project references, and commit the resulting changes.
 
 ```sh
 pnpm install
-pnpm exec nx sync:check
 pnpm exec nx sync
 ```
 
-> Whenever you add or remove an Nx package or change cross-package dependencies, update `docs/architecture/*.c4` and `i18n.zh-CN.json`, then run `pnpm exec nx sync` to regenerate `c4-snapshot.json`; `pnpm docs:build` generates the official bilingual LikeC4 sites and PNGs.
+> If you add or remove an Nx package or change cross-package dependencies, consult `pnpm exec nx graph` and update the affected `.c4` files and `i18n.zh-CN.json` under `docs/architecture/`.
 
 ## 2. Extending MCP Tools
 
@@ -83,28 +82,24 @@ pnpm evals:regression
 
 > To turn desktop traces into eval cases, collect candidates with **Add to Dataset** in Langfuse, sanitize inputs, and author explicit `vars.criterion` and `vars.checks` before running them in `capability`. Promote stable cases to `regression`.
 
-## 4. Mandatory Pre-PR Verification Gates
-
-Before opening a pull request, run the offline verification and anti-drift gates:
+## 4. Checks Before Opening a Pull Request
 
 ```sh
-# 1. Lint, typecheck, and negative module-boundary verification
-pnpm check
-pnpm boundaries:drill
+# Lint (including package boundaries) and typecheck affected projects
+pnpm exec nx affected -t lint,typecheck
 
-# 2. LikeC4 model, official bilingual interactive sites, and static PNGs
-pnpm c4:check && pnpm c4:test
-
-# 3. Documentation frontmatter, Nx targets, bilingual mirrors, and VitePress build
-pnpm docs:check && pnpm docs:test
-pnpm docs:build
+# Check TypeScript project references
+pnpm exec nx sync:check
 ```
 
-When a change affects a public example, regenerate and verify it in the example repository. Check the pinned snapshot and its own application CI separately. [Independent example workflow](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)
+- **Published contracts**: Run `pnpm schemas:generate`, review the generated JSON Schemas, and commit them. CI regenerates the schemas and checks for added, modified or deleted files.
+- **Docs or diagrams**: Run `pnpm docs:build` to build the bilingual documentation, LikeC4 interactive sites, and static PNGs.
+
+When a change affects a public example, regenerate and verify it in the example repository.
 
 ## Related Reading
 
-- [Living C4 & Anti-Drift Governance](/en/architecture/living-docs) — how `nx sync`, `c4:check`, and the four-layer anti-drift system work.
-- [Agent Harness & Self-Evolution Loop](/en/architecture/agent-harness) — runtime agent isolation, Promptfoo regression/ablation gates, and repository-wide `boundary-drill` governance.
+- [Living C4: Maintaining Architecture Diagrams](/en/architecture/living-docs) — update the LikeC4 model and translations and build the bilingual diagrams.
+- [Agent Harness & Self-Evolution Loop](/en/architecture/agent-harness) — runtime agent constraints, Promptfoo regression evals, and workspace package boundaries.
 - [MCP Tools & Write Boundaries](/en/reference/mcp-tools) — complete inventory of read-only and write MCP tools.
 - [Trace Modeling Turns with OTLP & Langfuse](/en/how-to/observability) — enable tracing and import candidate traces for evals.

@@ -53,20 +53,7 @@
       "platform:node",
       "scope:shared",
       "surface:runtime"
-    ],
-    "targets": {
-      "test": {
-        "dependsOn": [
-          "^build",
-          {
-            "projects": [
-              "workspace"
-            ],
-            "target": "api-setup"
-          }
-        ]
-      }
-    }
+    ]
   },
   "dependencies": {
     "@evidence/acceptance": "workspace:*",

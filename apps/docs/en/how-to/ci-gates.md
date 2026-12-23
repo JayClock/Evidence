@@ -42,7 +42,7 @@ Review these paths and commit them with the model in your business repository.
 
 ### Upgrade the toolchain and workflows
 
-Commit `.evidence-cli-version` in the business repository root. Put the exact published `@evidence-modeling/cli` version on one line and use that version to generate workflows supporting `verify contract`, `verify acceptance` and `verify contract-fuzz`. All three workflows install the package from the public npm registry with optional dependencies and check that `evidence --version` and the native `oasdiff` package match the pin. An invalid pin or a missing or unusable package fails the job before verification.
+Commit `.evidence-cli-version` in the business repository root. Put the exact published `@evidence-modeling/cli` version on one line and use that version to generate workflows supporting `verify contract`, `verify acceptance` and `verify contract-fuzz`. All three workflows install the package from the public npm registry with optional dependencies and check the CLI against that pin and the native `oasdiff` executable against the version declared by the installed CLI. An invalid pin or a missing or unusable package fails the job before verification.
 
 Run `export --github-only` when only the workflow templates have changed. If the publication format or model also changed, run a full `export` followed by `export --verify`. Managed YAML carries a content digest. Recognized, unedited legacy workflows can be regenerated in place. If export reports `WORKFLOW_NOT_MANAGED`, move the custom or edited file outside the managed path and keep a backup before regenerating. Review the changes and commit them with the matching toolchain settings.
 
@@ -54,7 +54,7 @@ The `contract` job replaces `model-and-sync` and `contract-diff`. If branch prot
 
 On pushes and pull requests, the workflow runs `evidence verify contract` for strict model checks, including pending assumptions, followed by managed-artifact verification. On PRs it checks out `pull_request.base.sha` and uses that checkout as the baseline. When a valid baseline publication exists, the CLI compares the self-contained OpenAPI contracts with native `oasdiff`. Pushes supply no baseline. A PR base with no `.evidence/` directory or an empty one is treated as first publication, so API compatibility is inapplicable. A missing required baseline, Evidence inputs without a published contract, or an obsolete split-format baseline blocks the gate. Rebuild a split baseline from its corresponding published model version in a separate workspace.
 
-Use the same command locally to check deliverables and compare a specific baseline. Set `$BASE_DIR` to the baseline workspace path and use `--require-baseline` when a published baseline must exist. Run `pnpm api:setup` first only when invoking native compatibility checks directly from a source checkout.
+Use the same command locally to check deliverables and compare a specific baseline. Set `$BASE_DIR` to the baseline workspace path and use `--require-baseline` when a published baseline must exist.
 
 ```sh
 evidence verify contract --workspace "$MODEL_DIR" --baseline-workspace "$BASE_DIR" --require-baseline

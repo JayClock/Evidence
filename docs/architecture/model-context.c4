@@ -38,7 +38,7 @@ model {
   external-tooling = externalSystem 'oasdiff & Schemathesis' {
     #external
     technology 'Native Binary + GitHub Actions'
-    summary 'Local oasdiff 1.38.0 and official Actions for contract diff and fuzzing'
+    summary 'Local oasdiff 1.46.0 and official Actions for contract diff and fuzzing'
   }
 
   evidence = system 'Evidence' {

@@ -1,21 +1,16 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, mergeConfig } from 'vitest/config';
+import { baseConfig, nodeConfig } from '../../vitest.shared.mjs';
 
-export default defineConfig(() => ({
-  root: import.meta.dirname,
-  cacheDir: '../../node_modules/.vite/libs/evidence-schema',
-  resolve: {
-    conditions: ['@evidence/source', 'node', 'import', 'default'],
-  },
-  test: {
-    name: 'evidence-schema',
-    watch: false,
-    globals: true,
-    environment: 'node',
-    include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
-    reporters: ['default'],
-    coverage: {
-      reportsDirectory: './test-output/vitest/coverage',
-      provider: 'v8' as const,
+export default mergeConfig(
+  baseConfig,
+  defineConfig({
+    root: import.meta.dirname,
+    cacheDir: '../../node_modules/.vite/libs/evidence-schema',
+    resolve: nodeConfig.resolve,
+    test: {
+      name: 'evidence-schema',
+      environment: 'node',
+      include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     },
-  },
-}));
+  }),
+);

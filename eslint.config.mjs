@@ -1,19 +1,22 @@
+import { builtinModules } from 'node:module';
 import nx from '@nx/eslint-plugin';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import * as jsoncParser from 'jsonc-eslint-parser';
 
 // Check class fragments at their definition too, including variants passed to cn().
 const arbitraryHexColor = String.raw`/(?:[\w-]+-\[|\[[\w-]+:)[^\s\]]*#[a-fA-F0-9]{3,8}\b[^\s\]]*\]/`;
-export const desktopModelEditors = [
-  'apps/desktop/src/renderer/**/*.{ts,tsx}',
-  'libs/desktop/feature-*/src/**/*.{ts,tsx}',
-];
-export const tests = ['**/*.{spec,test}.{ts,tsx}'];
-export const retiredJsonImports = [
+const desktopRenderer = 'apps/desktop/src/renderer/**/*.{ts,tsx}';
+const desktopFeatureSources = 'libs/desktop/feature-*/src/**/*.{ts,tsx}';
+const desktopModelEditors = [desktopRenderer, desktopFeatureSources];
+const desktopReactLibraries = 'libs/desktop/{feature-*,ui-chat,ui-kit}';
+const tests = ['**/*.{spec,test}.{ts,tsx}'];
+const retiredJsonImports = [
   {
     name: 'canonicalize',
     message: 'Use compactCanonicalJson from @evidence/schema.',
   },
 ];
-export const privateModelImports = [
+const privateModelImports = [
   {
     regex: String.raw`(?:^@evidence/model-|(?:^|/)evidence-model-)(?:core|session)/(?:src|dist|mutations|operators|selection|session)(?:/|$)`,
     message: 'Use the public model package API.',
@@ -25,7 +28,7 @@ export const privateModelImports = [
     message: 'Dispatch a registered model operator.',
   },
 ];
-export const editorWriteImports = {
+const editorWriteImports = {
   group: ['@evidence/model-session'],
   importNames: [
     'MODEL_OPERATORS',
@@ -53,7 +56,7 @@ const desktopSyntax = [
   },
 ];
 
-export const nativeImport = {
+const nativeImport = {
   regex: '(?:^@evidence/desktop-native|(?:^|/)desktop/native)(?:/|$)',
   message: 'Native is available only to desktop main.',
 };
@@ -78,6 +81,44 @@ const mainEngineMessage =
 const contractEngineMessage =
   'Desktop contracts may import engine types only. Move runtime logic to the owning layer.';
 
+// Nx's project graph cannot see Node builtins or package entry points.
+const browserImportPatterns = [
+  {
+    group: ['node:*', 'fs', 'path', 'child_process', 'os', 'stream'],
+    message:
+      'This project is tagged platform:browser. Ask the process over IPC instead of importing a Node builtin; the renderer bundle cannot resolve it.',
+  },
+  nativeImport,
+  ...privateModelImports,
+];
+const browserImportPaths = [
+  ...retiredJsonImports,
+  ...[
+    '@evidence/api',
+    '@evidence/agent',
+    '@evidence/mcp',
+    '@evidence/mcp/cli',
+  ].map((name) => ({
+    name,
+    message:
+      'Import the browser-safe subpath (`…/delivery` or `…/browser`). The package root re-exports Node-only modules.',
+  })),
+  ...[
+    '@evidence/acceptance',
+    '@evidence/acceptance/runner',
+    '@evidence/delivery-pipeline',
+  ].map((name) => ({
+    name,
+    message:
+      'Use @evidence/acceptance-compiler for pure projections or call desktop services over IPC for Node-only delivery.',
+  })),
+];
+const rendererImportPatterns = [
+  ...privateModelImports,
+  nativeImport,
+  rendererSensorsImport,
+];
+
 const runtimeImportSyntax = (pattern, message) => {
   const escaped = pattern.replaceAll('/', '\\/');
   return [
@@ -93,12 +134,42 @@ const runtimeImportSyntax = (pattern, message) => {
   ];
 };
 
-export default [
-  ...nx.configs['flat/base'],
-  ...nx.configs['flat/typescript'],
-  ...nx.configs['flat/javascript'],
+const desktopEditorSyntax = [
+  ...desktopSyntax,
+  ...runtimeImportSyntax(rendererSensorsPattern, rendererSensorsMessage),
+  ...runtimeImportSyntax(nativeImport.regex, nativeImport.message),
+];
+const vitestConfig = '{projectRoot}/vitest.config.{js,ts,mjs,mts}';
+const dependencyChecks = ({
+  ignoredFiles = [vitestConfig],
+  ignoredDependencies = [],
+} = {}) => ({
+  '@nx/dependency-checks': ['error', { ignoredFiles, ignoredDependencies }],
+});
+
+// @nx/eslint/plugin infers project lint targets from this workspace config.
+export default defineConfig(
+  globalIgnores([
+    '**/dist/',
+    '**/out-tsc/',
+    '**/.vitepress/cache/',
+    '**/.vitepress/dist/',
+    '**/evidence-delivery-pipeline/scalar/**',
+    'scalar/**',
+    '**/vite.config.*.timestamp*',
+    '**/vitest.config.*.timestamp*',
+    'apps/desktop/{out,.vite,resources}/',
+    // VitePress serves the generated LikeC4 bundles from public in development.
+    'apps/docs/public/diagrams/c4/',
+  ]),
   {
-    basePath: import.meta.dirname,
+    files: ['apps/desktop/**/*', `${desktopReactLibraries}/**/*`],
+    extends: nx.configs['flat/react'],
+  },
+  nx.configs['flat/base'],
+  nx.configs['flat/typescript'],
+  nx.configs['flat/javascript'],
+  {
     files: ['libs/evidence-protocol/src/**/*.ts'],
     ignores: tests,
     rules: {
@@ -113,25 +184,12 @@ export default [
     },
   },
   {
-    ignores: [
-      '**/dist',
-      '**/out-tsc',
-      '**/.vitepress/cache',
-      '**/.vitepress/dist',
-      '**/evidence-delivery-pipeline/scalar/**',
-      'scalar/**',
-      '**/vite.config.*.timestamp*',
-      '**/vitest.config.*.timestamp*',
-    ],
-  },
-  {
     files: ['**/*.{ts,tsx,cts,mts,js,jsx,cjs,mjs}'],
     rules: {
       'no-restricted-imports': ['error', { paths: retiredJsonImports }],
     },
   },
   {
-    basePath: import.meta.dirname,
     files: ['apps/desktop/src/main/**/*.ts'],
     ignores: tests,
     rules: {
@@ -155,7 +213,6 @@ export default [
     },
   },
   {
-    basePath: import.meta.dirname,
     files: ['libs/desktop/contracts/src/**/*.ts'],
     rules: {
       'no-restricted-imports': [
@@ -457,17 +514,8 @@ export default [
     },
   },
   {
-    // Nx runs ESLint from each project, which also imports this config.
-    basePath: import.meta.dirname,
     files: desktopModelEditors,
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...desktopSyntax,
-        ...runtimeImportSyntax(rendererSensorsPattern, rendererSensorsMessage),
-        ...runtimeImportSyntax(nativeImport.regex, nativeImport.message),
-      ],
-    },
+    rules: { 'no-restricted-syntax': ['error', ...desktopEditorSyntax] },
   },
   ...[
     ['model-core', 'fulfillment|model-session'],
@@ -486,7 +534,6 @@ export default [
       ...(reverseDependency ? [reverseDependency] : []),
     ];
     return {
-      basePath: import.meta.dirname,
       files: [`libs/evidence-${source}/src/**/*.{ts,mts,cts,js,mjs,cjs}`],
       rules: {
         'no-restricted-imports': [
@@ -504,7 +551,6 @@ export default [
     };
   }),
   {
-    basePath: import.meta.dirname,
     files: ['libs/evidence-{agent,mcp}/src/**/*.ts'],
     rules: {
       'no-restricted-imports': [
@@ -514,7 +560,6 @@ export default [
     },
   },
   {
-    basePath: import.meta.dirname,
     files: [
       'libs/evidence-{api,acceptance,acceptance-compiler,delivery-pipeline,sensors,agent,mcp}/src/**/*.{ts,mts,cts,js,mjs,cjs}',
       'libs/desktop/native/src/**/*.{ts,mts,cts,js,mjs,cjs}',
@@ -547,7 +592,29 @@ export default [
     },
   },
   {
-    basePath: import.meta.dirname,
+    files: ['libs/evidence-acceptance-compiler/src/**/*.ts'],
+    ignores: tests,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: retiredJsonImports,
+          patterns: [
+            ...privateModelImports,
+            {
+              group: ['node:*', ...builtinModules],
+              message: 'The acceptance compiler must be browser-safe.',
+            },
+            {
+              regex: '^@evidence/api(?:$|/(?!delivery$))',
+              message: 'Import only @evidence/api/delivery.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['libs/desktop/native/src/ai/acp/launchResolver.ts'],
     rules: {
       'no-restricted-imports': [
@@ -600,53 +667,60 @@ export default [
     },
   },
   {
-    basePath: import.meta.dirname,
-    // Nx tags the entire Electron application as Node, so enforce the
-    // renderer's Node-sensor restriction here, including renderer tests.
-    files: desktopModelEditors,
+    // Nx tags the entire Electron app as Node; the renderer needs its own scope.
+    files: [desktopRenderer],
     rules: {
       'no-restricted-imports': [
         'error',
-        {
-          paths: retiredJsonImports,
-          patterns: [
-            ...privateModelImports,
-            nativeImport,
-            rendererSensorsImport,
-          ],
-        },
+        { paths: retiredJsonImports, patterns: rendererImportPatterns },
       ],
     },
   },
   {
-    basePath: import.meta.dirname,
-    files: desktopModelEditors,
+    files: [desktopRenderer],
     ignores: tests,
     rules: {
       'no-restricted-imports': [
         'error',
         {
           paths: retiredJsonImports,
-          patterns: [
-            ...privateModelImports,
-            editorWriteImports,
-            nativeImport,
-            rendererSensorsImport,
-          ],
+          patterns: [...rendererImportPatterns, editorWriteImports],
         },
       ],
     },
   },
   {
-    basePath: import.meta.dirname,
+    files: [
+      `${desktopReactLibraries}/**/*.{ts,tsx}`,
+      'libs/desktop/testing/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: browserImportPaths, patterns: browserImportPatterns },
+      ],
+    },
+  },
+  {
+    files: [desktopFeatureSources],
+    ignores: tests,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: browserImportPaths,
+          patterns: [...browserImportPatterns, editorWriteImports],
+        },
+      ],
+    },
+  },
+  {
     files: desktopModelEditors,
     ignores: tests,
     rules: {
       'no-restricted-syntax': [
         'error',
-        ...desktopSyntax,
-        ...runtimeImportSyntax(rendererSensorsPattern, rendererSensorsMessage),
-        ...runtimeImportSyntax(nativeImport.regex, nativeImport.message),
+        ...desktopEditorSyntax,
         {
           selector:
             'CallExpression[callee.type="MemberExpression"]:matches([callee.property.name=/^(applyCommittedTransaction|applyCommittedTurn|reloadDocument|createModelSession|executeOperator|applyModelPatches)$/], [callee.property.value=/^(applyCommittedTransaction|applyCommittedTurn|reloadDocument|createModelSession|executeOperator|applyModelPatches)$/])',
@@ -656,7 +730,6 @@ export default [
     },
   },
   {
-    basePath: import.meta.dirname,
     files: ['apps/desktop/src/preload/**/*.ts'],
     rules: {
       'no-restricted-imports': [
@@ -670,7 +743,6 @@ export default [
     },
   },
   {
-    basePath: import.meta.dirname,
     files: ['libs/desktop/native/src/projects/**/*.ts'],
     ignores: tests,
     rules: {
@@ -691,17 +763,93 @@ export default [
     },
   },
   {
-    files: [
-      '**/*.ts',
-      '**/*.tsx',
-      '**/*.cts',
-      '**/*.mts',
-      '**/*.js',
-      '**/*.jsx',
-      '**/*.cjs',
-      '**/*.mjs',
-    ],
-    // Override or add rules here
-    rules: {},
+    files: ['libs/desktop/ui-chat/src/assistant-ui/**/*.{ts,tsx}'],
+    // Keep registry components close to upstream for easy refreshes.
+    rules: {
+      'no-empty': ['error', { allowEmptyCatch: true }],
+      '@typescript-eslint/no-empty-function': 'off',
+      'jsx-a11y/heading-has-content': 'off',
+      'jsx-a11y/anchor-has-content': 'off',
+    },
   },
-];
+  {
+    files: [
+      'apps/cli/**/*.json',
+      'apps/desktop/package.json',
+      'libs/{desktop,evidence-*}/**/*.json',
+    ],
+    languageOptions: { parser: jsoncParser },
+    rules: dependencyChecks(),
+  },
+  {
+    files: ['apps/cli/package.json'],
+    rules: dependencyChecks({
+      ignoredFiles: [vitestConfig, '{projectRoot}/scripts/**'],
+    }),
+  },
+  {
+    files: ['apps/desktop/package.json'],
+    rules: dependencyChecks({
+      ignoredFiles: [
+        '{projectRoot}/forge.config.mjs',
+        '{projectRoot}/vite.*.config.mjs',
+        '{projectRoot}/vitest.config.mts',
+        '{projectRoot}/scripts/**',
+        '{projectRoot}/tests/**',
+        '{projectRoot}/**/*.spec.{ts,tsx}',
+      ],
+      // Electron provides its own runtime; Vite bundles the WASM and CSS.
+      // Testing Library also enters through test setup and helpers.
+      ignoredDependencies: [
+        '@testing-library/jest-dom',
+        '@testing-library/react',
+        'electron',
+        'libavoid-js',
+        'tw-animate-css',
+        'tw-shimmer',
+      ],
+    }),
+  },
+  {
+    files: [
+      'libs/evidence-{acceptance,protocol,runtime,schema}/**/package.json',
+    ],
+    rules: dependencyChecks({
+      ignoredFiles: [
+        vitestConfig,
+        '{projectRoot}/**/*.spec.ts',
+        '{projectRoot}/tests/**',
+      ],
+    }),
+  },
+  {
+    files: [`${desktopReactLibraries}/**/package.json`],
+    rules: dependencyChecks({
+      ignoredFiles: [
+        vitestConfig,
+        '{projectRoot}/**/*.spec.{ts,tsx}',
+        '{projectRoot}/**/*.test.{ts,tsx}',
+      ],
+    }),
+  },
+  {
+    files: ['libs/desktop/contracts/**/package.json'],
+    rules: dependencyChecks({ ignoredFiles: [] }),
+  },
+  {
+    files: ['libs/desktop/testing/**/package.json'],
+    rules: dependencyChecks({
+      ignoredFiles: [vitestConfig, '{projectRoot}/vitest.setup.ts'],
+    }),
+  },
+  {
+    files: ['libs/evidence-canvas-interaction/**/package.json'],
+    // The pinned upstream tarball has no semver range for Nx to compare.
+    rules: dependencyChecks({ ignoredDependencies: ['libavoid-js'] }),
+  },
+  {
+    files: ['libs/evidence-evals/**/package.json'],
+    // The provider only imports Promptfoo types; the CLI is a dev tool.
+    rules: dependencyChecks({ ignoredDependencies: ['promptfoo'] }),
+  },
+);

@@ -7,7 +7,6 @@ nxProjects:
 nxTargets:
   - cli:build
 covers:
-  - examples.lock.json
   - apps/cli/src/commands/story.ts
 ---
 
@@ -42,4 +41,4 @@ Start at `.evidence/INDEX.md`. Open `.evidence/delivery/release/openapi.json` fo
 
 Follow the application repository for environment requirements, the pinned CLI and service and browser acceptance. [Procurement README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
 
-For more models, optional downloads of pinned snapshots and independent verification results, see [Examples and Workflows](./examples).
+For more models and instructions for running each example, see [Examples and Workflows](./examples).

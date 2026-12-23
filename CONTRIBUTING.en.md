@@ -30,7 +30,6 @@ Contributions to code, documentation, runnable examples, and modeling evaluation
 git clone https://github.com/evidence-modeling/Evidence.git
 cd Evidence
 pnpm install --frozen-lockfile
-pnpm api:setup          # Optional: required for direct source-checkout API diffs
 pnpm nx build cli       # Builds the unified `evidence` CLI
 pnpm docs:dev           # Starts the local bilingual VitePress documentation server
 ```
@@ -40,13 +39,13 @@ pnpm docs:dev           # Starts the local bilingual VitePress documentation ser
 > - `pnpm-workspace.yaml` sets `nodeLinker: hoisted` so Electron Forge can bundle runtime dependencies reliably.
 > - Declare runtime dependencies in the `package.json` of the package that imports them; keep internal workspace dependencies on `workspace:*`.
 > - Workspace libraries resolve directly from `src/` via the `@evidence/source` export condition. Custom bundlers or test runners that omit this condition silently fall back to `dist/`.
-> - Deleting `node_modules` clears the cached `oasdiff` binary; rerun `pnpm install` and `pnpm api:setup` afterward. See [ENVIRONMENT.md](ENVIRONMENT.md) for full details.
+> - Keep optional dependencies enabled to install the native `oasdiff` for your platform. See [ENVIRONMENT.md](ENVIRONMENT.md).
 
 ---
 
 ## 2. Finding Your Way Around (C4 Single Source of Truth)
 
-Container boundaries, library rings, and dependency edges across all 32 Nx projects (`apps/`, `libs/evidence-*`, `libs/desktop/*`) are maintained exclusively in the **LikeC4 model** rather than duplicated in prose tables:
+The **LikeC4 model** describes the system and its containers. Use `pnpm graph` to inspect dependencies between current Nx projects.
 
 - **Architecture & Pipeline Guides**: [System Architecture Overview (C4 Model)](https://evidence-modeling.github.io/Evidence/en/architecture/) (covering Schema & IO → Model & CEL → OpenAPI 3.1 Projection → Black-Box Acceptance).
 - **C4 Model Source**: [docs/architecture/](docs/architecture/likec4.config.json) (run `npx likec4 start docs/architecture` to explore interactively).
@@ -58,14 +57,13 @@ Container boundaries, library rings, and dependency edges across all 32 Nx proje
 
 Run the narrowest targeted check during iteration (for example `pnpm nx test cli`), then run the relevant gate commands before opening a PR:
 
-| Command                                                | Scope                                                                             | Notes                                                                    |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `pnpm check`                                           | Workspace-wide `lint` + `typecheck`                                               | Required for all TypeScript changes                                      |
-| `pnpm test`                                            | Workspace-wide unit & integration tests                                           | Nx provisions `oasdiff` automatically                                    |
-| `pnpm boundaries:drill`                                | Cross-layer dependency and forbidden-write checks                                 | Verifies architectural boundaries hold                                   |
-| `pnpm c4:check && pnpm c4:test`                        | LikeC4 model, official bilingual interactive sites, PNG exports & Nx graph parity | Run `pnpm exec nx sync` after adding/removing packages or changing edges |
-| `pnpm docs:build`                                      | Bilingual VitePress build and internal broken-link check                          | Required when editing `apps/docs/`; preview via `pnpm docs:preview`      |
-| `pnpm desktop:package && pnpm desktop:verify-packaged` | Packaged desktop binary, ACP, and MCP smoke tests                                 | Requires a display; run before building installers                       |
+| Command                                                | Scope                                                    | Notes                                                               |
+| ------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------- |
+| `pnpm check`                                           | Workspace-wide `lint` + `typecheck`                      | Required for all TypeScript changes                                 |
+| `pnpm test`                                            | Workspace-wide unit & integration tests                  | Includes native API comparisons                                     |
+| `pnpm schemas:generate`                                | Regenerate JSON schemas from contracts                   | Commit the generated files with their sources                       |
+| `pnpm docs:build`                                      | Bilingual VitePress build and internal broken-link check | Required when editing `apps/docs/`; preview via `pnpm docs:preview` |
+| `pnpm desktop:package && pnpm desktop:verify-packaged` | Packaged desktop binary, ACP, and MCP smoke tests        | Requires a display; run before building installers                  |
 
 > [!TIP]
 > Preview the next desktop SemVer tag (`vX.Y.Z`) and release notes with `pnpm release:desktop:dry-run`. See [the desktop release workflow](.agents/skills/desktop-release/SKILL.md).
@@ -87,12 +85,12 @@ Changes to prompts in `libs/evidence-agent`, default model presets, or the Pi ru
 
 `pnpm install` sets up local Git hooks in development. If installation skips lifecycle scripts in an existing checkout, run `pnpm prepare`. On commit, `pre-commit` checks formatting and lints affected projects without rewriting files. It checks uncommitted changes, including unstaged edits. The `commit-msg` hook validates the message. If formatting fails, run `pnpm format`, review the changes, then stage them again. Run `pnpm format:check` to check the whole workspace.
 
-Before a push, the hooks lint and typecheck changes against `origin/main` and verify module boundaries and C4 architecture. To run the Nx checks early, use `pnpm affected:check --base=origin/main`. Override the hook's base with `NX_BASE` as needed. For a WIP branch, `SKIP_PRE_PUSH=1 git push` skips the local push checks; PR CI still validates formatting, commit messages, global consistency, and static tasks for affected projects.
+Before a push, the hook runs lint and typecheck on projects affected since `origin/main`. Run `pnpm affected:check --base=origin/main` to check early, or set `NX_BASE` to change the baseline. `SKIP_PRE_PUSH=1 git push` skips local checks for a WIP branch. PR CI still checks formatting, commit messages, project references, generated schemas and affected projects.
 
 1. **Conventional Commits**: Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(story): ...`, `fix(cli): ...`, `docs(site): ...`, `ci(docs): ...`). Desktop releases derive `apps/desktop/CHANGELOG.md` from these commit types.
 2. **Keep Docs in Sync**:
    - Update both `/` and `/en/` pages under `apps/docs/` and `README*.md` in the same PR whenever user-facing CLI flags, DSL fields, shortcuts, AI/MCP settings, or telemetry options change.
-   - Update examples in their own repositories. Install the root-pinned version using `scripts/install-evidence`. Re-export the affected workspaces with `scripts/evidence story --export` and `scripts/evidence export`, and run `scripts/evidence export --verify`. Pass `--workspace` for nested workspaces. Once the example change is merged, update its public commit SHA in [examples.lock.json](examples.lock.json). Use the [independent example workflow](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml) to check that snapshot.
+   - Update examples in their own repositories. Install the root-pinned version using `scripts/install-evidence`. Re-export the affected workspaces with `scripts/evidence story --export` and `scripts/evidence export`, and run `scripts/evidence export --verify`. Pass `--workspace` for nested workspaces.
    - Do not hand-edit generated pages in `openwiki/`. Refresh them via `openwiki code --update --print` or the manual [OpenWiki Update workflow](.github/workflows/openwiki-update.yml).
 3. **Pull Requests**: Branch off `main`, keep commits focused, and list the exact verification commands and results in [the PR template](.github/PULL_REQUEST_TEMPLATE.md).
 

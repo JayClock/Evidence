@@ -111,7 +111,6 @@ function connect(
   );
   const supervisor = createCliSupervisor({
     directory,
-    native: path.resolve(directory, '../oasdiff/oasdiff'),
     executable: process.execPath,
     drafts,
   });
@@ -160,7 +159,6 @@ it('routes a single-use review to its initiating window and ignores late approva
   );
   const supervisor = createCliSupervisor({
     directory,
-    native: path.resolve(directory, '../oasdiff/oasdiff'),
     drafts: root,
     executable: process.execPath,
     resolveLaunchSpec: async () => ({

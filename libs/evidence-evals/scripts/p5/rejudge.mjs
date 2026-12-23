@@ -8,17 +8,14 @@ import {
   fullBatches,
   grader,
   model,
-} from '../../../../tools/evals/batches.mjs';
-import { approvedConfig } from '../../../../tools/evals/release-gate.mjs';
-import {
-  judgeAttempts,
-  judgeReliability,
-} from '../../../../tools/evals/judge-attempts.mjs';
+} from '../release/batches.mjs';
+import { approvedConfig } from '../release/release-gate.mjs';
+import { judgeAttempts, judgeReliability } from '../release/judge-attempts.mjs';
 import {
   applyBlindReview,
   prepareBlindReview,
   collectBlindReview,
-} from '../../../../tools/evals/blind-review.mjs';
+} from '../release/blind-review.mjs';
 
 const save = (file, value) =>
   writeFileSync(file, JSON.stringify(value, null, 2), {

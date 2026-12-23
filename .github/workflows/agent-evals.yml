@@ -3,7 +3,6 @@ name: Agent evaluations
 on:
   pull_request:
     paths:
-      - 'tools/evals/**'
       - 'libs/evidence-agent/**'
       - 'libs/evidence-sensors/**'
       - 'libs/evidence-mcp/**'
@@ -61,12 +60,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
       - name: Run offline evaluation checks
         env:
           REVISION: ${{ inputs.revision || github.sha }}
         run: >-
-          node tools/evals/release-gate.mjs --checkout --revision "$REVISION"
+          node libs/evidence-evals/scripts/release/release-gate.mjs --checkout --revision "$REVISION"
           --output "$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --stage local
       - name: Summarize the PR scope
         if: always()
@@ -105,7 +103,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
       - name: Run the pinned evaluation
         env:
           REVISION: ${{ inputs.revision }}
@@ -136,7 +133,7 @@ jobs:
           if [[ "$STAGE" == formal ]]; then
             args+=(--calibration "$CALIBRATION" --baseline "$BASELINE" --policy "$POLICY")
           fi
-          node tools/evals/release-gate.mjs "${args[@]}"
+          node libs/evidence-evals/scripts/release/release-gate.mjs "${args[@]}"
           if [[ "$STAGE" == formal ]]; then
             jq -e --arg revision "$REVISION" '.stage == "formal" and .revision == $revision and .gate == "passed" and .decision.gate == "passed" and .decision.performance.gate == "passed" and .decision.expectedTasks == 127 and .decision.observedTasks == 127 and (.runId | length > 0) and (.policy.sha256 | length == 64) and (.calibration.sha256 | length == 64)
               and .roundCalibration.gate == "completed"

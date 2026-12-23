@@ -22,20 +22,7 @@
       "layer:orchestration",
       "platform:node",
       "scope:sensors"
-    ],
-    "targets": {
-      "test": {
-        "dependsOn": [
-          "^build",
-          {
-            "projects": [
-              "workspace"
-            ],
-            "target": "api-setup"
-          }
-        ]
-      }
-    }
+    ]
   },
   "dependencies": {
     "@evidence/acceptance": "workspace:*",

@@ -1,11 +1,11 @@
 ## Environment
 
-The workspace uses Node.js and pnpm. `pnpm install` installs workspace dependencies. Nx provisions the pinned native `oasdiff` for tests that need it. Run `pnpm api:setup` separately only when invoking native API compatibility checks directly from a source checkout. HTTP acceptance uses Playwright API Testing with local Node fixtures and no browser binaries. No Go toolchain or Docker is required locally.
+The workspace uses Node.js and pnpm. `pnpm install` installs workspace dependencies. Keep optional dependencies enabled so `@oasdiff/oasdiff` installs the native comparator for your platform. HTTP acceptance uses Playwright API Testing with local Node fixtures and no browser binaries. No Go toolchain or Docker is required locally.
 
 - The model checks, derived documents and API projection are TypeScript commands in `libs/`. See [ENVIRONMENT.md](ENVIRONMENT.md).
 - There is no skill tree. The modeling instructions and the JSON Schemas ship inside the libraries that read them, so a project only holds its `.evidence/` sources and the desktop discovers no instructions from a working copy.
 
-The [examples](docs/examples.en.md) are independent Git repositories. From the Evidence root, run `pnpm examples:fetch commodity-rfp` with one or more explicit keys from `examples.lock.json` to check out the named snapshots in the ignored `examples/` directory. Run `pnpm examples:fetch --check commodity-rfp` to check the named local checkout offline. Work on model changes in the relevant example repository.
+The [examples](docs/examples.en.md) are independent Git repositories. Download or clone the relevant repository directly. Make and verify model changes there using its README and pinned CLI. Core tests use local fixtures.
 
 ## Workspace
 
@@ -14,7 +14,7 @@ One pnpm workspace, two directories: `apps/` (runnable) and `libs/` (TypeScript 
 - Declare a runtime dependency in the `package.json` of the project that imports it; the root manifest keeps dev tooling only.
 - A dependency on a workspace package uses `workspace:*`.
 - Workspace packages resolve from `src` through the `@evidence/source` export condition, so a bundler or test runner that omits it in `resolve.conditions` silently falls back to `dist`.
-- `node_modules/.cache` holds build caches (Nx, Vite) and the provisioned `oasdiff` installation. After deleting `node_modules`, rerun `pnpm install` and the setup command for any optional tool you use.
+- `node_modules/.cache` holds build caches (Nx, Vite). After deleting `node_modules`, rerun `pnpm install`.
 - See [docs/workspace-layout.md](docs/workspace-layout.md) before adding a package or a target.
 
 <!-- OPENWIKI:START -->

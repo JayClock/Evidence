@@ -36,8 +36,8 @@ import {
   motionEvidence,
 } from './workbench-motion.mjs';
 import pkg from '../package.json' with { type: 'json' };
-import { checkAppServer } from '../../../tools/cli-release/app-server-smoke.mjs';
-import { verifyHost } from '../../../tools/cli-release/host-bundle.mjs';
+import { checkAppServer } from '../../cli/scripts/app-server-smoke.mjs';
+import { verifyHost } from '../../cli/scripts/host-bundle.mjs';
 
 const {
   values: {
@@ -461,12 +461,16 @@ async function run() {
     }),
   );
   // Playwright _electron.launch requires the Node CLI inspector fuse. Attach only to Chromium.
-  const gui = launch([
-    '--remote-debugging-port=0',
-    ...(mac ? ['--use-mock-keychain'] : ['--password-store=basic']),
-    `--user-data-dir=${path.join(temp, 'profile')}`,
-    ...(platform === 'linux' && process.env.CI ? ['--no-sandbox'] : []),
-  ]);
+  const gui = launch(
+    [
+      '--remote-debugging-port=0',
+      ...(mac ? ['--use-mock-keychain'] : ['--password-store=basic']),
+      `--user-data-dir=${path.join(temp, 'profile')}`,
+      ...(platform === 'linux' && process.env.CI ? ['--no-sandbox'] : []),
+    ],
+    // The delivery preview must use the bundled binary, not a CLI override.
+    { EVIDENCE_OASDIFF_BIN: path.join(temp, 'must-not-run') },
+  );
   const stderr = createInterface({ input: gui.stderr });
   const listening = new Promise((resolve, reject) => {
     stderr.on('line', (line) => {

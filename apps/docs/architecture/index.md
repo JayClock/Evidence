@@ -20,7 +20,6 @@ nxTargets:
   - docs:build
 covers:
   - docs/architecture/*.c4
-  - docs/architecture/c4-snapshot.json
 ---
 
 # 系统架构总览（C4 Model）
@@ -29,7 +28,7 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
-Evidence 采用 **LikeC4 架构即代码（Architecture as Code）** 维护整套系统全景视图，并与 Nx 依赖图及四维 ESLint 边界规则保持自动化同步。本系列文档按 **“Schema 契约 → 模型构建与派生 → API 投影 → 用例编译与黑盒验收”** 拆分为四个核心模块，并在最后一节说明活架构防漂移机制。
+Evidence 用 **LikeC4** 维护系统架构视图，用 Nx 项目图查看实际包依赖。本系列文档按 **“Schema 契约 → 模型构建与派生 → API 投影 → 用例编译与黑盒验收”** 拆分为四个核心模块，并说明如何维护与构建架构图。
 
 ---
 
@@ -57,7 +56,7 @@ Evidence 采用 **LikeC4 架构即代码（Architecture as Code）** 维护整�
 
 ## 3. 四维架构约束与 Nx 包分层
 
-`eslint.config.mjs` 与各子包清单通过四组 `nx.tags` 强制单向依赖，并由 `pnpm boundaries:drill` 进行负向验证（确认越界导入必然导致 `nx lint` 失败）：
+各子包在 `nx.tags` 中声明边界，`eslint.config.mjs` 配置的 `@nx/enforce-module-boundaries` 规则在运行 `nx lint` 时检查跨包导入：
 
 | 维度                       | 取值与边界语义                                                                                            | 典型包                                                                                                                       |
 | :------------------------- | :-------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
@@ -122,5 +121,5 @@ CLI 将单次导出和持续同步交给 Runtime。Runtime 等待在途发布完
 | **模块二**     | [模型构建、CEL 派生与静态门禁](/architecture/model-and-derivation) | `evidence-model-core`、`evidence-fulfillment`、`evidence-model-session`、`evidence-cel`、`evidence-canvas-interaction` | 算子 / CEL 规则 → `DomainGraph`、`ModelSession`、`FmCheckReport`、`SensorReport` / `DiagnosticIndex` |
 | **模块三**     | [OpenAPI 3.1 与超媒体投影](/architecture/api-projection)           | `evidence-api`                                                                                                         | 已校验模型和故事 → `EvidenceApiSnapshot`、OpenAPI 3.1、`topology.json`                               |
 | **模块四**     | [用例编译、契约比对与黑盒验收](/architecture/acceptance-and-gates) | `evidence-acceptance-compiler`、`evidence-acceptance`、`evidence-delivery-pipeline`                                    | 领域故事 + 投影路由 → 验收清单、负向派生用例、`oasdiff` & HTTP/Fuzz 报告                             |
-| **防漂移治理** | [活架构治理与防漂移机制](/architecture/living-docs)                | `docs/architecture/*.c4`、`tools/architecture/`                                                                        | LikeC4 单模型源 + Nx 图双向漂移门禁（`pnpm c4:check`）                                               |
+| **架构图维护** | [Living C4：维护架构图](/architecture/living-docs)                 | `docs/architecture/*.c4`、`apps/docs/scripts/`                                                                         | LikeC4 模型与翻译 → 双语交互站与 PNG                                                                 |
 | **Agent 驾驭** | [Agent 驾驭架构与自进化闭环](/architecture/agent-harness)          | `evidence-agent`、`evidence-sensors`、`evidence-mcp`、`evidence-evals`                                                 | 隔离提示词 + 禁用内置文件工具 + 原生传感器 + Promptfoo 三轮回归 / 消融                               |

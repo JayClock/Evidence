@@ -10,15 +10,6 @@
 
 在桌面端打开自己的工作区，或用内置模板新建项目。查看公开模型时，到下表的案例仓库选择 **Code → Download ZIP**，也可以克隆仓库，再打开包含 `.evidence/` 的目录。订单演进的 `v1` 和 `v2` 是同一仓库中的两个工作区。
 
-如需核对指定快照，请在 Evidence 仓库根目录准备 Git、Node.js 22.22.2 或更新的 22.x 版本和 pnpm，再从 [examples.lock.json](../examples.lock.json) 中选一个或多个名称。省略名称时，命令会显示用法并退出。
-
-```sh
-pnpm examples:fetch commodity-rfp
-pnpm examples:fetch --check commodity-rfp
-```
-
-命令按指定的提交将案例检出到 `examples/`。`--check` 离线核对本地 HEAD 和工作区是否与锁定值一致。干净且已匹配的工作区保留当前分支。切换到不同提交需要干净的工作区和分离的 HEAD。采购锁定快照早于 Spring Boot 应用，本地检出也可能有更新的版本。运行完整应用请查阅[采购案例当前的 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)。
-
 ## 前端接入
 
 后端部署前，按[采购签约与场景回放](../apps/docs/guide/examples.md#采购签约与场景回放)选择 TypeScript 类型、本地 HTTP 服务或 MSW。在独立会话中分别回放签约和禁填字段拒绝，验收时切回真实测试服务。
@@ -54,7 +45,3 @@ pnpm examples:fetch --check commodity-rfp
 - 完整采购应用提供服务与浏览器验收入口。[采购应用 README](https://github.com/evidence-modeling/example-commodity-rfp#readme)
 
 订单和货运案例使用 Node.js 22.22.2 或更新的 22.x 版本。在各自仓库根目录运行 `scripts/install-evidence` 与 `scripts/evidence --version`。输出应为 `evidence/<版本>`，版本与仓库根目录的 `.evidence-cli-version` 一致。业务命令与测试环境以案例 README 为准。
-
-## 独立快照验证
-
-独立作业在临时目录检出指定提交，安装本次运行固定的 CLI 版本，检查已声明的模型范围、流程、故事内容和导出字节。纯材料仓库只检查文件完整性。手动运行时选择一个锁文件中的名称或 `all`，也可打开定时运行记录，下载各案例的结果和日志。应用与浏览器测试由各案例仓库执行，结果中附对应的 Actions 链接。[Evidence 案例验证](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml)

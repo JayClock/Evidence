@@ -24,6 +24,6 @@
 
 - [ ] Code changes pass targeted `pnpm check` / `pnpm test` without weakening assertions. / 代码改动通过相关检查与测试。
 - [ ] User-facing CLI, DSL, desktop, AI/MCP, or telemetry changes are synced across `apps/docs/` (both `/` and `/en/`), `README*.md`, and affected example repositories. / 对外能力变更已同步双语文档站、README 与受影响案例。
-- [ ] Affected workspaces were re-exported and verified with their pinned CLI. Example snapshot results and application acceptance results are linked when run. / 已用固定版本的 CLI 重新导出并验证受影响的工作区。已执行的案例快照与应用验收附结果链接。
+- [ ] Affected workspaces were re-exported and verified with their pinned CLI. Link to any model and application checks run in the example repositories. / 已用固定版本的 CLI 重新导出并验证受影响的工作区。附上在案例仓库执行的模型检查与应用验收结果链接。
 - [ ] Prompt, model, or Pi runtime changes include corresponding `libs/evidence-evals` evaluation results. / 提示词、模型或 Pi 运行时变更已附 `evals` 结果。
 - [ ] Confirmed no API keys, confidential contracts, or private source material were committed. / 已确认未提交密钥、真实合同或私有资料。

@@ -33,7 +33,6 @@ it('projects the saved workspace, runs steps in a window-owned chain, and reject
   const host = createCliSupervisor({
     directory,
     executable: process.execPath,
-    native: path.resolve(directory, '../oasdiff/oasdiff'),
     drafts: root,
   });
   try {
@@ -203,9 +202,10 @@ it('carries prerequisite write protection from Desktop through the Runtime proto
 });
 
 it('cancels a dispatched chain write through the CLI without erasing its K3 record', async () => {
-  const directory =
-    process.env.P6_TEST_CLI_DIR ??
-    path.resolve(import.meta.dirname, '../../../../dist/cli-host');
+  const directory = path.resolve(
+    import.meta.dirname,
+    '../../../../dist/cli-host',
+  );
   const root = mkdtempSync(path.join(tmpdir(), 'query cancel '));
   copyPaymentWorkspace(root, true);
   const disconnected = vi.fn();
@@ -217,8 +217,7 @@ it('cancels a dispatched chain write through the CLI without erasing its K3 reco
   });
   const host = createCliSupervisor({
     directory,
-    executable: process.env.P6_TEST_CLI_EXE ?? process.execPath,
-    native: path.resolve(directory, '../oasdiff/oasdiff'),
+    executable: process.execPath,
     drafts: root,
     async resolveProfiles(origins, roles) {
       expect(origins).toEqual([origin]);

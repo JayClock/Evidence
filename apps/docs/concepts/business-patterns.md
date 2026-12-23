@@ -4,7 +4,6 @@ description: 按业务意图选择履约结构，沿锁定的案例故事核对�
 docType: concept
 covers:
   - libs/evidence-model-core/src/archetypes/catalog.ts
-  - examples.lock.json
 ---
 
 # 业务模式库
@@ -28,7 +27,7 @@ covers:
 
 ## 按业务意图查找模式 {#patterns}
 
-每个故事链接都指向 [examples.lock.json](https://github.com/evidence-modeling/Evidence/blob/main/examples.lock.json) 中的完整提交 SHA。链接中的数字是故事报告或端到端旅程的步骤编号。关联只覆盖所列步骤支持的结构。填写自己的条款时，以本项目的材料为准。也可[按案例反查模式](../guide/examples#patterns-by-example)。内置匹配可离线运行，无需下载案例。
+故事链接指向对应案例仓库的具体提交。链接中的数字是故事报告或端到端旅程的步骤编号。关联只覆盖所列步骤支持的结构。填写自己的条款时，以本项目的材料为准。也可[按案例反查模式](../guide/examples#patterns-by-example)。内置匹配可离线运行，无需下载案例。
 
 ### 询价报价 {#request-quote}
 

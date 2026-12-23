@@ -167,7 +167,7 @@ In the freight dispatch example, unloading receipts in the transport contract dr
 
 ## Business Examples
 
-Browse the independent model repositories in the [example index](docs/examples.en.md). Check a pinned snapshot on demand or open the scheduled [example verification results](https://github.com/evidence-modeling/Evidence/actions/workflows/examples.yml).
+Browse the independent model repositories in the [example index](docs/examples.en.md). Follow each repository’s README to download, run and verify its examples.
 
 | Level                                                      | Example                                                                                                 | Patterns Demonstrated                                                                                                                                                                       |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -224,7 +224,6 @@ Browse the full documentation at [https://evidence-modeling.github.io/Evidence/e
 │   ├── desktop/      # Electron + React Flow modeling workbench
 │   └── docs/         # Bilingual VitePress site (including bilingual C4 diagrams)
 ├── libs/             # Layered TypeScript libraries (see docs/architecture/ for C4 model)
-├── examples.lock.json # Commits for the example repositories fetched into examples/
 ├── docs/             # LikeC4 single source of truth (docs/architecture/) & engineering specs
 └── openwiki/         # Generated source-code architecture wiki
 ```

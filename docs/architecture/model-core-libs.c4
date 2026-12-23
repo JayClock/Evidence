@@ -204,7 +204,7 @@ model {
       -[inproc]-> evidence.libs.evidence-model-core 'Identifies model manifests for comparison'
       -[testdep]-> evidence.libs.evidence-model-session 'Exercises authored changes in acceptance tests'
       -[http]-> target-service 'Runs Playwright HTTP acceptance steps'
-      -[subprocess]-> external-tooling 'Runs oasdiff 1.38.0 for compatibility'
+      -[subprocess]-> external-tooling 'Runs oasdiff 1.46.0 for compatibility'
     }
 
     evidence-delivery-pipeline = component 'evidence-delivery-pipeline' {
