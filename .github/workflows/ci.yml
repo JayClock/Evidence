@@ -56,6 +56,13 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: pnpm exec commitlint --from "$PR_BASE_SHA" --to "$PR_HEAD_SHA" --verbose
+      - name: Install Chromium and CJK fonts for affected LikeC4 exports
+        run: |
+          docs=$(pnpm exec nx show projects --affected --projects docs --json)
+          if jq -e 'length > 0' <<< "$docs"; then
+            pnpm exec playwright install --with-deps --only-shell chromium
+            sudo apt-get install -y fonts-noto-cjk
+          fi
       - name: Lint, typecheck and build affected projects
         run: pnpm exec nx affected -t lint,typecheck,build
 
