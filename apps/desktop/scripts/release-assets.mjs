@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
+import { hash } from 'node:crypto';
+import { checksumLine } from '../../../.github/scripts/release/checksums.mjs';
 import {
   copyFile,
   mkdir,
@@ -17,15 +17,9 @@ export const releaseDir = fileURLToPath(
 );
 export const targets = ['darwin-arm64', 'darwin-x64', 'linux-x64', 'win32-x64'];
 
-export async function sha256(file) {
-  const hash = createHash('sha256');
-  for await (const chunk of createReadStream(file)) hash.update(chunk);
-  return hash.digest('hex');
-}
-
-export function checkAssetSet(target, names) {
+function patterns(target) {
   const [platform, arch] = target.split('-');
-  const expected = {
+  return {
     darwin: [
       new RegExp(`-${arch}\\.dmg$`),
       new RegExp(`-darwin-${arch}-.+\\.zip$`),
@@ -33,24 +27,54 @@ export function checkAssetSet(target, names) {
     win32: [/\.exe$/, /-full\.nupkg$/, /^RELEASES$/],
     linux: [/\.deb$/, /\.rpm$/],
   }[platform];
-  assert(
-    expected &&
-      names.length === expected.length &&
-      expected.every((pattern) => names.some((name) => pattern.test(name))),
-    `Unexpected assets for ${target}: ${names.join(', ')}`,
+}
+
+function checkAssetSet(platforms, names) {
+  const expected = platforms.flatMap(patterns);
+  for (const name of names) {
+    const index = expected.findIndex((pattern) => pattern.test(name));
+    assert(index >= 0, `Unexpected asset: ${name}`);
+    expected.splice(index, 1);
+  }
+  assert.equal(
+    expected.length,
+    0,
+    `Incomplete assets for ${platforms.join(', ')}`,
+  );
+}
+
+export function verifyGithubAssets(checksums, assets, includeManifest) {
+  const expected = new Map();
+  for (const line of checksums.trimEnd().split(/\r?\n/)) {
+    const row = /^([0-9a-f]{64}) {2}([\w.+-]+)$/.exec(line);
+    assert(row && !expected.has(row[2]), `Invalid checksum row: ${line}`);
+    expected.set(row[2], `sha256:${row[1]}`);
+  }
+  checkAssetSet(targets, [...expected.keys()]);
+  // A draft retry replaces the old manifest after the installers pass.
+  if (includeManifest)
+    expected.set('SHA256SUMS.txt', `sha256:${hash('sha256', checksums)}`);
+  for (const { name, digest } of assets) {
+    if (!includeManifest && name === 'SHA256SUMS.txt') continue;
+    assert(
+      expected.has(name) && expected.get(name) === digest,
+      `GitHub asset mismatch: ${name}`,
+    );
+    expected.delete(name);
+  }
+  assert.equal(
+    expected.size,
+    0,
+    `Missing assets: ${[...expected.keys()].join(', ')}`,
   );
 }
 
 export async function inventory(dir, target) {
   const manifest = `SHA256SUMS-${target}.txt`;
   const names = (await readdir(dir)).filter((name) => name !== manifest).sort();
-  checkAssetSet(target, names);
+  checkAssetSet([target], names);
   return (
-    await Promise.all(
-      names.map(
-        async (name) => `${await sha256(path.join(dir, name))}  ${name}\n`,
-      ),
-    )
+    await Promise.all(names.map((name) => checksumLine(path.join(dir, name))))
   ).join('');
 }
 

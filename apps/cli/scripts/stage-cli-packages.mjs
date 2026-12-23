@@ -18,13 +18,13 @@ import {
 import path from 'node:path';
 import { build } from 'esbuild';
 import { VERSION } from '@evidence/protocol';
+import { checksumLine } from '../../../.github/scripts/release/checksums.mjs';
+import { releaseInfo } from '../../../.github/scripts/release/version.mjs';
 import {
   cliName,
   cliVersion,
-  hashFile,
   npm,
   readJson,
-  releaseTag,
   root,
   stageDir as npmStage,
   tarballDir,
@@ -34,7 +34,7 @@ import {
 const host = process.argv.includes('--host');
 const stageDir = host ? path.join(root, 'dist/cli-stage') : npmStage;
 const version = await cliVersion();
-releaseTag(version);
+releaseInfo('cli', version);
 const cliDir = path.join(stageDir, 'cli');
 const dist = path.join(cliDir, 'dist');
 const repo = 'https://github.com/evidence-modeling/Evidence';
@@ -172,14 +172,9 @@ if (host) {
       .join('\n') !== files.sort().join('\n')
   )
     throw new Error(`Unexpected contents in ${result.filename}.`);
-  const digest = await hashFile(
-    path.join(tarballDir, filename),
-    'sha256',
-    'hex',
-  );
   await writeFile(
     path.join(tarballDir, 'SHA256SUMS.txt'),
-    `${digest}  ${filename}\n`,
+    await checksumLine(path.join(tarballDir, filename)),
   );
   console.log(filename);
 }

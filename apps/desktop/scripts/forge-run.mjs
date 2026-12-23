@@ -16,7 +16,7 @@ const { values } = parseArgs({
     platform: { type: 'string', default: process.platform },
     'skip-package': { type: 'boolean' },
     unsigned: { type: 'boolean' },
-    'dry-run': { type: 'boolean' },
+    'dry-run': { type: 'boolean', default: process.env.NX_DRY_RUN === 'true' },
   },
 });
 const { platform, arch } = values;
@@ -31,11 +31,7 @@ const forge = fileURLToPath(
 );
 const flags = [command, `--platform=${platform}`, `--arch=${arch}`];
 if (values['skip-package']) flags.push('--skip-package');
-if (
-  command === 'publish' &&
-  (values['dry-run'] || process.env.NX_DRY_RUN === 'true')
-)
-  flags.push('--dry-run');
+if (command === 'publish' && values['dry-run']) flags.push('--dry-run');
 execFileSync(process.execPath, [forge, ...flags], {
   cwd: desktop,
   stdio: 'inherit',

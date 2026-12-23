@@ -41,7 +41,7 @@ jobs:
       - name: Compare CLI and stdio workspaces and interrupt writes
         run: |
           node apps/desktop/tests/parity/faults.mjs
-          node --test --test-concurrency=2 apps/desktop/tests/desktop-bundle.test.mjs apps/desktop/tests/parity/*.test.mjs apps/cli/scripts/host-bundle.test.mjs
+          node --test --test-concurrency=2 apps/desktop/tests/desktop-bundle.test.mjs apps/desktop/tests/parity/*.test.mjs apps/cli/scripts/*.test.mjs .github/scripts/release/*.test.mjs
           node apps/desktop/tests/parity/paired-rpc.mjs
       - name: Verify the paired desktop runtime
         run: pnpm nx run desktop:verify-packaged -- --check-build --runtime-only
@@ -100,8 +100,8 @@ jobs:
         env:
           EVIDENCE_VERIFY_DESKTOP: '1'
         run: |
-          pnpm release:cli:stage
-          xvfb-run -a pnpm release:cli:smoke
+          pnpm nx run cli:stage-packages
+          xvfb-run -a pnpm nx run cli:smoke-tarball
       - name: Keep installed CLI reports
         if: always()
         uses: actions/upload-artifact@v4

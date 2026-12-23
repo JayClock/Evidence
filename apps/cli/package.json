@@ -52,6 +52,18 @@
           "{workspaceRoot}/dist/npm-release"
         ]
       },
+      "smoke-tarball": {
+        "command": "node apps/cli/scripts/smoke-tarballs.mjs",
+        "cache": false
+      },
+      "nx-release-publish": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "options": {
+          "command": "node apps/cli/scripts/publish.mjs",
+          "forwardAllArgs": false
+        }
+      },
       "test": {
         "dependsOn": [
           "build"

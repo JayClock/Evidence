@@ -66,7 +66,7 @@ pnpm docs:dev           # 本地预览中英双语文档站
 | `pnpm desktop:package && pnpm desktop:verify-packaged` | 打包后的桌面应用、ACP 与 MCP 冒烟验证 | 需图形显示环境；制作安装包前执行                         |
 
 > [!TIP]
-> 桌面发版前可用 `pnpm release:desktop:dry-run` 预览下一个版本号、SemVer 标签（`vX.Y.Z`）及自动生成的变更条目。详见 [桌面发版指南](.agents/skills/desktop-release/SKILL.md)。
+> 用 `pnpm nx release --groups=desktop --skip-publish --dry-run` 预览桌面版本、标签和变更记录。预览 CLI 时改用 `--groups=cli`。详见[桌面发版指南](.agents/skills/desktop-release/SKILL.md)和 [CLI 发版指南](.github/cli-release.md)。
 
 ---
 

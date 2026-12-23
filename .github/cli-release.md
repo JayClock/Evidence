@@ -12,11 +12,15 @@ Run from a clean checkout with Node.js 22.22.2 or later and the pinned pnpm:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm release:cli:stage
-pnpm release:cli:smoke
+pnpm nx run cli:stage-packages
+pnpm nx release publish --groups=cli --dry-run
+pnpm nx run cli:smoke-tarball
 ```
 
-The smoke script checks `SHA256SUMS.txt`, then installs the staged CLI tarball
+The publish preview verifies the staged tarball against `SHA256SUMS.txt` and
+prints the package, version and npm dist-tag without contacting npm. It does
+not build or replace the tarball. The smoke test independently checks the
+checksum, then installs the staged CLI tarball
 into an isolated global prefix. It downloads runtime dependencies, including
 native oasdiff, from the public npm registry with optional dependencies enabled
 and lifecycle scripts disabled. It verifies the native oasdiff version and
@@ -37,23 +41,26 @@ that matrix. The `cli-tarballs` artifact contains one `.tgz` and `SHA256SUMS.txt
    `NPM_TOKEN` in the `npm` environment with permission to publish the CLI and
    bypass 2FA. Remove the secret after the trusted publisher is configured.
    Both paths use npm provenance.
-3. Log into npm as a release maintainer and run preflight against the proposed
-   version. It checks git tag conflicts, npm scope membership and existing package
-   write access, version conflicts, and local packaging. It does not prove that
-   CI's trusted publisher or token is configured correctly.
+3. Synchronize the CLI tags and preview with Nx. On a clean `main`, run the
+   separate preflight with the exact version from the preview. It checks the
+   remote baseline, CLI tags and public registry without requiring npm login.
+   It does not build a package or verify CI's publishing permissions. Rehearse
+   the package separately as described above.
 
    ```sh
-   pnpm release:cli:preflight 0.1.0-rc.1
-   pnpm nx release 0.1.0-rc.1 --groups=cli --first-release --skip-publish --dry-run
+   pnpm nx release 0.1.0-rc.2 --groups=cli --skip-publish --dry-run
+   pnpm release:preflight cli 0.1.0-rc.2
    ```
 
-4. Remove `--dry-run` when ready; include `--first-release` only for the first
-   release. Review the version in `apps/cli/package.json`, the matching section
+4. After approval, repeat the exact Nx command without `--dry-run`, keeping
+   `--skip-publish`. Review `apps/cli/package.json`, the matching section
    in `apps/cli/CHANGELOG.md`, and the generated `cli-v<version>` tag. Push the
-   release commit and then push that tag to start the workflow. Do not use
-   `nx release publish` or publish directly from `apps/cli`.
+   release commit and then push only that tag to start the workflow. Never
+   publish from `apps/cli` or run a live publish locally.
 
-The workflow verifies the tag and publishes the tested CLI tarball with `next`
+After all smoke tests pass, the workflow downloads the original artifact and
+runs `pnpm nx release publish --groups=cli`. It verifies the tag and checksum
+and publishes the tested CLI tarball with `next`
 for prereleases or `latest` for stable releases. After publishing a prerelease,
 check the installation and confirm that `latest` did not change:
 

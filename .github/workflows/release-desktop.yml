@@ -40,6 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
       cli: ${{ steps.binding.outputs.cli }}
     steps:
@@ -52,16 +53,18 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - id: version
-        run: node .github/scripts/desktop-release.mjs verify
       - &install
         run: pnpm install --frozen-lockfile
+      - id: version
+        run: node .github/scripts/release/verify.mjs desktop
       - name: Compare the bundled host with the public CLI release
         id: binding
         if: github.event_name == 'push' || (!inputs.draft && !inputs.skip_publish_release)
         run: |
           pnpm nx run cli:stage-host
-          node .github/scripts/desktop-release.mjs bind-cli
+          node .github/scripts/release/desktop-release.mjs bind-cli
+        env:
+          RELEASE_PRERELEASE: ${{ steps.version.outputs.prerelease }}
       - name: Lint and typecheck
         run: pnpm nx run-many -t lint,typecheck
       - name: Run workspace tests
@@ -83,8 +86,11 @@ jobs:
       - if: ${{ !inputs.skip_publish_release }}
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+          RELEASE_PRERELEASE: ${{ needs.verify.outputs.prerelease }}
           RELEASE_CLI: ${{ needs.verify.outputs.cli }}
-        run: node .github/scripts/desktop-release.mjs prepare
+        run: node .github/scripts/release/desktop-release.mjs prepare
 
   build-and-publish:
     needs: [verify, prepare-release]
@@ -116,7 +122,10 @@ jobs:
             ~\AppData\Local\electron\Cache
           key: electron-${{ matrix.target }}-${{ hashFiles('pnpm-lock.yaml') }}
       - *install
-      - run: node .github/scripts/desktop-release.mjs preview-version
+      - if: github.event_name == 'workflow_dispatch' && (inputs.draft || inputs.skip_publish_release)
+        env:
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+        run: node .github/scripts/release/desktop-release.mjs preview-version
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y rpm fakeroot dpkg xvfb
       - name: Import Apple signing identity
@@ -172,7 +181,7 @@ jobs:
           if [[ "$SKIP_PUBLISH" == true ]]; then
             pnpm nx run desktop:make -- --arch=${{ matrix.arch }} --skip-package
           else
-            pnpm nx release publish --projects=desktop -- --arch=${{ matrix.arch }} --skip-package
+            pnpm nx release publish --groups=desktop -- --arch=${{ matrix.arch }} --skip-package
           fi
       - uses: actions/upload-artifact@v4
         with:
@@ -187,7 +196,7 @@ jobs:
           rm -f "$RUNNER_TEMP/desktop.p12" "$RUNNER_TEMP/desktop.pfx"
 
   finalize-release:
-    needs: build-and-publish
+    needs: [verify, build-and-publish]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -198,7 +207,8 @@ jobs:
           path: release-artifacts
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/desktop-release.mjs finalize
+          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
+        run: node .github/scripts/release/desktop-release.mjs finalize
       - uses: actions/upload-artifact@v4
         with:
           name: checksums
