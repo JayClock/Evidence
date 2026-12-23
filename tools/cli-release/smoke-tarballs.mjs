@@ -85,8 +85,13 @@ async function smokeInstalledCli({ registry, env, npmArgs, version }) {
       ...npmArgs,
       `${cliName}@${version}`,
     ],
-    // The isolated prefix and empty cache require a full dependency download.
-    { cwd: project, env, timeout: 600_000, maxBuffer: 4 * 1024 * 1024 },
+    {
+      cwd: project,
+      env,
+      // Hosted cold installs share the smoke job's 25-minute limit with the checks.
+      timeout: process.env.GITHUB_ACTIONS === 'true' ? 0 : 600_000,
+      maxBuffer: 4 * 1024 * 1024,
+    },
   );
   const windows = process.platform === 'win32';
   const globalModules = path.join(
