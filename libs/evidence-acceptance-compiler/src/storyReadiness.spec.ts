@@ -5,6 +5,7 @@ import {
 } from '@evidence/api/delivery';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { createDomainGraph } from '@evidence/model-core';
+import { acceptancePlanSchema } from './acceptancePlanSchema.js';
 import { projectCompiledExample } from './compiledExamples.js';
 import { projectAcceptanceTests } from './projectSuite.js';
 import { AcceptanceCompileError } from './storyCompiler.js';
@@ -148,6 +149,12 @@ it('identifies legal parameter sources and aliases on the acceptance frontier', 
     undefined,
     { isolatePrefixes: true },
   ).storyReadiness[0]!;
+  const exported = acceptancePlanSchema.shape.data.shape.storyReadiness.parse(
+    JSON.parse(JSON.stringify([readiness])),
+  );
+  expect(exported[0]?.steps.at(-1)?.ownGaps).toEqual(
+    readiness.steps.at(-1)?.ownGaps,
+  );
   expect(readiness.steps.at(-1)?.ownGaps).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
