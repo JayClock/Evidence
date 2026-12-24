@@ -2,10 +2,11 @@ import { type RenameSemanticTerm } from './SemanticTermChip';
 import { PictogramTerms } from './PictogramSentenceRow';
 import { originLabel, ValueProvenancePopover } from './ValueProvenancePopover';
 import { ArrowRight, BookOpen, CodeXml, FileText, Route } from 'lucide-react';
-import { type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import {
   type DocumentCardField,
   type FlowGapSlot,
+  type StoryBusinessChange,
   type StoryScene,
   type StoryStepDiff,
 } from '@evidence/model-core';
@@ -17,6 +18,12 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   cn,
 } from '@evidence/desktop-ui-kit';
 
@@ -107,6 +114,72 @@ function ReceiptFields({
   );
 }
 
+function BusinessChangesTable({
+  changes,
+}: {
+  changes: readonly StoryBusinessChange[];
+}) {
+  const captionId = useId();
+  return (
+    <div
+      role="region"
+      aria-labelledby={captionId}
+      tabIndex={0}
+      className="overflow-x-auto border-t border-border px-1.5 focus-visible:outline-ring"
+    >
+      <Table className="min-w-64">
+        <caption id={captionId} className="px-2 py-2 text-start font-medium">
+          业务状态变化{' '}
+          <span className="font-normal text-muted-foreground">· 离线演练</span>
+        </caption>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">业务对象</TableHead>
+            <TableHead scope="col">字段</TableHead>
+            <TableHead scope="col">变化前</TableHead>
+            <TableHead scope="col">变化后</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {changes.map(
+            ({
+              entityRef,
+              entityLabel,
+              instanceId,
+              field,
+              fieldLabel,
+              beforeLabel,
+              afterLabel,
+              source,
+            }) => (
+              <TableRow key={JSON.stringify([entityRef, instanceId, field])}>
+                <TableHead scope="row" className="h-auto py-1 align-top">
+                  {entityLabel}
+                  <span className="block font-normal text-muted-foreground">
+                    {instanceId}
+                  </span>
+                </TableHead>
+                <TableCell>
+                  {fieldLabel}
+                  <span className="block text-muted-foreground">
+                    {source.kind === 'capability-observation'
+                      ? '能力观测样本'
+                      : source.event === 'on_deadline'
+                        ? '演练时钟触发规则'
+                        : '凭证触发规则'}
+                  </span>
+                </TableCell>
+                <TableCell className="tabular-nums">{beforeLabel}</TableCell>
+                <TableCell className="tabular-nums">{afterLabel}</TableCell>
+              </TableRow>
+            ),
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
 export const StorySceneSheet = ({
   scene,
   compact = false,
@@ -145,7 +218,13 @@ export const StorySceneSheet = ({
   exampleGapRange?: { fromStep: number; toStep: number };
 }) => {
   const { activity, documentCard, timing, narrative } = scene;
-  const { isBreach, submittedFields, systemFields, submittedBy } = documentCard;
+  const {
+    isBreach,
+    submittedFields,
+    systemFields,
+    submittedBy,
+    businessChanges,
+  } = documentCard;
   const fields = [...submittedFields, ...systemFields];
   const activeField = fields.find(({ name }) => name === selectedField);
   const keyRule = fields.find(
@@ -432,6 +511,9 @@ export const StorySceneSheet = ({
                 : '尚无示例填报明细。'}
             </p>
           )}
+          {businessChanges?.length ? (
+            <BusinessChangesTable changes={businessChanges} />
+          ) : null}
           {!!deletedFields?.length && (
             <ul
               aria-label="已删除的字段"
