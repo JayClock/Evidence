@@ -47,6 +47,7 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 | `get_api_diff`                | Compares live API projections against the session baseline. Pass `proposedPatches` to simulate changes, or set `refreshSensors: true` to refresh diagnostics first. Neither option edits the model or accepts a baseline.                                                                            |
 | `get_api_topology`            | Reads the context ownership, business routes, and dependencies of selected APIs, not the business context map.                                                                                                                                                                                       |
 | `get_api_network_next_hops`   | Finds entrypoints by `roleRef`; add a `routeId` for navigation links and action metadata.                                                                                                                                                                                                            |
+| `preview_flow_rename`         | Previews a title or technical ID change for an explicitly typed source, returning exact field paths and a `previewRevision`.                                                                                                                                                                         |
 | `preview_openapi_contract`    | Projects the OpenAPI 3.1 contract in memory without writing release artifacts.                                                                                                                                                                                                                       |
 
 ### 3. Guarded Model Mutation Operators (Write)
@@ -55,7 +56,7 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | Model growth                  | `grow_domain`, `grow_contract`, `grow_fulfillment`, `trace_evidence`                                                              |
 | Objects and relationships     | `upsert_entities`, `delete_entities`, `upsert_relationships`, `delete_relationships`                                              |
-| Stories and rules             | `upsert_stories`, `delete_stories`, `mutate_rules`                                                                                |
+| Stories and rules             | `upsert_stories`, `delete_stories`, `rename_flow`, `mutate_rules`                                                                 |
 | Model information             | `update_model_manifest`                                                                                                           |
 | Business review and variation | `record_assumptions`, `resolve_assumptions`, `upsert_dispute_playbacks`, `spawn_variation_story`, `roleify_and_invert_dependency` |
 
@@ -66,6 +67,8 @@ Use `grow_contract` to establish a contract and its channel. `signedFromProposal
 Use `trace_evidence` to add requests, earlier confirmations, supporting records, boundary capabilities, and field sources. `supportingEvidences[].anchorRef` overrides the default anchor per item, and `completionRules` attaches completion decisions to requests. An explicit reference involving a new supporting record suppresses its automatic anchor link; when you need both links, include the anchor's reference in top-level `tracesTo`.
 
 Use `grow_domain` for a self-hosted aggregate. Save stories, examples, journeys, assumptions, and dispute playbacks with `upsert_stories`. If the first story uses a Thing anchored by the contract or channel, seed it in `fixtures` and reference the fixture ID in the relevant step's `basedOn`. These five writes return a `sensorBlockers` summary.
+
+To change a display title without changing its ID, call `preview_flow_rename` with `{ "rename": { "source": { "kind": "journey", "id": "finance" }, "mode": "title", "newTitle": "Finance journey" } }`. Use `mode: "id"` and `newId` only when migrating the technical ID. Review and confirm the impact, then pass the returned `rename` and `previewRevision` unchanged to `rename_flow`. Preview again if the model changes. One undo restores the model changes. External links, scripts, integrations, and previously produced files are not migrated.
 
 Pass arrays to general edits. For example, this call renames one entity and updates its notes in a single transaction.
 

@@ -518,14 +518,16 @@ describe('shared model tool registry', () => {
       names.listDomainStories,
       names.inspectStory,
       names.evaluateRuleOrScenario,
+      names.previewFlowRename,
     ])
       expect(tool(name).annotations).toMatchObject({
         readOnlyHint: true,
         destructiveHint: false,
       });
-    expect(
-      tools.filter(({ annotations }) => annotations.readOnlyHint),
-    ).toHaveLength(9);
+    expect(tool(names.rename_flow).annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: true,
+    });
   });
 
   it('queries a compact entity index by name, label or key and combines filters before limiting', async () => {

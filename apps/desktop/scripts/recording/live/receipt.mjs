@@ -23,6 +23,7 @@ const reads = new Set([
   'get_api_diff',
   'get_api_topology',
   'get_api_network_next_hops',
+  'preview_flow_rename',
   'preview_openapi_contract',
   'run_stage_gate',
 ]);

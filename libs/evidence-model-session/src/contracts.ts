@@ -6,6 +6,7 @@ import {
   DomainIdSchema,
   DomainJourneyASTSchema,
   DomainStoryASTSchema,
+  FlowRenameCommitSchema,
   RoleifyConfirmationIntentSchema,
   VariationKindSchema,
 } from '@evidence/schema';
@@ -30,6 +31,8 @@ import { EntityRefSchema } from './mutations/resolveRef.js';
 import { TraceEvidenceInputSchema } from './mutations/traceEvidence.js';
 import { nonEmptyText } from './operators/inputSchemas.js';
 import { RenameUbiquitousTermInputSchema } from './operators/renameUbiquitousTerm.js';
+export { previewFlowRename } from './operators/renameFlow.js';
+
 export const operatorContracts = {
   grow_domain: {
     name: 'grow_domain',
@@ -111,6 +114,13 @@ export const operatorContracts = {
     description:
       '在模型、故事、假设和争议中同步一个业务对象名称或故事动作，保留所有标识和引用。',
     inputSchema: RenameUbiquitousTermInputSchema,
+  },
+  rename_flow: {
+    name: 'rename_flow',
+    label: modelOperatorLabel('rename_flow'),
+    description:
+      '按明确类型和 ID 重命名已有故事或旅程。先用 preview_flow_rename 查看影响，经用户确认后原样传回 rename 和 previewRevision。mode=title 只改标题；mode=id 迁移模型内引用，不更新外部消费者。',
+    inputSchema: FlowRenameCommitSchema,
   },
   delete_entities: {
     name: 'delete_entities',

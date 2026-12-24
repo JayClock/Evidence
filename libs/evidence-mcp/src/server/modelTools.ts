@@ -36,6 +36,10 @@ import {
   searchModelEntities,
   storyInspectionParameters,
 } from './modelQueries.js';
+import {
+  flowRenamePreviewTool,
+  previewFlowRenameToolName,
+} from './flowRenameTool.js';
 export type {
   ModelPatchRequest,
   ModelPatchResult,
@@ -65,6 +69,7 @@ export const MODEL_TOOL_NAMES = {
   listDomainStories: 'list_domain_stories',
   inspectStory: 'inspect_story',
   evaluateRuleOrScenario: 'evaluate_rule_or_scenario',
+  previewFlowRename: previewFlowRenameToolName,
   ...(Object.fromEntries(
     operatorDefinitions.map(({ name }) => [name, name]),
   ) as {
@@ -783,6 +788,7 @@ export const createModelTools = (
       run: async (input) =>
         json(evaluateRuleOrScenario(await ports.loadDocument(), input)),
     }),
+    define(flowRenamePreviewTool(ports)),
     ...operatorTools,
   ];
 };

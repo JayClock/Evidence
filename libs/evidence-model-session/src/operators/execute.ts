@@ -66,7 +66,10 @@ export function executeOperator(
     (draft) => {
       try {
         // Generated reads can refer to an edited prefix. Refresh them from the final story draft.
-        const sync = maintainReads && operator !== 'delete_stories';
+        const sync =
+          maintainReads &&
+          operator !== 'delete_stories' &&
+          operator !== 'rename_flow';
         const editing =
           sync &&
           command.operator === 'upsert_stories' &&
@@ -109,7 +112,8 @@ export function executeOperator(
           error instanceof Error ? error.message : '模型算子被拒绝。',
         );
       }
-      reopenChangedEvidence(document, draft);
+      // A pure rename moves the evidence pointers, not the reviewed proof.
+      if (operator !== 'rename_flow') reopenChangedEvidence(document, draft);
       DomainModelDocumentSchema.parse(draft);
     },
   );
@@ -122,5 +126,6 @@ export function executeOperator(
     patches: toJsonPatches(patches),
     inversePatches: toJsonPatches(inversePatches),
     ...documentChanges(document, next),
+    ...(operator === 'rename_flow' && { createdIds: [] }),
   };
 }
