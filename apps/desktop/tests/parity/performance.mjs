@@ -42,8 +42,8 @@ const count = Number(process.argv[2] ?? 30),
 assert(Number.isSafeInteger(count) && count > 0);
 const mode = process.argv[3] ?? 'fresh';
 assert(
-  ['fresh', 'same', 'alternate', 'delivered'].includes(mode),
-  'Expected fresh, same, alternate or delivered',
+  ['fresh', 'same', 'alternate', 'delivered', 'stories'].includes(mode),
+  'Expected fresh, same, alternate, delivered or stories',
 );
 const report = {
   mode,
@@ -61,6 +61,55 @@ const report = {
 const save = () =>
   writeFileSync(join(run, 'performance.json'), JSON.stringify(report, null, 2));
 const last = new Set();
+
+// Observe the first receipt independently of editor shell and font readiness.
+async function measureStories(dashboard, root, sampleIndex) {
+  const start = performance.now();
+  const [page] = await Promise.all([
+    dashboard.context().waitForEvent('page'),
+    dashboard.evaluate(
+      (path) => window.evidenceAPI.projects.openEditorWindow(path),
+      root,
+    ),
+  ]);
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const story = page.getByRole('region', { name: '业务故事', exact: true });
+    const direct = page.getByRole('treeitem', { name: /^主线 · 直接签约/ });
+    const quoted = page.getByRole('treeitem', { name: /经询价报价签约(?!：)/ });
+    const step = (id) =>
+      story.locator(
+        `[data-story-step-key="${id}#sign"] [data-story-step-toggle]`,
+      );
+    const visible = (locator) =>
+      locator
+        .waitFor({ state: 'visible', timeout: 30000 })
+        .then(() => performance.now());
+    const [tree, first, analyzed] = await Promise.all([
+      visible(direct),
+      visible(step('direct-order')),
+      visible(story.and(page.locator('[data-story-analysis="ready"]'))),
+    ]);
+    const switchAt = performance.now();
+    await quoted.click();
+    const switched = await visible(step('order-from-quotation'));
+    await direct.click();
+    const returned = await visible(step('direct-order'));
+    if (sampleIndex === 0)
+      await story.screenshot({ path: join(run, 'story.png') });
+    return {
+      treeMs: tree - start,
+      firstStepMs: first - start,
+      treeToStepMs: Math.max(0, first - tree),
+      analysisMs: analyzed - start,
+      firstSwitchMs: switched - switchAt,
+      cachedReturnMs: returned - switched,
+    };
+  } finally {
+    await page.close({ runBeforeUnload: true });
+    if (!page.isClosed()) await page.waitForEvent('close');
+  }
+}
 try {
   await withDesktop(
     new AbortController().signal,
@@ -71,7 +120,10 @@ try {
       const pid = (
         await cdp.send('SystemInfo.getProcessInfo')
       ).processInfo.find((item) => item.type === 'browser').id;
-      const fixture = await copyFixture(temp, 'procurement');
+      const fixture = await copyFixture(
+        temp,
+        mode === 'stories' ? 'commodity-rfp' : 'procurement',
+      );
       const resources =
         process.platform === 'darwin'
           ? resolve(
@@ -98,7 +150,7 @@ try {
           '.evidence/model/entities/evidence-contract--agreement.json',
         );
       const read = () => JSON.parse(readFileSync(file(), 'utf8'));
-      const id = read().id;
+      const id = mode === 'stories' ? undefined : read().id;
       assert(
         (
           await dashboard.evaluate(() =>
@@ -126,6 +178,15 @@ try {
       for (let i = 0; i < count + warmup; i++) {
         root = roots[i % dirs];
         if (mode === 'fresh') cpSync(fixture, root, { recursive: true });
+        if (mode === 'stories') {
+          const sample = await measureStories(dashboard, root, i - warmup);
+          previousClose = performance.now();
+          for (const child of children(pid).pids) last.add(child);
+          if (i >= warmup) report.samples.push(sample);
+          console.log(i, JSON.stringify(sample));
+          save();
+          continue;
+        }
         const t = performance.now();
         let pageCreated;
         dashboard.context().once('page', () => {

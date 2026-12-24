@@ -57,12 +57,10 @@ it('projects the saved workspace, runs steps in a window-owned chain, and reject
     const agent = agentClient(bridge);
     agent.bind(root, handle, 0);
     const { story, chainDebug } = workspaceQueries(agent, bridge);
-    const input = { rootPath: root, revision: 0, preferredFlowId: 'payment' };
-    const saved = await story.load(input);
-    const flow = saved.selected?.flow;
-    if (!flow) throw Error('missing flow');
+    const input = { rootPath: root, revision: 0, flowId: 'payment' };
+    const { flow, projection } = await story.read(input);
     expect(flow.steps.length).toBeGreaterThan(1);
-    expect(saved.selected?.projection.scenes.length).toBeGreaterThan(0);
+    expect(projection.scenes[0]?.stepRef).toBe('payment#signed');
     expect(
       await story.step({
         rootPath: root,
@@ -72,11 +70,9 @@ it('projects the saved workspace, runs steps in a window-owned chain, and reject
       }),
     ).toHaveProperty('preview');
     await expect(
-      story.load({ ...input, rootPath: '/foreign' }),
+      story.read({ ...input, rootPath: '/foreign' }),
     ).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
-    await expect(
-      story.load({ ...input, preferredFlowId: ' ' }),
-    ).rejects.toThrow();
+    await expect(story.read({ ...input, flowId: ' ' })).rejects.toThrow();
     const impact = await host.invoke(1, handle, 'story.deleteImpact', {
       revision: 0,
       storyId: 'payment',
@@ -122,7 +118,7 @@ it('projects the saved workspace, runs steps in a window-owned chain, and reject
       operator: 'update_model_manifest',
       input: { name: 'changed' },
     });
-    await expect(story.load(input)).rejects.toThrow('REVISION_CONFLICT');
+    await expect(story.read(input)).rejects.toThrow('REVISION_CONFLICT');
     await expect(chainDebug.resetSession(id)).rejects.toThrow(
       'REVISION_CONFLICT',
     );
@@ -499,33 +495,39 @@ it.each([
   },
 );
 
-it('lets independent projections complete out of order within one bound revision', async () => {
-  let release: (data: unknown) => void = () => undefined;
-  const request = vi.fn(async (_channel: string, ...args: unknown[]) => {
-    if (
-      args[1] === 'story.project' &&
-      (args[2] as { flowId: string }).flowId === 'slow'
-    )
-      return new Promise((resolve) => {
-        release = resolve;
-      });
-    return { revision: 7, data: { flows: [] } };
+it('lets independent story reads complete out of order within one bound revision', async () => {
+  const slowData = deferred<unknown>();
+  const result = (flowId: string) => ({
+    revision: 7,
+    data: {
+      flow: { flowId },
+      projection: { flowId, storyTitle: flowId },
+    },
   });
-  const bridge = workspaceBridge(request, () => () => undefined);
+  const bridge = workspaceBridge(
+    async (_channel, _handle, method, params) => {
+      if (method !== 'story.read') return { revision: 7, data: {} };
+      const request = parseRequest(method, {
+        ...(params as object),
+        sessionId: 'window',
+      });
+      if (request.method !== 'story.read') throw Error('Unexpected request');
+      return request.params.flowId === 'slow'
+        ? slowData.promise
+        : result('fast');
+    },
+    () => () => undefined,
+  );
   const agent = agentClient(bridge);
   agent.bind('/fixture', 'window', 7);
   const { story } = workspaceQueries(agent, bridge);
   const input = { rootPath: '/fixture', revision: 7 };
-  const slow = story.load({ ...input, preferredFlowId: 'slow' });
-  await expect(story.load(input)).resolves.toMatchObject({ flows: [] });
-  release({ revision: 7, data: { flows: [] } });
-  await expect(slow).resolves.toMatchObject({ flows: [] });
-  expect(request).toHaveBeenLastCalledWith(
-    'workspace:invoke',
-    'window',
-    'story.project',
-    { revision: 7, flowId: undefined },
+  const slow = story.read({ ...input, flowId: 'slow' });
+  await expect(story.read({ ...input, flowId: 'fast' })).resolves.toEqual(
+    result('fast').data,
   );
+  slowData.resolve(result('slow'));
+  await expect(slow).resolves.toEqual(result('slow').data);
 });
 
 it('forwards only story locators and discards a receipt from a different revision or closed binding', async () => {
@@ -555,7 +557,7 @@ it('forwards only story locators and discards a receipt from a different revisio
     variantId: 'alternative',
     checkpointId: 'checkpoint',
   });
-  await story.load({ ...input, ...extra, preferredFlowId: 'journey' });
+  await story.read({ ...input, ...extra });
   expect(invoke.mock.calls.slice(1)).toEqual([
     [
       'workspace:invoke',
@@ -587,7 +589,7 @@ it('forwards only story locators and discards a receipt from a different revisio
     [
       'workspace:invoke',
       'old-handle',
-      'story.project',
+      'story.read',
       { revision: 7, flowId: 'journey' },
     ],
   ]);
@@ -598,7 +600,7 @@ it('forwards only story locators and discards a receipt from a different revisio
   const pending = preview(input);
   const oldStory = deferred<unknown>();
   invoke.mockReturnValueOnce(oldStory.promise);
-  const pendingStory = story.load(input);
+  const pendingStory = story.read(input);
   agent.bind(rootPath, 'new-handle', 7);
   invoke.mockResolvedValueOnce({
     revision: 7,
@@ -609,7 +611,10 @@ it('forwards only story locators and discards a receipt from a different revisio
     analysis: { modelDigest: 'new' },
   });
   old.resolve({ revision: 7, data: { revision: 7, modelDigest: 'old' } });
-  oldStory.resolve({ revision: 7, data: { flows: [] } });
+  oldStory.resolve({
+    revision: 7,
+    data: { flow: { flowId: 'journey' }, projection: { flowId: 'journey' } },
+  });
   await expect(pendingStory).rejects.toThrow('STALE_RESPONSE');
   await expect(pending).resolves.toMatchObject({
     success: false,

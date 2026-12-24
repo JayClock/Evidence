@@ -2,17 +2,18 @@ import { renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { projectDeliverables } from '@evidence/delivery-pipeline';
 import { useStoryNavigation } from '@evidence/desktop-feature-story';
-import { buildFmCheckReport, projectModelStories } from '@evidence/model-core';
+import {
+  applyStoryAnalysis,
+  buildFmCheckReport,
+  createStoryIndex,
+  projectModelStories,
+} from '@evidence/model-core';
 import {
   readWorkspaceConfig,
   resolveWorkspaceConfig,
 } from '@evidence/model-io';
 import { createModelSession, executeOperator } from '@evidence/model-session';
-import {
-  loadStorySnapshot,
-  previewDelivery,
-  startChainDebug,
-} from '@evidence/runtime';
+import { previewDelivery, startChainDebug } from '@evidence/runtime';
 import type { DomainModelDocument } from '@evidence/schema';
 import {
   procurementReviewRoot,
@@ -39,12 +40,8 @@ const strictDelivery = (document: DomainModelDocument) =>
     ),
   });
 
-const loadStory = (document: DomainModelDocument) =>
-  loadStorySnapshot({
-    rootPath: procurementReviewRoot,
-    document,
-    preferredFlowId: directOrderId,
-  });
+const readStory = (document: DomainModelDocument) =>
+  createStoryIndex(document).read(directOrderId);
 
 const confirm = (id: string) => ({
   operator: 'resolve_assumptions' as const,
@@ -211,12 +208,21 @@ it.each(storyLensScenarios)(
     }
     if (scenario === 'normal') {
       expect(document).toEqual(baseDocument);
-      expect(selected!.projection.scenes[0]?.documentCard.calculation).toBe(
+      const raw = readStory(draft).projection;
+      expect(raw.prefixProgress).toBeUndefined();
+      const analysis = preview.storyAnalysis?.find(
+        ({ flowId }) => flowId === directOrderId,
+      );
+      if (!analysis) throw Error('Missing direct order analysis');
+      const analyzed = applyStoryAnalysis(raw, analysis);
+      expect(analyzed.prefixProgress).toMatchObject({
+        totalCount: 7,
+        compiledCount: 7,
+      });
+      expect(analyzed.scenes[0]?.documentCard.calculation).toBe(
         '订单总价 = 3 件 × ¥15.00 = ¥45.00',
       );
-      expect(
-        selected!.projection.scenes[0]?.documentCard.systemFields,
-      ).toContainEqual(
+      expect(analyzed.scenes[0]?.documentCard.systemFields).toContainEqual(
         expect.objectContaining({
           name: 'total_amount_minor',
           value: '¥45.00',
@@ -288,9 +294,7 @@ it('keeps review targets independent, requires human confirmation, and preserves
     baseDocument,
     revision: 1,
   });
-  const { flows } = projectModelStories(current(), {
-    readiness: live.storyReadiness,
-  });
+  const { flows } = createStoryIndex(current());
   const { result, rerender } = renderHook(
     ({ document, reviewJump }) =>
       useStoryNavigation(document, flows, directOrderId, reviewJump),
@@ -368,10 +372,8 @@ it('D1 refuses payment confirmation with missing proof and reads the restored pr
   const original = payment.values.payment_proof_id;
   delete payment.values.payment_proof_id;
   // Missing required proof is an unsaved input; exercise the review guard without loading it.
-  const draft = projectModelStories(missingProof, {
-    preferredFlowId: directOrderId,
-  });
-  expect(draft.selected?.projection.disputes?.[0]?.proof).toMatchObject([
+  const draft = readStory(missingProof);
+  expect(draft.projection.disputes?.[0]?.proof).toMatchObject([
     { proofField: 'payment_proof_id', status: 'missing' },
   ]);
   expect(() => executeOperator(missingProof, acceptProof)).toThrow(
@@ -381,8 +383,8 @@ it('D1 refuses payment confirmation with missing proof and reads the restored pr
 
   expect(original).toBe(paymentProof);
   payment.values.payment_proof_id = original!;
-  const restored = await loadStory(missingProof);
-  expect(restored.selected?.projection.disputes).toMatchObject([
+  const restored = readStory(missingProof);
+  expect(restored.projection.disputes).toMatchObject([
     {
       status: 'pending_review',
       fieldTarget: {
@@ -429,8 +431,8 @@ it('D4 accepts computed payment proof, reopens on evidence change and restores t
       ],
     },
   }).document;
-  const story = await loadStory(withDerivedProof);
-  expect(story.selected?.projection.disputes?.[0]?.proof).toMatchObject([
+  const story = readStory(withDerivedProof);
+  expect(story.projection.disputes?.[0]?.proof).toMatchObject([
     {
       proofField: 'payment_proof_id',
       value: paymentProof,
@@ -468,8 +470,8 @@ it('D4 accepts computed payment proof, reopens on evidence change and restores t
     },
   });
   expect(session.getDocument().disputes?.[0]?.status).toBe('pending_review');
-  const changed = await loadStory(session.getDocument());
-  expect(changed.selected?.projection.disputes?.[0]?.proof).toMatchObject([
+  const changed = readStory(session.getDocument());
+  expect(changed.projection.disputes?.[0]?.proof).toMatchObject([
     {
       proofField: 'payment_proof_id',
       value: 'different-receipt',

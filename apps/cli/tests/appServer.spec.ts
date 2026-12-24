@@ -62,7 +62,7 @@ it('handles a split header, split UTF-8 and multiple frames and negotiates the p
   child.stdin.write(
     Buffer.concat([
       frame(0, 'shutdown'),
-      frame(1, 'initialize', { version: { major: 1, minor: 2 } }),
+      frame(1, 'initialize', { version: { major: 2, minor: 0 } }),
       frame(2, 'initialize', { version: VERSION, buildId: 'bad' }),
       hello.subarray(0, 12),
     ]),
@@ -72,7 +72,10 @@ it('handles a split header, split UTF-8 and multiple frames and negotiates the p
   await delay(10);
   child.stdin.write(hello.subarray(split));
   child.stdin.write(
-    Buffer.concat([frame(3, 'not.a.method'), frame(4, 'shutdown')]),
+    Buffer.concat([
+      frame(3, 'story.project', { sessionId: 's', revision: 0 }),
+      frame(4, 'shutdown'),
+    ]),
   );
   const results = await replies;
   await finished();
@@ -90,8 +93,13 @@ it('handles a split header, split UTF-8 and multiple frames and negotiates the p
   });
   expect(results[3]).toMatchObject({
     id: '采购',
-    result: { version: VERSION, maxFrameBytes: MAX_FRAME_BYTES },
+    result: {
+      version: VERSION,
+      maxFrameBytes: MAX_FRAME_BYTES,
+      capabilities: expect.arrayContaining(['story.read']),
+    },
   });
+  expect(results[3].result?.capabilities).not.toContain('story.project');
   expect(results.at(-1)?.result).toEqual({});
 });
 

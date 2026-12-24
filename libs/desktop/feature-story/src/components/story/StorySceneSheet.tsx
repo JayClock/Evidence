@@ -122,6 +122,7 @@ export const StorySceneSheet = ({
   systemFieldsExpanded,
   onSystemFieldsExpandedChange,
   onGapSlot,
+  exampleGapRange,
   onRename,
   editActivity,
 }: {
@@ -141,6 +142,7 @@ export const StorySceneSheet = ({
   systemFieldsExpanded?: boolean;
   onSystemFieldsExpandedChange?: (open: boolean) => void;
   onGapSlot?: (slot: FlowGapSlot) => void;
+  exampleGapRange?: { fromStep: number; toStep: number };
 }) => {
   const { activity, documentCard, timing, narrative } = scene;
   const { isBreach, submittedFields, systemFields, submittedBy } = documentCard;
@@ -192,6 +194,10 @@ export const StorySceneSheet = ({
     ? slots.filter(({ category }) => category === 'modeling')
     : [];
   const exampleSlots = slots.filter(({ category }) => category === 'example');
+  const canProposeExample =
+    exampleGapRange &&
+    scene.stepIndex >= exampleGapRange.fromStep &&
+    scene.stepIndex <= exampleGapRange.toStep;
   const deletedFields =
     diff &&
     Object.entries(diff.fieldDiffs).filter(
@@ -469,13 +475,18 @@ export const StorySceneSheet = ({
                   aria-label="演练数据缺口"
                   className="flex flex-col gap-2"
                 >
+                  {!canProposeExample && (
+                    <p className="text-muted-foreground">
+                      该步骤尚不在可补全示例的范围内。
+                    </p>
+                  )}
                   {exampleSlots.map((slot) => (
                     <Button
                       key={slot.slotId}
                       type="button"
                       variant="ghost"
                       className="h-auto justify-start text-start whitespace-normal"
-                      disabled={!onGapSlot}
+                      disabled={!onGapSlot || !canProposeExample}
                       onClick={() => onGapSlot?.(slot)}
                     >
                       {slot.label} · 拟定示例

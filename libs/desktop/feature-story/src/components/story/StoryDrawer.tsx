@@ -167,7 +167,6 @@ interface StoryDrawerProps {
     navigation: StoryEngineeringNavigation,
   ) => ReactNode;
   exampleProgress?: { exampleReady?: number; total: number };
-  hasDeliverySummary?: boolean;
   stepBlockLabel?: (sequence: number) => string | undefined;
   renderDiagnostics?: (scene: StoryScene, blocking: boolean) => ReactNode;
   reviewStrip?: ReactNode;
@@ -243,7 +242,6 @@ export const StoryDrawer = ({
   stepBlockLabel,
   renderDiagnostics,
   exampleProgress,
-  hasDeliverySummary,
   stageActions,
   commentListOpen: controlledCommentList,
   onCommentListClose,
@@ -293,7 +291,7 @@ export const StoryDrawer = ({
   }>(undefined);
   const [lostAnchor, setLostAnchor] = useState<string>();
   const scrollKey = playback.activeFlowId ?? '';
-  const { step, activeFlowId, projection } = playback;
+  const { step, activeFlowId, projection, analysis } = playback;
   const positionKey = JSON.stringify([activeFlowId, step?.ref]);
   const activeStep = activeReviewStep ?? step?.sequence;
   const [revealVersion, setRevealVersion] = useState(0);
@@ -423,9 +421,22 @@ export const StoryDrawer = ({
       )}
     </>
   );
-  const progress = projection?.prefixProgress;
+  const progress =
+    !playback.stale && analysis.kind === 'ready'
+      ? projection?.prefixProgress
+      : undefined;
   const frontier = progress?.frontierStepSequence;
   const rehearsal = rehearsalRangeOf(progress);
+  const hasReadiness = progress?.modelingReadyPrefixLength !== undefined;
+  const exampleReady = hasReadiness ? exampleProgress?.exampleReady : undefined;
+  const readyCount =
+    exampleReady ?? (hasReadiness ? progress.compiledCount : undefined);
+  const readyTotal =
+    exampleReady === undefined ? progress?.totalCount : exampleProgress?.total;
+  const analysisPending = analysis.kind === 'pending';
+  const analysisError = analysis.kind === 'error' ? analysis : undefined;
+  const gapAction =
+    !playback.stale && analysis.kind === 'ready' ? onGapSlot : undefined;
   const flowId = projection?.flowId;
   const scenes = projection?.scenes ?? [];
   const disputesByStep = new Map<
@@ -709,6 +720,7 @@ export const StoryDrawer = ({
     <section
       aria-label="业务故事"
       aria-busy={playback.loading}
+      data-story-analysis={analysis.kind}
       inert={collapsed}
       lang="zh-CN"
       className="flex h-full min-h-0 min-w-0 flex-col bg-background text-sm text-foreground @container/stage"
@@ -829,34 +841,48 @@ export const StoryDrawer = ({
                   />
                 </Button>
               )}
-              {(hasDeliverySummary || progress) && (
-                <span
-                  role="status"
-                  className="ms-auto flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground"
-                >
-                  {hasDeliverySummary ? '示例就绪' : '已编译'}{' '}
-                  {exampleProgress?.exampleReady === undefined &&
-                  hasDeliverySummary ? (
-                    <span>待检查</span>
-                  ) : (
-                    <>
-                      <strong className="font-semibold text-foreground">
-                        {exampleProgress?.exampleReady ??
-                          progress?.compiledCount}
-                        /{exampleProgress?.total ?? progress?.totalCount}
-                      </strong>{' '}
-                      步
-                      {exampleProgress?.exampleReady !== undefined &&
-                        exampleProgress.exampleReady ===
-                          exampleProgress.total && (
-                          <CircleCheck
-                            aria-hidden="true"
-                            className="ms-1 size-3.5 text-success"
-                          />
-                        )}
-                    </>
+              {title && (
+                <div className="ms-auto flex flex-wrap items-center gap-1 text-xs tabular-nums text-muted-foreground">
+                  {analysisPending && (
+                    <span role="progressbar" aria-label="正在分析示例就绪状态">
+                      正在分析示例就绪状态…
+                    </span>
                   )}
-                </span>
+                  <span role="status" className="flex items-center gap-1">
+                    {analysisError ? (
+                      <span title={analysisError.message}>
+                        示例就绪分析失败
+                      </span>
+                    ) : readyCount !== undefined ? (
+                      <>
+                        {exampleReady === undefined ? '已编译' : '示例就绪'}{' '}
+                        <strong className="font-semibold text-foreground">
+                          {readyCount}/{readyTotal}
+                        </strong>{' '}
+                        步
+                        {exampleReady !== undefined &&
+                          exampleReady === readyTotal && (
+                            <CircleCheck
+                              aria-hidden="true"
+                              className="ms-1 size-3.5 text-success"
+                            />
+                          )}
+                      </>
+                    ) : !analysisPending ? (
+                      '示例就绪状态未知'
+                    ) : null}
+                  </span>
+                  {analysisError?.retry && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      aria-description={analysisError.message}
+                      onClick={analysisError.retry}
+                    >
+                      重试就绪分析
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
             <div className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-x-2">
@@ -882,6 +908,21 @@ export const StoryDrawer = ({
         </header>
       )}
       {walkNotice}
+      {playback.loading || playback.stepLoading ? (
+        <div className="px-3 py-1 text-xs text-muted-foreground" role="status">
+          {playback.loading ? '正在读取故事…' : '正在读取步骤预览…'}
+        </div>
+      ) : playback.error || playback.stepError ? (
+        <div className="flex flex-wrap items-center gap-1 border-b border-warning-border bg-warning-subtle px-4 py-1 text-xs">
+          <span role="alert">
+            {playback.error ? '故事读取失败：' : '步骤预览读取失败：'}
+            <span>{playback.error ?? playback.stepError}</span>
+          </span>
+          <Button size="xs" variant="outline" onClick={playback.retry}>
+            重新读取
+          </Button>
+        </div>
+      ) : null}
       {lostAnchor === scrollKey && (
         <p role="status" className="px-3 py-1 text-xs text-muted-foreground">
           原阅读步骤已删除，请重新选择。
@@ -1065,7 +1106,8 @@ export const StoryDrawer = ({
                 })
               }
               renderDisputes={renderInlineDisputes}
-              onGapSlot={onGapSlot}
+              onGapSlot={gapAction}
+              exampleGapRange={rehearsal}
               systemFields={systemFields}
               onSystemFieldsChange={setSystemFields}
               renderWhatIf={(scene, actions) =>

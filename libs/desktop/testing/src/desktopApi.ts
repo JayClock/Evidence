@@ -24,9 +24,8 @@ import {
 import {
   previewJourneyStep,
   createDomainGraph,
+  createStoryIndex,
   projectModelStories,
-  resolveStoryTraces,
-  synthesizeStructuralFlows,
   type FlowScenarioTrace,
 } from '@evidence/model-core';
 import {
@@ -348,14 +347,14 @@ export const installDesktopApi = ({
   function storyStep(flowId: string, stepRef: string) {
     const source = readStorySource();
     const { document } = source;
-    const matches = (candidate: FlowScenarioTrace) =>
-      candidate.flowId === flowId;
     const flow =
-      ('flows' in source ? source.flows?.find(matches) : undefined) ??
-      resolveStoryTraces(document).find(matches) ??
-      synthesizeStructuralFlows(document, { gaps: [] }).find(matches);
-    const step = flow?.steps.find(({ ref }) => ref === stepRef);
-    if (!flow || !step) throw Error('STEP_NOT_FOUND');
+      'flows' in source
+        ? source.flows?.find((candidate) => candidate.flowId === flowId)
+        : undefined;
+    if (!flow)
+      return { document, ...createStoryIndex(document).step(flowId, stepRef) };
+    const step = flow.steps.find(({ ref }) => ref === stepRef);
+    if (!step) throw Error('STEP_NOT_FOUND');
     return { document, flow, step };
   }
   function snapshot() {
@@ -367,7 +366,7 @@ export const installDesktopApi = ({
     return {
       revision: live.revision,
       seq: live.revision,
-      flows: projectModelStories(live.document).flows,
+      flows: createStoryIndex(live.document).flows,
       persistedRevision: live.revision,
       sourceDigest: 'test',
       document: live.document,
@@ -901,10 +900,8 @@ export const installDesktopApi = ({
           evaluation: evaluateWhatIfTrigger(graph, flow, step, trigger),
         };
       },
-      load: async ({ preferredFlowId }) => ({
-        snapshotId: 'test-story',
-        ...projectModelStories(readStorySource().document, { preferredFlowId }),
-      }),
+      read: async ({ flowId }) =>
+        createStoryIndex(readStorySource().document).read(flowId),
     },
     system: {
       platform: 'darwin',

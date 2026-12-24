@@ -34,8 +34,8 @@ export function previewJourneyStep(
   document: DomainModelDocument,
   flow: FlowScenarioTrace,
   step: FlowStepTrace,
+  graph = createDomainGraph(document),
 ): JourneyStepPreview {
-  const graph = createDomainGraph(document);
   const established = new Set<string>();
   const fixtures = flow.fixtures.filter(({ ref, dependsOn }) => {
     if (!dependsOn.every((dependency) => established.has(dependency)))

@@ -1,7 +1,7 @@
 import type { StoryReviewFocus } from '@evidence/desktop-contracts/agentIpc';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   createEmptyDomainModel,
   type StoryReviewRequest,
@@ -12,6 +12,8 @@ import {
   projectModelStories,
   projectStoryFacts,
   resolveStoryTraces,
+  type FlowScenarioTrace,
+  type StoryFlowAnalysis,
 } from '@evidence/model-core';
 import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
 import {
@@ -22,6 +24,7 @@ import {
 import {
   useStoryPlayback,
   type StoryPlaybackController,
+  type StoryPlaybackOptions,
 } from '../../state/useStoryPlayback';
 import { STORY_REFRESH_DELAY } from '../../state/storyQueries';
 import { storyQueryTestProvider } from '../../../test-support/storyQueryProvider';
@@ -59,6 +62,7 @@ const setup = async ({
     | undefined,
   model = createDesktopStoryFixture(),
   initialFlow = storyFlow(),
+  initialAnalysis = undefined as StoryPlaybackOptions['analysis'],
   drawerPlayback = (playback: StoryPlaybackController) => playback,
 } = {}) => {
   vi.useFakeTimers();
@@ -77,39 +81,23 @@ const setup = async ({
   };
   const document = empty ? createEmptyDomainModel() : model;
   let source = document;
+  let flows: readonly FlowScenarioTrace[] = [];
   const api = installDesktopApi({
-    storySource: () => ({
-      document: source,
-      flows: [
-        flow,
-        ...resolveStoryTraces(source).filter((s) => s.kind === 'breach_branch'),
-      ],
-    }),
+    storySource: () => ({ document: source, flows }),
   });
-  api.story.load = vi.fn(async ({ preferredFlowId }) => {
-    const document = source;
-    const branches = resolveStoryTraces(document).filter(
-      (s) => s.kind === 'breach_branch',
-    );
-    const flows = empty ? [] : [flow, ...branches];
-    const selected =
-      flows.find((s) => s.flowId === preferredFlowId) ?? flows[0];
-    const review = projectModelStories(document, {
-      targetFlowId: selected?.flowId,
+  api.story.read = vi.fn(async ({ flowId }) => {
+    const selected = flows.find((trace) => trace.flowId === flowId);
+    if (!selected) throw Error('STORY_NOT_FOUND');
+    const review = projectModelStories(source, {
+      targetFlowId: flowId,
     }).selected?.projection;
     return {
-      snapshotId: crypto.randomUUID(),
-      flows,
-      ...(selected && {
-        selected: {
-          flow: selected,
-          projection: {
-            ...projectStoryFacts(selected, document),
-            disputes: review?.disputes,
-            variations: review?.variations,
-          },
-        },
-      }),
+      flow: selected,
+      projection: {
+        ...projectStoryFacts(selected, source),
+        disputes: review?.disputes,
+        variations: review?.variations,
+      },
     };
   });
   if (!withDeadline)
@@ -124,12 +112,28 @@ const setup = async ({
   const onConfigureAi = vi.fn();
   const onGapSlot = vi.fn();
   const onRehearsalPrefix = vi.fn();
-  const Harness = () => {
+  const Harness = ({
+    analysis,
+  }: {
+    analysis?: StoryPlaybackOptions['analysis'];
+  }) => {
     const [{ liveDocument, revision }, setLiveModel] = useState({
       liveDocument: document,
       revision: 0,
     });
     source = liveDocument;
+    flows = useMemo(
+      () =>
+        empty
+          ? []
+          : [
+              flow,
+              ...resolveStoryTraces(liveDocument).filter(
+                (trace) => trace.kind === 'breach_branch',
+              ),
+            ],
+      [liveDocument],
+    );
     const [lens, setLens] = useState(engineering);
     const reviewComments = useStoryReviewComments('drawer-test');
     const playback = useStoryPlayback({
@@ -137,6 +141,8 @@ const setup = async ({
       handle: 'drawer-test',
       rootPath: '/models/test',
       document: liveDocument,
+      flows,
+      analysis,
       revision,
       enabled: true,
     });
@@ -145,6 +151,10 @@ const setup = async ({
         <button onClick={() => setLens(!lens)}>切换视角</button>
         <StoryDrawer
           reviewComments={reviewComments}
+          flowTitle={
+            flows.find(({ flowId }) => flowId === playback.activeFlowId)
+              ?.flowTitle
+          }
           playback={drawerPlayback(playback)}
           aiConfigured={aiConfigured}
           onConfigureAi={onConfigureAi}
@@ -183,12 +193,17 @@ const setup = async ({
       </>
     );
   };
-  render(<Harness />, { wrapper: storyQueryTestProvider() });
+  const view = render(<Harness analysis={initialAnalysis} />, {
+    wrapper: storyQueryTestProvider(),
+  });
   await act(async () => {
     await vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY);
   });
   return {
     flow,
+    read: api.story.read,
+    updateAnalysis: (analysis: StoryPlaybackOptions['analysis']) =>
+      view.rerender(<Harness analysis={analysis} />),
     onDiscussWhatIf,
     onConfigureAi,
     onGapSlot,
@@ -256,7 +271,7 @@ describe('StoryDrawer', () => {
     );
   });
 
-  it('shows the flow title and progress without tabs or dispute chrome for a historical story', async () => {
+  it('shows historical story steps without implying unmeasured readiness', async () => {
     await setup({ engineering: false });
 
     expect(screen.getByRole('heading', { name: '采购履约流' })).toBeVisible();
@@ -270,11 +285,81 @@ describe('StoryDrawer', () => {
     expect(
       timeline.querySelectorAll('[data-story-step] [data-story-step-index]'),
     ).toHaveLength(0);
-    expect(screen.getByText('已编译', { exact: false })).toBeVisible();
+    expect(screen.getByText('示例就绪状态未知')).toBeVisible();
+    expect(screen.queryByText('已编译', { exact: false })).toBeNull();
     expect(screen.queryByLabelText('业务检查器')).toBeNull();
     expect(
       screen.queryByText(/争议待举证核对|这条业务流尚无争议考题/),
     ).toBeNull();
+  });
+
+  it('reads and navigates while analysis is pending, then updates the same body and draft', async () => {
+    const { flow, read, updateAnalysis } = await setup({
+      initialAnalysis: { kind: 'pending' },
+    });
+    expect(screen.getByText('正在分析示例就绪状态…')).toBeVisible();
+    expect(currentStep()).toHaveAttribute(
+      'data-story-step-key',
+      flow.steps[0]!.ref,
+    );
+    expect(screen.queryByRole('button', { name: /补全前/ })).toBeNull();
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: '下一步' })),
+    );
+    const step = currentStep();
+    expect(step).toHaveAttribute('data-story-step-key', flow.steps[1]?.ref);
+    fireEvent.click(screen.getByRole('button', { name: '添加修改意见' }));
+    const draft = screen.getByRole('textbox');
+    fireEvent.change(draft, { target: { value: '请核对交付期限' } });
+    const reading = screen.getByLabelText('故事阅读区');
+    reading.scrollTop = 42;
+    fireEvent.scroll(reading);
+    expect(draft).toHaveFocus();
+
+    updateAnalysis({
+      kind: 'ready',
+      flows: [
+        {
+          flowId: flow.flowId,
+          prefixProgress: {
+            compiledCount: 1,
+            totalCount: 3,
+            modelingReadyPrefixLength: 3,
+            rehearsalRange: { fromStep: 2, toStep: 3 },
+          },
+          gapSlots: [],
+          steps: [],
+        },
+      ],
+    });
+    expect(
+      screen.getByRole('button', { name: '补全前 3 步示例单据' }),
+    ).toBeEnabled();
+    expect(read).toHaveBeenCalledOnce();
+    expect(currentStep()).toBe(step);
+    expect(reading.scrollTop).toBe(42);
+    expect(draft).toHaveFocus();
+    expect(draft).toHaveValue('请核对交付期限');
+  });
+
+  it('keeps navigating when analysis fails and retries analysis without reading the body again', async () => {
+    const retry = vi.fn();
+    const { flow, read } = await setup({
+      initialAnalysis: { kind: 'error', message: '交付分析暂不可用', retry },
+    });
+    expect(screen.getByText('示例就绪分析失败')).toBeVisible();
+    expect(screen.queryByText('示例就绪状态未知')).toBeNull();
+    expect(screen.queryByRole('button', { name: /补全前/ })).toBeNull();
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: '下一步' })),
+    );
+    expect(currentStep()).toHaveAttribute(
+      'data-story-step-key',
+      flow.steps[1]!.ref,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '重试就绪分析' }));
+    expect(retry).toHaveBeenCalledOnce();
+    expect(read).toHaveBeenCalledOnce();
   });
 
   it('D4 discloses unresolved proof inline and keeps the accepted dispute readable', async () => {
@@ -335,36 +420,39 @@ describe('StoryDrawer', () => {
       label: '补齐标准时间属性',
       suggestedPrompt: '请澄清业务时间属性定义',
     };
-    const { onGapSlot } = await setup({
-      initialFlow: {
-        ...flow,
-        steps: flow.steps.map((step) => ({
-          ...step,
-          acceptanceStatus:
-            step.sequence === 1
-              ? 'compiled'
-              : step.sequence === 2
-                ? 'frontier'
-                : 'waiting_upstream',
-        })),
-        prefixProgress: {
-          compiledCount: 1,
-          totalCount: 3,
-          frontierStepSequence: 2,
-          frontierCategory: 'modeling',
-          modelingReadyPrefixLength: 1,
-        },
-        gapSlots: [
-          slot,
-          {
-            ...slot,
-            slotId: 'clock',
-            kind: 'missing_as_of',
-            category: 'example',
-            label: '设定演练时点',
-          },
-        ],
+    const gapSlots = [
+      slot,
+      {
+        ...slot,
+        slotId: 'clock',
+        kind: 'missing_as_of',
+        category: 'example',
+        label: '设定演练时点',
       },
+    ] as const;
+    const analysis: StoryFlowAnalysis = {
+      flowId: flow.flowId,
+      prefixProgress: {
+        compiledCount: 1,
+        totalCount: 3,
+        frontierStepSequence: 2,
+        frontierCategory: 'modeling',
+        modelingReadyPrefixLength: 1,
+      },
+      gapSlots,
+      steps: flow.steps.map(({ ref, sequence }) => ({
+        stepRef: ref,
+        acceptanceStatus:
+          sequence === 1
+            ? 'compiled'
+            : sequence === 2
+              ? 'frontier'
+              : 'waiting_upstream',
+        gapSlots: sequence === 2 ? gapSlots : [],
+      })),
+    };
+    const { onGapSlot } = await setup({
+      initialAnalysis: { kind: 'ready', flows: [analysis] },
     });
     expect(screen.getByText('已编译', { exact: false })).toHaveTextContent(
       '已编译 1/3 步',
@@ -386,12 +474,8 @@ describe('StoryDrawer', () => {
       clarify.compareDocumentPosition(rehearse) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(rehearse).toBeEnabled();
-    fireEvent.click(rehearse);
-    expect(onGapSlot).toHaveBeenCalledWith(
-      expect.objectContaining({ category: 'example' }),
-    );
-    onGapSlot.mockClear();
+    expect(rehearse).toBeDisabled();
+    expect(receipt.getByText('该步骤尚不在可补全示例的范围内。')).toBeVisible();
     fireEvent.click(clarify);
     expect(onGapSlot).toHaveBeenCalledExactlyOnceWith(slot);
     await act(async () => vi.advanceTimersByTimeAsync(20));
@@ -403,16 +487,23 @@ describe('StoryDrawer', () => {
   it('proposes the whole ready rehearsal range without jumping to a step', async () => {
     const flow = storyFlow();
     const { onRehearsalPrefix } = await setup({
-      initialFlow: {
-        ...flow,
-        prefixProgress: {
-          compiledCount: 1,
-          totalCount: 3,
-          frontierStepSequence: 2,
-          frontierCategory: 'example',
-          modelingReadyPrefixLength: 3,
-          rehearsalRange: { fromStep: 2, toStep: 3 },
-        },
+      initialAnalysis: {
+        kind: 'ready',
+        flows: [
+          {
+            flowId: flow.flowId,
+            prefixProgress: {
+              compiledCount: 1,
+              totalCount: 3,
+              frontierStepSequence: 2,
+              frontierCategory: 'example',
+              modelingReadyPrefixLength: 3,
+              rehearsalRange: { fromStep: 2, toStep: 3 },
+            },
+            gapSlots: [],
+            steps: [],
+          },
+        ],
       },
     });
     fireEvent.click(

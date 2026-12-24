@@ -12,6 +12,7 @@ import {
 import { canonicalStepRef, type ContextKind } from '@evidence/schema';
 import {
   useStoryPlayback,
+  type StoryPlaybackOptions,
   type StoryLocation,
 } from '@evidence/desktop-feature-story';
 import { storyRoleOf } from '@evidence/desktop-ui-kit';
@@ -39,6 +40,7 @@ export const useEditorPlayback = (
   surfaces: EditorSurfaces,
   contextKinds: ReadonlyMap<string, ContextKind>,
   terminalWorkObjectRefs: ReadonlySet<string>,
+  analysis: StoryPlaybackOptions['analysis'],
 ) => {
   const { project, document, persistenceId, session } = state;
   const workspace = project.rootPath;
@@ -69,6 +71,33 @@ export const useEditorPlayback = (
     setSelectedScope,
   } = surfaces;
   const localFlows = state.flows;
+  const deliveryFlows = analysis?.kind === 'ready' ? analysis.flows : undefined;
+  const analyzedFlows = useMemo(() => {
+    if (!deliveryFlows?.length) return localFlows;
+    const byFlow = new Map(deliveryFlows.map((entry) => [entry.flowId, entry]));
+    return localFlows.map((flow) => {
+      const result = byFlow.get(flow.flowId);
+      if (
+        !result ||
+        result.prefixProgress.modelingReadyPrefixLength === undefined
+      )
+        return flow;
+      const byRef = new Map(
+        result.steps.map((step) => [step.stepRef, step.acceptanceStatus]),
+      );
+      return {
+        ...flow,
+        prefixProgress: result.prefixProgress,
+        gapSlots: result.gapSlots,
+        steps: flow.steps.map((step) => {
+          const acceptanceStatus = byRef.get(step.ref);
+          return acceptanceStatus === undefined
+            ? step
+            : { ...step, acceptanceStatus };
+        }),
+      };
+    });
+  }, [localFlows, deliveryFlows]);
   const selectedFlow = localFlows.find(
     ({ flowId }) => flowId === selectedFlowId,
   );
@@ -213,7 +242,10 @@ export const useEditorPlayback = (
     api: window.evidenceAPI.story,
     handle: state.runtimeConnected ? state.persistenceId : undefined,
     rootPath: project.rootPath,
-    document: state.document,
+    document,
+    graph: state.graph,
+    flows: localFlows,
+    analysis,
     revision,
     enabled: selectedFlowId !== null && state.persistence.kind !== 'conflict',
     flowId: selectedFlowId,
@@ -450,7 +482,7 @@ export const useEditorPlayback = (
           }
         : undefined,
     loading: story.loading,
-    error: story.error,
+    error: story.error ?? story.stepError,
     journeyPreview: story.journeyPreview,
     onCameraModeChange: setCameraFollowMode,
     onSelectFork: selectFork,
@@ -487,6 +519,7 @@ export const useEditorPlayback = (
     entityToStories,
     selectFlow,
     localFlows,
+    analyzedFlows,
     favorites,
     toggleFavorite,
   };

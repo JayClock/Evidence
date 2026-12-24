@@ -15,7 +15,7 @@ import {
   type EntityAST,
   type RuleAST,
 } from '@evidence/schema';
-import { createDomainGraph } from '../model/graph.js';
+import { createDomainGraph, type DomainGraph } from '../model/graph.js';
 import { projectRehearsalFacts } from './rehearsalFacts.js';
 import { storyStepInstanceId } from './storyStepInstanceId.js';
 import { digestOf } from '../validation/modelDigest.js';
@@ -264,17 +264,47 @@ const unique = (values: (string | undefined)[]): string[] =>
   [
     ...new Set(values.filter((value): value is string => value !== undefined)),
   ].sort();
+/** Reuse findings across authored flows and repeated instances of the same work object. */
+export function indexAuthoredTraceGaps(
+  graph: DomainGraph,
+  report?: Pick<FmCheckReport, 'gaps'>,
+): (entityId: string) => readonly string[] {
+  const gapsBySubject = new Map<string, string[]>();
+  for (const gap of report?.gaps ?? []) {
+    const subject = gap.split(':', 1)[0]!;
+    const gaps = gapsBySubject.get(subject);
+    if (gaps) gaps.push(gap);
+    else gapsBySubject.set(subject, [gap]);
+  }
+  const noGaps: readonly string[] = [];
+  if (!gapsBySubject.size) return () => noGaps;
+  const byEntity = new Map<string, readonly string[]>();
+  return (entityId) => {
+    const cached = byEntity.get(entityId);
+    if (cached) return cached;
+    const entity = graph.getEntity(entityId);
+    if (!entity || !isStoryWorkObject(entity)) return noGaps;
+    const subjects = unique([
+      entityId,
+      entity.contextRef,
+      ...(entity.attributes ?? []).map(({ name }) => `${entityId}.${name}`),
+    ]);
+    const gaps = unique(
+      subjects.flatMap((key) => gapsBySubject.get(key) ?? []),
+    );
+    byEntity.set(entityId, gaps);
+    return gaps;
+  };
+}
+
 export function resolveStoryTraces(
   model: DomainModelDocument,
   report?: Pick<FmCheckReport, 'gaps'>,
+  domainGraph = createDomainGraph(model),
 ): FlowScenarioTrace[] {
   const stories = new Map(model.stories.map((story) => [story.id, story]));
   const entities = new Map(model.entities.map((entity) => [entity.id, entity]));
-  const gapsBySubject = new Map<string, string[]>();
-  for (const gap of report?.gaps ?? []) {
-    const subject = gap.split(':', 1)[0];
-    gapsBySubject.set(subject, [...(gapsBySubject.get(subject) ?? []), gap]);
-  }
+  const stepGaps = indexAuthoredTraceGaps(domainGraph, report);
   const ordered = [...stories.values()].sort((a, b) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
   );
@@ -309,7 +339,6 @@ export function resolveStoryTraces(
       // Invalid drafts still expose their individual stories for editing.
     }
   }
-  const domainGraph = createDomainGraph(model);
   return entries.map(({ story, flowId, title, journey, resolved }) => {
     const rehearsal = projectRehearsalFacts(domainGraph, resolved);
     const fixtures = resolved.fixtures.map((fixture): FlowFixtureTrace => {
@@ -359,11 +388,6 @@ export function resolveStoryTraces(
         values: step.values,
         derivedAssertions: step.expect,
       };
-      const subjects = unique([
-        entity.id,
-        entity.contextRef,
-        ...(entity.attributes ?? []).map((a) => `${entity.id}.${a.name}`),
-      ]);
       return {
         ...input,
         values: rehearsal.get(step.ref)!.values,
@@ -383,7 +407,7 @@ export function resolveStoryTraces(
             ? entity.responsibleRoleRef
             : undefined,
         narration: step.narration,
-        gaps: unique(subjects.flatMap((key) => gapsBySubject.get(key) ?? [])),
+        gaps: stepGaps(entity.id),
       };
     });
     return {

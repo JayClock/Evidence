@@ -35,11 +35,11 @@ import { AcceptanceInputError } from './acceptanceInputs.js';
 import { startChainDebug } from './chainDebugService.js';
 import { planAndDeliver, reviewRemovals } from './delivery.js';
 import { openEditor, EditorError, type WorkspaceEditor } from './editor.js';
-import { previewDelivery } from './preview.js';
+import { PreviewLane } from './previewLane.js';
 import { checkModel, inspectModel, projectModel } from './queries.js';
 import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
 import { runJourney, simulateStory } from './simulation.js';
-import { loadStorySnapshot, previewStoryStep } from './storyService.js';
+import { StoryReader } from './storyService.js';
 import { createStarterModels } from './starterModels.js';
 import {
   createDraft,
@@ -84,7 +84,7 @@ export const capabilities: Method[] = [
   'story.compare',
   'story.deleteImpact',
   'story.step',
-  'story.project',
+  'story.read',
   'story.simulate',
   'journey.run',
   'delivery.preview',
@@ -113,6 +113,8 @@ type Entry = {
   identity: string;
   editor: WorkspaceEditor;
   baseline: ReturnType<WorkspaceEditor['snapshot']>['document'];
+  stories?: StoryReader;
+  previews: PreviewLane;
   seq: number;
   events: Notification[];
   tasks: Map<string, Pending>;
@@ -184,12 +186,17 @@ export function createRuntimeHost(
     if (entry.events.length > 128) entry.events.shift();
     notify(message);
   }
-  async function open(root: string, readOnly = false) {
+  async function open(
+    root: string,
+    readOnly = false,
+    deferInitialArtifacts = false,
+  ) {
     const real = realpathSync(root);
     const identity = JSON.stringify([readOnly, ...workspaceIdentities(real)]);
     const current = roots.get(identity);
     if (current) {
       current.clients++;
+      if (!deferInitialArtifacts) current.automation?.startInitial();
       return current.editor.state();
     }
     if (sessions.size + opening + detached.size >= 64)
@@ -202,6 +209,8 @@ export function createRuntimeHost(
         readOnly,
         owner,
         applied: (state, feedback) => {
+          entry.stories = undefined;
+          entry.previews.invalidate();
           if (!entry.turn) entry.agent?.synchronize(feedback);
           emit(entry, state.revision, 'applied');
         },
@@ -223,6 +232,7 @@ export function createRuntimeHost(
         identity,
         editor,
         baseline: editor.snapshot().document,
+        previews: new PreviewLane(),
         seq: 0,
         events: [],
         tasks: new Map(),
@@ -236,6 +246,7 @@ export function createRuntimeHost(
           entry.automation = automateWorkspace(editor, owner, (status) =>
             emit(entry, status.revision, 'artifacts', { status }),
           );
+          if (!deferInitialArtifacts) entry.automation.startInitial();
         } catch (error) {
           await editor.close(true);
           throw error;
@@ -274,6 +285,8 @@ export function createRuntimeHost(
         retire = () => detached.retire(entry.editor.root, pending);
       } else await entry.automation?.close(discard);
     });
+    entry.previews.invalidate('SESSION_CLOSED');
+    entry.stories = undefined;
     entry.mcp?.close();
     sessions.delete(entry.editor.state().sessionId);
     roots.delete(entry.identity);
@@ -344,6 +357,13 @@ export function createRuntimeHost(
     const paths = entry ? [entry.editor.root] : [];
     if ('root' in params && params.root) paths.push(params.root);
     if ('destination' in params) paths.push(params.destination);
+    if (request.method === 'delivery.preview') {
+      // Serialize snapshot capture with edits, not the lifetime of an analysis.
+      const { result } = await requests.run(paths, async () => ({
+        result: dispatch(request, signal),
+      }));
+      return result;
+    }
     return requests.run(paths, () => dispatch(request, signal));
   }
   async function dispatch(
@@ -352,7 +372,11 @@ export function createRuntimeHost(
   ): Promise<unknown> {
     signal?.throwIfAborted();
     if (request.method === 'workspace.open')
-      return open(request.params.root, request.params.readOnly);
+      return open(
+        request.params.root,
+        request.params.readOnly,
+        request.params.deferInitialArtifacts,
+      );
     if (request.method === 'workspace.create') {
       const {
         root,
@@ -390,6 +414,7 @@ export function createRuntimeHost(
       entry.owner?.assertHeld(editor.root);
     const { revision, sourceDigest, document, readOnly } = editor.snapshot();
     const root = editor.root;
+    const stories = () => (entry.stories ??= new StoryReader(document));
     const mcp = () =>
       (entry.mcp ??= bindWorkspaceMcp(editor, { canWrite: () => !entry.turn }));
     const view = (data: unknown) => ({
@@ -603,7 +628,7 @@ export function createRuntimeHost(
         return view({
           ...editor.snapshot(),
           ...(options.automated && {
-            flows: projectModelStories(document).flows,
+            flows: stories().index.flows,
           }),
           root,
           draft: isDraft(root, options.drafts),
@@ -692,16 +717,10 @@ export function createRuntimeHost(
         );
       case 'story.step': {
         const { flowId, stepRef } = request.params;
-        return view(previewStoryStep(document, flowId, stepRef));
+        return view(stories().step(flowId, stepRef));
       }
-      case 'story.project':
-        return view(
-          await loadStorySnapshot({
-            rootPath: root,
-            document,
-            preferredFlowId: request.params.flowId,
-          }),
-        );
+      case 'story.read':
+        return view(stories().read(request.params.flowId));
       case 'story.simulate': {
         const { flowId, changes } = request.params;
         const { stepRef, triggerId } = changes;
@@ -714,15 +733,16 @@ export function createRuntimeHost(
       }
       case 'journey.run':
         return view(runJourney(root, document, request.params.flowId));
-      case 'delivery.preview':
-        return view(
-          await previewDelivery({
-            rootPath: root,
-            revision,
-            document,
-            baseDocument: entry.baseline,
-          }),
+      case 'delivery.preview': {
+        // The desktop requests this independently of selection, even in an empty model.
+        entry.automation?.startInitial();
+        const result = await entry.previews.request(
+          { rootPath: root, revision, document, baseDocument: entry.baseline },
+          stories().index,
         );
+        signal?.throwIfAborted();
+        return view(result);
+      }
       case 'delivery.context': {
         const { target, audience } = request.params;
         const snapshot = editor.implementationSnapshot(document);
@@ -814,7 +834,7 @@ export function createRuntimeHost(
               request: request.params.request as unknown as McpPatchInput,
             });
           else {
-            if (request.method === 'workspace.configure')
+            if (request.method === 'workspace.configure') {
               data = (
                 await settings.updateWorkspaceSettings(
                   {
@@ -825,6 +845,8 @@ export function createRuntimeHost(
                   (p) => p === root,
                 )
               ).snapshot;
+              entry.previews.invalidate();
+            }
             entry.automation?.schedule();
           }
           const receipt = {

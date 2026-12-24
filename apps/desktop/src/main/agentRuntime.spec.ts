@@ -33,14 +33,13 @@ import {
   createDesktopStoryFixture,
   deliveryTimeoutRule,
 } from '@evidence/desktop-testing/story';
-import { diffDomainModels } from '@evidence/model-core';
+import { createStoryIndex, diffDomainModels } from '@evidence/model-core';
 import { createApprovals, type Approval } from '@evidence/runtime';
 import type { SensorsEngine } from '@evidence/sensors';
 import {
   AgentTurnCancelledError,
   createAgentRuntime,
   createWorkspace,
-  loadStorySnapshot,
   openEditor,
   previewDelivery,
   readWorkspaceSnapshot,
@@ -1148,14 +1147,12 @@ describe('ACP editor runtime', () => {
                 currentChoice: preview.choice,
               }),
             );
-            const story = await loadStorySnapshot({
-              rootPath: root,
-              document: paid.document,
-              preferredFlowId: directOrderId,
-            });
+            const { flow } = createStoryIndex(paid.document).read(
+              directOrderId,
+            );
             expect(
-              story.selected?.flow.steps.find(({ stepId }) => stepId === 'bill')
-                ?.values.expired_at,
+              flow.steps.find(({ stepId }) => stepId === 'bill')?.values
+                .expired_at,
             ).toBe('2026-07-07T13:00:00Z');
             expect(
               paid.document.rules.find(({ id }) => id === paymentRuleId)

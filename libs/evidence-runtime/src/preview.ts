@@ -1,3 +1,5 @@
+import { setImmediate } from 'node:timers/promises';
+import { analyzeStoryFlows, type StoryIndex } from '@evidence/model-core';
 import { bindReadStories } from '@evidence/api/delivery';
 import { checkNativeApiSensor } from '@evidence/sensors';
 import {
@@ -21,19 +23,42 @@ import {
   projectDomainContexts,
   projectDeliveryTopologySummary,
   assertOpenApiContract,
-  readPublishedContract,
+  readPublishedOpenApi,
   projectCandidateReviewRoutes,
 } from '@evidence/api';
 
-export async function previewDelivery(input: {
+export interface PreviewInput {
   document: DomainModelDocument;
   baseDocument: DomainModelDocument;
   rootPath: string;
   revision: number;
-}) {
+}
+
+/** Capture the disk inputs once, including the verified published digest. */
+export function previewSources(root: string) {
   const { delivery, acceptance } = resolveWorkspaceConfig(
-    readWorkspaceConfig(input.rootPath),
+    readWorkspaceConfig(root),
   );
+  let publishedContract: Record<string, unknown> | undefined;
+  let digest: string | undefined;
+  let baselineError: string | undefined;
+  try {
+    const published = readPublishedOpenApi(root);
+    publishedContract = published?.document;
+    digest = published?.digest;
+  } catch (error) {
+    baselineError = error instanceof Error ? error.message : String(error);
+  }
+  return { delivery, acceptance, publishedContract, digest, baselineError };
+}
+
+export async function previewDelivery(
+  input: PreviewInput,
+  sources = previewSources(input.rootPath),
+  index?: StoryIndex,
+  signal?: AbortSignal,
+) {
+  const { delivery, acceptance } = sources;
   const candidate = buildDelivery(input.document, delivery, () => false);
   const compiled = projectAcceptanceTests(
     input.document,
@@ -47,15 +72,15 @@ export async function previewDelivery(input: {
       isolatePrefixes: true,
     },
   );
-  let publishedContract: Record<string, unknown> | undefined;
-  let baselineError: string | undefined;
+  if (signal) await setImmediate(undefined, { signal });
+  let { publishedContract, baselineError } = sources;
   try {
-    publishedContract = readPublishedContract(input.rootPath);
     if (publishedContract) await assertOpenApiContract(publishedContract);
   } catch (error) {
     baselineError = error instanceof Error ? error.message : String(error);
     publishedContract = undefined;
   }
+  signal?.throwIfAborted();
   const outcome = await checkNativeApiSensor({
     currentDocument: input.document,
     publishedContract,
@@ -63,6 +88,7 @@ export async function previewDelivery(input: {
     baseDocument: baselineError ? undefined : input.baseDocument,
     includeExample: compiled ? projectCompiledExample(compiled) : () => false,
   });
+  if (signal) await setImmediate(undefined, { signal });
   const diff = outcome.diff;
   const { graph, snapshot } = outcome;
   const review = acceptanceReviewOf(
@@ -131,6 +157,11 @@ export async function previewDelivery(input: {
     domainContexts: projectDomainContexts(graph),
     contractFlows: projectContractFlows(graph),
     storyReadiness: compiled.storyReadiness,
+    storyAnalysis: analyzeStoryFlows(
+      input.document,
+      compiled.storyReadiness,
+      index,
+    ),
     acceptanceCompilation: review.state,
     acceptanceFlows: previews.map(({ id, origin, steps }) => ({
       id,

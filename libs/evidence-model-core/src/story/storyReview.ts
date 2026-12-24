@@ -30,11 +30,23 @@ export function pendingAssumptionsOf(model: DomainModelDocument) {
 
 export type PendingAssumption = ReturnType<typeof pendingAssumptionsOf>[number];
 
+export interface StoryReviewIndex {
+  steps: Map<
+    string,
+    {
+      readonly story: DomainModelDocument['stories'][number];
+      readonly step: DomainModelDocument['stories'][number]['steps'][number];
+    }
+  >;
+  ownAssumptions(storyId: string, stepId: string): readonly Assumption[];
+  sampleValue(storyId: string, stepId: string, field: string): unknown;
+}
+
 /** Indexes the review records against authored facts, before journey expansion. */
 export function indexStoryReview(
   model: DomainModelDocument,
   graph = createDomainGraph(model),
-) {
+): StoryReviewIndex {
   const steps = new Map(
     model.stories.flatMap((story) =>
       story.steps.map(
@@ -110,11 +122,9 @@ export function indexStoryReview(
   return { steps, ownAssumptions, sampleValue };
 }
 
-type ReviewIndex = ReturnType<typeof indexStoryReview>;
-
 /** Read the proof value from the actual rehearsal receipt. */
 export function projectDisputeEvidenceChain(
-  index: ReviewIndex,
+  index: StoryReviewIndex,
   dispute: DisputePlayback,
 ) {
   return dispute.evidenceChain.map((item) => {

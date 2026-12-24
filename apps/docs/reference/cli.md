@@ -52,7 +52,7 @@ covers:
 | `agent` / `agent exec` | `--prompt <text>`                                                       | 与已授权的助手交互或执行一条指令。                                      |
 | `mcp`                  | `--stdio`，另选 `--workspace <dir>` 或 `--bridge`                       | 独立提供工具或连接已授权的编辑器。                                      |
 | `acp`                  | `--stdio`                                                               | 启动已配置的内置 ACP 提供方。                                           |
-| `app-server`           | `--stdio`                                                               | 通过本地管道提供使用 Content-Length 帧的 app-server 2.0 JSON-RPC 服务。 |
+| `app-server`           | `--stdio`                                                               | 通过本地管道提供使用 Content-Length 帧的 app-server 3.0 JSON-RPC 服务。 |
 
 ## 编辑已保存的项目
 

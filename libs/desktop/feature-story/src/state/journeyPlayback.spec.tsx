@@ -28,15 +28,14 @@ it('follows local rule verdicts and cross-contract evidence through the projecte
   const before = JSON.stringify(document);
   const flows = resolveStoryTraces(document);
   const api = installDesktopApi({ storySource: () => ({ document, flows }) });
-  api.story.load = vi.fn(async ({ preferredFlowId }) =>
-    storySnapshot(flows, preferredFlowId),
-  );
+  api.story.read = vi.fn(async ({ flowId }) => storySnapshot(flows, flowId));
   const hook = renderHook(
     () =>
       useStoryPlayback({
         api: api.story,
         handle: 'journey-test',
         document,
+        flows,
         enabled: true,
         rootPath: '/test',
         revision: 0,
@@ -112,14 +111,15 @@ it('keeps the second signing call across journey edits and clears its branch sel
   const api = installDesktopApi({
     storySource: () => ({ document, flows: [story, journey] }),
   });
-  api.story.load = async ({ preferredFlowId }) =>
-    storySnapshot([story, journey], preferredFlowId);
+  api.story.read = async ({ flowId }) =>
+    storySnapshot([story, journey], flowId);
   const hook = renderHook(
     ({ handle, revision }) =>
       useStoryPlayback({
         api: api.story,
         handle,
         document,
+        flows: [story, journey],
         enabled: true,
         rootPath: '/test',
         revision,

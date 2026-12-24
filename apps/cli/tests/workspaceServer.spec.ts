@@ -83,7 +83,19 @@ it('matches CLI checks and delivery for the same procurement fixture and blocks 
       encoding: 'utf8',
     });
     expect((await call('check.run', q)).data).toEqual(JSON.parse(check.stdout));
-    expect((await call('story.project', q)).data).toHaveProperty('flows');
+    const story = (await call('story.read', { ...q, flowId: 'payment' })).data;
+    expect(story).toEqual({
+      flow: expect.objectContaining({ flowId: 'payment' }),
+      projection: expect.objectContaining({
+        flowId: 'payment',
+        scenes: expect.arrayContaining([
+          expect.objectContaining({ stepRef: 'payment#signed' }),
+        ]),
+      }),
+    });
+    await expect(
+      call('story.read', { ...q, flowId: 'missing-payment' }),
+    ).rejects.toMatchObject({ code: 'STORY_NOT_FOUND' });
     await call('delivery.export', {
       sessionId,
       expectedRevision: 0,

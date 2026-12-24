@@ -225,7 +225,7 @@ Terminal command ─────────────────────
                                                        └─ diagnostics and delivery
 ```
 
-Electron starts the bundled `cli-host/dist/cli.js app-server --stdio` in Node mode. Desktop and CLI handshake using the paired build ID and app-server protocol 2.0 over Content-Length frames. Replace or restore both together.
+Electron starts the bundled `cli-host/dist/cli.js app-server --stdio` in Node mode. Desktop and CLI handshake using the paired build ID and app-server protocol 3.0 over Content-Length frames. Replace or restore both together.
 Keep the RunAsNode fuse enabled. Startup verifies resources and negotiates a build
 and protocol version. The desktop works without a separate installation of Node,
 the CLI or oasdiff. Both development and packaged builds use the CLI host's

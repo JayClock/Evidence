@@ -1,5 +1,6 @@
 import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 import { useDeliveryChain } from '@evidence/desktop-feature-delivery';
+import type { FlowScenarioTrace } from '@evidence/model-core';
 import { parseRequest } from '@evidence/protocol';
 import { createRuntimeHost, type EditorState } from '@evidence/runtime';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -104,6 +105,7 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
         publish(params);
       },
       {
+        automated: true,
         async resolveProfiles(origins, roles) {
           expect(origins).toEqual([origin]);
           if (interruption === 'missing profile') return '';
@@ -180,15 +182,18 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
     agent.bind(rootPath, sessionId, revision);
     const { story, preview, chainDebug } = workspaceQueries(agent, bridge);
     const input = { rootPath, revision };
-    const [savedStory, delivery] = await Promise.all([
-      story.load({ ...input, preferredFlowId: flowId }),
+    const [{ flow }, { flows }, delivery] = await Promise.all([
+      story.read({ ...input, flowId }),
+      agent.query<{ flows: readonly FlowScenarioTrace[] }>(
+        rootPath,
+        'workspace.snapshot',
+        {},
+        revision,
+      ),
       preview(input),
     ]);
-    const selected = savedStory.selected?.flow;
-    const requestStep = selected?.steps.find(
-      ({ ref }) => ref === requestPayment,
-    );
-    if (!selected || !requestStep) throw Error('Missing payment story');
+    const requestStep = flow.steps.find(({ ref }) => ref === requestPayment);
+    if (!requestStep) throw Error('Missing payment story');
     if (!delivery.success) throw Error(delivery.error);
     const focusEntity = vi.fn();
     const hook = renderHook(
@@ -201,8 +206,8 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
           mode: 'positive',
           analysis: delivery.analysis,
           stale: false,
-          story: selected,
-          flows: savedStory.flows,
+          story: flow,
+          flows,
           sequence: requestStep.sequence,
           focusEntity,
         }),

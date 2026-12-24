@@ -182,7 +182,8 @@ export interface BusinessStoryProjection {
   readonly journey?: true;
   readonly acts?: readonly StoryActSummary[];
   readonly source: 'structural' | 'authored';
-  readonly prefixProgress: FlowPrefixProgress;
+  /** Absent while the story's readiness has not been analyzed. */
+  readonly prefixProgress?: FlowPrefixProgress;
   readonly gapSlots: readonly FlowGapSlot[];
   readonly primaryContextRef?: string;
   readonly primaryContextLabel?: string;

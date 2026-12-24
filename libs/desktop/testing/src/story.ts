@@ -1,14 +1,12 @@
 import type { FlowScenarioTrace } from '@evidence/model-core';
-import type {
-  StoryProjectResult,
-  StorySnapshot,
-} from '@evidence/desktop-contracts/story';
+import type { StoryProjectResult } from '@evidence/desktop-contracts/story';
 import { createDesktopFixture } from './modelFixture.js';
 
 export const storyFlow = (flowId = 'procurement'): FlowScenarioTrace => ({
   flowId,
   flowTitle: flowId === 'procurement' ? '采购履约流' : flowId,
   kind: 'primary',
+  source: 'authored',
   primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
   traceDigest: 'trace-1',
   involvedContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
@@ -128,25 +126,20 @@ export const createDesktopStoryFixture = ({ withFixture = false } = {}) => {
 export const storySnapshot = (
   flows: readonly FlowScenarioTrace[] = [storyFlow()],
   preferredFlowId?: string,
-): StorySnapshot => {
-  const selected =
-    flows.find(({ flowId }) => flowId === preferredFlowId) ?? flows[0];
-  return {
-    snapshotId: globalThis.crypto.randomUUID(),
-    flows,
-    ...(selected ? { selected: storyResult(selected) } : {}),
-  };
+): StoryProjectResult => {
+  const flow =
+    preferredFlowId === undefined
+      ? flows[0]
+      : flows.find(({ flowId }) => flowId === preferredFlowId);
+  if (!flow) throw Error('STORY_NOT_FOUND');
+  return storyResult(flow);
 };
 
-const storyResult = (flow = storyFlow()): StoryProjectResult => ({
+const storyResult = (flow: FlowScenarioTrace): StoryProjectResult => ({
   flow,
   projection: {
     source: flow.source ?? 'authored',
-    prefixProgress: flow.prefixProgress ?? {
-      compiledCount: flow.steps.length,
-      totalCount: flow.steps.length,
-    },
-    gapSlots: flow.gapSlots ?? [],
+    gapSlots: [],
     flowId: flow.flowId,
     kind: flow.kind,
     storyTitle: flow.flowTitle,
@@ -192,6 +185,7 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
       const previous = flow.steps[index - 1];
       return {
         stepIndex: step.sequence,
+        stepRef: step.ref,
         stepId: step.stepId,
         storyId: step.storyId,
         origin: step.origin,

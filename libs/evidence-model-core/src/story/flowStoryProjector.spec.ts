@@ -15,9 +15,11 @@ import {
   createPaymentStory,
 } from '../testing/modelFixture.js';
 import {
+  createStoryIndex,
   projectModelStories,
   projectStoryFacts,
 } from './flowStoryProjector.js';
+import { applyStoryAnalysis } from './storyAnalysis.js';
 import type { FlowReadinessInput } from './flowProgress.js';
 import { rehearsalRangeOf } from './flowProgress.js';
 import {
@@ -840,10 +842,8 @@ it('groups interleaved calls by Journey instance without reordering playback', a
     ),
   );
   expect(issues).toEqual([]);
-  const trace = resolveStoryTraces(model).find(
-    ({ flowId }) => flowId === 'journey-monthly-royalty',
-  )!;
-  const projection = projectStoryFacts(trace, model);
+  const index = createStoryIndex(model);
+  const { flow: trace, projection } = index.read('journey-monthly-royalty');
   expect(projection.journey).toBe(true);
   expect(projection.scenes.map(({ stepIndex }) => stepIndex)).toEqual(
     trace.steps.map(({ sequence }) => sequence),
@@ -863,6 +863,35 @@ it('groups interleaved calls by Journey instance without reordering playback', a
     ['2026-08-12T09:00:00Z', '2026-08-12T09:00:00Z'],
   ]);
   expect(signings[0]?.values.id).not.toBe(signings[1]?.values.id);
+  const firstSigning = signings[0]!;
+  const secondSigning = signings[1]!;
+  expect(index.step(trace.flowId, firstSigning.ref).step.asOf).toBe(
+    firstSigning.asOf,
+  );
+  expect(index.step(trace.flowId, secondSigning.ref).step.asOf).toBe(
+    secondSigning.asOf,
+  );
+  expect(() => index.step(trace.flowId, firstSigning.stepId)).toThrow(
+    'STEP_NOT_FOUND',
+  );
+  const analyzed = applyStoryAnalysis(projection, {
+    flowId: trace.flowId,
+    prefixProgress: { compiledCount: 1, totalCount: trace.steps.length },
+    gapSlots: [],
+    steps: [
+      {
+        stepRef: secondSigning.ref,
+        acceptanceStatus: 'frontier',
+        gapSlots: [],
+      },
+      { stepRef: firstSigning.ref, acceptanceStatus: 'compiled', gapSlots: [] },
+    ],
+  });
+  expect(
+    analyzed.scenes
+      .filter(({ stepId }) => stepId === 'subscribe-1')
+      .map(({ acceptanceStatus }) => acceptanceStatus),
+  ).toEqual(['compiled', 'frontier']);
   expect(
     trace.steps
       .filter(({ stepId }) => stepId === 'deducted-1')

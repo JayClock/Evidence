@@ -4,6 +4,7 @@ import {
   isRoleEntity,
   timeAttributeOf,
   type DomainModelDocument,
+  type RuleAST,
 } from '@evidence/schema';
 
 import {
@@ -12,27 +13,26 @@ import {
   type FulfillmentPair,
 } from '../model/graph.js';
 import { zoomableContextForStep } from '../projection/boundaryIndependence.js';
-import { resolveStoryTraces } from '../trace/storyResolver.js';
-import { synthesizeStructuralFlows } from '../trace/structuralWalkthrough.js';
-import {
-  acceptanceGapKind,
-  flowGapSlot,
-  modelingGapKind,
-  type FlowPrefixProgress,
-  type FlowReadinessInput,
-} from './flowProgress.js';
-import { buildKeyDataLedger } from '../keyData/keyDataLedger.js';
+import { completeStructuralStoryTrace } from '../trace/structuralWalkthrough.js';
 import type { FlowScenarioTrace, FlowStepTrace } from '../trace/types.js';
-import { buildFmCheckReport } from '../validation/fmCheck.js';
+import type { FlowReadinessInput } from './flowProgress.js';
+import {
+  buildStoryFindings,
+  createStoryFlowReviewer,
+  resolveModelStoryTraces,
+  storyGapStatusLabel,
+} from './storyAnalysis.js';
 import { buildBaselineNarration } from './storyBaselineNarration.js';
 import {
   buildStoryDocument,
   businessDate,
   documentReferenceOf,
+  storyDocumentReferences,
 } from './storyDocument.js';
 import {
   indexStoryReview,
   projectDisputeEvidenceChain,
+  type StoryReviewIndex,
 } from './storyReview.js';
 import { describeConfirmationRole } from './storyExpectation.js';
 import { collectStepSupportingContext } from './storyNarrationContext.js';
@@ -45,6 +45,58 @@ import type {
   StoryScene,
   StoryRoleRef,
 } from './types.js';
+
+export interface StoryProjectionResult {
+  flow: FlowScenarioTrace;
+  projection: BusinessStoryProjection;
+}
+
+export interface StoryIndex {
+  readonly graph: DomainGraph;
+  readonly flows: readonly FlowScenarioTrace[];
+  read(flowId: string): StoryProjectionResult;
+  step(
+    flowId: string,
+    stepRef: string,
+  ): {
+    flow: FlowScenarioTrace;
+    step: FlowStepTrace;
+  };
+}
+
+/** Index trace facts once; narrative and full model checks are not part of indexing. */
+export function createStoryIndex(model: DomainModelDocument): StoryIndex {
+  const graph = createDomainGraph(model);
+  const flows = resolveModelStoryTraces(graph);
+  const byId = new Map<string, FlowScenarioTrace>();
+  for (const flow of flows)
+    if (!byId.has(flow.flowId)) byId.set(flow.flowId, flow);
+  const stepsByFlow = new Map<FlowScenarioTrace, Map<string, FlowStepTrace>>();
+  const project = storyProjector(graph);
+  return {
+    graph,
+    flows,
+    read(flowId) {
+      const flow = byId.get(flowId);
+      if (!flow) throw new Error('STORY_NOT_FOUND');
+      return project(flow);
+    },
+    step(flowId, stepRef) {
+      const flow = byId.get(flowId);
+      if (!flow) throw new Error('STEP_NOT_FOUND');
+      let steps = stepsByFlow.get(flow);
+      if (!steps) {
+        steps = new Map();
+        for (const step of flow.steps)
+          if (!steps.has(step.ref)) steps.set(step.ref, step);
+        stepsByFlow.set(flow, steps);
+      }
+      const step = steps.get(stepRef);
+      if (!step) throw new Error('STEP_NOT_FOUND');
+      return { flow, step };
+    },
+  };
+}
 
 /** Project a model in strict (CLI) or draft-friendly (editor) mode. */
 export function projectModelStories(
@@ -63,133 +115,21 @@ export function projectModelStories(
     readiness?: readonly FlowReadinessInput[];
   } = {},
 ) {
-  const { report, validation } = buildFmCheckReport({ model });
-  const storyFindings = {
-    gaps: [
-      ...report.gaps,
-      ...validation.issues.flatMap(({ objectId, message }) =>
-        objectId ? [`${objectId}: ${message}`] : [],
-      ),
-    ],
-  };
-  if (strict && report.errors.length) throw new Error(report.errors.join('\n'));
-  const byStory = new Map(readiness.map((item) => [item.storyId, item]));
-  const review =
-    model.assumptions?.length || model.disputes?.length
-      ? indexStoryReview(model)
-      : undefined;
-  const dataGaps = Map.groupBy(
-    buildKeyDataLedger(model).decisionOwed,
-    ({ entityRef }) => entityRef,
-  );
-  const flows = [
-    ...resolveStoryTraces(model, storyFindings).map((flow) => {
-      const compiled = byStory.get(flow.flowId);
-      const gapSlots = flow.steps
-        .flatMap((step) => {
-          const result = compiled?.steps[step.sequence - 1];
-          return [
-            ...step.gaps.map((gap) =>
-              flowGapSlot(
-                flow.flowId,
-                step,
-                modelingGapKind(gap),
-                gap.slice(gap.indexOf(':') + 1).trim(),
-              ),
-            ),
-            ...(dataGaps.get(step.entityId) ?? []).map(({ attribute }) =>
-              flowGapSlot(
-                flow.flowId,
-                step,
-                'missing_data_source',
-                '当前字段的数据来源尚待确认',
-                attribute,
-              ),
-            ),
-            ...(result?.ownGaps ?? []).map(({ kind, message, fieldName }) =>
-              flowGapSlot(
-                flow.flowId,
-                step,
-                acceptanceGapKind(kind),
-                message,
-                fieldName,
-              ),
-            ),
-            ...(step.asOf ||
-            result?.ownGaps.some(({ kind }) => kind === 'missing_as_of')
-              ? []
-              : [
-                  flowGapSlot(
-                    flow.flowId,
-                    step,
-                    'missing_as_of',
-                    '尚未设定模拟演练时点',
-                  ),
-                ]),
-          ];
-        })
-        .toSorted(
-          (a, b) =>
-            a.stepSequence - b.stepSequence ||
-            Number(a.category === 'example') - Number(b.category === 'example'),
-        );
-      const firstModelingSlot = gapSlots.find(
-        ({ category }) => category === 'modeling',
-      );
-      const acceptanceFrontier = compiled
-        ? compiled.frontierStepSequence
-        : gapSlots.find(({ category }) => category === 'example')?.stepSequence;
-      const exampleSlots = gapSlots.filter(
-        ({ category }) => category === 'example',
-      );
-      const firstExample = exampleSlots[0];
-      const modelingFrontier =
-        firstModelingSlot &&
-        (!compiled || acceptanceFrontier !== undefined) &&
-        (acceptanceFrontier === undefined ||
-          firstModelingSlot.stepSequence <= acceptanceFrontier)
-          ? firstModelingSlot.stepSequence
-          : undefined;
-      const prefixProgress: FlowPrefixProgress = {
-        compiledCount: compiled?.compiledPrefixLength ?? 0,
-        totalCount: flow.steps.length,
-        frontierStepSequence: modelingFrontier ?? acceptanceFrontier,
-        frontierCategory:
-          modelingFrontier === undefined
-            ? compiled?.frontierCategory
-            : 'modeling',
-        ...(firstExample && {
-          rehearsalRange: {
-            fromStep: firstExample.stepSequence,
-            toStep: exampleSlots.at(-1)!.stepSequence,
-          },
-        }),
-        ...(compiled && {
-          modelingReadyPrefixLength: Math.min(
-            compiled.modelingReadyPrefixLength,
-            firstModelingSlot
-              ? firstModelingSlot.stepSequence - 1
-              : flow.steps.length,
-          ),
-        }),
-      };
-      return {
-        ...flow,
-        steps: flow.steps.map((step) => {
-          const result = compiled?.steps[step.sequence - 1];
-          return {
-            ...step,
-            acceptanceStatus: result?.status,
-          } satisfies FlowStepTrace;
-        }),
-        prefixProgress,
-        gapSlots,
-      };
-    }),
-    ...synthesizeStructuralFlows(model, storyFindings),
-  ].filter(
-    ({ flowId }) => targetFlowId === undefined || flowId === targetFlowId,
-  );
+  const findings = buildStoryFindings(model);
+  if (strict && findings.errors.length)
+    throw new Error(findings.errors.join('\n'));
+  const graph = createDomainGraph(model);
+  const review = createStoryFlowReviewer(graph, findings, readiness);
+  const flows = resolveModelStoryTraces(graph)
+    .filter(
+      ({ flowId }) => targetFlowId === undefined || flowId === targetFlowId,
+    )
+    .map((flow) => {
+      const analysis = review(flow);
+      return flow.source === 'structural'
+        ? completeStructuralStoryTrace(flow, analysis)
+        : { ...flow, ...analysis };
+    });
   const primary =
     flows.find(({ flowId }) => flowId === preferredFlowId) ??
     flows.find(
@@ -197,9 +137,27 @@ export function projectModelStories(
         kind === 'primary' && !forkedFrom && !journey,
     ) ??
     flows[0];
-  const projected = (allFlows ? flows : primary ? [primary] : []).map(
-    (flow) => {
-      const projection = projectStoryFacts(flow, model);
+  const project = storyProjector(graph);
+  const projected = (allFlows ? flows : primary ? [primary] : []).map(project);
+  const selected = projected.find(({ flow }) => flow === primary);
+  return {
+    flows,
+    selected,
+    projections: projected.map(({ projection }) => projection),
+  };
+}
+
+function storyProjector(graph: DomainGraph) {
+  const model = graph.document;
+  let rulesByTrigger: Map<string | undefined, RuleAST[]> | undefined;
+  let review: StoryReviewIndex | undefined;
+  return (flow: FlowScenarioTrace): StoryProjectionResult => {
+    rulesByTrigger ??= Map.groupBy(
+      model.rules,
+      (rule) => rule.trigger?.subjectRef,
+    );
+    const projection = projectStoryFactsWithGraph(flow, graph, rulesByTrigger);
+    if (!model.assumptions?.length && !model.disputes?.length) {
       const storyIds = new Set(flow.steps.map(({ storyId }) => storyId));
       const variations = model.stories
         .filter((story) =>
@@ -210,59 +168,50 @@ export function projectModelStories(
           ),
         )
         .map(({ id, title }) => ({ id, title }));
-      if (!review)
-        return {
-          flow,
-          projection: {
-            ...projection,
-            ...(variations.length && { variations }),
-          },
-        };
-      const assumptions = new Map(
-        flow.steps.flatMap((step) =>
-          review
-            .ownAssumptions(step.storyId, step.stepId)
-            .map((item) => [item.id, item] as const),
-        ),
-      );
-      const stepRefs = new Set(
-        flow.steps.map(({ storyId, stepId }) =>
-          canonicalStepRef(storyId, stepId),
-        ),
-      );
-      const disputes = (model.disputes ?? [])
-        .filter(({ fieldTarget, evidenceChain }) => {
-          const includesStep = ({
-            storyId,
-            stepId,
-          }: {
-            storyId: string;
-            stepId: string;
-          }) => stepRefs.has(canonicalStepRef(storyId, stepId));
-          return (
-            (fieldTarget && includesStep(fieldTarget.targetStepRef)) ||
-            evidenceChain.some(({ stepRef }) => includesStep(stepRef))
-          );
-        })
-        .map((dispute) => ({
-          ...dispute,
-          proof: projectDisputeEvidenceChain(review, dispute),
-        }));
       return {
         flow,
         projection: {
           ...projection,
-          assumptions: [...assumptions.values()],
-          disputes,
+          ...(variations.length && { variations }),
         },
       };
-    },
-  );
-  const selected = projected.find(({ flow }) => flow === primary);
-  return {
-    flows,
-    selected,
-    projections: projected.map(({ projection }) => projection),
+    }
+    const storyReview = (review ??= indexStoryReview(model, graph));
+    const assumptions = new Map(
+      flow.steps.flatMap((step) =>
+        storyReview
+          .ownAssumptions(step.storyId, step.stepId)
+          .map((item) => [item.id, item] as const),
+      ),
+    );
+    const stepRefs = new Set(
+      flow.steps.map(({ storyId, stepId }) =>
+        canonicalStepRef(storyId, stepId),
+      ),
+    );
+    const disputes = (model.disputes ?? [])
+      .filter(({ fieldTarget, evidenceChain }) => {
+        const target = fieldTarget?.targetStepRef;
+        return (
+          (target &&
+            stepRefs.has(canonicalStepRef(target.storyId, target.stepId))) ||
+          evidenceChain.some(({ stepRef: { storyId, stepId } }) =>
+            stepRefs.has(canonicalStepRef(storyId, stepId)),
+          )
+        );
+      })
+      .map((dispute) => ({
+        ...dispute,
+        proof: projectDisputeEvidenceChain(storyReview, dispute),
+      }));
+    return {
+      flow,
+      projection: {
+        ...projection,
+        assumptions: [...assumptions.values()],
+        disputes,
+      },
+    };
   };
 }
 
@@ -423,16 +372,30 @@ function projectJourneyActs(
 export const projectStoryFacts = (
   trace: FlowScenarioTrace,
   model?: DomainModelDocument,
-): BusinessStoryProjection => {
-  const graph = model && createDomainGraph(model);
-  const rulesByTrigger =
-    model && Map.groupBy(model.rules, (rule) => rule.trigger?.subjectRef);
+): BusinessStoryProjection =>
+  projectStoryFactsWithGraph(
+    trace,
+    model && createDomainGraph(model),
+    model && Map.groupBy(model.rules, (rule) => rule.trigger?.subjectRef),
+    trace.prefixProgress ?? {
+      compiledCount: 0,
+      totalCount: trace.steps.length,
+    },
+  );
+
+function projectStoryFactsWithGraph(
+  trace: FlowScenarioTrace,
+  graph: DomainGraph | undefined,
+  rulesByTrigger:
+    | ReadonlyMap<string | undefined, readonly RuleAST[]>
+    | undefined,
+  prefixProgress = trace.prefixProgress,
+): BusinessStoryProjection {
   const source = trace.source ?? 'authored';
-  const prefixProgress = trace.prefixProgress ?? {
-    compiledCount: 0,
-    totalCount: trace.steps.length,
-  };
   const gapSlots = trace.gapSlots ?? [];
+  const gapSlotsBySequence = gapSlots.length
+    ? Map.groupBy(gapSlots, ({ stepSequence }) => stepSequence)
+    : undefined;
   const roleLabel = (ref: string | undefined): string | undefined => {
     const role = ref ? graph?.getEntity(ref) : undefined;
     return isRoleEntity(role) ? role.label : ref;
@@ -605,8 +568,7 @@ export const projectStoryFacts = (
     }
   }
 
-  // Raw document numbers are usable links only when they identify one preceding step.
-  const priorByNumber = new Map<string, FlowStepTrace | null>();
+  const referenceLabel = storyDocumentReferences(ordered, exact);
   const priorScenes = new Map<number, StoryScene>();
   const scenes = ordered
     .map((step): StoryScene => {
@@ -700,9 +662,11 @@ export const projectStoryFacts = (
               playedRoleRequests,
               graph,
             });
-      const stepSlots = gapSlots.filter(
-        ({ stepSequence }) => stepSequence === step.sequence,
-      );
+      const stepSlots = gapSlotsBySequence?.get(step.sequence) ?? [];
+      const statusLabel =
+        prefixProgress || source === 'structural'
+          ? storyGapStatusLabel(source, stepSlots, step.asOf)
+          : undefined;
       const attributes = graph?.attributesOf(step.entityId) ?? [];
       const rules = new Set(graph?.rulesAffecting(step.entityId));
       for (const rule of rulesByTrigger?.get(step.entityId) ?? [])
@@ -774,28 +738,13 @@ export const projectStoryFacts = (
           ...buildStoryDocument(
             step,
             graph,
-            (ref) => {
-              const linked = resolve(ref) ?? priorByNumber.get(ref);
-              return linked && linked.sequence < step.sequence
-                ? `《${linked.entityLabel}》`
-                : undefined;
-            },
+            (ref) => referenceLabel(step, ref),
             { actorLabel: actor.roleLabel, verb: step.activity, isBreach },
           ),
-          ...(source === 'structural'
-            ? { statusLabel: '仅预览' }
-            : stepSlots.some(({ category }) => category === 'modeling')
-              ? { statusLabel: '模型规范待澄清' }
-              : stepSlots.length || !step.asOf
-                ? { statusLabel: '待补示例单据' }
-                : {}),
+          ...(statusLabel !== undefined && { statusLabel }),
         },
         ...(expectation ? { expectation } : {}),
       };
-      for (const number of new Set([step.values.id, step.values.ref])) {
-        if (typeof number === 'string' && number)
-          priorByNumber.set(number, priorByNumber.has(number) ? null : step);
-      }
       priorScenes.set(scene.stepIndex, scene);
       return scene;
     })
@@ -806,7 +755,7 @@ export const projectStoryFacts = (
   return {
     ...(trace.journey && { journey: trace.journey, acts }),
     source,
-    prefixProgress,
+    ...(prefixProgress && { prefixProgress }),
     gapSlots,
     flowId: trace.flowId,
     primaryContextRef: trace.primaryContextRef,
@@ -827,4 +776,4 @@ export const projectStoryFacts = (
     businessGoal: `逐步核对${trace.flowTitle}中的单据流转、经办责任与履约依据。`,
     scenes,
   };
-};
+}

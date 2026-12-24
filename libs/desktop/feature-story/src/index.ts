@@ -1,4 +1,7 @@
-export { useStoryPlayback } from './state/useStoryPlayback';
+export {
+  useStoryPlayback,
+  type StoryPlaybackOptions,
+} from './state/useStoryPlayback';
 export { useStoryComparisonRetention } from './state/useStoryComparison';
 export { useStoryQueryScope } from './state/storyQueries';
 export { disputeStepIn } from './state/disputeStepIn';

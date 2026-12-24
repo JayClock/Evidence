@@ -18,7 +18,7 @@ const baseFlow = storyFlow('base');
 const variantFlow = storyFlow('variant');
 const scene = (flow: ReturnType<typeof storyFlow>) =>
   ({
-    ...storySnapshot([flow]).selected!.projection.scenes[0]!,
+    ...storySnapshot([flow]).projection.scenes[0]!,
     stepRef: flow.steps[0]!.ref,
     engineeringXRay: { inputs: [], derived: [], rules: [] },
   }) satisfies StoryScene;
@@ -211,7 +211,7 @@ it('keeps the alignment order and exact journey instance references with a missi
       ref: item.stepRef,
     })),
   };
-  const projection = storySnapshot().selected!.projection;
+  const projection = storySnapshot().projection;
   const aligned = alignStoryVariations(
     { ...projection, scenes: [first, second] },
     { ...projection, scenes: [variant] },

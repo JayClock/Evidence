@@ -388,7 +388,11 @@ it.each([
     const incoming = readFrames(requests);
     try {
       const pending = expect(
-        rpc.call('story.project', { sessionId: 's', revision: 7 }),
+        rpc.call('story.read', {
+          sessionId: 's',
+          revision: 7,
+          flowId: 'story',
+        }),
       ).rejects.toThrow('CLI_DISCONNECTED_RESULT_UNKNOWN');
       const frame = (await incoming.next()).value as {
         value: { id: number; params: { transferId: string } };
