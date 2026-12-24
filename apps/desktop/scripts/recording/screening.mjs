@@ -277,7 +277,7 @@ function html(clips, english) {
     articles = [];
   for (const [i, [scene, zh, en, scope, scopeEn]] of scenes.entries()) {
     const title = t(zh, en);
-    const name = `<b>0${i}</b> ${title}`;
+    const name = `<b>${String(i).padStart(2, '0')}</b> ${title}`;
     const item = clips.get(scene);
     if (!item) {
       nav.push(`<span>${name}<small>${t('缺片', 'Missing')}</small></span>`);

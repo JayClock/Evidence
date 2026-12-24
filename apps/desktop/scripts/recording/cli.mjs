@@ -26,7 +26,7 @@ import { scenes as subscription } from './scenes/subscription.mjs';
 import httpAcceptance from './scenes/http-acceptance.mjs';
 import freight from './scenes/freight.mjs';
 import { enterprise } from './scenes/enterprise.mjs';
-import { synchronized, caseURL } from './actions/enterprise.mjs';
+import { caseURL } from './actions/enterprise.mjs';
 import { caseRevision, publication } from './runtime/provenance.mjs';
 
 const scenes = [
@@ -207,7 +207,6 @@ async function execute({ mode, scene, batch }, control) {
             current.reducedMotion = await page.evaluate(
               () => matchMedia('(prefers-reduced-motion: reduce)').matches,
             );
-            if (largeCase) await synchronized(d);
             await entry.run(d);
             if (!preparedWorkspace)
               await checkSnapshot(
@@ -295,7 +294,7 @@ async function execute({ mode, scene, batch }, control) {
           preflight.finishedAt = new Date().toISOString();
           // This case's exact-byte export verification is offline and precedes the
           // separately bounded desktop session (including startup and shutdown).
-          if (largeCase) signal = bounded(control, 300000 * batch.length);
+          if (largeCase) signal = bounded(control, 420000 * batch.length);
           await shoot(workspace, temp);
         } catch (error) {
           failure = error;

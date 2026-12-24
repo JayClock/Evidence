@@ -65,6 +65,7 @@ test('screen only verified files and keep missing chapters out of the player', a
       lang === 'index' ? /无法同时付清/ : /not enough cash to pay both/,
     );
     assert.match(html, /enterprise-whatif\.mp4/);
+    assert.doesNotMatch(html, /<b>0\d\d<\/b>/);
     assert.doesNotMatch(html, /sensitive details|overview\.mp4|private\.log/);
     assert.equal(html.match(/data:text\/vtt;base64,/g).length, 6);
     assert.ok(html.indexOf('royalty.mp4') < html.indexOf('freight.mp4'));

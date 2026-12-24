@@ -28,7 +28,7 @@
 
 远山制造需要已取回 Git LFS 原件并通过固定 CLI 核验的干净案例检出。设置 `EVIDENCE_DEMO_WORKSPACE` 为案例根目录。会计与交付录制另需 Chrome，并由操作员按案例 README 启动本机服务，把服务打印的 `EVIDENCE_DEMO_ACCOUNTING_URL` 和 `EVIDENCE_DEMO_HTTP_URL` 导入录制终端。页面提交及验收计划摘要必须和案例一致。只访问指定回环服务，不自动下载案例或启动外部脚本。
 
-依次运行 `pnpm demo:verify --scene enterprise-sales`、`pnpm demo:record --scene enterprise-sales --preview` 和去掉 `--preview` 的实录。多个企业场景可以用逗号分隔，一次调用共用已验证的临时副本，逐场重载并核对交付同步，失败即停。预检用主仓构建的 CLI 逐字节验证，最多 6 分钟；桌面阶段另按每场 5 分钟累计计时。录后核对源与副本摘要。独立重录请只指定一场。
+依次运行 `pnpm demo:verify --scene enterprise-sales`、`pnpm demo:record --scene enterprise-sales --preview` 和去掉 `--preview` 的实录。多个企业场景可以用逗号分隔，一次调用共用已验证的临时副本，逐场重载并核对交付同步，失败即停。预检用主仓构建的 CLI 逐字节验证，最多 6 分钟；桌面阶段另按每场 7 分钟累计计时。录后核对源与副本摘要。独立重录请只指定一场。
 
 用 `pnpm demo:assemble --run <run-id>` 和 `pnpm demo:check --run <run-id>` 生成并核对每场审片文件，再用 `node apps/desktop/scripts/recording/screening.mjs <run-id> ...` 打开本机审片目录中的 `index.html` 或 `en.html`。`shots[].actions` 以首帧为时间零点，坐标单位为视口 CSS 像素，键盘操作没有虚构指针。录制不合成指针或高亮。
 

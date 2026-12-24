@@ -45,11 +45,20 @@ export async function ready(d) {
   return text;
 }
 
-export async function synchronized(d) {
+async function synchronized(d) {
   await d.check('交付中心已同步', async () => {
-    await d.click(d.page.getByRole('button', { name: '交付', exact: true }));
+    await d.click(d.page.locator('[data-workbench-trigger="delivery"]'));
     const status = d.page.getByRole('button', { name: /^交付状态，/ });
-    await status.filter({ hasText: '已同步' }).waitFor({ timeout: 180000 });
+    await status.waitFor({ timeout: 30000 });
+    try {
+      await status.filter({ hasText: '已同步' }).waitFor({ timeout: 210000 });
+    } catch (error) {
+      if (await status.isVisible())
+        throw new Error(`交付未同步：${await status.innerText()}`, {
+          cause: error,
+        });
+      throw error;
+    }
     const text = await status.innerText();
     await d.page.keyboard.press('Escape');
     await status.waitFor({ state: 'hidden' });
@@ -74,6 +83,12 @@ export async function openFlow(d, id, title) {
     );
   await waitForStory(d, id, title);
   await d.check(title, () => ready(d));
+  // The initial editor shell can appear before the selected story is projected.
+  // Only open the delivery center after that first projection, outside footage.
+  if (!d.manifest.synchronizedAt) {
+    await synchronized(d);
+    d.manifest.synchronizedAt = new Date().toISOString();
+  }
 }
 
 export async function sheet(d, ref) {
@@ -90,7 +105,13 @@ export async function sheet(d, ref) {
 
 export async function expand(card) {
   const toggle = card.getByRole('button', { name: '展开核对', exact: true });
-  if (await toggle.isVisible()) await toggle.click();
+  if (await toggle.isVisible()) {
+    // Center the receipt inside its scroll pane first. Clicking a disclosure
+    // during row expansion can scroll the entire Electron document instead.
+    await card.scrollIntoViewIfNeeded();
+    await toggle.scrollIntoViewIfNeeded();
+    await toggle.press('Enter');
+  }
   await card
     .getByRole('button', { name: '收起', exact: true, expanded: true })
     .waitFor();
