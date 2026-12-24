@@ -473,6 +473,9 @@ importers:
       '@evidence/sensors':
         specifier: workspace:*
         version: link:../../libs/evidence-sensors
+      '@napi-rs/canvas':
+        specifier: 0.1.80
+        version: 0.1.80
       '@tailwindcss/vite':
         specifier: ^4.1.15
         version: 4.3.5(vite@8.3.7(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.4.2)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -16439,7 +16442,6 @@ snapshots:
       '@napi-rs/canvas-linux-x64-gnu': 0.1.80
       '@napi-rs/canvas-linux-x64-musl': 0.1.80
       '@napi-rs/canvas-win32-x64-msvc': 0.1.80
-    optional: true
 
   '@napi-rs/nice-android-arm-eabi@1.1.1':
     optional: true

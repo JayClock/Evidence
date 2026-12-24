@@ -12,7 +12,7 @@
 
 采购试片先核对直接签约的 3 件商品，在交付申请处打开少交假设。十秒片段保留开头三秒、选择动作及受影响列表，片段外检查恢复、重载后的交付件数与模型摘要。试片保存在 clips 中，CDP 只采集编辑窗口，不含系统鼠标。人工检查首尾帧、细字和数字后再决定是否重录。布局、字体、桌面行为或示例改变后重新运行检查和相关剧本。
 
-当前剧本仅提供离线预演和内部试片，不执行外部 AI 请求。无场景的整套录制、未批准素材、主片合成和发布均不可用。
+常规录制不执行外部 AI 请求。未批准的离线原片可在本机单独检查取景，但不能进入配音合成。合成只生成内部审片包，不发布。
 
 ## 可单独验证的剧本
 
@@ -40,6 +40,27 @@
 
     node apps/desktop/scripts/recording/production/timeline.mjs assemble --runs dist/recording --edit <edit.json>
     node apps/desktop/scripts/recording/production/timeline.mjs references --runs dist/recording --edit <edit.json> --shot <shot-id>
+
+### 先看特写，再决定是否选用
+
+用已通过录制断言的离线原片检查指针、点击圈、字段描边和回到全景的时机。按播放顺序传入一个或多个 `运行号:镜头号`，可加 `:标记序号` 指定原片中从零起算的某个焦点。没有真实点击就不画点击圈。加 `--no-overlays` 对照等比全景。命令不读取案例目录，不适用于未审 AI 实录。
+
+    node apps/desktop/scripts/recording/production/preview.mjs <run>:<shot> [<run>:<shot>:<mark> ...]
+
+`dist/recording/motion/` 下的 `pending.mp4` 是静音试片；同目录有两种 WebVTT 字幕。逐帧检查点击位置、滚动后的目标、金额与错误指针，再分别用桌面和手机查看。试片不产生批准记录。正式剪辑的每个剪辑点可用 `focus: false` 关闭运镜和指针，或用 `focus: { "mark": 0, "zoom": 1.5 }` 选取标记；倍率范围 1–1.8，放不下完整目标时自动收窄。
+
+### 配音与内部审片包
+
+仅使用本机已审录音。剪辑点的 `narration.audio` 填 `file`（相对于素材目录的文件名）和 `sha256`，`narration.text` 保留审定文案。人工录音或预先生成并审过的语音都可以导入；不调用在线合成。录音从剪辑点首帧开始，按 48 kHz 实际解码样本数核对，不够长时留出静读时间；超时、声音重叠、缺失或静音会拒绝合成。请先听读日期、万元与分、正负号，再调整文案和切点，不能截音赶时长。
+
+    pnpm demo:produce --film enterprise --lang zh --version cut-01 --edit <edit.json>
+    pnpm demo:produce --film enterprise-short --lang zh --version cut-01 --edit <edit.json>
+
+也可选剪辑文件里 `standalone` 定义的独立片段。`--runs` 默认为 `dist/recording`，`--assets` 默认为剪辑文件所在目录。支持 `--poster-frame`（从 0 起）、`--no-overlays` 和 `--no-transitions`；关闭叠加或叠化不改变时码，不会移除审定的图解与来源说明。更换录音、字幕、镜头或封面时使用新 `--version`，未改的音源和画面可从本地缓存复用。源文件与审批仍逐次核对。
+
+可用 `annotations` 逐段标注公式或单位。图解仅用于有已审 `basis` 的 `graphic` 镜头，不与 `annotations` 叠用。标题卡填 `graphic.type: "title"`、`title`、`sourceLabel`，可加 `kicker` 与 `subtitle`。双列比较用 `type: "comparison"`、`title` 和两个 `columns`；每列填 `label`、`sourceLabel`、`basisIndex`（从零起算）、同一 `baseline`、`asOf`、`paymentBasis` 和逐行的 `values`（`measure`、`unit`、带正负号的十进制文本 `amount`）。不要把预计缺口写成实际负余额。中文图解需本机中文字体，例如思源黑体或 Noto Sans CJK SC。
+
+`dist/recording/production/<片名>/zh/<版本>/review/` 只含 1920 × 1080、30 fps 的 H.264/AAC 视频、中英文 WebVTT 和 JPG 封面。上级的 `internal.json` 记录来源、审核摘要和待审状态，不能对外分发。机器检查解码、时码和音轨；人工另查转场、字幕遮挡、来源口径、画面隐私和旁白语义。缺少原片审批、真实生成回执或配音时不能据此宣称已完成主片或短片。
 
 ### 其他案例
 

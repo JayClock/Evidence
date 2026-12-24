@@ -52,6 +52,7 @@
     "@evidence/desktop-testing": "workspace:*",
     "@evidence/model-io": "workspace:*",
     "@evidence/sensors": "workspace:*",
+    "@napi-rs/canvas": "0.1.80",
     "@tailwindcss/vite": "^4.1.15",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",

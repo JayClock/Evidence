@@ -21,6 +21,7 @@
     "demo:assemble": "node apps/desktop/scripts/recording/review.mjs assemble",
     "demo:check": "node apps/desktop/scripts/recording/review.mjs check",
     "demo:posters": "node apps/desktop/scripts/recording/review.mjs posters",
+    "demo:produce": "node apps/desktop/scripts/recording/production/composition.mjs",
     "desktop:check": "nx build desktop",
     "desktop:package": "nx package desktop",
     "desktop:make": "nx make desktop",

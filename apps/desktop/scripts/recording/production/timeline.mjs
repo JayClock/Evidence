@@ -430,6 +430,92 @@ function sourceCaptions(captions, begin, end, frames) {
   );
 }
 
+// Pending, offline captures may only be inspected as whole, silent shots. This
+// does not read or create approval records and is never a production resolver.
+export async function motionPreview(runsDir, selectors) {
+  const root = await realpath(runsDir);
+  const cuts = [];
+  let frames = 0;
+  let baseline;
+  for (const selector of selectors) {
+    try {
+      const [run, id, mark, ...extra] = selector.split(':');
+      assert(
+        runPattern.test(run) &&
+          id &&
+          idPattern.test(id) &&
+          !extra.length &&
+          (mark === undefined || /^\d+$/.test(mark)),
+        'Expected run:shot[:mark]',
+      );
+      const raw = await json(
+        await localFile(root, `${run}/manifest.json`),
+        'recording manifest',
+      );
+      const m = raw.value;
+      assert(
+        m.runId === run &&
+          m.mode === 'record' &&
+          m.status === 'passed' &&
+          m.ai === 'off' &&
+          m.assertions?.length &&
+          m.assertions.every((a) => a.status === 'passed'),
+        'Expected passed offline recording',
+      );
+      const shot = m.shots.find((s) => s.id === id);
+      const type = own(m.source?.types, id);
+      assert(
+        shot?.status === 'passed' &&
+          caseTypes.has(type) &&
+          shot.file === `clips/${id}.mp4`,
+        'Unknown or failed shot',
+      );
+      const provenance = caseProvenance(m, type, id);
+      baseline ??= provenance;
+      assert.deepEqual(
+        provenance,
+        baseline,
+        'Inconsistent preview case versions',
+      );
+      const length = Math.round(shot.video.seconds * fps);
+      assert(
+        shot.video.fps === fps &&
+          frame(length) &&
+          length > 0 &&
+          sha256(shot.video.sha256),
+        'Invalid original',
+      );
+      await verifyFile(root, `${run}/${shot.file}`, shot.video.sha256);
+      cuts.push({
+        id: `${id}-${cuts.length}`,
+        atFrame: frames,
+        endFrame: frames + length,
+        inFrame: 0,
+        outFrame: length,
+        transition: { type: 'cut', frames: 0 },
+        ...(mark !== undefined && { focus: { mark: Number(mark) } }),
+        source: {
+          run,
+          scene: m.scene,
+          type,
+          file: shot.file,
+          shot: id,
+          sha256: shot.video.sha256,
+          frames: length,
+          actions: actionMetadata(shot.actions ?? []),
+        },
+        captions: sourceCaptions(shot.captions, 0, length, length),
+        annotations: [],
+      });
+      frames += length;
+    } catch (error) {
+      throw new Error(`${selector}: ${error.message}`);
+    }
+  }
+  assert(cuts.length, 'Missing preview shots');
+  return { id: 'private-preview', fps, frames, cuts };
+}
+
 function selectDefinitions(edit, filmIds) {
   const definitions = new Map(masters.map((film) => [film.id, film]));
   if (edit.standalone !== undefined) {
@@ -593,6 +679,10 @@ async function arrange(film, edit, resolve, narrationAsset) {
         narration,
         captions: tracks,
         annotations,
+        ...(copy.focus !== undefined && { focus: actionMetadata(copy.focus) }),
+        ...(copy.graphic !== undefined && {
+          graphic: actionMetadata(copy.graphic),
+        }),
         transition,
       });
     } catch (error) {

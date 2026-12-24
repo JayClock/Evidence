@@ -5,6 +5,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   rm,
   symlink,
   writeFile,
@@ -17,6 +18,7 @@ import enterprise from '../films/enterprise.mjs';
 import short from '../films/enterprise-short.mjs';
 import {
   assembleProduction,
+  motionPreview,
   traceReferences,
 } from '../production/timeline.mjs';
 
@@ -194,6 +196,153 @@ const cut = (
   outFrame = 30,
   transition,
 ) => ({ id, source, atFrame, inFrame, outFrame, transition });
+
+test('motion preview verifies offline bytes but never grants production approval', async (t) => {
+  const { edit, runsDir, recordings, persist } = await library(t, ['s2']);
+  const { run } = edit.sources.s2;
+  const recording = recordings.get(run);
+  recording.manifest.ai = 'off';
+  recording.review.review = 'pending';
+  await persist(run, recording);
+  const args = standalone(edit, [cut('proof-cut', 's2')], 30);
+  const [selection] = (await motionPreview(runsDir, [run + ':s2'])).cuts;
+  assert.equal(selection.source.sha256, edit.sources.s2.sha256);
+  assert.equal(selection.outFrame, 300);
+  await assert.rejects(
+    assembleProduction({ runsDir, ...args }),
+    /not approved/,
+  );
+  recording.manifest.ai = 'live';
+  await persist(run, recording);
+  await assert.rejects(
+    motionPreview(runsDir, [run + ':s2']),
+    /offline recording/,
+  );
+  recording.manifest.ai = 'off';
+  recording.clips.set('clips/s2.mp4', Buffer.from('changed'));
+  await persist(run, recording);
+  await assert.rejects(motionPreview(runsDir, [run + ':s2']), /s2.*SHA-256/);
+});
+
+// Explicit local codec check only. The caller supplies a short, non-musical
+// audio sample; no case checkout, recorded UI or credentials are involved.
+test(
+  'offline package keeps exact dissolve frames, isolated revisions and both VTT tracks',
+  {
+    skip: !process.env.EVIDENCE_TEST_AUDIO,
+  },
+  async (t) => {
+    const { produce } = await import('../production/composition.mjs');
+    const { edit, runsDir, recordings, persist } = await library(t, [
+      's1',
+      's2',
+    ]);
+    const { run } = edit.sources.s1;
+    const recording = recordings.get(run);
+    for (const [i, shot] of recording.manifest.shots.entries()) {
+      const file = path.join(runsDir, run, shot.file);
+      execFileSync('ffmpeg', [
+        '-nostdin',
+        '-v',
+        'error',
+        '-y',
+        '-f',
+        'lavfi',
+        '-i',
+        `color=${i ? 'blue' : 'red'}:s=320x200:r=30:d=3`,
+        '-c:v',
+        'libx264',
+        '-an',
+        file,
+      ]);
+      const bytes = await readFile(file);
+      recording.clips.set(shot.file, bytes);
+      shot.actions = [];
+      shot.video.seconds = 3;
+      shot.video.sha256 =
+        recording.review.shots[shot.id].sha256 =
+        edit.sources[shot.id].sha256 =
+          digest(bytes);
+    }
+    await persist(run, recording);
+    standalone(
+      edit,
+      [
+        cut('first', 's1', 0, 4, 72),
+        cut('second', 's2', 62, 5, 69, { type: 'dissolve', frames: 6 }),
+      ],
+      126,
+    );
+    const a = edit.films.proof.first;
+    a.captions = {
+      zh: [{ inFrame: 0, outFrame: 62, text: '第一段' }],
+      en: [{ inFrame: 0, outFrame: 62, text: 'First' }],
+    };
+    const directory = path.join(runsDir, 'output');
+    const job = {
+      runsDir,
+      assetsDir: runsDir,
+      edit,
+      filmId: 'proof',
+      version: 'a',
+      directory,
+    };
+    await assert.rejects(produce(job), /first.*Missing approved narration/);
+    const bytes = await readFile(process.env.EVIDENCE_TEST_AUDIO);
+    await writeFile(path.join(runsDir, 'sample.audio'), bytes);
+    for (const copy of Object.values(edit.films.proof))
+      copy.narration.audio = { file: 'sample.audio', sha256: digest(bytes) };
+    const dir = await produce(job);
+    assert.deepEqual((await readdir(dir)).sort(), [
+      'proof.en.vtt',
+      'proof.jpg',
+      'proof.mp4',
+      'proof.zh-CN.vtt',
+    ]);
+    const movie = path.join(dir, 'proof.mp4');
+    const pixel = (frame) =>
+      execFileSync('ffmpeg', [
+        '-v',
+        'error',
+        '-ss',
+        String(frame / 30),
+        '-i',
+        movie,
+        '-frames:v',
+        '1',
+        '-vf',
+        'crop=2:2:960:540',
+        '-pix_fmt',
+        'rgb24',
+        '-f',
+        'rawvideo',
+        'pipe:1',
+      ]);
+    assert(pixel(61)[0] > 230);
+    const middle = pixel(65);
+    assert(middle[0] > 65 && middle[2] > 65);
+    assert(pixel(68)[2] > 230);
+    await assert.rejects(produce(job), /version already exists/);
+    a.captions.en[0].text = 'First revised';
+    const revision = await produce({ ...job, version: 'b', posterFrame: 80 });
+    assert.match(
+      await readFile(path.join(revision, 'proof.en.vtt'), 'utf8'),
+      /First revised/,
+    );
+    assert.doesNotMatch(
+      await readFile(path.join(dir, 'proof.en.vtt'), 'utf8'),
+      /revised/,
+    );
+    assert.equal(
+      digest(await readFile(movie)),
+      digest(await readFile(path.join(revision, 'proof.mp4'))),
+    );
+    assert.notEqual(
+      digest(await readFile(path.join(dir, 'proof.jpg'))),
+      digest(await readFile(path.join(revision, 'proof.jpg'))),
+    );
+  },
+);
 
 test('approved local recordings make both exact cuts, independent of any case checkout', async (t) => {
   const { edit, runsDir } = await library(t);

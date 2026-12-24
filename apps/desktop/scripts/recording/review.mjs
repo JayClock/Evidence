@@ -4,6 +4,7 @@ import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify, parseArgs } from 'node:util';
 import { output } from './runtime/manifest.mjs';
+import { webvtt } from './runtime/webvtt.mjs';
 import { fileDigest, treeDigest } from './runtime/workspace.mjs';
 import { overview } from './overview.mjs';
 import draft from './live/draft-film.mjs';
@@ -35,49 +36,36 @@ const poster = {
   'enterprise-distribution': 't2',
   'enterprise-delivery': 'e5',
 };
-const stamp = (ms) => new Date(Math.round(ms)).toISOString().slice(11, 23);
 export function subtitles(shots, language) {
   let elapsed = 0;
-  const lines = ['WEBVTT', ''];
+  const cues = [];
   for (const { id, captions, video } of shots) {
     const items = captions[language];
     assert(items.length > 0 && captions.zh.length === captions.en.length);
     const ms = video.seconds * 1000;
     assert(Number.isFinite(ms) && ms >= items.length * 1000);
     const start = elapsed;
-    items.forEach((s, i) => {
-      assert(
-        s.trim() &&
-          s.split('\n').length <= 2 &&
-          !/(?:-->|[<>]|\r|\n\n|https?:|localhost|127\.0\.0\.1|\/Users\/|Bearer |api[_-]?key)/i.test(
-            s,
-          ),
-        'Unsafe or malformed caption',
-      );
-      lines.push(
-        stamp(start + (ms * i) / items.length) +
-          ' --> ' +
-          stamp(start + (ms * (i + 1)) / items.length) +
-          ([
-            'stub',
-            'confirm',
-            'reject-total',
-            'pending-choice',
-            'confirm-choice',
-            'w1',
-            'w2',
-            'w3',
-            'w4',
-          ].includes(id)
-            ? ' line:5%'
-            : ''),
-        s,
-        '',
-      );
+    const top = [
+      'stub',
+      'confirm',
+      'reject-total',
+      'pending-choice',
+      'w1',
+      'w2',
+      'w3',
+      'w4',
+    ].includes(id);
+    items.forEach((text, i) => {
+      cues.push({
+        startMs: start + (ms * i) / items.length,
+        endMs: start + (ms * (i + 1)) / items.length,
+        text,
+        top,
+      });
     });
     elapsed += ms;
   }
-  return lines.join('\n') + '\n';
+  return webvtt(cues);
 }
 async function review(run, command) {
   assert.match(run, /^[\da-fZT-]+$/);
