@@ -49,7 +49,7 @@ export const operatorContracts = {
     name: 'grow_fulfillment',
     label: modelOperatorLabel('grow_fulfillment'),
     description:
-      '用 grow_contract 回执 fulfillmentRefs 选合同上下文与双方角色。先定 result（确认签发方），再写 request，双边合同的请求角色可反推。用 breachOutcomes 从正常 requestRef 衍生违约救济。用 rules 同批声明守卫、不变量和派生规则，完成与违约规则分别用 fulfillmentPairs[].completionRule 和 breachOutcomes[].breachRule。CEL 时间戳直接比较，金额分量用 int(m.minorUnits)，集合用 confirmations.all(c, ...) 或 confirmations.exists(c, ...)，map、filter 同理，不支持 list.sum()。',
+      '用 grow_contract 回执 fulfillmentRefs 选合同上下文与双方角色。先定 result（确认签发方），再写 request，双边合同的请求角色可反推。用 breachOutcomes 从正常 requestRef 衍生违约救济。用 rules 同批声明守卫、不变量和派生规则，完成与违约规则分别用 fulfillmentPairs[].completionRule 和 breachOutcomes[].breachRule。CEL 时间戳直接比较，金额分量用 int(m.minorUnits)。逐笔判断用 all 或 exists；分次回款按同币种最小单位累计至截止时刻（含）：`confirmations.filter(c, c.confirmed_at <= request.expired_at).map(c, c.paid_minor_units).sum() >= request.requested_minor_units`。sum() 只接受 CEL int 列表，空列表为 0，非整数或总额超出有符号 64 位范围时报错。',
     inputSchema: GrowFulfillmentInputSchema,
   },
   trace_evidence: {

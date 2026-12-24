@@ -670,6 +670,43 @@ describe('shared model tool registry', () => {
     expect(commitOperator).not.toHaveBeenCalled();
   });
 
+  it('saves and executes the cumulative payment example advertised by grow_fulfillment', async () => {
+    const { tool } = setup(createProcurementModel());
+    const { description } = tool(names.grow_fulfillment);
+    const expression = description.match(/`([^`]+\.sum\(\)[^`]*)`/)?.[1];
+    assert(expression, description);
+    const ruleId = 'rule.payment-completed';
+    const saved = await tool(names.mutate_rules).run({
+      upsert: [{ ruleId, patch: { expression } }],
+    });
+    expect(saved.isError, saved.text).toBeUndefined();
+
+    const expired_at = '2026-07-08T10:00:00Z';
+    const first = {
+      confirmed_at: '2026-07-01T09:00:00Z',
+      paid_minor_units: 40,
+    };
+    const second = { confirmed_at: expired_at, paid_minor_units: 60 };
+    const paid = async (confirmations: (typeof first)[]) => {
+      const result = await tool(names.evaluateRuleOrScenario).run({
+        mode: 'rule',
+        ruleId,
+        inputs: {
+          request: { expired_at, requested_minor_units: 100 },
+          confirmations,
+        },
+      });
+      return result.value;
+    };
+    expect(await paid([])).toMatchObject({ execution: { value: false } });
+    expect(await paid([first, second])).toMatchObject({
+      execution: { value: true },
+    });
+    expect(
+      await paid([first, { ...second, confirmed_at: '2026-07-08T10:00:01Z' }]),
+    ).toMatchObject({ execution: { value: false } });
+  });
+
   it('traces rule references and rehearses rules or stories without writing', async () => {
     const model = createProcurementModel();
     model.stories.push(createPaymentStory());
