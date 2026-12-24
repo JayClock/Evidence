@@ -47,11 +47,13 @@ test('failed writes and unknown calls remain disqualifying even if the source ha
     assert.equal(summarize(messages(name)).readOnly, false);
 });
 test('report failed reads independently from write attempts and omit response content', () => {
-  const receipt = summarize(messages('inspect_story'));
-  assert.equal(receipt.readOnly, true);
-  assert.equal(receipt.failedReads, 1);
-  assert.equal(receipt.successfulReads, 1);
-  assert.ok(!JSON.stringify(receipt).includes('done'));
+  for (const name of ['inspect_story', 'search_model_flows']) {
+    const receipt = summarize(messages(name));
+    assert.equal(receipt.readOnly, true);
+    assert.equal(receipt.failedReads, 1);
+    assert.equal(receipt.successfulReads, 1);
+    assert.ok(!JSON.stringify(receipt).includes('done'));
+  }
 });
 test('reject orphan results, duplicate tool IDs, truncated turns, and mixed models', () => {
   for (const mutate of [

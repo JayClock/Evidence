@@ -516,6 +516,7 @@ describe('shared model tool registry', () => {
       names.searchModelEntities,
       names.getAggregateTree,
       names.listDomainStories,
+      names.searchModelFlows,
       names.inspectStory,
       names.evaluateRuleOrScenario,
     ])
@@ -525,7 +526,7 @@ describe('shared model tool registry', () => {
       });
     expect(
       tools.filter(({ annotations }) => annotations.readOnlyHint),
-    ).toHaveLength(9);
+    ).toHaveLength(10);
   });
 
   it('queries a compact entity index by name, label or key and combines filters before limiting', async () => {

@@ -63,6 +63,10 @@ import {
 import { acceptedQuestions, followUpInstructions } from './followUps.js';
 import { prepareStoryQuestion } from './storyQuestion.js';
 import { createLocalConfig } from './localConfig.js';
+import {
+  resolveTurnWriteAccess,
+  type TurnWriteScope,
+} from './turnWriteScope.js';
 
 import type {
   AgentSessionState,
@@ -149,6 +153,7 @@ type Turn = {
   canvas: CanvasContext;
   focusNodeId: string | null;
   readOnly: boolean;
+  writeScope?: TurnWriteScope;
   rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
   storyReviewFocus?: StoryReviewFocus;
@@ -724,12 +729,18 @@ export const createAgentRuntime = ({
         focus?.kind === 'entities' || focus?.kind === 'relationship'
           ? focus
           : undefined;
+      const readOnly = !!(focus && 'readOnly' in focus && focus.readOnly);
+      const writeAccess =
+        readOnly || rehearsalSteps || review || storyReviewFocus
+          ? undefined
+          : resolveTurnWriteAccess(text, before);
       const turn: Turn = {
         id: turnId,
         canvas,
         focusNodeId,
-        readOnly:
-          focus !== undefined && 'readOnly' in focus && focus.readOnly === true,
+        readOnly: readOnly || writeAccess?.kind === 'read-only',
+        writeScope:
+          writeAccess?.kind === 'scoped' ? writeAccess.scope : undefined,
         rehearsalSteps,
         whatIf,
         review: review && { request: review, rewrite },
@@ -762,7 +773,7 @@ export const createAgentRuntime = ({
       };
       const access: TurnAccess = turn.readOnly
         ? 'read-only'
-        : rehearsalSteps || review || storyReviewFocus
+        : turn.writeScope || rehearsalSteps || review || storyReviewFocus
           ? 'scoped-write'
           : 'write';
       const settleReview = turn.review ? model.beginReview() : undefined;
@@ -773,6 +784,10 @@ export const createAgentRuntime = ({
         if ((preparedDiscussion || review) && !active.supportsMcpPassthrough)
           throw new Error(
             '当前 Agent 不支持受控审阅，请使用支持 Evidence MCP 的对话引擎。',
+          );
+        if (turn.writeScope && !active.supportsMcpPassthrough)
+          throw new Error(
+            '当前 Agent 不支持受控写入，请使用支持 Evidence MCP 的对话引擎。',
           );
         const prefix =
           !focus || selection.kind === 'none'

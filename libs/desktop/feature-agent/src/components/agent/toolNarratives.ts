@@ -137,6 +137,17 @@ const narratives = {
     '已查询',
     searchSummary,
   ),
+  search_model_flows: read(
+    '检索故事与旅程',
+    '正在检索故事与旅程…',
+    '已查询',
+    (_args, result) => {
+      const status = field(result, 'status');
+      if (status === 'ambiguous') return '存在同名候选，需确认';
+      if (status === 'suggestions') return '找到相近候选，需确认';
+      return searchSummary(_args, result);
+    },
+  ),
   get_aggregate_tree: read('查看领域聚合结构', '正在查看领域聚合结构…'),
   list_domain_stories: read(
     '查阅领域生命周期',

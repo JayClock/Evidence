@@ -54,6 +54,10 @@ import { parseLiveDeliveryInput } from './liveInput.js';
 import type { ReviewWrite } from './reviewTurn.js';
 import { readDelivery } from './readDelivery.js';
 import { storyReadinessFor } from './storyService.js';
+import {
+  validateTurnWriteScope,
+  type TurnWriteScope,
+} from './turnWriteScope.js';
 
 export const isMcpModelWrite = (name: string) =>
   Object.hasOwn(MODEL_OPERATORS, name);
@@ -158,6 +162,7 @@ type ActiveTurn = {
   canvas: CanvasContext;
   focusNodeId: string | null;
   readOnly: boolean;
+  writeScope?: TurnWriteScope;
   rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
   storyReviewFocus?: StoryReviewFocus;
@@ -218,9 +223,12 @@ export function createRuntimeMcpSession({
   ) => {
     const turn = getTurn();
     const review = turn?.review;
-    const reject = (error: string) => {
+    const reject = (error: string, code?: string) => {
       if (review) review.rejected = true;
-      return { result: session.rejected(error).result, transaction: undefined };
+      return {
+        result: session.rejected(error, code).result,
+        transaction: undefined,
+      };
     };
     if (
       sessionToken !== undefined &&
@@ -238,7 +246,18 @@ export function createRuntimeMcpSession({
         result: session.rejected('AI 正在编辑模型，请等待本轮结束。').result,
         transaction: undefined,
       };
-    if (turn?.readOnly) return reject('本轮探问只读，未提交模型变更。');
+    if (turn?.readOnly)
+      return reject('本轮探问只读，未提交模型变更。', 'WRITE_SCOPE_READ_ONLY');
+    const scope = turn?.writeScope;
+    if (
+      scope &&
+      (expectedRevision !== scope.revision ||
+        session.snapshot()?.revision !== scope.revision)
+    )
+      return reject(
+        '本轮授权的模型修订已变化，请核对当前版本后发起新请求。',
+        'WRITE_SCOPE_STALE',
+      );
     try {
       const command = request.command;
       if (review?.rejected) return reject('本轮审阅已失效，请重新核对。');
@@ -418,12 +437,18 @@ export function createRuntimeMcpSession({
       if (turn?.rehearsalSteps) {
         if (command.operator !== 'upsert_stories')
           return reject('拟样轮次只能修改已有步骤的演练数据。');
-        const { stories, journeys, assumptions, disputePlaybacks } =
-          command.input;
+        const {
+          stories,
+          journeys,
+          descriptions,
+          assumptions,
+          disputePlaybacks,
+        } = command.input;
         const document = session.snapshot()?.document;
         if (
           !stories?.length ||
           journeys?.length ||
+          descriptions?.length ||
           assumptions?.length ||
           disputePlaybacks?.length
         )
@@ -500,6 +525,8 @@ export function createRuntimeMcpSession({
         request,
         expectedRevision,
         turn ? 'agent' : 'mcp',
+        scope &&
+          ((before, after) => validateTurnWriteScope(scope, before, after)),
       );
       if (!result.success && review) review.rejected = true;
       if (!transaction) return { result, transaction: undefined };
@@ -695,6 +722,8 @@ export function createRuntimeMcpSession({
         if (turn.review) turn.review.rejected = true;
         return session.rejected('写入请求已取消。').result;
       }
+      if (turn.writeScope && revision !== turn.writeScope.revision)
+        return commit(patch, revision, { sessionToken }).result;
       if (turn.review?.rejected)
         return session.rejected('本轮审阅已失效，请重新核对。').result;
       if (!approve) {
