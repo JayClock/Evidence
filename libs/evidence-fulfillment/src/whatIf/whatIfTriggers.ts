@@ -76,6 +76,11 @@ export interface WhatIfTriggerEvaluation {
     readonly message?: string;
   }[];
   readonly completionGap?: WhatIfCompletionGap;
+  /** Recorded steps that still succeeded before the recomputed decision failed. */
+  readonly adjudication?: {
+    readonly stepRef: string;
+    readonly acceptedStepRefs: readonly string[];
+  };
   readonly structuralBreach?: {
     readonly kind: TimeTriggerKind;
     readonly deadline: string;
@@ -368,6 +373,166 @@ function deficitTrial(
   };
 }
 
+/** Follow modeled derivations, not display labels or names of business fields. */
+function* derivationInputs(
+  graph: DomainGraph,
+  root: BoundField,
+  visited = new Set<AttributeAST>(),
+): Generator<BoundField> {
+  if (visited.has(root.field)) return;
+  visited.add(root.field);
+  const rule =
+    graph.derivationRule(root.entityId, root.field.name) ??
+    graph
+      .rulesAffecting(root.entityId)
+      .find(
+        (rule) =>
+          rule.kind === 'derivation' &&
+          rule.target?.entityRef === root.entityId &&
+          rule.target.attribute === root.field.name,
+      );
+  if (rule?.kind === 'derivation') {
+    const ast = whenEvaluable(
+      () => compileCelExpression(rule.expression).expr.ast,
+    );
+    if (ast)
+      for (const field of boundFields(graph, rule, {}, ast, new Map()))
+        yield* derivationInputs(graph, field, visited);
+  } else if (root.field.source?.kind === 'reference') {
+    const { entityRef, attribute } = root.field.source;
+    const field = graph.attribute(entityRef, attribute);
+    if (field)
+      yield* derivationInputs(
+        graph,
+        { entityId: entityRef, field, value: undefined },
+        visited,
+      );
+  } else yield root;
+}
+
+type QuantityProbe = 'rejected' | 'unchanged' | 'shortfall';
+
+function lowerQuantity(
+  amount: number | string,
+  nearest: number | string,
+  integer: boolean,
+  probe: (candidate: number | string) => QuantityProbe,
+): number | string | undefined {
+  if (probe(nearest) === 'shortfall') return nearest;
+  if (integer) {
+    // A surplus may absorb the smallest decrease. Try lower amounts without
+    // treating a rejected receipt as evidence of a quantity shortfall.
+    let low = 0n;
+    let high = BigInt(nearest) - 1n;
+    while (low <= high) {
+      const middle = (low + high) / 2n;
+      const candidate = celValueToJson(middle) as number | string;
+      const outcome = probe(candidate);
+      if (outcome === 'shortfall') return candidate;
+      if (outcome === 'unchanged') high = middle - 1n;
+      else low = middle + 1n;
+    }
+  } else if (Number(amount) > 0) {
+    const half = Number(amount) / 2;
+    if (half !== nearest && probe(half) === 'shortfall') return half;
+    if (nearest !== 0 && probe(0) === 'shortfall') return 0;
+  }
+  return undefined;
+}
+
+function derivedDeficit(
+  graph: DomainGraph,
+  scenario: Scenario,
+  rule: RuleAST,
+  ast: ASTNode,
+  obligor: string,
+): WhatIfTrigger | undefined {
+  const fails = rule.kind === 'breach';
+  for (const derived of boundFields(graph, rule, {}, ast, new Map())) {
+    if (!scenario.downstreamInputs.has(derived.entityId)) continue;
+    const adjudicator =
+      rule.trigger?.event === 'on_emit'
+        ? rule.trigger.subjectRef
+        : derived.entityId;
+    for (const { entityId, field } of derivationInputs(graph, derived)) {
+      if (
+        field === derived.field ||
+        !scenario.downstreamInputs.get(entityId)?.includes(field)
+      )
+        continue;
+      const type = field.valueType;
+      const integer = type === 'int' || type === 'uint' || type === 'money';
+      if (!integer && type !== 'double' && type !== 'decimal') continue;
+      for (const { through, source } of scenario.recordedTrials(
+        adjudicator,
+        entityId,
+      )) {
+        const value = source.values[field.name];
+        if (validateTypedValue(value, type)) continue;
+        const money = type === 'money' && record(value) ? value : undefined;
+        const amount = money ? money.minorUnits : value;
+        if (typeof amount !== 'number' && typeof amount !== 'string') continue;
+        const nearest = belowTarget(amount, {
+          entityId,
+          field,
+          value: amount,
+          money,
+        });
+        if (nearest === undefined) continue;
+        const replay = { through: through.ref, stepRef: source.ref };
+        const normal = whenEvaluable(() =>
+          scenario.apply({ replay: { ...replay, values: {} } }),
+        );
+        if (
+          !normal ||
+          normal.attempts.some(({ ok }) => !ok) ||
+          whenEvaluable(() => normal.decide(rule).result) !== !fails
+        )
+          continue;
+        const deadline = normal.requestDeadline();
+        if (deadline && Date.parse(normal.asOf) < Date.parse(deadline.value))
+          continue;
+
+        const hypothesisFor = (candidate: number | string) => ({
+          replay: {
+            ...replay,
+            values: {
+              [field.name]: money
+                ? { ...money, minorUnits: candidate }
+                : candidate,
+            },
+          },
+        });
+        const lower = lowerQuantity(amount, nearest, integer, (candidate) => {
+          const trial = whenEvaluable(() =>
+            scenario.apply(hypothesisFor(candidate)),
+          );
+          if (!trial || trial.attempts.some(({ ok }) => !ok)) return 'rejected';
+          return whenEvaluable(() => trial.decide(rule).result) === fails
+            ? 'shortfall'
+            : 'unchanged';
+        });
+        if (lower === undefined) continue;
+        const hypothesis = hypothesisFor(lower);
+        const display =
+          formatBusinessQuantity(field, hypothesis.replay.values[field.name]) ??
+          String(lower);
+        const label = field.label.replace(/最小(?:货币)?单位/gu, '');
+        return {
+          id: `${rule.id}:deficit`,
+          category: 'deficit',
+          label: `「${label}」不足`,
+          triggerSummary: `试算${obligor}的《${source.entityLabel}》中「${label}」降至 ${display}，重算后未达约定`,
+          targetedRuleId: rule.id,
+          expectedItems: scenario.expectedItems,
+          hypothesis,
+        };
+      }
+    }
+  }
+  return undefined;
+}
+
 /** Only offer a counterexample if changing that single field flips the whole rule. */
 function fieldTriggers(
   graph: DomainGraph,
@@ -475,6 +640,12 @@ function fieldTriggers(
         tryField(left, right);
       else tryField(right, left);
     });
+    if (!found.has('deficit')) {
+      const counterexample = whenEvaluable(() =>
+        derivedDeficit(graph, scenario, rule, ast, obligor),
+      );
+      if (counterexample) found.set('deficit', counterexample);
+    }
     if (found.size === 2) break;
   }
   return [...found.values()];
@@ -610,10 +781,29 @@ export function evaluateWhatIfTrigger(
     }
   }
   const completionGap = trial.completionGap(ruleOutcomes);
+  const targetedFailure = ruleOutcomes.find(
+    ({ ruleId, kind, result }) =>
+      ruleId === trigger.targetedRuleId && result === (kind === 'breach'),
+  );
+  const reviewRef =
+    trigger.category === 'deficit' && trigger.hypothesis.replay?.through;
+  const adjudication =
+    reviewRef &&
+    targetedFailure &&
+    trial.attempts.at(-1)?.stepRef === reviewRef &&
+    trial.attempts.every(({ ok }) => ok)
+      ? {
+          stepRef: reviewRef,
+          acceptedStepRefs: trial.attempts.flatMap(({ stepRef }) =>
+            stepRef ? [stepRef] : [],
+          ),
+        }
+      : undefined;
   return {
     trigger,
     ruleOutcomes,
     ...(unevaluatedRules.length > 0 && { unevaluatedRules }),
+    ...(adjudication && { adjudication }),
     attempts: trial.attempts.map(({ entityRef, entityLabel, ...result }) => ({
       entityRef,
       entityLabel,
@@ -631,13 +821,7 @@ export function evaluateWhatIfTrigger(
       !!structuralBreach ||
       !!completionGap ||
       missingProof ||
-      (fieldTrial &&
-        ruleOutcomes.some(
-          ({ ruleId, kind, result }) =>
-            ruleId === trigger.targetedRuleId &&
-            kind === 'completion' &&
-            !result,
-        )) ||
+      (fieldTrial && targetedFailure?.kind === 'completion') ||
       ruleOutcomes.some(({ kind, result }) => kind === 'breach' && result),
   };
 }

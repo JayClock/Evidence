@@ -8,7 +8,10 @@ import {
 } from '@evidence/model-core/testing';
 
 import { buildDeterministicWhatIfTriggers } from './whatIfTriggers.js';
-import { buildWhatIfFocusContext } from './whatIfFocusContext.js';
+import {
+  buildWhatIfFocusContext,
+  type WhatIfFocusContext,
+} from './whatIfFocusContext.js';
 
 const focus = {
   flowId: 'payment',
@@ -165,6 +168,97 @@ describe('What-If focus context', () => {
     },
   );
 
+  it.each([1, 2])(
+    'isolates a rejected late confirmation with %i replayed prerequisites',
+    (copies) => {
+      const model = fixture();
+      const payment = model.stories[0]!;
+      const receipt = payment.steps[2]!;
+      model.stories.push(
+        {
+          ...payment,
+          id: 'production',
+          prerequisites: [{ storyId: payment.id, alias: 'materials' }],
+          steps: [
+            {
+              ...payment.steps[1]!,
+              id: 'consume',
+              sequence: 1,
+              basedOn: ['materials#confirm'],
+            },
+            {
+              ...receipt,
+              id: 'finish',
+              sequence: 2,
+              basedOn: ['consume', 'materials#confirm'],
+            },
+          ],
+        },
+        {
+          ...payment,
+          id: 'assembly',
+          prerequisites: Array.from({ length: copies }, (_, index) => ({
+            storyId: 'production',
+            alias: `batch-${index}`,
+          })),
+          steps: [],
+        },
+      );
+      model.journeys.push({
+        type: 'journey',
+        id: 'supply-chain',
+        title: '原料与生产',
+        rootStoryId: 'assembly',
+        prerequisiteBindings: [],
+        roleBindings: [],
+      });
+      const flow = resolveStoryTraces(model).find(
+        ({ flowId }) => flowId === 'supply-chain',
+      )!;
+      const graph = createDomainGraph(model);
+      const selected = {
+        ...focus,
+        flowId: flow.flowId,
+        triggerKind: 'late_confirmation' as const,
+      };
+      const stepRefs = new Map(
+        flow.steps.map(({ sequence, ref }) => [sequence, ref]),
+      );
+      const blockedRefs = (context: WhatIfFocusContext) =>
+        context.blockedSteps.map(({ sequence }) => stepRefs.get(sequence));
+      for (let index = 0; index < copies; index++) {
+        const alias = `batch-${index}`;
+        const context = buildWhatIfFocusContext(graph, {
+          ...selected,
+          stepRef: `${alias}/materials#request`,
+        });
+        expect(context.verdict).toMatchObject({
+          breached: true,
+          attempts: [
+            { entityRef: receipt.workObjectRef, ok: false, status: 422 },
+          ],
+          ruleOutcomes: [{ kind: 'completion', result: false }],
+        });
+        expect(blockedRefs(context)).toEqual([
+          `${alias}/materials#confirm`,
+          `${alias}#consume`,
+          `${alias}#finish`,
+        ]);
+      }
+      if (copies === 1) {
+        expect(blockedRefs(buildWhatIfFocusContext(graph, selected))).toEqual([
+          'batch-0/materials#confirm',
+          'batch-0#consume',
+          'batch-0#finish',
+        ]);
+      } else {
+        expect(() => buildWhatIfFocusContext(graph, selected)).toThrow(
+          '履约请求',
+        );
+      }
+    },
+  );
+
   it('passes the rejected confirmation and its failing rule to the agent', () => {
     const model = fixture();
     const receipt = model.stories[0]!.steps[2]!;
@@ -316,6 +410,7 @@ describe('What-If focus context', () => {
   it.each([
     [{ flowId: 'gone' }, '业务流'],
     [{ stepId: 'confirm' }, '履约请求'],
+    [{ stepRef: 'payment#confirm' }, '履约请求'],
     [{ entityId: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' }, '履约请求'],
     [{ targetedRuleId: 'rule.foreign' }, '目标规则'],
     [

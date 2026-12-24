@@ -787,6 +787,240 @@ describe('deterministic What-If triggers', () => {
   });
 
   it.each([
+    { amounts: [100], lateAmount: 0 },
+    { amounts: [40, 60], lateAmount: 0 },
+    { amounts: [40, 61], lateAmount: 0 },
+    { amounts: [40, 60], lateAmount: 20 },
+  ])(
+    'recomputes the deadline review with receipts $amounts and $lateAmount late',
+    ({ amounts, lateAmount }) => {
+      const model = createProcurementModel();
+      const receipt = model.entities.find(
+        ({ key }) => key === 'confirmation.payment',
+      );
+      if (receipt?.category !== 'evidence' || !receipt.responsibleRoleRef)
+        throw new Error('Missing receipt or responsible role');
+      const actorRef = receipt.responsibleRoleRef;
+      const review = {
+        ...receipt,
+        id: 'confirmation.deadline-review',
+        key: 'confirmation.deadline-review',
+        label: '到期核对',
+        attributes: receipt.attributes!.filter(
+          ({ timeRole }) => timeRole === 'occurrence',
+        ),
+      };
+      model.entities.push(review);
+      const receiptBasis = model.relationships.find(
+        ({ sourceRef, targetRef }) =>
+          sourceRef === receipt.id && targetRef === step.entityId,
+      )!;
+      model.relationships.push({
+        ...receiptBasis,
+        id: 'relation.review-references-request',
+        sourceRef: review.id,
+      });
+      receiptBasis.sourceCardinality = { min: 0, max: 'many' };
+      review.attributes.push({
+        name: 'agreed',
+        label: '应收金额',
+        meaning: '请求约定金额',
+        valueType: 'int',
+        required: true,
+        source: {
+          kind: 'reference',
+          entityRef: step.entityId,
+          attribute: 'requested_minor_units',
+        },
+      });
+      const completion = fixtureRuleOfKind(model.rules[0], 'completion');
+      const requestBinding = { request: { ref: step.entityId } };
+      const reviewBinding = { review: { ref: review.id } };
+      const receiptBinding = {
+        receipts: { ref: receipt.id, cardinality: 'many' as const },
+      };
+      completion.trigger = {
+        event: 'on_emit',
+        subjectRef: review.id,
+        requestRef: step.entityId,
+      };
+      completion.bindings = {
+        reviews: { ref: review.id, cardinality: 'many' },
+      };
+      completion.expression = 'reviews.exists(r, !r.underpaid)';
+      for (const [name, valueType, bindings, expression] of [
+        [
+          'received',
+          'int',
+          { ...requestBinding, ...receiptBinding },
+          'receipts.filter(r, r.confirmed_at <= request.expired_at).map(r, r.paid_minor_units).sum()',
+        ],
+        [
+          'outstanding',
+          'int',
+          reviewBinding,
+          'review.agreed > review.received ? review.agreed - review.received : 0',
+        ],
+        ['underpaid', 'bool', reviewBinding, 'review.outstanding > 0'],
+      ] as const) {
+        const id = `rule.review-${name}`;
+        review.attributes.push({
+          name,
+          label: name,
+          meaning: name,
+          valueType,
+          required: true,
+          derivedByRuleRef: id,
+        });
+        model.rules.push({
+          ...fixtureRuleOfKind(model.rules[1], 'derivation'),
+          id,
+          bindings,
+          expression,
+          resultType: valueType,
+          target: { entityRef: review.id, attribute: name },
+        });
+      }
+      model.rules.push(
+        {
+          ...completion,
+          id: 'rule.review-at-deadline',
+          kind: 'precondition',
+          trigger: { event: 'before_emit', subjectRef: review.id },
+          bindings: { ...requestBinding, ...reviewBinding },
+          expression: 'review.confirmed_at >= request.expired_at',
+        },
+        {
+          ...completion,
+          id: 'rule.valid-receipt',
+          kind: 'precondition',
+          trigger: { event: 'before_emit', subjectRef: receipt.id },
+          bindings: { receipt: { ref: receipt.id } },
+          expression: 'receipt.paid_minor_units > 0',
+        },
+      );
+      const request = {
+        ...step,
+        values: { ...step.values, requested_minor_units: 100 },
+      };
+      const allAmounts = lateAmount ? [...amounts, lateAmount] : amounts;
+      const receipts = allAmounts.map(
+        (amount, index): FlowStepTrace => ({
+          ...step,
+          entityId: receipt.id,
+          entityKind: 'fulfillment_confirmation',
+          entityLabel: receipt.label,
+          actorRef,
+          sequence: index + 2,
+          ref: `payment#receipt-${index}`,
+          stepId: `receipt-${index}`,
+          asOf:
+            index === amounts.length
+              ? '2026-12-31T01:10:00+08:00'
+              : `2026-12-31T00:4${index}:00+08:00`,
+          basedOn: [request.ref],
+          values: { paid_minor_units: amount },
+        }),
+      );
+      const reviewStep: FlowStepTrace = {
+        ...receipts[0]!,
+        entityId: review.id,
+        entityLabel: review.label,
+        sequence: receipts.length + 2,
+        ref: 'payment#review',
+        stepId: 'review',
+        asOf: lateAmount
+          ? '2026-12-31T01:20:00+08:00'
+          : '2026-12-31T01:00:00+08:00',
+        basedOn: [request.ref, ...receipts.map(({ ref }) => ref)],
+        values: { underpaid: false },
+      };
+      const flow = { steps: [request, ...receipts, reviewStep], fixtures: [] };
+      const graph = createDomainGraph(model);
+      const scenario = createWhatIfScenario(graph, flow, request);
+      const trigger = buildDeterministicWhatIfTriggers(
+        graph,
+        flow,
+        request,
+      ).find(({ category }) => category === 'deficit');
+      expect(trigger).toMatchObject({
+        label: '「确认金额」不足',
+        hypothesis: {
+          replay: {
+            through: reviewStep.ref,
+            stepRef: receipts[amounts.length - 1]!.ref,
+            values: { paid_minor_units: expect.any(Number) },
+          },
+        },
+      });
+      expect(trigger!.triggerSummary).toContain('试算');
+      const replay = trigger!.hypothesis.replay!;
+      const normal = scenario.apply({ replay: { ...replay, values: {} } });
+      expect(normal.requestState).toBe('completed');
+      expect(normal.factsOf(reviewStep)).toMatchObject({
+        received: amounts.reduce((sum, amount) => sum + amount, 0),
+        outstanding: 0,
+        underpaid: false,
+      });
+      const trial = scenario.apply(trigger!.hypothesis);
+      for (const receipt of receipts) {
+        if (receipt.ref !== replay.stepRef)
+          expect(trial.factsOf(receipt)).toMatchObject(receipt.values);
+      }
+      const recomputed = trial.factsOf(reviewStep);
+      expect(recomputed.received).toBeLessThan(100);
+      expect(recomputed).toMatchObject({
+        outstanding: 100 - Number(recomputed.received),
+        underpaid: true,
+      });
+      expect(
+        evaluateWhatIfTrigger(graph, flow, request, trigger!),
+      ).toMatchObject({
+        breached: true,
+        ruleOutcomes: [{ ruleId: completion.id, result: false }],
+        adjudication: {
+          stepRef: reviewStep.ref,
+          acceptedStepRefs: [...receipts, reviewStep].map(({ ref }) => ref),
+        },
+      });
+      expect(() =>
+        scenario.apply({
+          replay: {
+            through: reviewStep.ref,
+            stepRef: reviewStep.ref,
+            values: { underpaid: true },
+          },
+        }),
+      ).toThrow('unknown or derived');
+
+      const first = receipts[0]!;
+      const prefix = { ...flow, steps: [request, first] };
+      expect(
+        buildDeterministicWhatIfTriggers(graph, prefix, request).some(
+          ({ category }) => category === 'deficit',
+        ),
+      ).toBe(false);
+      const beforeReview = scenario.apply({
+        replay: { through: first.ref, stepRef: first.ref, values: {} },
+      });
+      expect(beforeReview.requestState).toBe('open');
+      expect(reviewStep.values.underpaid).toBe(false);
+
+      const underpaidRequest = {
+        ...request,
+        values: { ...request.values, requested_minor_units: 200 },
+      };
+      expect(
+        buildDeterministicWhatIfTriggers(
+          graph,
+          { ...flow, steps: [underpaidRequest, ...receipts, reviewStep] },
+          underpaidRequest,
+        ).some(({ category }) => category === 'deficit'),
+      ).toBe(false);
+    },
+  );
+
+  it.each([
     [
       'confirmation',
       'completion',

@@ -2845,6 +2845,7 @@ describe('Editor modeling and patch review', () => {
           flowId,
           storyId: flowId,
           stepId: 'request',
+          stepRef: `${flowId}#request`,
           entityId: idOf('request.payment'),
           triggerKind: 'missing_confirmation',
           targetedRuleId: 'rule.payment-late',

@@ -60,6 +60,8 @@ export const WhatIfFocusSchema = z
       z.string().regex(/^structural:(?:unscoped|[a-f0-9-]{36})$/u),
     ]),
     stepId: StoryStepIdSchema,
+    // The replay occurrence, distinct from the authoring story and step IDs.
+    stepRef: z.string().min(1).optional(),
     entityId: EntityIdSchema,
     triggerSummary: z.string().min(1).max(500).optional(),
     triggerKind: z

@@ -132,6 +132,7 @@ export const EditorAiComposer = ({
     draftFocus.flowId === activeWhatIfFocus.flowId &&
     draftFocus.storyId === activeWhatIfFocus.storyId &&
     draftFocus.stepId === activeWhatIfFocus.stepId &&
+    draftFocus.stepRef === activeWhatIfFocus.stepRef &&
     draftFocus.triggerKind === activeWhatIfFocus.triggerKind &&
     draftFocus.targetedRuleId === activeWhatIfFocus.targetedRuleId
       ? modeling.composerDraft
@@ -577,6 +578,7 @@ export const EditorAiComposer = ({
               whatIfFocus.flowId,
               whatIfFocus.storyId,
               whatIfFocus.stepId,
+              whatIfFocus.stepRef,
               whatIfFocus.triggerKind,
               whatIfFocus.targetedRuleId,
             ])

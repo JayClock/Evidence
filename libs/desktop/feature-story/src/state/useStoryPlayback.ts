@@ -511,6 +511,7 @@ export const useStoryPlayback = ({
       flowId: flow.flowId,
       storyId: step.storyId,
       stepId: step.stepId,
+      stepRef: step.ref,
       entityId: step.entityId,
       ...(trigger && {
         triggerKind: trigger.category,
@@ -537,14 +538,11 @@ export const useStoryPlayback = ({
     if (!flow || !breachedStep) return new Map<number, StoryScene>();
     const bySequence = new Map(scenes.map((scene) => [scene.stepIndex, scene]));
     const blocked = new Map<number, StoryScene>();
-    const blockedSteps = activeEvaluation?.blockedEntityIds
-      ? flow.steps.filter(
-          (step) =>
-            step.sequence > breachedStep.sequence &&
-            activeEvaluation.blockedEntityIds!.includes(step.entityId),
-        )
-      : collectBlockedStorySteps(flow.steps, breachedStep);
-    for (const { sequence } of blockedSteps) {
+    for (const { sequence } of collectBlockedStorySteps(
+      flow,
+      breachedStep,
+      activeEvaluation,
+    )) {
       const scene = bySequence.get(sequence);
       if (scene) blocked.set(sequence, scene);
     }

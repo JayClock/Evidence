@@ -26,12 +26,14 @@ it('blocks transitive dependents by canonical ref, not reused local IDs', () => 
     ...step,
     storyId: 'parent',
     stepId: 'request',
+    ref: 'parent#request',
     sequence: 1,
   };
   const direct = {
     ...step,
     storyId: 'child',
     stepId: 'receipt',
+    ref: 'child#receipt',
     sequence: 2,
     basedOn: ['parent#request'],
   };
@@ -39,6 +41,7 @@ it('blocks transitive dependents by canonical ref, not reused local IDs', () => 
     ...step,
     storyId: 'child',
     stepId: 'request',
+    ref: 'child#request',
     sequence: 3,
     basedOn: [],
   };
@@ -46,16 +49,70 @@ it('blocks transitive dependents by canonical ref, not reused local IDs', () => 
     ...step,
     storyId: 'child',
     stepId: 'proof',
+    ref: 'child#proof',
     sequence: 4,
     basedOn: ['child#receipt'],
   };
   const unrelated = { ...step, sequence: 5, basedOn: ['child#request'] };
   expect(
     collectBlockedStorySteps(
-      [unrelated, dependent, request, direct, independent],
+      {
+        source: 'authored',
+        steps: [unrelated, dependent, request, direct, independent],
+      },
       request,
+      { blockedEntityIds: [request.entityId] },
     ),
   ).toEqual([direct, dependent]);
+});
+
+it('keeps accepted receipts and review playable while blocking steps that require fulfillment', () => {
+  const scenarioStep = (
+    sequence: number,
+    ref: string,
+    ...basedOn: string[]
+  ): FlowStepTrace => ({ ...step, sequence, ref, basedOn });
+  const request = scenarioStep(1, 'first#request');
+  const firstReceipt = scenarioStep(2, 'first#credit-one', request.ref);
+  const secondReceipt = scenarioStep(3, 'first#credit-two', request.ref);
+  const review = scenarioStep(
+    4,
+    'first#review',
+    firstReceipt.ref,
+    secondReceipt.ref,
+  );
+  const independent = scenarioStep(5, 'second#request');
+  const cashLedger = scenarioStep(6, 'ledger#actual-credit', firstReceipt.ref);
+  const dependentOnReview = scenarioStep(7, 'production#release', review.ref);
+  const dependentOnRequest = scenarioStep(8, 'sales#close', request.ref);
+  const next = scenarioStep(9, 'production#ship', dependentOnReview.ref);
+  const unrelated = scenarioStep(10, 'second#review', independent.ref);
+  expect(
+    collectBlockedStorySteps(
+      {
+        source: 'authored',
+        steps: [
+          request,
+          firstReceipt,
+          secondReceipt,
+          review,
+          independent,
+          cashLedger,
+          dependentOnReview,
+          dependentOnRequest,
+          next,
+          unrelated,
+        ],
+      },
+      request,
+      {
+        adjudication: {
+          stepRef: review.ref,
+          acceptedStepRefs: [firstReceipt.ref, secondReceipt.ref, review.ref],
+        },
+      },
+    ),
+  ).toEqual([dependentOnReview, dependentOnRequest, next]);
 });
 
 describe('What-If decision rules', () => {

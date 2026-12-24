@@ -2,6 +2,7 @@ import {
   collectBlockedStorySteps,
   type DomainGraph,
   type FlowReadinessInput,
+  type FlowStepTrace,
   projectModelStories,
   whatIfRulesForStep,
 } from '@evidence/model-core';
@@ -18,6 +19,7 @@ interface WhatIfFocusInput {
   flowId: string;
   storyId: string;
   stepId: string;
+  stepRef?: string;
   entityId: string;
   triggerSummary?: string;
   triggerKind?: WhatIfTriggerCategory;
@@ -33,12 +35,24 @@ export function buildWhatIfFocusContext(
   const flow = projectModelStories(graph.document, { readiness }).flows.find(
     ({ flowId }) => flowId === focus.flowId,
   );
-  const current = flow?.steps.find(
-    (step) =>
-      step.storyId === focus.storyId &&
-      step.stepId === focus.stepId &&
-      step.entityId === focus.entityId,
-  );
+  let match: FlowStepTrace | undefined;
+  for (const step of flow?.steps ?? []) {
+    if (
+      step.storyId !== focus.storyId ||
+      step.stepId !== focus.stepId ||
+      step.entityId !== focus.entityId ||
+      (focus.stepRef !== undefined && step.ref !== focus.stepRef)
+    )
+      continue;
+    // Without an occurrence ref, accept only an unambiguous authoring anchor.
+    if (match) {
+      match = undefined;
+      break;
+    }
+    match = step;
+    if (focus.stepRef !== undefined) break;
+  }
+  const current = match;
   if (!flow || !current || current.entityKind !== 'fulfillment_request')
     throw new Error('业务流或履约请求已变化，请重新选择推演步骤。');
   const pair = graph.fulfillmentPair(current.entityId);
@@ -82,18 +96,13 @@ export function buildWhatIfFocusContext(
   })();
 
   const blockedSteps = evaluation?.breached
-    ? (evaluation.blockedEntityIds
-        ? flow.steps.filter(
-            (step) =>
-              step.sequence > current.sequence &&
-              evaluation.blockedEntityIds!.includes(step.entityId),
-          )
-        : collectBlockedStorySteps(flow.steps, current)
-      ).map(({ sequence, entityId, entityLabel }) => ({
-        sequence,
-        entityId,
-        entityLabel,
-      }))
+    ? collectBlockedStorySteps(flow, current, evaluation).map(
+        ({ sequence, entityId, entityLabel }) => ({
+          sequence,
+          entityId,
+          entityLabel,
+        }),
+      )
     : [];
   return {
     request: {

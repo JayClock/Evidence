@@ -1089,6 +1089,7 @@ describe('Editor playback', () => {
         flowId: 'procurement',
         storyId: 'procurement',
         stepId: request.id,
+        stepRef: `procurement#${request.id}`,
         entityId: request.workObjectRef,
       }),
     );

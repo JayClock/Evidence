@@ -546,6 +546,7 @@ describe('StoryDrawer', () => {
       flowId: 'procurement',
       storyId: 'procurement',
       stepId: 'step-2',
+      stepRef: 'procurement#step-2',
       entityId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
       triggerKind: 'late_confirmation',
       triggerSummary: expect.any(String),
@@ -693,6 +694,7 @@ describe('StoryDrawer', () => {
       flowId: 'procurement',
       storyId: 'procurement',
       stepId: 'step-2',
+      stepRef: 'procurement#step-2',
       entityId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     });
     const card = within(panel).getByRole('button', { name: /^到期仍未/ });
@@ -753,6 +755,7 @@ describe('StoryDrawer', () => {
       flowId: 'procurement',
       storyId: 'procurement',
       stepId: 'step-2',
+      stepRef: 'procurement#step-2',
       entityId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     });
   });

@@ -17,6 +17,7 @@ import {
   whatIfRulesForStep,
 } from '@evidence/model-core';
 import { fieldFor } from '../delivery/fieldOrigin.js';
+import type { DispatchResult, FulfillmentRuntime } from '../runtime/types.js';
 import { buildRouteAddresses } from '../delivery/routeAddressing.js';
 import {
   indexStoryRoutes,
@@ -42,6 +43,12 @@ export interface WhatIfHypothesis {
   >;
   /** Deliver the main confirmation while leaving outstanding proofs absent. */
   readonly omitProofs?: boolean;
+  /** Replay a recorded causal branch, varying one receipt's caller inputs. */
+  readonly replay?: {
+    readonly through: string;
+    readonly stepRef: string;
+    readonly values: Readonly<Record<string, unknown>>;
+  };
 }
 
 export interface WhatIfCompletionGap {
@@ -112,12 +119,13 @@ export function createWhatIfScenario(
   current: FlowStepTrace,
   rules = whatIfRulesForStep(graph, current.entityId),
 ) {
-  const ancestors = indexAncestors({
-    ...trace,
-    steps: trace.steps.filter(
-      (step) => graph.getEntity(step.entityId)?.category !== 'participant',
-    ),
-  });
+  const replayable = trace.steps.filter(
+    (step) => graph.getEntity(step.entityId)?.category !== 'participant',
+  );
+  const ancestors = indexAncestors({ ...trace, steps: replayable });
+  const followsCurrent = (step: FlowStepTrace) =>
+    step.sequence > current.sequence &&
+    ancestors(step).steps.some(({ ref }) => ref === current.ref);
   const { steps: upstream, fixtures: upstreamFixtures } = ancestors(current);
   const currentClock = current.asOf;
   if (!currentClock || upstream.some(({ asOf }) => !asOf))
@@ -185,28 +193,35 @@ export function createWhatIfScenario(
       );
   const model = graph.document;
   const addresses = buildRouteAddresses(model, graph);
-  const baseRuntime = createInteractiveScenarioSession(
+  const emptyRuntime = createInteractiveScenarioSession(
     model,
     currentClock,
     graph,
     addresses,
   );
-  const emitted = new Map<string, string>();
-  const instanceOf = (ref: string) => emitted.get(ref) ?? ref;
-  for (const fixture of upstreamFixtures) {
-    const fact = baseRuntime.seedDomainFact({
-      entityRef: fixture.entityId,
-      instanceId: storyStepInstanceId(fixture.ref, fixture.values),
-      parentRefs: fixture.dependsOn.map(instanceOf),
-      values: fixture.values,
-    });
-    emitted.set(fixture.ref, fact.instanceId);
-  }
+  const seedFixtures = (
+    runtime: FulfillmentRuntime,
+    fixtures: WhatIfTraceInput['fixtures'],
+  ) => {
+    const emitted = new Map<string, string>();
+    for (const fixture of fixtures) {
+      const fact = runtime.seedDomainFact({
+        entityRef: fixture.entityId,
+        instanceId: storyStepInstanceId(fixture.ref, fixture.values),
+        parentRefs: fixture.dependsOn.map((ref) => emitted.get(ref) ?? ref),
+        values: fixture.values,
+      });
+      emitted.set(fixture.ref, fact.instanceId);
+    }
+    return emitted;
+  };
   const { commands } = indexStoryRoutes(model, addresses);
   const preceding = new Map(
     trace.steps.map((step) => [stepRef(step), step.entityId]),
   );
-  const commandFor = (
+  const dispatchStep = (
+    runtime: FulfillmentRuntime,
+    emitted: Map<string, string>,
     step: FlowStepTrace,
     values: Readonly<Record<string, unknown>> = step.values,
   ) => {
@@ -216,38 +231,35 @@ export function createWhatIfScenario(
       preceding,
     );
     const route = candidates.length === 1 ? candidates[0] : undefined;
-    return {
+    runtime.advanceClock(step.asOf!);
+    const result = runtime.dispatch({
       entityRef: step.entityId,
       ...(route && { routeId: route.id }),
       asOf: step.asOf,
       actingRoleRef: step.actorRef,
-      parentInstanceIds: step.basedOn.map(instanceOf),
+      parentInstanceIds: step.basedOn.map((ref) => emitted.get(ref) ?? ref),
       injectedInstanceId: storyStepInstanceId(stepRef(step), values),
       ...exampleInputs(graph, step.entityId, values, route),
-    };
+    });
+    if (result.ok) emitted.set(stepRef(step), result.instance.instanceId);
+    return result;
   };
+  const baseRuntime = emptyRuntime.fork();
+  const baseEmitted = seedFixtures(baseRuntime, upstreamFixtures);
   for (const step of upstream) {
-    baseRuntime.advanceClock(step.asOf!);
-    const result = baseRuntime.dispatch(commandFor(step));
+    const result = dispatchStep(baseRuntime, baseEmitted, step);
     if (!result.ok) throw new Error(`${stepRef(step)}: ${result.message}`);
-    emitted.set(stepRef(step), result.instance.instanceId);
   }
   // Complete explicitly proposed field trials with declared caller inputs from a
   // matching story receipt. Never import future receipts into the causal snapshot.
-  const currentIndex = trace.steps.indexOf(current);
   const fieldTrial = (
     entityRef: string,
     name: string,
     value: unknown,
   ): WhatIfHypothesis => {
     if (entityRef === current.entityId) return { values: { [name]: value } };
-    const sample = trace.steps.find(
-      (step, index) =>
-        step.entityId === entityRef &&
-        index > currentIndex &&
-        ancestors(step).steps.some(
-          (prior) => stepRef(prior) === stepRef(current),
-        ),
+    const sample = replayable.find(
+      (step) => step.entityId === entityRef && followsCurrent(step),
     );
     const inputs: Record<string, unknown> = {};
     for (const attr of inputsOf(entityRef))
@@ -262,6 +274,27 @@ export function createWhatIfScenario(
   const downstreamInputs = new Map(
     expectedItems.map(({ id }) => [id, inputsOf(id)]),
   );
+  function* recordedTrials(throughEntity: string, sourceEntity: string) {
+    for (const through of replayable) {
+      if (
+        through.entityId !== throughEntity ||
+        !through.asOf ||
+        !followsCurrent(through)
+      )
+        continue;
+      const { steps } = ancestors(through);
+      // Prefer the latest eligible receipt, keeping the others intact.
+      for (let i = steps.length; i >= 0; i--) {
+        const source = i === steps.length ? through : steps[i]!;
+        if (
+          source.entityId === sourceEntity &&
+          source.asOf &&
+          followsCurrent(source)
+        )
+          yield { through, source };
+      }
+    }
+  }
   const validateInputs = (
     entityId: string,
     values: Readonly<Record<string, unknown>>,
@@ -292,7 +325,38 @@ export function createWhatIfScenario(
         throw new Error(`No outstanding evidence '${id}'.`);
       validateInputs(id, values);
     }
-    const asOf = hypothesis.asOf ?? currentClock;
+    const replay = hypothesis.replay;
+    const branch = (() => {
+      if (!replay) return;
+      if (
+        hypothesis.values ||
+        hypothesis.downstreamValues ||
+        hypothesis.confirmedAt ||
+        hypothesis.omitProofs
+      )
+        throw new Error(
+          'Recorded and synthetic hypotheses cannot be combined.',
+        );
+      const through = replayable.find(({ ref }) => ref === replay.through);
+      if (!through?.asOf || !followsCurrent(through))
+        throw new Error('Replay must follow the current request.');
+      const history = ancestors(through);
+      const source =
+        replay.stepRef === through.ref
+          ? through
+          : history.steps.find(({ ref }) => ref === replay.stepRef);
+      if (
+        !source ||
+        !followsCurrent(source) ||
+        !downstreamInputs.has(source.entityId)
+      )
+        throw new Error(
+          'Replay must override a receipt in the recorded request branch.',
+        );
+      validateInputs(source.entityId, replay.values);
+      return { through, source, history, values: replay.values };
+    })();
+    const asOf = hypothesis.asOf ?? branch?.through.asOf ?? currentClock;
     if (!isTimestampText(asOf))
       throw new Error('Hypothesis clock must be an RFC 3339 timestamp.');
     const confirmedAt =
@@ -306,56 +370,86 @@ export function createWhatIfScenario(
       throw new Error(
         'Hypothetical confirmation must have a valid timestamp at or before the sandbox clock.',
       );
+    const dependencies = branch
+      ? [...branch.history.steps, branch.through]
+      : upstream;
     if (
-      upstream.some((source) => Date.parse(source.asOf!) > Date.parse(asOf))
-    ) {
-      throw new Error('Hypothesis clock precedes its dependency facts.');
-    }
-
-    const runtime = baseRuntime.fork();
-    const ref = stepRef(current);
-    runtime.advanceClock(currentClock);
-    const result = runtime.dispatch(
-      commandFor(current, { ...current.values, ...hypothesis.values }),
-    );
-    if (!result.ok) throw new Error(`${ref}: ${result.message}`);
-    const instanceId = result.instance.instanceId;
-    const attempts = [];
-    const downstreamRefs: string[] = [];
-    for (const item of [...expectedItems].sort(
-      (a, b) =>
-        Number(a.kind === 'confirmation') - Number(b.kind === 'confirmation'),
-    )) {
-      const overrides = hypothesis.downstreamValues?.[item.id];
-      if (
-        (!overrides &&
-          !(confirmedAt && expectedConfirmationIds.has(item.id))) ||
-        (hypothesis.omitProofs && proofs.has(item.id))
+      dependencies.some(
+        ({ asOf: clock }) => !clock || Date.parse(clock) > Date.parse(asOf),
       )
-        continue;
-      const entity = graph.getEntity(item.id);
-      if (entity?.category !== 'evidence') continue;
-      const issuedAt = confirmedAt ?? asOf;
-      runtime.advanceClock(issuedAt);
-      const outcome = runtime.dispatch({
-        entityRef: entity.id,
-        asOf: issuedAt,
-        actingRoleRef: entity.responsibleRoleRef ?? current.actorRef,
-        parentInstanceIds: [instanceId, ...downstreamRefs],
-        ...exampleInputs(graph, entity.id, overrides ?? {}),
+    )
+      throw new Error('Hypothesis clock precedes its dependency facts.');
+
+    const runtime = branch ? emptyRuntime.fork() : baseRuntime.fork();
+    const emitted = branch
+      ? seedFixtures(runtime, branch.history.fixtures)
+      : new Map(baseEmitted);
+    const ref = stepRef(current);
+    const attempts: (DispatchResult & {
+      entityRef: string;
+      entityLabel: string;
+      stepRef?: string;
+    })[] = [];
+    if (branch) {
+      for (const step of dependencies) {
+        const values =
+          step.ref === branch.source.ref
+            ? { ...step.values, ...branch.values }
+            : step.values;
+        const outcome = dispatchStep(runtime, emitted, step, values);
+        if (followsCurrent(step)) {
+          attempts.push({
+            ...outcome,
+            entityRef: step.entityId,
+            entityLabel: step.entityLabel,
+            stepRef: step.ref,
+          });
+          if (!outcome.ok) break;
+        } else if (!outcome.ok) {
+          throw new Error(`${step.ref}: ${outcome.message}`);
+        }
+      }
+    } else {
+      const result = dispatchStep(runtime, emitted, current, {
+        ...current.values,
+        ...hypothesis.values,
       });
-      attempts.push({
-        ...outcome,
-        entityRef: entity.id,
-        entityLabel: entity.label,
-      });
-      if (outcome.ok) downstreamRefs.push(outcome.instance.instanceId);
+      if (!result.ok) throw new Error(`${ref}: ${result.message}`);
+      const downstreamRefs: string[] = [];
+      for (const item of [...expectedItems].sort(
+        (a, b) =>
+          Number(a.kind === 'confirmation') - Number(b.kind === 'confirmation'),
+      )) {
+        const overrides = hypothesis.downstreamValues?.[item.id];
+        if (
+          (!overrides &&
+            !(confirmedAt && expectedConfirmationIds.has(item.id))) ||
+          (hypothesis.omitProofs && proofs.has(item.id))
+        )
+          continue;
+        const entity = graph.getEntity(item.id);
+        if (entity?.category !== 'evidence') continue;
+        const issuedAt = confirmedAt ?? asOf;
+        runtime.advanceClock(issuedAt);
+        const outcome = runtime.dispatch({
+          entityRef: entity.id,
+          asOf: issuedAt,
+          actingRoleRef: entity.responsibleRoleRef ?? current.actorRef,
+          parentInstanceIds: [result.instance.instanceId, ...downstreamRefs],
+          ...exampleInputs(graph, entity.id, overrides ?? {}),
+        });
+        attempts.push({
+          ...outcome,
+          entityRef: entity.id,
+          entityLabel: entity.label,
+        });
+        if (outcome.ok) downstreamRefs.push(outcome.instance.instanceId);
+      }
     }
+    const instanceId = emitted.get(ref)!;
     runtime.advanceClock(asOf);
     const valuesOf = (step: FlowStepTrace) =>
-      runtime.get(
-        stepRef(step) === ref ? instanceId : instanceOf(stepRef(step)),
-      )!.values;
+      runtime.get(emitted.get(step.ref) ?? step.ref)!.values;
     const inputsOfRule = (rule: RuleAST) =>
       runtime.ruleInputs(instanceId, rule, asOf);
     const bindingsOf = (rule: RuleAST) => inputsOfRule(rule).bindings;
@@ -421,6 +515,7 @@ export function createWhatIfScenario(
   return {
     pair,
     fieldTrial,
+    recordedTrials,
     upstream: structuredClone([...upstream]),
     upstreamFixtures: structuredClone(upstreamFixtures),
     inputAttributes,

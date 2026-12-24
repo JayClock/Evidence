@@ -489,6 +489,7 @@ describe('story playback', () => {
       flowId: flow.flowId,
       storyId: flow.steps[1]!.storyId,
       stepId: flow.steps[1]!.stepId,
+      stepRef: flow.steps[1]!.ref,
       entityId: flow.steps[1]!.entityId,
     });
     await act(async () => hook.result.current.next());
@@ -580,6 +581,64 @@ describe('story playback', () => {
     expect(hook.result.current.activeEvaluation).toBeUndefined();
     expect(hook.result.current.canNext).toBe(true);
     expect(hook.result.current.activeWhatIfFocus).toBeNull();
+  });
+
+  it('interrupts only the selected prerequisite replay after a late confirmation', async () => {
+    const { hook, load, flow, tick } = setup();
+    const [agreement, request, receipt] = flow.steps;
+    assert(agreement && request && receipt);
+    load.mockResolvedValue(
+      storySnapshot([
+        {
+          ...flow,
+          source: 'authored',
+          journey: true,
+          steps: [
+            agreement,
+            ...['first', 'second'].flatMap((alias, index) => {
+              const requestRef = `${alias}#${request.stepId}`;
+              return [
+                {
+                  ...request,
+                  ref: requestRef,
+                  sequence: 2 + index * 2,
+                  values: { expired_at: request.asOf },
+                },
+                {
+                  ...receipt,
+                  ref: `${alias}#${receipt.stepId}`,
+                  sequence: 3 + index * 2,
+                  basedOn: [requestRef],
+                },
+              ];
+            }),
+            {
+              ...receipt,
+              ref: 'production#finish',
+              sequence: 6,
+              basedOn: [`first#${receipt.stepId}`],
+            },
+          ],
+        },
+      ]),
+    );
+    await tick(0);
+    await act(async () => hook.result.current.jumpToStep(2));
+    const capability = hook.result.current.whatIfCapability;
+    assert(capability?.status === 'eligible');
+    const late = capability.triggers.find(
+      ({ category }) => category === 'late_confirmation',
+    );
+    assert(late);
+    await act(async () => hook.result.current.selectWhatIfTrigger(late));
+    expect([...hook.result.current.blockedScenes.keys()]).toEqual([3, 6]);
+    expect(hook.result.current.activeWhatIfFocus?.stepRef).toBe(
+      `first#${request.stepId}`,
+    );
+    act(() => hook.result.current.jumpToStep(6));
+    expect(hook.result.current.currentStepSequence).toBe(2);
+    await act(async () => hook.result.current.jumpToStep(5));
+    expect(hook.result.current.currentStepSequence).toBe(5);
   });
 
   it('uses the receipt relation and cancels an unfinished trial when toggled off', async () => {
