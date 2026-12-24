@@ -127,6 +127,8 @@ evidence export --verify
 
 修改模型后，运行 `evidence export` 重新生成交付物，用 `git diff` 审阅。完整导出会把故事和旅程写入 `.evidence/stories/stories.json`，在 `.evidence/markdown.json` 记录导出范围和输入摘要。在工作区运行 `evidence render` 可从已发布的 JSON 重新生成 Markdown。用 `evidence render --report <stage>` 可从脱敏后的 JSON 重建单份报告。
 
+如果 `export --verify` 报告缺少已发布的 `openapi.json`，先用原模型完整导出。只有重建文件与上次发布记录的摘要一致，才会补回缺失的契约。若模型已变更，请从版本库恢复原契约，再审阅变更。
+
 生成的 GitHub Actions 工作流安装业务仓库根目录 `.evidence-cli-version` 中指定的精确版本。仅刷新工作流时运行 `evidence export --github-only`。[CI 门禁与授权参数](https://evidence-modeling.github.io/Evidence/how-to/ci-gates)
 
 ### 后端部署前调试签约

@@ -68,33 +68,27 @@ it('uses the local frontier as a fallback and keeps rehearsal range with compile
   });
 });
 
-it('allows a legacy preview to start a bound flow and requires a prefix when reports exist', () => {
-  const { storyReadiness: _, ...legacy } = flowReviewPreview();
+it('starts a bound flow only after the preview confirms an executable prefix', () => {
+  const preview = flowReviewPreview();
   const input = {
     rootPath: '/model',
     revision: 1,
     story: { flowId, steps: [] },
     sequence: null,
   };
-  expect(chainPlanOf({ ...input, analysis: legacy }).request).toEqual({
-    rootPath: '/model',
-    revision: 1,
-    flowId,
-  });
+  expect(chainPlanOf({ ...input, analysis: preview }).request).toBeUndefined();
   expect(
-    chainPlanOf({ ...input, analysis: { ...legacy, storyReadiness: [] } })
-      .request,
-  ).toBeUndefined();
-  expect(
-    chainPlanOf({ ...input, analysis: { ...legacy, storyReadiness: [report] } })
-      .request,
-  ).toBeDefined();
+    chainPlanOf({
+      ...input,
+      analysis: { ...preview, storyReadiness: [report] },
+    }).request,
+  ).toEqual({ rootPath: '/model', revision: 1, flowId });
 });
 
 it('rejects an old preview even when it contains a runnable flow', () => {
   expect(
     chainPlanOf({
-      analysis: flowReviewPreview(),
+      analysis: { ...flowReviewPreview(), storyReadiness: [report] },
       rootPath: '/model',
       revision: 2,
       story: { flowId, steps: [] },

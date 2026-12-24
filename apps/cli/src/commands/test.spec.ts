@@ -14,7 +14,12 @@ import {
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { initializeWorkspace, writeWorkspaceConfig } from '@evidence/model-io';
+import {
+  initializeWorkspace,
+  openWorkspace,
+  writeModelDirectory,
+  writeWorkspaceConfig,
+} from '@evidence/model-io';
 import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
 import {
   createPaymentStory,
@@ -663,6 +668,153 @@ it('runs a header-auth regression baseline without credentials even when the can
       /^ACCEPTANCE_INPUT_MISSING: Missing primary auth profile for role '.+' \(token\)\./,
     );
     expect(requests).toEqual([]);
+  } finally {
+    vi.unstubAllEnvs();
+    await server[Symbol.asyncDispose]();
+  }
+});
+
+it('rejects inline plans and split baselines before probing or publishing; current DoD still selects only changed flows', async () => {
+  const baseline = openWorkspace(root);
+  const candidateRoot = path.join(root, 'candidate');
+  await cp(baseline.evidence, path.join(candidateRoot, '.evidence'), {
+    recursive: true,
+  });
+  const candidate = openWorkspace(candidateRoot);
+  const model = createProcurementModel();
+  const story = createPaymentStory();
+  story.id = 'flow';
+  story.tags = ['dod', 'payment'];
+  story.steps.length = 1;
+  story.steps[0]!.asOf = '2026-03-31T10:00:00Z';
+  story.steps[0]!.values = { quantity: 5 };
+  model.stories = [story, { ...structuredClone(story), id: 'added' }];
+  await writeModelDirectory(candidate.model, model);
+  await deliverWorkspace(candidate.root, { openapi: false, tests: true });
+
+  const manifestFor = (workspace: typeof candidate) =>
+    path.join(workspace.acceptance, 'evidence-acceptance.json');
+  const current = await readFile(manifestFor(candidate), 'utf8');
+  const historical = await readFile(manifestFor(baseline), 'utf8');
+  const inline = JSON.stringify({ projection: JSON.parse(historical).data });
+  const entry = path.join(baseline.release, 'openapi.json');
+  const oldUnit = path.join(baseline.release, 'paths', 'orders.json');
+  const split = JSON.stringify({
+    openapi: '3.1.0',
+    info: { title: 'Old release', version: '1' },
+    paths: { '/orders': { $ref: './paths/orders.json' } },
+  });
+  const saved = path.join(candidate.reports, 'dod.json');
+  await mkdir(candidate.reports, { recursive: true });
+  await writeFile(saved, 'historical verification evidence');
+  const home = path.join(root, 'isolated-home');
+  await mkdir(home);
+  vi.stubEnv(process.platform === 'win32' ? 'USERPROFILE' : 'HOME', home);
+
+  const requests: string[] = [];
+  const server = createServer((req, res) => {
+    requests.push(req.method!);
+    if (req.method === 'HEAD') {
+      res.writeHead(404).end();
+      return;
+    }
+    const href = '/procurements/one';
+    res.writeHead(201, {
+      'content-type': 'application/hal+json',
+      location: href,
+    });
+    res.end(
+      JSON.stringify({
+        total_minor_units: 500,
+        quantity: 5,
+        signed_at: '2026-03-31T10:00:00Z',
+        _links: {
+          self: { href },
+          curies: [
+            {
+              name: 'ev',
+              href: DEFAULT_WORKSPACE_CONFIG.delivery.hypermedia
+                .curieHrefTemplate,
+              templated: true,
+            },
+          ],
+        },
+      }),
+    );
+  });
+  server.listen(0, '127.0.0.1');
+  try {
+    await once(server, 'listening');
+    const target = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const output: string[] = [];
+    const context = {
+      cwd: candidate.root,
+      stdout: (message: string) => output.push(message),
+      stderr: () => undefined,
+      color: false,
+    };
+    const args = [
+      '--json',
+      '--write-reports',
+      '--target',
+      target,
+      '--tier',
+      'smoke',
+      '--gate',
+      'dod',
+      '--baseline-workspace',
+      baseline.root,
+    ];
+    async function reject(reason: RegExp) {
+      expect(await dispatch(['test', ...args], context)).toBe(1);
+      expect(JSON.parse(output.pop()!).error).toMatch(reason);
+      expect(await dispatch(['verify', 'acceptance', ...args], context)).toBe(
+        1,
+      );
+      expect(JSON.parse(output.pop()!).validation.data).toMatchObject({
+        disposition: { allowContinue: false },
+        coverage: { executed: 0 },
+        findings: [
+          {
+            code: 'ACCEPTANCE_INPUT_INVALID',
+            reason: expect.stringMatching(reason),
+          },
+        ],
+      });
+      expect(requests).toEqual([]);
+      expect(await readdir(home)).toEqual([]);
+      expect(await readdir(candidate.reports)).toEqual(['dod.json']);
+      expect(await readFile(saved, 'utf8')).toBe(
+        'historical verification evidence',
+      );
+    }
+
+    await writeFile(manifestFor(candidate), inline);
+    await reject(
+      /Invalid candidate acceptance plan .*Run evidence export --tests/,
+    );
+    expect(await readFile(manifestFor(candidate), 'utf8')).toBe(inline);
+    await writeFile(manifestFor(candidate), current);
+    await writeFile(manifestFor(baseline), inline);
+    await reject(
+      /Invalid baseline acceptance plan .*Run evidence export --tests/,
+    );
+    expect(await readFile(manifestFor(baseline), 'utf8')).toBe(inline);
+    await writeFile(manifestFor(baseline), historical);
+    await mkdir(path.dirname(oldUnit), { recursive: true });
+    await writeFile(oldUnit, 'preserve old path unit');
+    await writeFile(entry, split);
+    await reject(/OPENAPI_SPLIT_OBSOLETE/);
+    expect(await readFile(entry, 'utf8')).toBe(split);
+    expect(await readFile(oldUnit, 'utf8')).toBe('preserve old path unit');
+    await rm(baseline.release, { recursive: true });
+
+    expect(await dispatch(['test', ...args], context)).toBe(0);
+    expect(JSON.parse(output.pop()!).suites[0]).toMatchObject({
+      selectedFlowCount: 1,
+      steps: [{ flow: 'added', status: 201, passed: true }],
+    });
+    expect(requests).toEqual(['HEAD', 'POST']);
   } finally {
     vi.unstubAllEnvs();
     await server[Symbol.asyncDispose]();

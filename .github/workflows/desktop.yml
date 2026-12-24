@@ -99,6 +99,7 @@ jobs:
       - name: Exercise the installed CLI and packaged editor in both directions
         env:
           EVIDENCE_VERIFY_DESKTOP: '1'
+          EVIDENCE_DEFAULT_DELIVERY_REPORT: ${{ github.workspace }}/dist/desktop-parity/default-delivery.json
         run: |
           pnpm nx run cli:stage-packages
           xvfb-run -a pnpm nx run cli:smoke-tarball
@@ -108,7 +109,9 @@ jobs:
         with:
           name: desktop-installed
           retention-days: 7
-          path: dist/desktop-parity/*/*/installed.json
+          path: |
+            dist/desktop-parity/*/*/installed.json
+            dist/desktop-parity/default-delivery.json
 
   performance:
     if: ${{ !inputs.functional_only }}

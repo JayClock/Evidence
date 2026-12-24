@@ -58,13 +58,11 @@ export function chainPlanOf({
       : story?.steps.filter(
           ({ origin }) => story.journey || origin === 'local',
         )) ?? [];
-  const reports = analysis?.storyReadiness;
-  const readiness = reports?.find(({ storyId }) => storyId === flowId);
-  // Legacy previews omit readiness. An explicit report set must confirm a prefix.
+  const readiness = analysis?.storyReadiness.find(
+    ({ storyId }) => storyId === flowId,
+  );
   const executable =
-    !!domain?.story ||
-    reports === undefined ||
-    (readiness?.compiledPrefixLength ?? 0) > 0;
+    !!domain?.story || (readiness?.compiledPrefixLength ?? 0) > 0;
   const request: ChainRequest | undefined =
     analysis?.revision === revision && flowId && executable
       ? { rootPath, revision, flowId }
@@ -84,7 +82,7 @@ export function chainPlanOf({
 
 export function navigatorFlowProgress(
   flows: readonly Pick<FlowScenarioTrace, 'flowId' | 'prefixProgress'>[],
-  reports: LiveDeliveryPreview['storyReadiness'],
+  reports: LiveDeliveryPreview['storyReadiness'] | undefined,
   stale: boolean,
 ) {
   const progress = new Map<string, FlowPrefixProgress>();

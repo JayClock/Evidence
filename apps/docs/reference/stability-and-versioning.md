@@ -38,4 +38,6 @@ covers:
 2. 用当前 CLI 执行完整的 `evidence export`，再运行 `evidence export --verify`。验证只比较字节。版本不符或输入过期时明确失败，不自动转换旧产物、安装旧工具或回退到框架源码。
 3. 在获授权的隔离服务上独立运行[验收](../how-to/ci-gates)，核对实际执行的流程、步骤、跳过项和报告结论。`evidence impact` 与 `evidence diff` 用于分析两份业务模型及其接口的变化。
 
-在临时工作区用 `evidence/0.0.1` 导出后，`export --verify` 返回 0。仅修改模型名称，再次核验返回 1，报告 `MODIFIED: .evidence/delivery/release/openapi.json`，已发布文件保持原样。重新导出后核验通过。在验收计划顶层加入未声明的 `schemaVersion` 后，`evidence test --json` 返回 1，诊断为 `ACCEPTANCE_INPUT_INVALID: Invalid acceptance plan evidence-acceptance.json.`。修复来源后重新导出整套文件。
+例如，仅修改模型名称后，`evidence export --verify` 返回 1，报告 `MODIFIED: .evidence/delivery/release/openapi.json`，不改动已发布文件。重新导出后再核验。
+
+`evidence test` 和 `evidence verify acceptance` 会检查候选工作区和基线中已有的验收计划。旧的内联清单或未声明的顶层字段会触发 `ACCEPTANCE_INPUT_INVALID`，诊断中的 `candidate` 或 `baseline` 指明需要重新导出的工作区。请从对应版本的模型重建，不要把候选版的计划复制到基线。只有模型、从未导出过计划的基线仍可用于比较。

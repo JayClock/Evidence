@@ -160,6 +160,13 @@ function releaseBaseline(
   verify: boolean,
   removal: RemovalDecision | undefined,
 ) {
+  if (!removal) {
+    const candidate = path.join(release, openApiEntry);
+    checkWorkspacePath(root, candidate, 'file');
+    // Verify reports the missing asset. Publication can restore it only if
+    // checkReleaseOutput can reproduce the previously owned OpenAPI bytes.
+    if (!entryAt(candidate)) return undefined;
+  }
   const entry = publishedOpenApiPath(root);
   if (!entry) return undefined;
   const statusMissing = !entryAt(path.join(release, deliveryStatusFile));
@@ -918,7 +925,16 @@ function checkReleaseOutput(
         },
         { encode: digestBytes },
       );
-      if (!diff.extraFiles.length && !diff.staleFiles.length) return;
+      if (!diff.extraFiles.length && !diff.staleFiles.length) {
+        if (
+          diff.missingFiles.includes(openApiEntry) &&
+          digestBytes(nextFiles[openApiEntry]!) !== outputs[openApiEntry]
+        )
+          throw new Error(
+            `OPENAPI_BASELINE_MISSING: ${path.relative(workspace.root, path.join(directory, openApiEntry))} cannot be restored from the current model. Rebuild it from the previously published model version.`,
+          );
+        return;
+      }
     }
   }
   throw new Error(unowned);

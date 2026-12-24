@@ -124,6 +124,9 @@ it('returns a redacted rejected operation across the desktop RPC boundary, not a
         data: {
           success: false,
           error: 'OPERATION_FAILED',
+          code: 'story.value',
+          target: { path: ['stories', 0, 'steps', 0, 'values', field] },
+          undoable: false,
           operation: { status: 'rejected', reason: 'WRITE_REJECTED' },
         },
       });

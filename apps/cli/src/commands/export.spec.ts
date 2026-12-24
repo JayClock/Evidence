@@ -402,6 +402,41 @@ it('verifies current default files one by one without repairing them or requesti
   }
 }, 60_000);
 
+it('locates and restores missing OpenAPI only when the previously owned contract can be reproduced', async () => {
+  const errors: string[] = [];
+  const cli = {
+    ...context(),
+    stderr: (message: string) => errors.push(message),
+  };
+  expect(await dispatch(['export'], cli)).toBe(0);
+  const file = path.join(paths.release, 'openapi.json');
+  const status = path.join(paths.release, 'delivery-status.json');
+  const original = readFileSync(file);
+  const previousStatus = readFileSync(status);
+  rmSync(file);
+  expect(await dispatch(['export', '--verify'], cli)).toBe(1);
+  expect(errors.join('\n')).toContain(`MISSING: ${path.relative(root, file)}`);
+  expect(existsSync(file)).toBe(false);
+
+  const savedModel = readFileSync(paths.manifest);
+  writeFileSync(
+    paths.manifest,
+    JSON.stringify({
+      ...JSON.parse(savedModel.toString('utf8')),
+      name: 'Successor without the owned baseline',
+    }),
+  );
+  expect(await dispatch(['export'], cli)).toBe(1);
+  expect(errors.at(-1)).toContain('OPENAPI_BASELINE_MISSING');
+  expect(readFileSync(status)).toEqual(previousStatus);
+  expect(existsSync(file)).toBe(false);
+
+  writeFileSync(paths.manifest, savedModel);
+  expect(await dispatch(['export'], cli)).toBe(0);
+  expect(readFileSync(file)).toEqual(original);
+  expect(readFileSync(status)).toEqual(previousStatus);
+});
+
 it('restores missing delivery status only when the whole surviving release is reproduced exactly', async () => {
   const errors: string[] = [];
   const ctx = {

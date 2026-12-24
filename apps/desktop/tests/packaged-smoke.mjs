@@ -37,6 +37,13 @@ import {
 } from './workbench-motion.mjs';
 import pkg from '../package.json' with { type: 'json' };
 import { checkAppServer } from '../../cli/scripts/app-server-smoke.mjs';
+import {
+  acceptancePlan,
+  assertDefaultDelivery,
+  defaultDeliveryCases,
+  prepareDefaultDeliveryCase,
+} from '../../cli/scripts/default-delivery-manifest.mjs';
+import { execute } from '../../cli/scripts/packages.mjs';
 import { verifyHost } from '../../cli/scripts/host-bundle.mjs';
 
 const {
@@ -65,7 +72,9 @@ const out = fileURLToPath(
 const temp = await realpath(
   await mkdtemp(path.join(tmpdir(), 'desktop-smoke-')),
 );
-const source = path.join(out, `${pkg.productName}-${platform}-${arch}`);
+const source =
+  (checkBuild && process.env.EVIDENCE_DEMO_CHECK_BUILD) ||
+  path.join(out, `${pkg.productName}-${platform}-${arch}`);
 const bundle = runtimeOnly ? source : path.join(temp, 'installed');
 const mac = platform === 'darwin';
 const contents = path.join(bundle, pkg.productName + '.app', 'Contents');
@@ -399,6 +408,54 @@ let lastCompleted;
 function checkpoint(stage) {
   lastCompleted = stage;
   console.log('Packaged smoke:', stage);
+}
+
+async function checkDesktopDefaults(context, editor) {
+  const cli = (cwd, ...args) =>
+    execute(exe, [cliEntry, ...args], {
+      cwd,
+      env: { ...env, ELECTRON_RUN_AS_NODE: '1' },
+      timeout: 30000,
+    });
+  for (const testCase of defaultDeliveryCases) {
+    const root = path.join(temp, testCase.id);
+    await prepareDefaultDeliveryCase(root, testCase, {
+      initialize: (cwd) => cli(cwd, 'init', '--name', 'New delivery workspace'),
+    });
+    const [page] = await Promise.all([
+      context.waitForEvent('page'),
+      editor.evaluate(
+        (directory) => window.evidenceAPI.projects.openEditorWindow(directory),
+        root,
+      ),
+    ]);
+    await page.locator('[data-node-id]').first().waitFor();
+    // Wait for the authored flow, not the empty workspace created by init.
+    const deadline = AbortSignal.timeout(30000);
+    for (;;) {
+      deadline.throwIfAborted();
+      try {
+        const plan = JSON.parse(
+          await readFile(path.join(root, acceptancePlan), 'utf8'),
+        );
+        if (plan.data.flows.some(({ id }) => id === testCase.authoredFlow))
+          break;
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+      }
+      await delay(100, undefined, { signal: deadline });
+    }
+    await Promise.all([
+      page.waitForEvent('close'),
+      page.close({ runBeforeUnload: true }),
+    ]);
+    const desktop = await assertDefaultDelivery(root, testCase);
+    await cli(root, 'export', '--verify');
+    await cli(root, 'export');
+    assert.deepEqual(await assertDefaultDelivery(root, testCase), desktop);
+    checkpoint(`${testCase.id}: desktop sync matches the bundled CLI`);
+  }
+  await editor.bringToFront();
 }
 
 async function run() {
@@ -1012,8 +1069,12 @@ async function run() {
           true,
           'Unexpectedly accepted values.' + field,
         );
-        // The app-server redacts validation details at the RPC boundary.
-        assert.match(rejected.content[0].text, /\bOPERATION_FAILED\b/);
+        const diagnostic = rejected.content[0].text;
+        assert(
+          diagnostic.includes(`values.${field}: [story.value]`),
+          diagnostic,
+        );
+        assert(!diagnostic.includes(value), 'Rejected value echoed to MCP');
         assert.deepEqual(
           await readStories(),
           initialStories,
@@ -1218,6 +1279,7 @@ async function run() {
   checkpoint(
     'Offline Scalar opened at the selected operation in the packaged viewer',
   );
+  await checkDesktopDefaults(context, editor);
   assert.deepEqual(errors, []);
   checkpoint('Live delivery, bundled oasdiff and persisted manifests passed');
   // Quit Electron explicitly instead of relying on the last window closing.

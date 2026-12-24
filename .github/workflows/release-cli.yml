@@ -108,9 +108,15 @@ jobs:
           node-version: 22
       - env:
           EXPECTED_TARGET: darwin-arm64
+          EVIDENCE_DEFAULT_DELIVERY_REPORT: dist/cli-smoke/default-delivery.json
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
         run: node apps/cli/scripts/smoke-tarballs.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: cli-default-delivery-darwin-arm64
+          path: dist/cli-smoke/default-delivery.json
 
   smoke-test-tarball:
     needs: stage-tarball
@@ -142,17 +148,25 @@ jobs:
       - if: ${{ !matrix.alpine }}
         env:
           EXPECTED_TARGET: ${{ matrix.target }}
+          EVIDENCE_DEFAULT_DELIVERY_REPORT: dist/cli-smoke/default-delivery.json
           # Keep npm's cache and the installed CLI on the runner's scratch volume.
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
         run: node apps/cli/scripts/smoke-tarballs.mjs
-      # The mount is read-only; npm fetches public dependencies into /tmp.
+      # The checkout stays read-only; npm uses /tmp and smoke evidence has its own mount.
       - name: Verify native oasdiff and the installed CLI on musl
         if: ${{ matrix.alpine }}
-        run: >-
-          docker run --rm -e EXPECTED_TARGET=linux-x64
-          -v "$PWD:/workspace:ro" -w /workspace
-          node:22-alpine node apps/cli/scripts/smoke-tarballs.mjs
+        run: |
+          mkdir -p dist/cli-smoke
+          docker run --rm -e EXPECTED_TARGET=linux-x64 \
+            -e EVIDENCE_DEFAULT_DELIVERY_REPORT=/reports/default-delivery.json \
+            -v "$PWD:/workspace:ro" -v "$PWD/dist/cli-smoke:/reports" -w /workspace \
+            node:22-alpine node apps/cli/scripts/smoke-tarballs.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: cli-default-delivery-${{ matrix.target }}${{ matrix.alpine && '-musl' || '' }}
+          path: dist/cli-smoke/default-delivery.json
 
   publish-npm:
     if: >-

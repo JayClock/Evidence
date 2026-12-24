@@ -2,6 +2,29 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkDesktopBundle } from '../scripts/desktop-bundle.mjs';
 
+test('keeps CLI acceptance execution and rendering out of every Electron bundle', () => {
+  const bundle = (id, renderedLength = 1) => ({
+    lazy: { type: 'chunk', modules: { [id]: { renderedLength } } },
+  });
+  const compiler =
+    '/repo/libs/evidence-acceptance-compiler/src/storyReadiness.ts';
+  for (const id of [
+    '/repo/libs/evidence-acceptance/src/runner/index.ts',
+    '/repo/node_modules/@evidence/acceptance/dist/index.js',
+    '/repo/node_modules/.pnpm/fixture/node_modules/@stoplight/prism-http/dist/index.js',
+    '/repo/node_modules/@usebruno/lang/index.js',
+  ]) {
+    for (const target of ['main', 'preload', 'renderer']) {
+      assert.throws(
+        () => checkDesktopBundle(bundle(id), target),
+        /CLI acceptance tools/,
+      );
+      checkDesktopBundle(bundle(id, 0), target);
+      checkDesktopBundle(bundle(compiler), target);
+    }
+  }
+});
+
 test('fails a rendered desktop chunk containing the CLI writer', () => {
   const bundle = (name) => ({
     lazy: {

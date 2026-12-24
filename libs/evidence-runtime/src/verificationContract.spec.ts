@@ -6,6 +6,9 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
@@ -28,6 +31,8 @@ import {
 import { digestBytes } from '@evidence/schema';
 import { deliverWorkspace } from './delivery.js';
 import { verifyContract } from './verificationContract.js';
+import { verifyContractFuzz } from './verificationFuzz.js';
+import { writeVerificationReports } from './verificationReports.js';
 
 const fixtureDirectory = path.resolve(
   import.meta.dirname,
@@ -147,6 +152,64 @@ it('blocks an existing model or a partial publication without an API baseline', 
         },
       ],
     });
+  }
+});
+
+it('reports retired OpenAPI without probing a target or replacing historical reports', async () => {
+  const candidate = checkout();
+  const baseline = checkout();
+  const entry = path.join(baseline, openApiFile);
+  const owned = JSON.parse(readFileSync(entry, 'utf8'));
+  const output = [
+    path.join(workspacePaths(candidate).reports, 'contract.json'),
+    path.join(workspacePaths(baseline).reports, 'contract-fuzz.json'),
+    path.join(workspacePaths(baseline).reports, 'schemathesis.xml'),
+  ];
+  for (const file of output) {
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, path.basename(file));
+  }
+  let requests = 0;
+  const server = createServer((_request, response) => {
+    requests++;
+    response.writeHead(503).end();
+  });
+  server.listen(0, '127.0.0.1');
+  try {
+    await once(server, 'listening');
+    const targetUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    for (const [document, code] of [
+      [
+        { ...owned, paths: { '/orders': { $ref: './paths/orders.json' } } },
+        'OPENAPI_SPLIT_OBSOLETE',
+      ],
+      [{ ...owned, openapi: '3.0.3' }, 'OPENAPI_INVALID'],
+    ] as const) {
+      const legacy = JSON.stringify(document);
+      writeFileSync(entry, legacy);
+      const contract = await verifyContract(candidate, {
+        baselineRoot: baseline,
+      });
+      const fuzz = await verifyContractFuzz(baseline, { targetUrl });
+      expect(fuzz.schemathesis).toBeUndefined();
+      for (const [root, result] of [
+        [candidate, contract],
+        [baseline, fuzz],
+      ] as const) {
+        expect(result.validation.data).toMatchObject({
+          conclusion: 'error',
+          disposition: { allowContinue: false },
+          findings: expect.arrayContaining([expect.objectContaining({ code })]),
+        });
+        await writeVerificationReports(root, result);
+      }
+      expect(requests).toBe(0);
+      expect(readFileSync(entry, 'utf8')).toBe(legacy);
+      for (const file of output)
+        expect(readFileSync(file, 'utf8')).toBe(path.basename(file));
+    }
+  } finally {
+    await server[Symbol.asyncDispose]();
   }
 });
 

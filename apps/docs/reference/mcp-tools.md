@@ -85,6 +85,8 @@ covers:
 
 自研聚合使用 `grow_domain`。用 `upsert_stories` 一次提交故事、演练数据、旅程、假设与争议举证。首条故事如用到合同或渠道的领域标的，在 `fixtures` 中预置，并让相关步骤在 `basedOn` 引用该 fixture 的 ID。这五个写工具返回 `sensorBlockers` 摘要。
 
+`upsert_stories` 拒绝非法演练字段时，可在结构化结果中查看校验码 `error.code` 和字段路径 `error.target.path`。例如，`story.value` 可能指向 `values.signed_at`。本次提交不会改变故事或修订号。如果该字段表示步骤的发生时间，请用 `asOf`，不要在 `values` 中添加未声明的属性。
+
 修改显示标题时，用 `preview_flow_rename` 的 `{ "rename": { "source": { "kind": "journey", "id": "finance" }, "mode": "title", "newTitle": "财务全程" } }`，不会改变 ID。只有确实要迁移技术 ID 时才用 `mode: "id"` 和 `newId`。核对影响并确认后，把预览返回的 `rename` 和 `previewRevision` 原样提交给 `rename_flow`；模型有变化时重新预览。一次撤销可恢复本次模型变更。外部链接、脚本、集成和历史产物不迁移，请另行核对。
 
 通用编辑使用数组。以下 `upsert_entities` 入参在一次事务内修改单张报价单的名称和备注。

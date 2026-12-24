@@ -74,7 +74,7 @@ export interface LiveDeliveryPreview {
   contractFlows: readonly DeliveryContractFlowMeta[];
   /** Only flows authored in the model's business stories. */
   storyFlows: readonly DeliveryStoryFlow[];
-  storyReadiness?: readonly StoryReadinessReport[];
+  storyReadiness: readonly StoryReadinessReport[];
   storyAnalysis?: readonly StoryFlowAnalysis[];
   acceptanceCompilation?: 'empty' | 'compiled' | 'compilation-gap';
   acceptanceFlows?: readonly DeliveryAcceptanceFlow[];

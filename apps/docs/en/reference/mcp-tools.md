@@ -85,6 +85,8 @@ Use `trace_evidence` to add requests, earlier confirmations, supporting records,
 
 Use `grow_domain` for a self-hosted aggregate. Save stories, examples, journeys, assumptions, and dispute playbacks with `upsert_stories`. If the first story uses a Thing anchored by the contract or channel, seed it in `fixtures` and reference the fixture ID in the relevant step's `basedOn`. These five writes return a `sensorBlockers` summary.
 
+When `upsert_stories` rejects an invalid example field, check `error.code` and `error.target.path` in the structured result. For example, `story.value` can point to `values.signed_at`. The story and revision stay unchanged. For a step's occurrence time, use `asOf` instead of adding an undeclared attribute to `values`.
+
 To change a display title without changing its ID, call `preview_flow_rename` with `{ "rename": { "source": { "kind": "journey", "id": "finance" }, "mode": "title", "newTitle": "Finance journey" } }`. Use `mode: "id"` and `newId` only when migrating the technical ID. Review and confirm the impact, then pass the returned `rename` and `previewRevision` unchanged to `rename_flow`. Preview again if the model changes. One undo restores the model changes. External links, scripts, integrations, and previously produced files are not migrated.
 
 Pass arrays to general edits. For example, this call renames one entity and updates its notes in a single transaction.

@@ -86,6 +86,36 @@ describe('sandboxed preload bridge', () => {
     ).toEqual(['next']);
   });
 
+  it('rejects legacy delivery previews before exposing them to the renderer', async () => {
+    const rootPath = '/preview-workspace';
+    const revision = 0;
+    const request = { rootPath, revision };
+    const data = { revision, storyFlows: [] };
+    const current = { ...data, storyReadiness: [] };
+    vi.mocked(ipcRenderer.invoke)
+      .mockResolvedValueOnce({
+        success: true,
+        project: { rootPath },
+        persistenceId: 'preview-session',
+        snapshot: { sessionId: 'preview-session', revision },
+      })
+      .mockResolvedValueOnce({ revision, data: {} })
+      .mockResolvedValueOnce({ revision, data })
+      .mockResolvedValueOnce({ revision, data: current });
+    await api.projects.open(rootPath);
+    await expect(
+      api.projects.deliveryLivePreview(request),
+    ).resolves.toMatchObject({
+      success: false,
+      revision,
+      error: expect.stringContaining('PROTOCOL_VERSION_MISMATCH'),
+    });
+    await expect(api.projects.deliveryLivePreview(request)).resolves.toEqual({
+      success: true,
+      analysis: current,
+    });
+  });
+
   it('does not expose managed installation or progress to the renderer', () => {
     expect(api.aiConfig).not.toHaveProperty('installAgent');
     expect(api.aiConfig).not.toHaveProperty('uninstallAgent');

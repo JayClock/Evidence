@@ -4,6 +4,7 @@ import fsPromises, {
   mkdtemp,
   readFile,
   realpath,
+  rename,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -88,7 +89,7 @@ const setup = async (
   };
 };
 
-function observeLegacyFiles(directory: string) {
+function observeLegacyFiles(...directories: string[]) {
   const operations: { method: string; file: string }[] = [];
   const methods = [
     'access',
@@ -129,7 +130,11 @@ function observeLegacyFiles(directory: string) {
         for (const file of paths) {
           if (
             typeof file === 'string' &&
-            (file === directory || file.startsWith(`${directory}${path.sep}`))
+            directories.some(
+              (directory) =>
+                file === directory ||
+                file.startsWith(`${directory}${path.sep}`),
+            )
           )
             operations.push({ method, file });
         }
@@ -454,7 +459,8 @@ describe('managed Evidence AI configuration', () => {
       );
     const registry = new AcpRegistryService(agentDir, url, fetcher);
     const service = createAiConfiguration({ agentDir, registry });
-    const operations = observeLegacyFiles(legacy);
+    const moved = path.join(agentDir, 'historical-installation-backup');
+    const operations = observeLegacyFiles(legacy, moved);
     // Negative control for an indirect read through the same configuration store the old installer used.
     expect(createLocalConfig(manifest, z.unknown(), null).read()).toEqual(
       JSON.parse(oldManifest),
@@ -544,33 +550,52 @@ describe('managed Evidence AI configuration', () => {
     ).toEqual([`${url}/`, `${url}/`]);
     expect(operations).toEqual([]);
 
+    await rename(legacy, moved);
+    operations.length = 0;
+    const afterMove = createAiConfiguration({ agentDir, registry });
+    expect(await afterMove.getStatus()).toMatchObject({
+      activeAgentId: agentId,
+      isConfigured: false,
+    });
+    await afterMove.selectAgent({ agentId, registryRuntime: 'npx' });
+    expect((await afterMove.resolveLaunchSpec(agentDir)).launch).toMatchObject({
+      command: npx,
+      args: ['-y', '@fixture/agent@2', '--acp'],
+    });
+    expect(operations).toEqual([]);
+
+    const movedCommand = path.join(moved, path.relative(legacy, command));
     const manual = {
       agentId: 'custom',
       profile: {
         name: 'Existing program',
-        command,
+        command: movedCommand,
         args: ['--acp'],
         supportsMcpPassthrough: false,
       },
     };
-    await reloaded.selectAgent(manual);
-    expect(await reloaded.resolveLaunchSpec(agentDir)).toMatchObject({
+    await afterMove.selectAgent(manual);
+    expect(await afterMove.resolveLaunchSpec(agentDir)).toMatchObject({
       agentId: 'custom',
-      launch: { command, args: ['--acp'] },
+      launch: { command: movedCommand, args: ['--acp'] },
       supportsMcpPassthrough: false,
     });
-    expect(await reloaded.testAgentHandshake(manual)).toMatchObject({
+    expect(await afterMove.testAgentHandshake(manual)).toMatchObject({
       success: true,
     });
     expect(operations).toEqual(
       Array.from({ length: 3 }, () => [
-        { method: 'access', file: command },
-        { method: 'stat', file: command },
+        { method: 'access', file: movedCommand },
+        { method: 'stat', file: movedCommand },
       ]).flat(),
     );
-    expect(await readFile(manifest, 'utf8')).toBe(oldManifest);
-    expect(await readFile(command, 'utf8')).toBe('legacy executable');
-    expect(await readFile(keep, 'utf8')).toBe('user owned');
+    expect(await readFile(path.join(moved, 'installed.json'), 'utf8')).toBe(
+      oldManifest,
+    );
+    expect(await readFile(movedCommand, 'utf8')).toBe('legacy executable');
+    expect(await readFile(path.join(moved, 'user-notes.txt'), 'utf8')).toBe(
+      'user owned',
+    );
   });
 
   it('rejects a missing local draft without saving it and reports a disappeared executable recoverably', async () => {

@@ -46,9 +46,15 @@ jobs:
           node-version: 22
       - env:
           EXPECTED_TARGET: darwin-arm64
+          EVIDENCE_DEFAULT_DELIVERY_REPORT: dist/cli-smoke/default-delivery.json
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
         run: node apps/cli/scripts/smoke-tarballs.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: cli-default-delivery-darwin-arm64
+          path: dist/cli-smoke/default-delivery.json
 
   package:
     if: inputs.cli_run == ''

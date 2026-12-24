@@ -13,7 +13,7 @@ import { parseArgs } from 'node:util';
 import { copyFixture } from '../../scripts/recording/runtime/workspace.mjs';
 
 const { values } = parseArgs({
-  options: { baseline: { type: 'boolean' }, samples: { type: 'boolean' } },
+  options: { samples: { type: 'boolean' } },
 });
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const sha = git('rev-parse', 'HEAD');
@@ -181,18 +181,9 @@ try {
     JSON.parse(runCli(desktop, 'inspect', '--json').stdout).modelName,
     'Smoke procurement',
   );
-  const verify = run(
-    [cli, 'export', '--verify'],
-    desktop,
-    values.baseline ? 1 : 0,
-  );
-  if (values.baseline)
-    assert.deepEqual(verify.stderr.trim().split(/\r?\n/), [
-      'MISSING: .evidence/INDEX.md',
-      'MISSING: AGENTS.md (Evidence section)',
-    ]);
+  runCli(desktop, 'export', '--verify');
   assert.deepEqual(tree(desktop), manifest.desktop);
-  manifest.status = values.baseline ? 'recorded-with-known-drift' : 'passed';
+  manifest.status = 'passed';
 } catch (error) {
   manifest.status = 'failed';
   throw error;

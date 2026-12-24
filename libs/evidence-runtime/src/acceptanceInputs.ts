@@ -8,11 +8,8 @@ import {
   resolveEffectiveWorkspaceConfig,
 } from '@evidence/delivery-pipeline';
 import {
-  checkWorkspacePath,
-  entryAt,
   openWorkspace,
   parseWorkspaceConfig,
-  readAcceptanceManifestText,
   readWorkspaceFile,
 } from '@evidence/model-io';
 import { compactCanonicalJson, digestBytes } from '@evidence/schema';
@@ -20,6 +17,7 @@ import type { AcceptanceInputCode } from '@evidence/protocol';
 import type { StubContract } from '@evidence/acceptance/runner';
 import {
   acceptancePlanDigest,
+  type AcceptancePlan,
   type AcceptanceSnapshot,
 } from '@evidence/acceptance-compiler';
 import { deliverySource } from './delivery.js';
@@ -45,6 +43,7 @@ export class AcceptanceInputError extends Error {
   constructor(
     readonly code: AcceptanceInputCode,
     detail?: string,
+    readonly diagnosticOnly = false,
   ) {
     super(code + ': ' + (detail ?? messages[code]));
   }
@@ -64,13 +63,11 @@ type Workspace = ReturnType<typeof openWorkspace>;
 function artifacts(workspace: Workspace, current: boolean) {
   const configBytes = readWorkspaceFile(workspace.root, workspace.config);
   const contract = readPublishedOpenApi(workspace.root);
-  let manifest: string | undefined;
-  if (current) {
-    const file = path.join(workspace.acceptance, suiteManifest);
-    checkWorkspacePath(workspace.root, file, 'file');
-    if (!entryAt(file)) stale();
-    manifest = readAcceptanceManifestText(workspace.acceptance, suiteManifest);
-  }
+  const manifest = readWorkspaceFile(
+    workspace.root,
+    path.join(workspace.acceptance, suiteManifest),
+  )?.toString('utf8');
+  if (current && manifest === undefined) stale();
   return {
     configBytes,
     contract,
@@ -113,25 +110,25 @@ async function sample(root: string, current: boolean) {
 }
 type Sample = Awaited<ReturnType<typeof sample>>;
 
-function parsePublishedPlan(manifest: string) {
+function parsePublishedPlan(manifest: string, side: 'candidate' | 'baseline') {
   try {
     return parseSuite(manifest);
   } catch {
     throw new AcceptanceInputError(
       'ACCEPTANCE_INPUT_INVALID',
-      `Invalid acceptance plan ${suiteManifest}. Run evidence export --tests to regenerate the plan and retry.`,
+      `Invalid ${side} acceptance plan ${suiteManifest}. Run evidence export --tests in that workspace to regenerate the plan and retry.`,
+      true,
     );
   }
 }
 
 /** Bind the disk plan to the current model and settings. Baselines are rebuilt from their own model. */
-async function bindPlan(source: Sample, baseline: boolean) {
+async function bindPlan(source: Sample, diskPlan?: AcceptancePlan) {
   const { document, contract: release, effectiveConfig, sourceDigest } = source;
   const published = release?.document;
   const contractDigest = published && inputDigest(published);
-  const diskPlan = baseline ? undefined : parsePublishedPlan(source.manifest!);
   const acceptanceSource: AcceptanceSnapshot =
-    baseline && published
+    !diskPlan && published
       ? {
           kind: 'published',
           artifactDigest: `sha256:${inputDigest({
@@ -229,9 +226,14 @@ export async function acceptanceInputs(
       active();
       return { source, base, generation };
     });
-    const current = await bindPlan(source, false);
+    const diskPlan = parsePublishedPlan(source.manifest!, 'candidate');
+    // Rebuild from the historical model, but don't silently ignore an old
+    // manifest when the checkout also contains a publication.
+    if (base && base !== source && base.manifest !== undefined)
+      parsePublishedPlan(base.manifest, 'baseline');
+    const current = await bindPlan(source, diskPlan);
     active();
-    const baseline = base && (await bindPlan(base, true));
+    const baseline = base && (await bindPlan(base));
     return {
       workspace: source.workspace,
       acceptance: source.effectiveConfig.acceptance,
@@ -271,7 +273,17 @@ export async function acceptanceInputs(
         error.message,
       )
     )
-      throw new AcceptanceInputError('ACCEPTANCE_INPUT_INVALID', error.message);
+      throw new AcceptanceInputError(
+        'ACCEPTANCE_INPUT_INVALID',
+        error.message,
+        true,
+      );
+    if (error instanceof Error && error.message.startsWith('OPENAPI_INVALID:'))
+      throw new AcceptanceInputError(
+        'ACCEPTANCE_INPUT_INVALID',
+        'Invalid OpenAPI publication. Rebuild a single OpenAPI 3.1 document from the corresponding model version.',
+        true,
+      );
     if (
       error instanceof Error &&
       error.message.startsWith('OPENAPI_BASELINE_MODIFIED:')

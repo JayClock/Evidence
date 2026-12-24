@@ -1021,6 +1021,11 @@ it('matches the canonical detail address by entity and required parameter owners
       },
     ])(sign),
   ).toBeUndefined();
+  const write = { ...sign, activatedByStories: ['sign'] };
+  const unrelated = { ...read, id: 'a', activatedByStories: ['other'] };
+  const inStory = { ...read, id: 'z', activatedByStories: ['sign'] };
+  expect(indexImplementationDetails([unrelated, inStory])(write)).toBe(inStory);
+  expect(indexImplementationDetails([inStory, unrelated])(write)).toBe(inStory);
 });
 
 it('traces the purchase field and both signing obligations through live and published cards to exact Bruno requests', () => {

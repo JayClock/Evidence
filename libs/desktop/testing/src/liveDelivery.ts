@@ -141,6 +141,7 @@ export const liveDeliveryPreview = (
   domainContexts: [],
   contractFlows: [],
   storyFlows: [],
+  storyReadiness: [],
   reviewRoutes: [],
   uncoveredCapabilities: [],
   candidateRoutes: [],

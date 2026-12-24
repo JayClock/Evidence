@@ -122,25 +122,19 @@ export function createInProcessMcpSession(options: SessionOptions) {
   };
   const rejected = (
     error: string,
-    code?: string,
+    code = 'PATCH_REJECTED',
     diagnostic?: OperatorDiagnostic,
     target?: Extract<McpPatchResult, { success: false }>['target'],
   ): McpSessionCommit => ({
     result: {
       success: false,
       error,
-      ...(code && { code }),
+      code,
       ...(diagnostic && { diagnostic }),
       ...(target && { target }),
       revision: snapshot?.revision ?? 0,
       undoable: false,
-      diagnostics: [
-        {
-          severity: 'block',
-          code: code ?? 'PATCH_REJECTED',
-          message: error,
-        },
-      ],
+      diagnostics: [{ severity: 'block', code, message: error }],
     },
   });
   function commitPatch(

@@ -53,24 +53,26 @@ export interface AcceptanceInput
   binding?: AcceptanceBinding;
   writeReports?: boolean;
 }
-export function acceptWorkspace(root: string, input: AcceptanceInput) {
-  const run = async () => {
-    const inputs = await acceptanceInputs(
-      root,
-      input.baselineRoot,
-      input.binding,
-      input.signal,
-    );
-    const prepared = await prepareWorkspaceAcceptance(inputs, input);
-    return prepared.execute().catch((error: unknown) => {
+export async function acceptWorkspace(root: string, input: AcceptanceInput) {
+  const inputs = await acceptanceInputs(
+    root,
+    input.baselineRoot,
+    input.binding,
+    input.signal,
+  );
+  const prepared = await prepareWorkspaceAcceptance(inputs, input);
+  async function run() {
+    try {
+      return await prepared.execute();
+    } catch (error) {
       if (error instanceof MockTargetError)
         throw new AcceptanceInputError(
           'ACCEPTANCE_INPUT_INVALID',
           error.message,
         );
       throw error;
-    });
-  };
+    }
+  }
   return input.writeReports ? withWorkspaceLease([root], run) : run();
 }
 export async function prepareWorkspaceAcceptance(

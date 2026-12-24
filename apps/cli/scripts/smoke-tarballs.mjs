@@ -8,13 +8,15 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { release as osRelease, tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   paymentProfiles,
   withPaymentServer,
 } from '../../../libs/evidence-acceptance/tests/support/paymentServer.mjs';
 import { checkAppServer } from './app-server-smoke.mjs';
+import { brunoBinding } from './default-delivery-manifest.mjs';
+import { smokeDefaultDelivery } from './default-delivery-smoke.mjs';
 import {
   scalarAssets,
   verifyHostResources,
@@ -39,7 +41,7 @@ if (process.env.EXPECTED_TARGET)
   assert.equal(target, process.env.EXPECTED_TARGET);
 const version = await cliVersion();
 const tarball = path.join(tarballs, tarballName(version));
-await verifyReleaseArchive(
+const archiveDigest = await verifyReleaseArchive(
   tarball,
   await readFile(path.join(tarballs, 'SHA256SUMS.txt'), 'utf8'),
 );
@@ -119,21 +121,72 @@ async function smokeInstalledCli() {
   await verifyInstalledOasdiff(installedRoot, { modules: globalModules });
   const shim = path.join(prefix, windows ? 'evidence.cmd' : 'bin/evidence');
   await access(shim);
-  const evidence = async (...args) => {
+  const executable = windows ? process.execPath : shim;
+  if (windows) {
+    const { stdout } = await execute(
+      process.env.ComSpec ?? 'cmd.exe',
+      ['/d', '/c', 'evidence.cmd', '--version'],
+      { cwd: prefix, env, timeout: 15_000 },
+    );
+    assert.equal(stdout.trim(), `evidence/${version}`);
+  }
+  const run = async (cwd, environment, ...args) => {
     console.log(`evidence ${args.join(' ')}`);
     const { stdout } = await execute(
-      windows ? process.execPath : shim,
+      executable,
       windows ? [cli, ...args] : args,
-      { cwd: project, timeout: 120_000, maxBuffer: 4 * 1024 * 1024, env },
+      {
+        cwd,
+        timeout: 120_000,
+        maxBuffer: 4 * 1024 * 1024,
+        env: environment,
+      },
     );
     return stdout;
   };
+  const evidence = (...args) => run(project, env, ...args);
   assert.equal((await evidence('--version')).trim(), `evidence/${version}`);
+  assert.match(await evidence('--help'), /^Usage: evidence /m);
   const buildId = await verifyHostResources(installedRoot);
   checkAppServer(process.execPath, [cli], { cwd: project, env, buildId });
   console.log(
     'Installed CLI app-server handshake and protocol mismatch passed',
   );
+  const report = {
+    artifact: {
+      target,
+      osRelease: osRelease(),
+      node: process.version,
+      version,
+      archiveDigest,
+      buildId,
+      signatureVerified: false,
+    },
+    cases: {},
+  };
+  try {
+    await smokeDefaultDelivery({
+      scratch,
+      run,
+      cli,
+      env,
+      installedRoot,
+      report,
+    });
+    report.bruno = await smokeOfficialBruno(env);
+    report.status = 'passed';
+  } catch (error) {
+    report.status = 'failed';
+    report.error = error.message;
+    throw error;
+  } finally {
+    if (process.env.EVIDENCE_DEFAULT_DELIVERY_REPORT) {
+      const file = path.resolve(process.env.EVIDENCE_DEFAULT_DELIVERY_REPORT);
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, `${JSON.stringify(report, null, 2)}\n`);
+      console.log(`Default delivery evidence: ${file}`);
+    }
+  }
 
   await evidence('inspect');
   await evidence('check');
@@ -203,6 +256,88 @@ async function smokeInstalledCli() {
     }
   }
   console.log(`Installed release smoke passed: ${target}`);
+}
+
+async function smokeOfficialBruno(env) {
+  const version = '4.3.0';
+  const workspace = path.join(scratch, 'legacy-config');
+  const { data } = await readJson(path.join(workspace, brunoBinding));
+  const flow = data.flows.find(
+    ({ flowId, tier }) => flowId === 'payment' && tier === 'smoke',
+  );
+  assert.equal(flow?.entry.status, 'available');
+  const { folder, requestFiles } = flow.entry;
+  assert.equal(
+    requestFiles.length,
+    5,
+    'Expected the five mapped payment requests',
+  );
+  return withPaymentServer('none', async (host, { calls }) => {
+    const { stdout } = await npm(
+      [
+        'exec',
+        '--yes',
+        '--cache',
+        path.join(scratch, 'npm-cache'),
+        '--userconfig',
+        path.join(scratch, 'npmrc'),
+        '--globalconfig',
+        path.join(scratch, 'global-npmrc'),
+        '--registry',
+        publicRegistry,
+        `--package=@usebruno/cli@${version}`,
+        '--',
+        'bru',
+        'run',
+        ...requestFiles.map((file) => `${folder}/${file}`),
+        '--env',
+        'test',
+        '--sandbox',
+        'safe',
+        '--bail',
+        '--noproxy',
+        '--env-var',
+        `host=${host}`,
+      ],
+      {
+        cwd: path.join(workspace, data.cwd),
+        env,
+        timeout: process.env.GITHUB_ACTIONS === 'true' ? 0 : 180_000,
+        maxBuffer: 4 * 1024 * 1024,
+      },
+    );
+    const observed = calls.map(({ method, path: requestPath }) => [
+      method,
+      requestPath,
+    ]);
+    assert.deepEqual(
+      observed.map(([method]) => method),
+      ['POST', 'GET', 'POST', 'GET', 'POST'],
+      stdout,
+    );
+    const [
+      [, sign],
+      [, agreement],
+      [, payment],
+      [, request],
+      [, confirmation],
+    ] = observed;
+    assert.equal(sign, '/agreements');
+    assert.match(agreement, /^\/agreements\/[^/]+$/);
+    assert.equal(payment, `${agreement}/payments`);
+    assert.match(request, /^\/payment-requests\/[^/]+$/);
+    assert.equal(confirmation, `${request}/confirmation`);
+    console.log(
+      `Official Bruno CLI ${version} passed all ${observed.length} generated payment requests in its safe sandbox`,
+    );
+    return {
+      version,
+      sandbox: 'safe',
+      case: 'legacy-config',
+      flow: flow.flowId,
+      requests: observed.length,
+    };
+  });
 }
 
 async function smokePayment(evidence) {

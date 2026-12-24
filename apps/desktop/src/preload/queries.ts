@@ -2,6 +2,7 @@ import type {
   CallReceipt,
   ChainSnapshot,
 } from '@evidence/desktop-contracts/chainDebug';
+import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import type { EvidenceDesktopApi } from '@evidence/desktop-contracts/ipc';
 import type { RuntimeEvent } from '../main/cliHost';
 import type { agentClient } from './agent';
@@ -41,15 +42,17 @@ export function workspaceQueries(
   const preview: EvidenceDesktopApi['projects']['deliveryLivePreview'] =
     async ({ rootPath, revision: v }) => {
       try {
-        return {
-          success: true,
-          analysis: await query(
-            rootPath,
-            'delivery.preview',
-            { revision: v },
-            v,
-          ),
-        };
+        const analysis = await query<LiveDeliveryPreview>(
+          rootPath,
+          'delivery.preview',
+          { revision: v },
+          v,
+        );
+        if (!Array.isArray(analysis?.storyReadiness))
+          throw Error(
+            'PROTOCOL_VERSION_MISMATCH: delivery preview has no story readiness',
+          );
+        return { success: true, analysis };
       } catch (error) {
         return { success: false, revision: v, error: String(error) };
       }

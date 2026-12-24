@@ -3,12 +3,18 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import {
+  verifyHost,
+  verifyHostResources,
+} from '../../../cli/scripts/host-bundle.mjs';
+import pkg from '../../package.json' with { type: 'json' };
 import { openRenameForm } from './rename.mjs';
 import {
   focusStep,
   selectStory,
 } from '../../scripts/recording/actions/story.mjs';
 import {
+  checkBuild,
   withDesktop,
   openEditor,
   isolatedEnvironment,
@@ -48,7 +54,17 @@ function evidence(root, ...args) {
   return result;
 }
 try {
-  assert.equal(report.cli, await fileDigest('dist/cli-host/dist/cli.js'));
+  // Compare the two installations, not a staging directory another build may replace.
+  const resources =
+    process.platform === 'darwin'
+      ? join(checkBuild, pkg.productName + '.app', 'Contents', 'Resources')
+      : join(checkBuild, 'resources');
+  report.buildId = await verifyHostResources(resolve(cli, '../..'));
+  assert.equal(
+    await verifyHost(join(resources, 'cli-host')),
+    report.buildId,
+    'The installed CLI and desktop host have different code, resources or protocol',
+  );
   const blank = join(run, 'blank');
   mkdirSync(blank);
   evidence(blank, 'init', '--name', 'My model', '--no-github');

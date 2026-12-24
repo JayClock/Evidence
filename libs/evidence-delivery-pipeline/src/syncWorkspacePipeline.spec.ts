@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, it, vi } from 'vitest';
 
 import { readAcceptanceSuite } from '@evidence/acceptance';
+import { requireDefaultProduct } from '@evidence/acceptance-compiler';
 import {
   createCatalogModel,
   createProcurementModel,
@@ -297,6 +298,24 @@ it('refuses every missing staged resource before touching the previous delivery'
       kind: 'blocked',
       error: expect.stringContaining(
         'DEFAULT_PRODUCT_INPUT: required acceptance verification input',
+      ),
+    });
+    expect(verifyWorkspaceDeliverables(workspace, initial.plan)).toEqual([]);
+    const unregistered = await sync(draft, {
+      documentationProjector() {
+        requireDefaultProduct(
+          'export',
+          'documentation.offline',
+          'pipeline.documentationProjector',
+          [],
+        );
+        throw Error('Missing registration was not rejected');
+      },
+    });
+    expect(unregistered).toEqual({
+      kind: 'blocked',
+      error: expect.stringContaining(
+        'DEFAULT_PRODUCT_REGISTRATION: documentation.offline',
       ),
     });
     expect(verifyWorkspaceDeliverables(workspace, initial.plan)).toEqual([]);

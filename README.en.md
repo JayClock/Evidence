@@ -127,6 +127,8 @@ evidence export --verify
 
 After editing the model, regenerate deliverables with `evidence export` and review them with `git diff`. A full export publishes stories and journeys in `.evidence/stories/stories.json`, with input digests and scope in `.evidence/markdown.json`. Run `evidence render` from the workspace to regenerate Markdown from the published JSON. To regenerate one redacted report, run `evidence render --report <stage>`.
 
+If `export --verify` reports a missing published `openapi.json`, run a full export from the original model. The CLI restores the contract only if it can reproduce the recorded digest. If the model has changed, restore the previous contract from version control before reviewing changes.
+
 Generated GitHub Actions workflows install the exact CLI version committed in the business repository’s `.evidence-cli-version`. Use `evidence export --github-only` to refresh the workflows. [CI gates and authorization inputs](https://evidence-modeling.github.io/Evidence/en/how-to/ci-gates)
 
 ### Try signing before backend deployment

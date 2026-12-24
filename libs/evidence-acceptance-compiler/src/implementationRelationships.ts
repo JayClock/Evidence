@@ -57,10 +57,7 @@ export function implementationDomainReads(
   );
 }
 
-export function indexImplementationDetails(
-  routes: readonly DeliveryRoute[],
-  { legacy = false } = {},
-) {
+export function indexImplementationDetails(routes: readonly DeliveryRoute[]) {
   const byItemPath = Map.groupBy(
     routes.filter(
       ({ method, responseShape, itemPath, path }) =>
@@ -69,20 +66,18 @@ export function indexImplementationDetails(
     ({ itemPath }) => itemPath,
   );
   return (route: DeliveryRoute) => {
-    const matchingEntity = (byItemPath.get(route.itemPath) ?? []).filter(
-      ({ entityRef }) => entityRef === route.entityRef,
-    );
-    // Preserve the published legacy index's selection order.
-    if (legacy) return matchingEntity.at(-1);
     // Writes can enter through another context with extra parameters on that route.
-    const candidates = matchingEntity.filter((candidate) => {
-      for (const [, name] of candidate.itemPath.matchAll(/\{([^{}]+)\}/g)) {
-        const owner = candidate.parameterEntityRefs[name!];
-        if (owner === undefined || owner !== route.parameterEntityRefs[name!])
-          return false;
-      }
-      return true;
-    });
+    const candidates = (byItemPath.get(route.itemPath) ?? []).filter(
+      (candidate) => {
+        if (candidate.entityRef !== route.entityRef) return false;
+        for (const [, name] of candidate.itemPath.matchAll(/\{([^{}]+)\}/g)) {
+          const owner = candidate.parameterEntityRefs[name!];
+          if (owner === undefined || owner !== route.parameterEntityRefs[name!])
+            return false;
+        }
+        return true;
+      },
+    );
     const activated = candidates.filter((candidate) =>
       (candidate.activatedByStories ?? []).some((storyId) =>
         (route.activatedByStories ?? []).includes(storyId),

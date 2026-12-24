@@ -427,14 +427,10 @@ export async function verifyContract(
       (id) => outcomes.get(id)?.observation !== 'passed',
     );
     let outcome: Outcome;
-    if (dependency) {
-      outcome = {
-        observation: 'skipped',
-        code: 'VERIFICATION_DEPENDENCY_FAILED',
-        reason: `Prerequisite ${dependency} did not pass.`,
-      };
-      if (completion !== 'error') completion = 'aborted';
-    } else if (task.applicability === 'missing-input') {
+    if (
+      task.applicability === 'missing-input' &&
+      (baseline.kind === 'invalid' || !dependency)
+    ) {
       const issue =
         baseline.kind === 'invalid' || baseline.kind === 'missing'
           ? baseline.finding
@@ -446,6 +442,13 @@ export async function verifyContract(
         reason: issue.reason,
       };
       if (baseline.kind === 'invalid') completion = 'error';
+    } else if (dependency) {
+      outcome = {
+        observation: 'skipped',
+        code: 'VERIFICATION_DEPENDENCY_FAILED',
+        reason: `Prerequisite ${dependency} did not pass.`,
+      };
+      if (completion !== 'error') completion = 'aborted';
     } else {
       try {
         outcome = await execute(taskId, taskFindings);

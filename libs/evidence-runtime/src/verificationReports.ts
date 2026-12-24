@@ -35,6 +35,7 @@ export interface VerificationResult {
   acceptance?: AcceptanceReport;
   contractFuzz?: boolean;
   schemathesis?: { summary: unknown; junit: string };
+  diagnosticOnly?: boolean;
 }
 
 const extensions = {
@@ -624,11 +625,16 @@ export async function writeVerificationReports(
     (name !== undefined && name !== stage && name !== 'dod-smoke')
   )
     throw new Error('Invalid verification report name');
-  // A development target produces an operator diagnostic only. Keep any
-  // existing reports from a real deployment intact.
+  // Rejected publication formats and development targets do not replace
+  // existing verification evidence.
   if (
+    result.diagnosticOnly ||
     result.validation.data.findings.some(
-      ({ code }) => code === MockTargetError.code,
+      ({ code }) =>
+        code === MockTargetError.code ||
+        code === 'OPENAPI_SPLIT_OBSOLETE' ||
+        code === 'OPENAPI_BASELINE_UNOWNED' ||
+        code === 'OPENAPI_INVALID',
     )
   )
     return;

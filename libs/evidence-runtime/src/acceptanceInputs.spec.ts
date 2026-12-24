@@ -149,6 +149,12 @@ it('detects input changes between capture and handoff, including model-only base
     await expect(inputs.verify()).rejects.toThrow('ACCEPTANCE_INPUT_CHANGED');
     writeFileSync(file, content);
   }
+  mkdirSync(base.acceptance, { recursive: true });
+  const addedManifest = resolve(base.acceptance, suiteManifest);
+  writeFileSync(addedManifest, JSON.stringify({ projection: { flows: [] } }));
+  await expect(inputs.verify()).rejects.toThrow('ACCEPTANCE_INPUT_CHANGED');
+  expect(readFileSync(addedManifest, 'utf8')).toContain('"projection"');
+  rmSync(addedManifest);
   writeFileSync(w.config, '{"acceptance":{"timeoutMs":7000}}');
   await expect(inputs.verify()).rejects.toThrow('ACCEPTANCE_INPUT_CHANGED');
 }, 20000);

@@ -163,6 +163,14 @@ export async function verifyAcceptance(
       evidence: [],
       disposition: { allowContinue: false, reason },
     });
-    return { plan, validation, contractFuzz: false };
+    return {
+      plan,
+      validation,
+      contractFuzz: false,
+      ...(error instanceof AcceptanceInputError &&
+        error.diagnosticOnly && {
+          diagnosticOnly: true,
+        }),
+    };
   }
 }

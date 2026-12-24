@@ -162,10 +162,16 @@ export async function verifyContractFuzz(
   const modelDigest = model.digest;
   let contract: ReturnType<typeof readPublishedOpenApi>;
   let invalid = model.changedDuringRead || model.issues.length > 0;
+  let publicationRejection: string | undefined;
   try {
     if (!invalid) contract = readPublishedOpenApi(root, modelId);
-  } catch {
+  } catch (error) {
     invalid = true;
+    if (error instanceof Error)
+      publicationRejection =
+        /^(OPENAPI_SPLIT_OBSOLETE|OPENAPI_INVALID|OPENAPI_BASELINE_UNOWNED):/.exec(
+          error.message,
+        )?.[1];
   }
   const candidate = {
     source: {
@@ -194,11 +200,12 @@ export async function verifyContractFuzz(
   const task = plan.data.tasks.find((task) => task.taskId === taskId)!;
   const obligationId = task.obligations[0]!;
   let observation: ValidationItem['observation'] = 'missing';
-  let reason =
-    task.reason ??
-    (invalid
-      ? 'The model or published OpenAPI contract is invalid. Check the workspace and run evidence export.'
-      : 'The published OpenAPI contract is required');
+  let reason = publicationRejection
+    ? 'A valid, self-contained OpenAPI 3.1 publication is required. Rebuild it from the corresponding model version before running contract fuzzing.'
+    : (task.reason ??
+      (invalid
+        ? 'The model or published OpenAPI contract is invalid. Check the workspace and run evidence export.'
+        : 'The published OpenAPI contract is required'));
   let schemathesis: VerificationResult['schemathesis'];
   let invalidTarget = false;
   let executionError = invalid;
@@ -249,9 +256,10 @@ export async function verifyContractFuzz(
   executionError ||= observation === 'error';
   const code = invalidTarget
     ? MockTargetError.code
-    : executionError
-      ? 'CONTRACT_FUZZ_ERROR'
-      : `CONTRACT_FUZZ_${observation.toUpperCase()}`;
+    : (publicationRejection ??
+      (executionError
+        ? 'CONTRACT_FUZZ_ERROR'
+        : `CONTRACT_FUZZ_${observation.toUpperCase()}`));
   const observed = observation !== 'missing';
   const validation = buildValidationReport(plan, {
     validatorId: 'cli.schemathesis',
