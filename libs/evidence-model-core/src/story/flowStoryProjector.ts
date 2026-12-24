@@ -742,6 +742,9 @@ function projectStoryFactsWithGraph(
             { actorLabel: actor.roleLabel, verb: step.activity, isBreach },
           ),
           ...(statusLabel !== undefined && { statusLabel }),
+          ...(step.businessChanges && {
+            businessChanges: step.businessChanges,
+          }),
         },
         ...(expectation ? { expectation } : {}),
       };

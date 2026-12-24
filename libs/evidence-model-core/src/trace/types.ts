@@ -13,6 +13,7 @@ import type {
   FlowPrefixProgress,
   FlowStepStatus,
 } from '../story/flowProgress.js';
+import type { StoryBusinessChange } from '../story/types.js';
 
 const locationId = z.string().min(1);
 
@@ -62,6 +63,7 @@ export interface FlowStepTrace extends StepFingerprintInput {
   readonly responsibleRoleRef?: string;
   readonly narration?: string;
   readonly acceptanceStatus?: FlowStepStatus;
+  readonly businessChanges?: readonly StoryBusinessChange[];
   readonly gaps: readonly string[];
 }
 

@@ -8,6 +8,7 @@ import {
   matchesRuleBinding,
   type DomainGraph,
   type FlowPrefixProgress,
+  type StoryStateChangeObservation,
 } from '@evidence/model-core';
 import {
   AcceptanceCompileError,
@@ -62,6 +63,7 @@ export interface StoryStepReadiness {
   readonly status: StepAcceptanceStatus;
   readonly callStack?: readonly StoryCallFrame[];
   readonly ownGaps: readonly StoryReadinessGap[];
+  readonly stateChanges?: readonly StoryStateChangeObservation[];
 }
 
 export interface StoryReadinessReport {
@@ -294,8 +296,9 @@ export function compileStoryPrefix(
       ...(error.ruleFailure && { ruleFailure: error.ruleFailure }),
     });
   }
-  const steps = story.steps.map(
-    (step, index): StoryStepReadiness => ({
+  const steps = story.steps.map((step, index): StoryStepReadiness => {
+    const stateChanges = compiled?.stateChanges?.get(step.ref);
+    return {
       stepKey: step.ref,
       stepId: step.stepId,
       stepSequence: step.sequence,
@@ -308,12 +311,13 @@ export function compileStoryPrefix(
           : index === compiledPrefixLength
             ? 'frontier'
             : 'waiting_upstream',
+      ...(stateChanges && { stateChanges }),
       ownGaps: gaps[index]!.toSorted(
         (a, b) =>
           Number(a.category === 'example') - Number(b.category === 'example'),
       ),
-    }),
-  );
+    };
+  });
   const frontier = steps[compiledPrefixLength];
   const firstModelingGap = steps.findIndex(({ ownGaps }) =>
     ownGaps.some(({ category }) => category === 'modeling'),

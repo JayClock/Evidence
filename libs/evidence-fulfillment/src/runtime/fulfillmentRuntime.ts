@@ -331,6 +331,7 @@ export function prepareFulfillmentRuntime(
       outcomes?: RuleExecutionOutcome[],
       candidate?: EvidenceFactInstance,
     ): RequestTransition[] {
+      if (!request.requestState) return [];
       const hits = rules.filter((rule) => {
         const outcome = executeRule(graph, rule, () =>
           requestInputs(request, rule, asOf, candidate),
@@ -347,6 +348,7 @@ export function prepareFulfillmentRuntime(
         ? [
             {
               requestInstanceId: request.instanceId,
+              previousState: request.requestState,
               nextState: breach.length ? 'breached' : 'completed',
               ...(deciding.length === 1 && { ruleRef: deciding[0].id }),
               matchedRuleRefs: hits.map(({ id }) => id).sort(),

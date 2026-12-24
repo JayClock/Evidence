@@ -142,6 +142,8 @@ export type {
   DomainActivity,
   NextStepExpectation,
   StoryDocumentCard,
+  StoryBusinessChange,
+  StoryStateChangeObservation,
   StoryFulfillmentRequest,
   StoryNarrativeText,
   StoryPartyRef,

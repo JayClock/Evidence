@@ -215,7 +215,11 @@ it('distinguishes deadline, verified incident and unrelated events and retains s
   expect(runtime.lastDecision('request', verification.id)).toBeUndefined();
   const elapsed = runtime.fork();
   expect(elapsed.advanceClock(afterDeadline)).toMatchObject([
-    { nextState: 'breached', matchedRuleRefs: [deadline.id] },
+    {
+      previousState: 'open',
+      nextState: 'breached',
+      matchedRuleRefs: [deadline.id],
+    },
   ]);
   const verify = {
     entityRef: receiptRef,
