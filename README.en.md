@@ -104,7 +104,7 @@ pnpm desktop
 1. From the home screen, create a project from the **Procurement** template or use **Open Local Project** (`Cmd/Ctrl+O`) to open a folder containing `.evidence/`.
 2. Press `Cmd/Ctrl+3` to open **Business Flows**, select a story and play its simulation.
 3. Read a step’s inputs, computed fields and supporting evidence. Open the Delivery Center to review the projected contract and acceptance plan.
-4. Paste your business text on the home screen and start AI drafting. Review the Story or Journey, submit batch comments, or restore a checkpoint, then save the draft to a local project.
+4. Paste your business text on the home screen and start AI drafting. Follow progress in the conversation, open a story to check business state changes and pending decisions, or restore a checkpoint before saving the draft locally.
 
 | Assistant                   | How to Connect                                                                                                                           |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
