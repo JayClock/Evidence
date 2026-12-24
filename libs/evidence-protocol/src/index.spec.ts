@@ -13,13 +13,13 @@ const request = {
   jsonrpc: '2.0',
   id: 0,
   method: 'initialize',
-  params: { version: { major: 2, minor: 0 }, buildId: 'demo' },
+  params: { version: { major: 3, minor: 0 }, buildId: 'demo' },
 };
 const response = {
   jsonrpc: '2.0',
   id: 0,
   result: {
-    version: { major: 2, minor: 0 },
+    version: { major: 3, minor: 0 },
     buildId: 'demo',
     capabilities: ['shutdown'],
     maxFrameBytes: MAX_FRAME_BYTES,
@@ -35,7 +35,7 @@ describe('app server protocol', () => {
       parseResult({ ...response.result, buildId: 'other' }, r),
     ).toThrow('BUILD_MISMATCH');
     expect(() =>
-      parseResult({ ...response.result, version: { major: 1, minor: 2 } }, r),
+      parseResult({ ...response.result, version: { major: 2, minor: 0 } }, r),
     ).toThrow('PROTOCOL_VERSION_MISMATCH');
   });
   it.each([
@@ -104,7 +104,7 @@ describe('app server protocol', () => {
 });
 it.each([
   ['delivery.preview', { sessionId: 'session', revision: 7 }],
-  ['story.project', { sessionId: 'session', revision: 7, flowId: 'journey' }],
+  ['story.read', { sessionId: 'session', revision: 7, flowId: 'journey' }],
   [
     'story.step',
     {
@@ -140,6 +140,14 @@ it.each([
       expect(() => parseRequest(method, { ...params, ...extra })).toThrow();
   },
 );
+
+it('requires an explicit story ID when reading an existing revision', () => {
+  const params = { sessionId: 'session', revision: 7 };
+  expect(() => parseRequest('story.read', params)).toThrow();
+  expect(() =>
+    parseRequest('story.read', { ...params, flowId: ' ' }),
+  ).toThrow();
+});
 
 it('rejects a receipt from another operation or session', () => {
   const r = parseRequest('model.undo', {

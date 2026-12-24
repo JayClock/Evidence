@@ -31,11 +31,11 @@ it('rejects a different host build before opening a workspace', async () => {
     rmSync(drafts, { recursive: true, force: true });
   }
 }, 25000);
-it('rejects a bundled host manifest from protocol 1 before spawning its executable', async () => {
+it('rejects a bundled host manifest from protocol 2 before spawning its executable', async () => {
   const old = mkdtempSync(path.join(tmpdir(), 'old host '));
   try {
     mkdirSync(path.join(old, 'dist'));
-    const metadata = { protocol: { major: 1, minor: 2 } };
+    const metadata = { protocol: { major: 2, minor: 0 } };
     const buildId = createHash('sha256')
       .update(JSON.stringify(metadata))
       .digest('hex');

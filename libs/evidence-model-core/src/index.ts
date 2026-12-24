@@ -93,10 +93,18 @@ export {
   whatIfRulesForStep,
 } from './trace/whatIfRules.js';
 export {
+  createStoryIndex,
   projectModelStories,
   projectStoryFacts,
   storyActKeyOf,
+  type StoryIndex,
+  type StoryProjectionResult,
 } from './story/flowStoryProjector.js';
+export {
+  analyzeStoryFlows,
+  applyStoryAnalysis,
+  type StoryFlowAnalysis,
+} from './story/storyAnalysis.js';
 export {
   collectStepSupportingContext,
   type StepSupportingContext,

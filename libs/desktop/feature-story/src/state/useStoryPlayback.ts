@@ -8,14 +8,16 @@ import {
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { createActor } from 'xstate';
 import {
+  applyStoryAnalysis,
   collectBlockedStorySteps,
   createDomainGraph,
-  resolveStorySteps,
   type BusinessStoryProjection,
+  type DomainGraph,
   type FlowScenarioTrace,
   type FlowStepTrace,
   type JourneyStepPreview,
   type StoryActSummary,
+  type StoryFlowAnalysis,
   type StoryScene,
 } from '@evidence/model-core';
 import type {
@@ -25,7 +27,6 @@ import type {
 import {
   isFulfillmentRequest,
   type DomainModelDocument,
-  type StoryStepAST,
 } from '@evidence/schema';
 import {
   modeledStoryOutcomes,
@@ -47,18 +48,29 @@ import {
   storyReadError,
   useStoryEditDelay,
 } from './storyQueries';
-const EMPTY_FLOWS: readonly FlowScenarioTrace[] = [];
+const UNKNOWN_ANALYSIS = { kind: 'unknown' } as const;
 const EMPTY_SCENES: readonly StoryScene[] = [];
 const localStepsOf = (flow: FlowScenarioTrace | undefined) =>
   (flow?.steps ?? []).filter(
     ({ origin }) => flow?.journey || origin === 'local',
   );
 
+export type StoryAnalysisStatus =
+  | { kind: 'pending' }
+  | { kind: 'error'; message: string; retry?: () => void }
+  | { kind: 'unknown' }
+  | { kind: 'ready' };
+
 export interface StoryPlaybackOptions {
   api: EvidenceStoryApi;
   handle: string | undefined;
   rootPath: string;
   document: DomainModelDocument;
+  graph?: DomainGraph;
+  flows: readonly FlowScenarioTrace[];
+  analysis?:
+    | Exclude<StoryAnalysisStatus, { kind: 'ready' }>
+    | { kind: 'ready'; flows: readonly StoryFlowAnalysis[] };
   revision: number;
   enabled: boolean;
   /** When supplied, the editor owns the cursor. A null step is the flow overview. */
@@ -80,11 +92,13 @@ export interface StoryPlaybackController {
   forkedFrom: FlowScenarioTrace['forkedFrom'];
   journeyPreview: JourneyStepPreview | null;
   projection: BusinessStoryProjection | undefined;
+  analysis: StoryAnalysisStatus;
   loading: boolean;
   error: string | undefined;
   stale: boolean;
   ready: boolean;
   stepError: string | undefined;
+  stepLoading: boolean;
   stepDetailReady: boolean;
   stepCount: number;
   stepNumber: number;
@@ -114,12 +128,15 @@ export interface StoryPlaybackController {
   resetSceneTrial: () => void;
 }
 
-/** The stage, narration and sandbox share the same story snapshot. */
+/** Read the active body and step independently of delivery analysis. */
 export const useStoryPlayback = ({
   api,
   handle,
   rootPath,
   document,
+  graph: snapshotGraph,
+  flows,
+  analysis = UNKNOWN_ANALYSIS,
   revision,
   enabled,
   flowId,
@@ -149,58 +166,60 @@ export const useStoryPlayback = ({
   const local =
     !controlled && selection.workspace === workspace ? selection : undefined;
   const position = local?.position;
-  const preferredFlowId =
-    flowId === undefined ? local?.preferredFlowId : (flowId ?? undefined);
+  const activeFlowId =
+    flowId === undefined
+      ? (local?.preferredFlowId ?? flows[0]?.flowId)
+      : (flowId ?? undefined);
   const playbackScope = useMemo(
     () => JSON.stringify([activeHandle, rootPath, revision]),
     [activeHandle, rootPath, revision],
   );
   const scope = storyQueryScope(activeHandle, rootPath, revision);
   const waitingForEdit = useStoryEditDelay(activeHandle, rootPath, revision, {
-    flowId: preferredFlowId,
+    flowId: activeFlowId,
     step: controlled ? stepSequence : position?.ref,
   });
-  const project = useQuery({
+  const canRead = activeHandle !== undefined && activeFlowId !== undefined;
+  const body = useQuery({
     ...storyQueryPolicy,
-    queryKey: [...scope, 'project', preferredFlowId],
+    queryKey: [...scope, 'read', activeFlowId],
     enabled: !waitingForEdit,
-    queryFn:
-      activeHandle === undefined
-        ? skipToken
-        : ({ signal }) =>
-            readStory(signal, () =>
-              api.load({
-                rootPath,
-                revision,
-                ...(preferredFlowId === undefined ? {} : { preferredFlowId }),
-              }),
-            ),
+    queryFn: canRead
+      ? ({ signal }) =>
+          readStory(signal, () =>
+            api.read({ rootPath, revision, flowId: activeFlowId }),
+          )
+      : skipToken,
     placeholderData: (previous, previousQuery) =>
-      activeHandle !== undefined &&
+      canRead &&
       previousQuery?.queryKey[1] === activeHandle &&
       previousQuery.queryKey[2] === rootPath &&
-      previousQuery.queryKey[5] === preferredFlowId
+      previousQuery.queryKey[5] === activeFlowId
         ? previous
         : undefined,
   });
-  const flows = project.data?.flows ?? EMPTY_FLOWS;
-  const selected = project.data?.selected;
-  const activeFlowId = controlled
-    ? (flowId ?? undefined)
-    : (flows.find(({ flowId }) => flowId === preferredFlowId)?.flowId ??
-      selected?.flow.flowId);
   const loading =
-    activeHandle !== undefined &&
-    (project.isPending ||
-      project.isFetching ||
-      (waitingForEdit && project.isPlaceholderData));
-  const error =
-    project.error === null ? undefined : storyReadError(project.error);
-  const stale =
-    !project.data || project.isPlaceholderData || loading || !!error;
-  const matchesFlow = !controlled || selected?.flow.flowId === flowId;
-  const flow = matchesFlow ? selected?.flow : undefined;
-  const projection = matchesFlow ? selected?.projection : undefined;
+    canRead && (waitingForEdit || body.isPending || body.isFetching);
+  const error = body.error === null ? undefined : storyReadError(body.error);
+  const selected = body.data;
+  const flow =
+    selected?.flow.flowId === activeFlowId ? selected?.flow : undefined;
+  const rawProjection = flow ? selected?.projection : undefined;
+  const stale = !rawProjection || body.isPlaceholderData || loading || !!error;
+  const flowAnalysis =
+    analysis.kind === 'ready'
+      ? analysis.flows.find((entry) => entry.flowId === activeFlowId)
+      : undefined;
+  const analysisStatus: StoryAnalysisStatus =
+    analysis.kind === 'ready' && !flowAnalysis ? UNKNOWN_ANALYSIS : analysis;
+  const currentAnalysis = stale ? undefined : flowAnalysis;
+  const projection = useMemo(
+    () =>
+      rawProjection && currentAnalysis
+        ? applyStoryAnalysis(rawProjection, currentAnalysis)
+        : rawProjection,
+    [rawProjection, currentAnalysis],
+  );
   const localSteps = useMemo(() => localStepsOf(flow), [flow]);
   const sameFlow = position !== undefined && position.flowId === flow?.flowId;
   const matchingIndex =
@@ -225,10 +244,13 @@ export const useStoryPlayback = ({
     projection?.acts?.find(({ stepIndexes }) =>
       stepIndexes.includes(step.sequence),
     );
-  const hasProjection = project.data !== undefined;
+  const hasProjection = rawProjection !== undefined;
   const graph = useMemo(
-    () => (hasProjection ? createDomainGraph(document) : undefined),
-    [document, hasProjection],
+    () =>
+      hasProjection
+        ? (snapshotGraph ?? createDomainGraph(document))
+        : undefined,
+    [document, hasProjection, snapshotGraph],
   );
   const forksByStep = useMemo(
     () => (flow ? storyForks(flows, flow) : undefined),
@@ -241,7 +263,7 @@ export const useStoryPlayback = ({
   const target = useMemo<PlaybackTarget>(
     () => ({
       playbackScope,
-      preferredFlowId,
+      preferredFlowId: activeFlowId,
       flowId: currentFlowId,
       stepRef: currentStepRef,
       stepSequence,
@@ -249,7 +271,7 @@ export const useStoryPlayback = ({
     }),
     [
       playbackScope,
-      preferredFlowId,
+      activeFlowId,
       currentFlowId,
       currentStepRef,
       stepSequence,
@@ -378,49 +400,28 @@ export const useStoryPlayback = ({
           return true;
         }
       }
-      const targetFlow = flows.find(({ steps }) =>
-        steps.some(
+      const locate = (flow: FlowScenarioTrace) => {
+        const at = flow.steps.find(
           (candidate) =>
-            candidate.origin === 'local' && candidate.entityId === entityId,
-        ),
-      );
-      const targetStep = targetFlow?.steps.find(
-        (candidate) =>
-          candidate.origin === 'local' && candidate.entityId === entityId,
-      );
-      if (targetFlow && targetStep && controlled) {
-        onPositionChange?.(targetFlow.flowId, targetStep.sequence);
+            (flow.journey || candidate.origin === 'local') &&
+            candidate.entityId === entityId,
+        );
+        if (!at) return false;
+        if (controlled) onPositionChange?.(flow.flowId, at.sequence);
+        else
+          actor.send({
+            type: 'move',
+            target,
+            position: { flowId: flow.flowId, ref: at.ref, index: 0 },
+            selectFlow: true,
+          });
         return true;
-      }
-      const matchesEntity = (step: StoryStepAST) =>
-        step.workObjectRef === entityId;
-      const hasStep = (story: DomainModelDocument['stories'][number]) =>
-        story.steps.some(matchesEntity);
-      const story =
-        document.stories.find((s) => s.id === activeFlowId && hasStep(s)) ??
-        document.stories.find(hasStep);
-      const selected = story?.steps.find(matchesEntity);
-      if (!story || !selected) return false;
-      const flowId = story.id;
-      if (controlled) {
-        try {
-          const target = resolveStorySteps(document, flowId).find(
-            (step) => step.origin === 'local' && step.id === selected.id,
-          );
-          if (!target) return false;
-          onPositionChange?.(flowId, target.sequence);
-          return true;
-        } catch {
-          return false;
-        }
-      }
-      actor.send({
-        type: 'move',
-        target,
-        position: { flowId, ref: `${flowId}#${selected.id}`, index: 0 },
-        selectFlow: true,
-      });
-      return true;
+      };
+      const selected = flows.find(({ flowId }) => flowId === activeFlowId);
+      return (
+        (selected !== undefined && locate(selected)) ||
+        flows.some((candidate) => candidate !== selected && locate(candidate))
+      );
     },
     [
       isCurrentTarget,
@@ -429,7 +430,6 @@ export const useStoryPlayback = ({
       step,
       index,
       moveTo,
-      document,
       activeFlowId,
       controlled,
       onPositionChange,
@@ -551,10 +551,11 @@ export const useStoryPlayback = ({
   const selectFlow = (flowId: string, atStep?: FlowStepTrace) => {
     if (!isCurrentTarget()) return;
     const targetFlow = flows.find((flow) => flow.flowId === flowId);
+    if (!targetFlow) return;
     const steps = localStepsOf(targetFlow);
     let start: FlowStepTrace | undefined = steps[0];
-    if (atStep && (targetFlow?.journey || atStep.origin === 'local')) {
-      start = targetFlow ? steps.find(({ ref }) => ref === atStep.ref) : atStep;
+    if (atStep && (targetFlow.journey || atStep.origin === 'local')) {
+      start = steps.find(({ ref }) => ref === atStep.ref);
       if (!start) return;
     }
     if (controlled) {
@@ -606,11 +607,13 @@ export const useStoryPlayback = ({
     forkedFrom: flow?.forkedFrom,
     journeyPreview,
     projection,
+    analysis: analysisStatus,
     loading,
-    error: error ?? stepError,
+    error,
     stale,
     ready,
     stepError,
+    stepLoading: ready && detail.isFetching,
     stepDetailReady: detailData !== undefined,
     stepCount: localSteps.length,
     stepNumber: step ? index + 1 : 0,
@@ -634,7 +637,8 @@ export const useStoryPlayback = ({
     retry: () => {
       if (!isCurrentTarget()) return;
       if (stepError) void detail.refetch({ cancelRefetch: false });
-      else if (!waitingForEdit) void project.refetch({ cancelRefetch: false });
+      else if (canRead && !waitingForEdit)
+        void body.refetch({ cancelRefetch: false });
     },
     whatIfCapability,
     whatIfRequests: whatIfRequestOptions?.linked.length

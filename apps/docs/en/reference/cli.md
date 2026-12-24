@@ -52,7 +52,7 @@ Examples use an installed CLI. Run each command from the workspace root or pass 
 | `agent` / `agent exec` | `--prompt <text>`                                                       | Chat interactively or run one prompt with an authorized provider.                               |
 | `mcp`                  | `--stdio` and either `--workspace <dir>` or `--bridge`                  | Serve tools independently or connect to an authorized editor.                                   |
 | `acp`                  | `--stdio`                                                               | Start the configured built-in ACP provider.                                                     |
-| `app-server`           | `--stdio`                                                               | Serve app-server protocol 2.0 with Content-Length framed JSON-RPC over local pipes.             |
+| `app-server`           | `--stdio`                                                               | Serve app-server protocol 3.0 with Content-Length framed JSON-RPC over local pipes.             |
 
 ## Editing a saved workspace
 

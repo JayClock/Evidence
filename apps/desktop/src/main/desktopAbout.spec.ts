@@ -41,7 +41,7 @@ async function writeHost(manifest: unknown) {
 it('shows and copies the bundled CLI identity independently of the desktop version', async () => {
   await writeHost({
     version: '0.1.0-rc.1',
-    protocol: { major: 2, minor: 7 },
+    protocol: { major: 3, minor: 7 },
     files: { 'dist/cli.js': 'digest' },
     buildId,
   });
@@ -52,7 +52,7 @@ it('shows and copies the bundled CLI identity independently of the desktop versi
   const { detail } = electron.showMessageBox.mock.calls[0]![0];
   expect(detail).toContain('桌面应用：0.1.0-rc.3（本地开发构建）');
   expect(detail).toContain('内置 Evidence CLI：0.1.0-rc.1');
-  expect(detail).toContain('通信协议：2.7');
+  expect(detail).toContain('通信协议：3.7');
   expect(detail).toContain(`CLI 构建标识 (buildId)：${buildId}`);
   expect(electron.writeText).toHaveBeenCalledExactlyOnceWith(
     `Evidence Modeling\n${detail}`,
@@ -62,7 +62,7 @@ it('shows and copies the bundled CLI identity independently of the desktop versi
 
 it.each([
   ['missing', undefined],
-  ['invalid', { version: 'untrustworthy', protocol: { major: 2 }, buildId }],
+  ['invalid', { version: 'untrustworthy', protocol: { major: 3 }, buildId }],
 ])(
   'keeps the desktop version useful when host metadata is %s',
   async (_case, manifest) => {

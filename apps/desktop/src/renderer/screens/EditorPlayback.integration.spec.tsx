@@ -13,28 +13,26 @@ import {
   deliveryTimeoutRule,
   storySnapshot,
 } from '@evidence/desktop-testing/story';
-import {
-  resolveStoryTraces,
-  createDomainGraph,
-  projectModelStories,
-  projectStoryFacts,
-} from '@evidence/model-core';
+import { resolveStoryTraces, createDomainGraph } from '@evidence/model-core';
 import { catalogIds, createCatalogModel } from '@evidence/model-core/testing';
 import { executeOperator } from '@evidence/model-session';
 import { createEmptyDomainModel } from '@evidence/schema';
 import { chooseOption } from '@evidence/desktop-testing/select';
 import { previewDelivery as livePreviewOf } from '@evidence/runtime';
 import type { ChainSnapshot } from '@evidence/desktop-contracts/chainDebug';
+import type { LiveDeliveryResult } from '@evidence/desktop-contracts/delivery';
 import { EditorScreen } from './EditorScreen';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
 import {
   aiConfigStatus,
   projectSummary,
+  type DesktopApiMock,
 } from '@evidence/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
   commandPatch,
   createReadyChainStoryFixture,
+  deferred,
   findGlossary,
   readyCanvas,
   openChainWorkbench,
@@ -68,6 +66,18 @@ async function locateCanvasRequest(
   } else fireEvent.click(action);
 }
 
+function withDeliveryAnalysis(api: DesktopApiMock) {
+  vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+    async (input) => ({
+      success: true,
+      analysis: await livePreviewOf({
+        ...api.agentMock.liveModel()!,
+        ...input,
+      }),
+    }),
+  );
+}
+
 describe('Editor playback', () => {
   it.each(['drawer', 'canvas'] as const)(
     'applies rehearsal samples from the %s',
@@ -78,24 +88,7 @@ describe('Editor playback', () => {
       const asOf = step.asOf;
       delete step.asOf;
       const api = readyProject(model);
-      const load = async ({
-        preferredFlowId,
-      }: Parameters<typeof api.story.load>[0]) => {
-        const live = api.agentMock.liveModel()!.document;
-        const readiness = (
-          await livePreviewOf({
-            rootPath: '/models/procurement',
-            document: live,
-            baseDocument: model,
-            revision: 1,
-          })
-        ).storyReadiness;
-        return {
-          snapshotId: crypto.randomUUID(),
-          ...projectModelStories(live, { preferredFlowId, readiness }),
-        };
-      };
-      api.story.load = load;
+      withDeliveryAnalysis(api);
       const prompt = api.agent.prompt;
       api.agent.prompt = async (input) => {
         const result = await prompt(input);
@@ -179,6 +172,7 @@ describe('Editor playback', () => {
       ({ timeRole }) => !timeRole,
     );
     const api = readyProject(model);
+    withDeliveryAnalysis(api);
     render(
       <AiConfigurationProvider>
         <EditorScreen rootPath="/models/procurement" />
@@ -217,21 +211,7 @@ describe('Editor playback', () => {
         steps: [{ ...primary.steps[2]!, sequence: 1 }],
       });
       const api = readyProject(doc);
-      api.story.load = vi.fn(async ({ preferredFlowId }) => {
-        const snapshot = storySnapshot(
-          resolveStoryTraces(doc),
-          preferredFlowId,
-        );
-        const { selected } = snapshot;
-        if (!selected) return snapshot;
-        return {
-          ...snapshot,
-          selected: {
-            ...selected,
-            projection: projectStoryFacts(selected.flow, doc),
-          },
-        };
-      });
+      const read = vi.spyOn(api.story, 'read');
       render(<EditorScreen rootPath="/models/procurement" />);
       await readyCanvas();
       await selectCanvasFlow(/逾期交付/);
@@ -274,8 +254,8 @@ describe('Editor playback', () => {
         ).toHaveAttribute('open');
       }
       await waitFor(() =>
-        expect(api.story.load).toHaveBeenCalledWith(
-          expect.objectContaining({ preferredFlowId: 'late-delivery' }),
+        expect(read).toHaveBeenCalledWith(
+          expect.objectContaining({ flowId: 'late-delivery' }),
         ),
       );
       fireEvent.keyDown(window, { key: 'D', shiftKey: true });
@@ -323,10 +303,10 @@ describe('Editor playback', () => {
   it('shows scenes and What-If in the story rail without a canvas callout when stepping or clicking nodes', async () => {
     const doc = createDesktopStoryFixture({ withFixture: true });
     const api = readyProject(doc);
-    api.story.load = vi.fn(async ({ preferredFlowId }) =>
+    api.story.read = vi.fn(async ({ flowId }) =>
       storySnapshot(
         resolveStoryTraces(api.agentMock.liveModel()!.document),
-        preferredFlowId,
+        flowId,
       ),
     );
     const { container } = render(
@@ -414,7 +394,7 @@ describe('Editor playback', () => {
     expect(container.querySelector('[data-region="canvas-viewport"]')).toBe(
       viewport,
     );
-    expect(api.story.load).toHaveBeenCalledOnce();
+    expect(api.story.read).toHaveBeenCalledOnce();
     fireEvent.click(
       screen.getByRole('button', { name: '流程上下文与走查历史' }),
     );
@@ -766,10 +746,10 @@ describe('Editor playback', () => {
       label: '临时资料角色',
     });
     const api = readyProject(before);
-    api.story.load = vi.fn(async ({ preferredFlowId }) =>
+    api.story.read = vi.fn(async ({ flowId }) =>
       storySnapshot(
         resolveStoryTraces(api.agentMock.liveModel()!.document),
-        preferredFlowId,
+        flowId,
       ),
     );
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -837,13 +817,87 @@ describe('Editor playback', () => {
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
   });
 
+  it('reads and navigates a different story while delivery is pending and after it fails', async () => {
+    const document = createDesktopStoryFixture();
+    const primary = document.stories[0]!;
+    const alternate = structuredClone(primary);
+    alternate.id = 'zz-other-procurement';
+    alternate.title = '另一条采购履约流';
+    alternate.steps[0]!.narration = '另一条采购流从签署采购协议开始。';
+    alternate.steps[1]!.narration = '另一条采购流现在发起交付请求。';
+    alternate.steps = alternate.steps.map((step) => ({
+      ...step,
+      basedOn: step.basedOn.map((ref) => ref.replace(primary.id, alternate.id)),
+    }));
+    document.stories.push(alternate);
+    const api = readyProject(document);
+    const pending = deferred<LiveDeliveryResult>();
+    const preview = vi
+      .spyOn(api.projects, 'deliveryLivePreview')
+      .mockReturnValue(pending.promise);
+    const read = vi.spyOn(api.story, 'read');
+    const step = vi.spyOn(api.story, 'step');
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    const stage = within(
+      await screen.findByRole('region', { name: '业务故事' }),
+    );
+    expect(
+      await stage.findByRole('article', { name: '业务单据' }),
+    ).toHaveTextContent('采购协议');
+    await waitFor(() => expect(preview).toHaveBeenCalled());
+
+    await selectCanvasFlow(/另一条采购履约流/);
+    expect(
+      await stage.findByText(alternate.steps[0]!.narration!),
+    ).toBeVisible();
+    expect(stage.getByText('正在分析示例就绪状态…')).toBeVisible();
+    fireEvent.click(stage.getByRole('button', { name: '下一步' }));
+    expect(
+      await stage.findByText(alternate.steps[1]!.narration!),
+    ).toBeVisible();
+    expect(stage.getByText('02 / 03')).toBeVisible();
+    await waitFor(() =>
+      expect(step).toHaveBeenCalledWith(
+        expect.objectContaining({
+          flowId: alternate.id,
+          stepRef: `${alternate.id}#${alternate.steps[1]!.id}`,
+        }),
+      ),
+    );
+
+    await act(async () =>
+      pending.resolve({
+        success: false,
+        revision: api.agentMock.liveModel()!.revision,
+        error: '交付分析失败',
+      }),
+    );
+    expect(await stage.findByText('示例就绪分析失败')).toBeVisible();
+    expect(stage.getByText(alternate.steps[1]!.narration!)).toBeVisible();
+    const primaryName = / · 采购履约流(?: ·|$)/;
+    const navigation = await selectCanvasFlow(primaryName);
+    expect(
+      await stage.findByRole('article', { name: '业务单据' }),
+    ).toHaveTextContent('采购协议');
+    expect(
+      navigation.getByRole('treeitem', { name: primaryName }),
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(read.mock.calls.map(([{ flowId }]) => flowId)).toEqual([
+      primary.id,
+      alternate.id,
+    ]);
+    expect(invoke).not.toHaveBeenCalled();
+    expect(api.calls.persistence).toEqual([]);
+  });
+
   it('shows an empty flow drawer only for an empty canvas', async () => {
     const api = readyProject(createEmptyDomainModel());
-    api.story.load = vi.fn();
+    api.story.read = vi.fn();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     expect(screen.getByText('暂无业务流')).toBeVisible();
-    expect(api.story.load).not.toHaveBeenCalled();
+    expect(api.story.read).not.toHaveBeenCalled();
 
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
     const palette = within(
@@ -865,9 +919,15 @@ describe('Editor playback', () => {
     const opened = await api.projects.open(rootPath);
     if (!opened.success || !opened.snapshot) throw Error('missing workspace');
     const scope = { rootPath, revision: opened.snapshot.revision };
-    const { flows } = await api.story.load(scope);
-    const flow = flows[0]!;
-    const step = flow.steps[0]!;
+    const structural = opened.snapshot.flows?.find(
+      (flow) => flow.source === 'structural',
+    );
+    if (!structural) throw Error('missing structural flow');
+    const { flow } = await api.story.read({
+      ...scope,
+      flowId: structural.flowId,
+    });
+    const [step] = flow.steps;
     const input = { ...scope, flowId: flow.flowId, stepRef: step.ref };
 
     await expect(api.story.step(input)).resolves.toMatchObject({
@@ -958,22 +1018,6 @@ describe('Editor playback', () => {
         thinkingLevel: 'off',
         availableModels: [],
       });
-    api.story.load = vi.fn(async ({ preferredFlowId }) => {
-      const flows = resolveStoryTraces(api.agentMock.liveModel()!.document);
-      const flow =
-        flows.find(({ flowId }) => flowId === preferredFlowId) ?? flows[0]!;
-      return {
-        flows,
-        snapshotId: crypto.randomUUID(),
-        selected: {
-          flow,
-          projection: projectStoryFacts(
-            flow,
-            api.agentMock.liveModel()!.document,
-          ),
-        },
-      };
-    });
     render(
       <AiConfigurationProvider>
         <EditorScreen rootPath="/models/procurement" />
@@ -1055,7 +1099,6 @@ describe('Editor playback', () => {
     const document = createDesktopStoryFixture();
     const request = document.stories[0]!.steps[1]!;
     const api = readyProject(document);
-    api.story.load = async () => storySnapshot(resolveStoryTraces(document));
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     await selectCanvasFlow();
@@ -1109,22 +1152,6 @@ describe('Editor playback', () => {
     const confirmedStory = '由采购方复核并出具补验回执，确认这个处置，请记录。';
     const followUp = '由谁复核，凭什么确认补验完成？';
     const api = readyProject(document);
-    api.story.load = async ({ preferredFlowId }) => {
-      const flows = resolveStoryTraces(api.agentMock.liveModel()!.document);
-      const flow =
-        flows.find(({ flowId }) => flowId === preferredFlowId) ?? flows[0]!;
-      return {
-        flows,
-        snapshotId: crypto.randomUUID(),
-        selected: {
-          flow,
-          projection: projectStoryFacts(
-            flow,
-            api.agentMock.liveModel()!.document,
-          ),
-        },
-      };
-    };
     const prompt = api.agent.prompt;
     api.agent.prompt = async (input) => {
       const result = await prompt(input);
@@ -1314,10 +1341,10 @@ describe('Editor playback', () => {
       'confirmation.confirmed_at <= request.expired_at + duration("24h")';
     const authorization = '双方已确认可在原期限后一日内签收，请修订完成规则。';
     const api = readyProject(document);
-    api.story.load = vi.fn(async ({ preferredFlowId }) =>
+    api.story.read = vi.fn(async ({ flowId }) =>
       storySnapshot(
         resolveStoryTraces(api.agentMock.liveModel()!.document),
-        preferredFlowId,
+        flowId,
       ),
     );
     const prompt = api.agent.prompt;
@@ -1402,7 +1429,7 @@ describe('Editor playback', () => {
       document.stories,
     );
     await waitFor(() =>
-      expect(vi.mocked(api.story.load).mock.lastCall?.[0].revision).toBe(
+      expect(vi.mocked(api.story.read).mock.lastCall?.[0].revision).toBe(
         api.agentMock.liveModel()!.revision,
       ),
     );
@@ -1421,7 +1448,9 @@ describe('Editor playback', () => {
 
   it('plays on the stage with the companion graph folded', async () => {
     const api = readyProject(createDesktopStoryFixture());
-    api.story.load = vi.fn(async () => storySnapshot());
+    api.story.read = vi.fn(async ({ flowId }) =>
+      storySnapshot(undefined, flowId),
+    );
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
@@ -1589,13 +1618,7 @@ describe('Editor playback', () => {
       label: '引用出版方',
     });
     model.domainStories = support.domainStories;
-    const api = readyProject(model);
-    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
-      ...projectModelStories(api.agentMock.liveModel()!.document, {
-        preferredFlowId,
-      }),
-      snapshotId: crypto.randomUUID(),
-    }));
+    readyProject(model);
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     await selectCanvasFlow();
@@ -1646,13 +1669,7 @@ describe('Editor playback', () => {
       basedOn: step.basedOn.map((ref) => ref.replace(base.id, alternative.id)),
     }));
     model.stories.push(alternative);
-    const api = readyProject(model);
-    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
-      ...projectModelStories(api.agentMock.liveModel()!.document, {
-        preferredFlowId,
-      }),
-      snapshotId: crypto.randomUUID(),
-    }));
+    readyProject(model);
     render(<EditorScreen rootPath="/models/procurement" />);
     const graph = await screen.findByRole('complementary', {
       name: '伴随四色图',
@@ -1715,15 +1732,15 @@ describe('Editor playback', () => {
 
   it('retries a failed story on the stage and restores the current document in the rail', async () => {
     const api = readyProject(createDesktopStoryFixture());
-    api.story.load = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('故事快照暂不可用'))
-      .mockResolvedValue(storySnapshot());
+    const read = api.story.read;
+    api.story.read = vi
+      .fn(read)
+      .mockRejectedValueOnce(new Error('故事正文暂不可用'));
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const banner = within(screen.getByRole('region', { name: '业务故事' }));
     expect(await banner.findByRole('alert')).toHaveTextContent(
-      '故事快照暂不可用',
+      '故事正文暂不可用',
     );
     fireEvent.click(banner.getByRole('button', { name: '重新读取' }));
     const receipts = await screen.findAllByRole('article', {
@@ -1731,7 +1748,7 @@ describe('Editor playback', () => {
     });
     expect(receipts[0]).toHaveTextContent('采购协议');
     expect(banner.queryByRole('alert')).toBeNull();
-    expect(api.story.load).toHaveBeenCalledTimes(2);
+    expect(api.story.read).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -1751,7 +1768,9 @@ describe('Editor playback', () => {
     'pauses keyboard-started rehearsal in the %s with %s at step %i',
     async (focus, key, initialStep, expectedStep) => {
       const api = readyProject(createDesktopStoryFixture());
-      api.story.load = vi.fn(async () => storySnapshot());
+      api.story.read = vi.fn(async ({ flowId }) =>
+        storySnapshot(undefined, flowId),
+      );
       const step = vi.spyOn(api.story, 'step');
       const startSession = vi.spyOn(api.chainDebug, 'startSession');
       const invoke = vi.spyOn(api.chainDebug, 'invoke');
@@ -1785,8 +1804,7 @@ describe('Editor playback', () => {
       )!;
       const canvas = container.querySelector('[data-region="canvas-stage"]');
       const originalStepRequests = step.mock.calls.length;
-      const expectedRef =
-        storySnapshot().selected!.flow.steps[expectedStep - 1]!.ref;
+      const expectedRef = storySnapshot().flow.steps[expectedStep - 1]!.ref;
       const alreadyRead = step.mock.calls.some(
         ([request]) => request.stepRef === expectedRef,
       );
@@ -1844,13 +1862,15 @@ describe('Editor playback', () => {
 
   it('pauses title rehearsal for lens changes and ignores a late step after AI focus', async () => {
     const api = readyProject(createDesktopStoryFixture());
-    api.story.load = vi.fn(async () => storySnapshot());
+    api.story.read = vi.fn(async ({ flowId }) =>
+      storySnapshot(undefined, flowId),
+    );
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
     const startSession = vi.spyOn(api.chainDebug, 'startSession');
     const step = api.story.step;
     let release: (() => void) | undefined;
     api.story.step = vi.fn(async (input) => {
-      if (input.stepRef === storySnapshot().selected!.flow.steps[1]!.ref)
+      if (input.stepRef === storySnapshot().flow.steps[1]!.ref)
         await new Promise<void>((resolve) => {
           release = resolve;
         });
@@ -1862,7 +1882,7 @@ describe('Editor playback', () => {
       await screen.findByRole('group', { name: '故事演练' }),
     );
     await waitFor(() => expect(transport.getByText('01 / 03')).toBeVisible());
-    const projectionCalls = vi.mocked(api.story.load).mock.calls.length;
+    const projectionCalls = vi.mocked(api.story.read).mock.calls.length;
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       fireEvent.click(transport.getByRole('button', { name: '开始演练' }));
@@ -1889,7 +1909,7 @@ describe('Editor playback', () => {
       fireEvent.click(transport.getByRole('button', { name: '暂停演练' }));
       await act(async () => vi.advanceTimersByTimeAsync(7600));
       expect(transport.getByText('01 / 03')).toBeVisible();
-      expect(api.story.load).toHaveBeenCalledTimes(projectionCalls);
+      expect(api.story.read).toHaveBeenCalledTimes(projectionCalls);
       expect(startSession).not.toHaveBeenCalled();
       expect(invoke).not.toHaveBeenCalled();
       expect(api.calls.persistence).toHaveLength(0);
@@ -1901,7 +1921,9 @@ describe('Editor playback', () => {
 
   it('pauses rehearsal for the glossary and leaves the focused step paused on return', async () => {
     const api = readyProject(createDesktopStoryFixture());
-    api.story.load = vi.fn(async () => storySnapshot());
+    api.story.read = vi.fn(async ({ flowId }) =>
+      storySnapshot(undefined, flowId),
+    );
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     await selectCanvasFlow();
@@ -1920,6 +1942,6 @@ describe('Editor playback', () => {
     expect(
       await screen.findByRole('article', { name: '业务单据' }),
     ).toHaveTextContent('交付请求');
-    expect(api.story.load).toHaveBeenCalledTimes(1);
+    expect(api.story.read).toHaveBeenCalledTimes(1);
   });
 });

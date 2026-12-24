@@ -78,6 +78,7 @@ export function StoryScriptView({
   renderDisputes,
   renderWhatIf,
   onGapSlot,
+  exampleGapRange,
   systemFields,
   onSystemFieldsChange,
 }: {
@@ -120,6 +121,7 @@ export function StoryScriptView({
   renderDisputes?: (scene: StoryScene) => ReactNode;
   renderWhatIf?: (scene: StoryScene, actions: ReactNode) => ReactNode;
   onGapSlot?: (slot: FlowGapSlot) => void;
+  exampleGapRange?: { fromStep: number; toStep: number };
   systemFields?: ReadonlyMap<string, boolean>;
   onSystemFieldsChange: (state: { sceneKey: string; open: boolean }) => void;
   renderEngineering?: (
@@ -266,7 +268,7 @@ export function StoryScriptView({
       {scenes.map((scene, index) => {
         const key = storyProjectionStepKey(scene);
         const sceneKey = JSON.stringify([projection.flowId, key]);
-        const frontier = projection.prefixProgress.frontierStepSequence;
+        const frontier = projection.prefixProgress?.frontierStepSequence;
         const act = actByStep.get(scene.stepIndex);
         const previousAct = actByStep.get(scenes[index - 1]?.stepIndex);
         const blockingDiagnostics = renderDiagnostics?.(scene, true);
@@ -531,6 +533,7 @@ export function StoryScriptView({
                               })
                             }
                             onGapSlot={onGapSlot}
+                            exampleGapRange={exampleGapRange}
                             systemFieldsExpanded={
                               (selectedField === revealField &&
                                 scene.documentCard.systemFields.some(

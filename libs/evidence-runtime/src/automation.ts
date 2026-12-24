@@ -29,6 +29,10 @@ export function automateWorkspace(
     () => void check(),
   );
   void watcher.ready.then(check);
+  let initialPending = true;
+  function startInitial() {
+    if (initialPending) schedule();
+  }
   function schedule(saved?: PersistedModel) {
     const { sessionId, document, revision, sourceDigest, persistedRevision } =
       editor.snapshot();
@@ -39,6 +43,7 @@ export function automateWorkspace(
       editor.status().kind === 'conflict'
     )
       return;
+    initialPending = false;
     const gen = ++generation;
     pipeline.schedule({
       snapshot: saved ?? {
@@ -69,11 +74,12 @@ export function automateWorkspace(
       },
     });
   }
-  schedule();
   return {
+    startInitial,
     schedule,
     status: () => artifacts,
     async detach() {
+      startInitial();
       const config = configOf(editor.root);
       detachedConfig = config;
       try {
@@ -93,6 +99,7 @@ export function automateWorkspace(
     },
     async close(discard: boolean) {
       if (discard) closed = true;
+      else startInitial();
       await pipeline.drain();
       closed = true;
       await watcher.close();

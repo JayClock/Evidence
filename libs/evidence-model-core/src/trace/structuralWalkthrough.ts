@@ -6,8 +6,11 @@ import {
   type DomainModelDocument,
   type EvidenceEntityAST,
 } from '@evidence/schema';
-import { createDomainGraph } from '../model/graph.js';
-import { buildKeyDataLedger } from '../keyData/keyDataLedger.js';
+import { createDomainGraph, type DomainGraph } from '../model/graph.js';
+import {
+  buildKeyDataLedger,
+  type KeyDataEntry,
+} from '../keyData/keyDataLedger.js';
 import { digestOf } from '../validation/modelDigest.js';
 import type { FmCheckReport } from '../validation/fmCheck.js';
 import { flowGapSlot, modelingGapKind } from '../story/flowProgress.js';
@@ -37,7 +40,22 @@ export function synthesizeStructuralFlows(
   report: Pick<FmCheckReport, 'gaps'>,
 ): FlowScenarioTrace[] {
   const graph = createDomainGraph(model);
-  const dataGaps = buildKeyDataLedger(model).decisionOwed;
+  const dataGaps = Map.groupBy(
+    buildKeyDataLedger(model).decisionOwed,
+    ({ entityRef }) => entityRef,
+  );
+  return resolveStructuralStoryTraces(graph).map((flow) =>
+    completeStructuralStoryTrace(
+      flow,
+      structuralStoryFindings(flow, graph, report, dataGaps),
+    ),
+  );
+}
+
+export function resolveStructuralStoryTraces(
+  graph: DomainGraph,
+): FlowScenarioTrace[] {
+  const model = graph.document;
   const contexts = model.entities
     .filter(isContractContext)
     .sort((a, b) => compareText(a.id, b.id));
@@ -142,16 +160,6 @@ export function synthesizeStructuralFlows(
       const [entity] = pending.splice(Math.max(next, 0), 1); // Stable cycle fallback for structural reference loops.
       const { id, kind, label, contextRef, responsibleRoleRef, roleRefs } =
         entity!;
-      const edgeIds = new Set(
-        [...graph.outgoing(id), ...graph.incoming(id)].map((edge) => edge.id),
-      );
-      const gaps = report.gaps.filter(
-        (gap) =>
-          gap.startsWith(`${id}:`) ||
-          gap.startsWith(`${id}.`) ||
-          (context && gap.startsWith(`${context}:`)) ||
-          edgeIds.has(gap.split(':', 1)[0]!),
-      );
       const fingerprint = {
         entityId: id,
         entityKind: kind,
@@ -176,46 +184,11 @@ export function synthesizeStructuralFlows(
         stepHash: computeStepHash(fingerprint),
         contextRef,
         responsibleRoleRef,
-        gaps,
+        gaps: [],
       });
     }
-    const gapSlots = steps.flatMap((step) => [
-      ...step.gaps
-        .toSorted()
-        .map((gap) =>
-          flowGapSlot(
-            flowId,
-            step,
-            modelingGapKind(gap),
-            gap.slice(gap.indexOf(':') + 1).trim(),
-          ),
-        ),
-      ...(step.entityKind === 'fulfillment_request' &&
-      !graph.breachOutcomesOf(step.entityId).length
-        ? [
-            flowGapSlot(
-              flowId,
-              step,
-              'missing_breach',
-              '尚未明确未完成时的后续业务处置',
-            ),
-          ]
-        : []),
-      ...dataGaps
-        .filter(({ entityRef }) => entityRef === step.entityId)
-        .map(({ attribute }) =>
-          flowGapSlot(
-            flowId,
-            step,
-            'missing_data_source',
-            '当前字段的数据来源尚待确认',
-            attribute,
-          ),
-        ),
-    ]);
     return {
       source: 'structural',
-      prefixProgress: { compiledCount: 0, totalCount: steps.length },
       flowId,
       flowTitle: title,
       kind: 'primary',
@@ -236,8 +209,82 @@ export function synthesizeStructuralFlows(
       ].sort(),
       fixtures: [],
       steps,
-      gapSlots,
       traceDigest: digestOf(steps),
     };
   });
+}
+
+export function structuralStoryFindings(
+  flow: FlowScenarioTrace,
+  graph: DomainGraph,
+  report: Pick<FmCheckReport, 'gaps'>,
+  dataGaps: ReadonlyMap<string, readonly KeyDataEntry[]>,
+) {
+  const { flowId, primaryContextRef: context } = flow;
+  const steps = report.gaps.length
+    ? flow.steps.map((step) => {
+        const id = step.entityId;
+        const edgeIds = new Set(
+          [...graph.outgoing(id), ...graph.incoming(id)].map(({ id }) => id),
+        );
+        const gaps = report.gaps.filter(
+          (gap) =>
+            gap.startsWith(`${id}:`) ||
+            gap.startsWith(`${id}.`) ||
+            (context && gap.startsWith(`${context}:`)) ||
+            edgeIds.has(gap.split(':', 1)[0]!),
+        );
+        return gaps.length ? { ...step, gaps } : step;
+      })
+    : flow.steps;
+  const gapSlots = steps.flatMap((step) => [
+    ...step.gaps
+      .toSorted()
+      .map((gap) =>
+        flowGapSlot(
+          flowId,
+          step,
+          modelingGapKind(gap),
+          gap.slice(gap.indexOf(':') + 1).trim(),
+        ),
+      ),
+    ...(step.entityKind === 'fulfillment_request' &&
+    !graph.breachOutcomesOf(step.entityId).length
+      ? [
+          flowGapSlot(
+            flowId,
+            step,
+            'missing_breach',
+            '尚未明确未完成时的后续业务处置',
+          ),
+        ]
+      : []),
+    ...(dataGaps.get(step.entityId) ?? []).map(({ attribute }) =>
+      flowGapSlot(
+        flowId,
+        step,
+        'missing_data_source',
+        '当前字段的数据来源尚待确认',
+        attribute,
+      ),
+    ),
+  ]);
+  return {
+    prefixProgress: { compiledCount: 0, totalCount: steps.length },
+    steps,
+    gapSlots,
+  };
+}
+
+export function completeStructuralStoryTrace(
+  flow: FlowScenarioTrace,
+  findings: Pick<FlowScenarioTrace, 'steps' | 'prefixProgress' | 'gapSlots'>,
+): FlowScenarioTrace {
+  return {
+    ...flow,
+    ...findings,
+    traceDigest: findings.steps.some(({ gaps }) => gaps.length)
+      ? digestOf(findings.steps)
+      : flow.traceDigest,
+  };
 }

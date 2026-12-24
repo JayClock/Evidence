@@ -13,7 +13,7 @@ import {
   storySnapshot,
 } from '@evidence/desktop-testing/story';
 import { executeOperator, type OperatorCommand } from '@evidence/model-session';
-import { projectModelStories, resolveStoryTraces } from '@evidence/model-core';
+import { resolveStoryTraces } from '@evidence/model-core';
 import {
   createPaymentStory,
   createProcurementModel,
@@ -38,19 +38,14 @@ import {
   selectStoryTool,
 } from '../../../tests/editorScreenFixture';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
-import {
-  loadStorySnapshot,
-  previewDelivery as livePreviewOf,
-} from '@evidence/runtime';
+import { previewDelivery as livePreviewOf } from '@evidence/runtime';
 import type {
   AgentPromptInput,
   AgentSessionState,
   ReviewProposal,
 } from '@evidence/desktop-contracts/agentIpc';
 import {
-  procurementReviewRoot,
   deliveryDecisionId,
-  directOrderId,
   loadStoryLensScenario,
   paymentDecisionId,
 } from '../../../tests/fixtures/storyLensCutover';
@@ -93,14 +88,6 @@ it.each([
   async ({ id, title, step }) => {
     const { document } = await loadStoryLensScenario('decisions');
     const api = readyProject(document);
-    api.story.load = async ({ preferredFlowId }) => ({
-      ...(await loadStorySnapshot({
-        rootPath: procurementReviewRoot,
-        document: api.agentMock.liveModel()!.document,
-        preferredFlowId: preferredFlowId ?? directOrderId,
-      })),
-      snapshotId: crypto.randomUUID(),
-    });
     render(<EditorScreen rootPath="/models/procurement" />);
     const inbox = within(
       await screen.findByRole('region', { name: '待确认收件箱' }),
@@ -156,14 +143,6 @@ it.each([
 it('traces a derived receipt amount through the contract and leaves it out of the request example', async () => {
   const { document } = await loadStoryLensScenario('normal');
   const api = readyProject(document);
-  api.story.load = async ({ preferredFlowId }) => ({
-    ...(await loadStorySnapshot({
-      rootPath: procurementReviewRoot,
-      document: api.agentMock.liveModel()!.document,
-      preferredFlowId: preferredFlowId ?? directOrderId,
-    })),
-    snapshotId: crypto.randomUUID(),
-  });
   vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
     async (input) => ({
       success: true,
@@ -262,10 +241,10 @@ it('locks a derived request field from the central contract and supports undo', 
     },
   }).document;
   const api = readyProject(document);
-  api.story.load = vi.fn(async ({ preferredFlowId }) =>
+  api.story.read = vi.fn(async ({ flowId }) =>
     storySnapshot(
       resolveStoryTraces(api.agentMock.liveModel()!.document),
-      preferredFlowId,
+      flowId,
     ),
   );
   vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
@@ -405,12 +384,6 @@ describe('Editor modeling and patch review', () => {
   it('sends a second-example suggestion for the active business flow', async () => {
     const model = createDesktopStoryFixture();
     const api = readyProject(model);
-    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
-      ...projectModelStories(api.agentMock.liveModel()!.document, {
-        preferredFlowId,
-      }),
-      snapshotId: crypto.randomUUID(),
-    }));
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
@@ -874,12 +847,6 @@ describe('Editor modeling and patch review', () => {
           targetRefs: [{ storyId: story.id }],
         });
       const api = readyProject(document);
-      api.story.load = vi.fn(async ({ preferredFlowId }) => ({
-        ...projectModelStories(api.agentMock.liveModel()!.document, {
-          preferredFlowId,
-        }),
-        snapshotId: crypto.randomUUID(),
-      }));
       render(<EditorScreen rootPath="/models/procurement" />);
       await readyCanvas();
       const count = mode === 'batch' ? 2 : 1;
@@ -993,12 +960,6 @@ describe('Editor modeling and patch review', () => {
         },
       } as const satisfies OperatorCommand;
       const api = readyProject(document);
-      api.story.load = vi.fn(async ({ preferredFlowId }) => ({
-        ...projectModelStories(api.agentMock.liveModel()!.document, {
-          preferredFlowId,
-        }),
-        snapshotId: crypto.randomUUID(),
-      }));
       let finish!: () => void;
       const completion = new Promise<void>((resolve) => {
         finish = resolve;
@@ -1119,12 +1080,6 @@ describe('Editor modeling and patch review', () => {
     const first = story.steps[0]!;
     first.narration = '采购方签署《采购协议》。';
     const api = readyProject(model);
-    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
-      ...projectModelStories(api.agentMock.liveModel()!.document, {
-        preferredFlowId,
-      }),
-      snapshotId: crypto.randomUUID(),
-    }));
     const targetStepRef = { storyId: story.id, stepId: first.id };
     const dispute = {
       type: 'dispute_playback' as const,
@@ -1240,12 +1195,6 @@ describe('Editor modeling and patch review', () => {
       },
     ];
     const api = readyProject(document);
-    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
-      ...projectModelStories(api.agentMock.liveModel()!.document, {
-        preferredFlowId,
-      }),
-      snapshotId: crypto.randomUUID(),
-    }));
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
@@ -1498,12 +1447,6 @@ describe('Editor modeling and patch review', () => {
       const authored = document.stories[0]!;
       const removedStep = authored.steps.at(-1)!;
       const api = readyProject(document);
-      api.story.load = async ({ preferredFlowId }) => ({
-        ...projectModelStories(api.agentMock.liveModel()!.document, {
-          preferredFlowId,
-        }),
-        snapshotId: crypto.randomUUID(),
-      });
       render(<EditorScreen rootPath="/models/procurement" />);
       const stage = await screen.findByRole('region', { name: '业务故事' });
       const script = within(stage);
@@ -1592,12 +1535,6 @@ describe('Editor modeling and patch review', () => {
     };
     document.stories.push(alternate);
     const api = readyProject(document);
-    api.story.load = async ({ preferredFlowId }) => ({
-      ...projectModelStories(api.agentMock.liveModel()!.document, {
-        preferredFlowId,
-      }),
-      snapshotId: crypto.randomUUID(),
-    });
     const prompt = api.agent.prompt;
     type Outcome = 'completed' | 'cancelled' | 'failed';
     let finish: ((outcome: Outcome) => void) | undefined;
@@ -1770,10 +1707,6 @@ describe('Editor modeling and patch review', () => {
           persistenceId,
           issues: [],
         },
-      });
-      api.story.load = async ({ preferredFlowId }) => ({
-        ...projectModelStories(document, { preferredFlowId }),
-        snapshotId: crypto.randomUUID(),
       });
       return api;
     };
@@ -2526,10 +2459,10 @@ describe('Editor modeling and patch review', () => {
         }),
       }),
     );
-    api.story.load = vi.fn(async ({ preferredFlowId }) =>
+    api.story.read = vi.fn(async ({ flowId }) =>
       storySnapshot(
         resolveStoryTraces(api.agentMock.liveModel()!.document),
-        preferredFlowId,
+        flowId,
       ),
     );
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -2828,12 +2761,6 @@ describe('Editor modeling and patch review', () => {
     const deadline = '2026-04-01T12:00:00Z';
     const breachAsOf = '2026-04-02T12:00:00.000Z';
     const refundDeadline = '2026-04-04T12:00:00Z';
-    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
-      snapshotId: crypto.randomUUID(),
-      ...projectModelStories(api.agentMock.liveModel()!.document, {
-        preferredFlowId,
-      }),
-    }));
     const exceptionStory =
       '双方确认逾期未到账时，卖方提出退款请求，买方两天内退回货款，以退款确认收尾。请固化。';
     const prompt = api.agent.prompt;

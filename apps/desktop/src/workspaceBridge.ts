@@ -19,7 +19,7 @@ export const workspaceMethods = [
   'debug.invoke',
   'debug.reset',
   'debug.stop',
-  'story.project',
+  'story.read',
   'story.simulate',
   'story.syncReads',
   'journey.run',

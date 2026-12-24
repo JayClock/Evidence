@@ -10,7 +10,6 @@ import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
 import { previewDelivery as livePreviewOf } from '@evidence/runtime';
 import { chooseOption } from '@evidence/desktop-testing/select';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
-import { projectModelStories } from '@evidence/model-core';
 import { EditorScreen } from './EditorScreen';
 import { loadStoryLensScenario } from '../../../tests/fixtures/storyLensCutover';
 import { repeatedStoryDelivery } from '../../../tests/fixtures/repeatedStoryDelivery';
@@ -1064,13 +1063,7 @@ describe('EditorScreen stage navigation', () => {
         status: 'gap_reported',
       },
     ];
-    const api = readyProject(model);
-    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
-      ...projectModelStories(api.agentMock.liveModel()!.document, {
-        preferredFlowId,
-      }),
-      snapshotId: crypto.randomUUID(),
-    }));
+    readyProject(model);
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const top = within(screen.getByRole('banner', { name: '工作台顶栏' }));
@@ -1187,18 +1180,15 @@ describe('EditorScreen stage navigation', () => {
     const api = readyProject(model);
     let release: (() => void) | undefined;
     let waitForAlternate = false;
-    api.story.load = vi.fn(async ({ preferredFlowId }) => {
-      if (waitForAlternate && preferredFlowId === alternate.id)
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
-      return {
-        ...projectModelStories(api.agentMock.liveModel()!.document, {
-          preferredFlowId,
-        }),
-        snapshotId: crypto.randomUUID(),
-      };
-    });
+    const read = api.story.read;
+    api.story.read = async (input) => {
+      if (waitForAlternate && input.flowId === alternate.id) {
+        const pending = deferred<void>();
+        release = pending.resolve;
+        await pending.promise;
+      }
+      return read(input);
+    };
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const rail = screen.getByRole('complementary', { name: '业务流' });
@@ -1249,13 +1239,7 @@ describe('EditorScreen stage navigation', () => {
     };
     alternate.steps[1]!.values = {};
     model.stories.push(alternate);
-    const api = readyProject(model);
-    api.story.load = vi.fn(async ({ preferredFlowId }) => ({
-      ...projectModelStories(api.agentMock.liveModel()!.document, {
-        preferredFlowId,
-      }),
-      snapshotId: crypto.randomUUID(),
-    }));
+    readyProject(model);
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const rail = within(screen.getByRole('complementary', { name: '业务流' }));
@@ -1467,20 +1451,19 @@ describe('EditorScreen stage navigation', () => {
 
   it('handles canvas zoom keys, including Shift-generated plus, without business RPC', async () => {
     const api = readyProject();
-    const load = vi.spyOn(api.story, 'load');
+    const read = vi.spyOn(api.story, 'read');
     const preview = vi.spyOn(api.projects, 'deliveryLivePreview');
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
-    // Initial projection is debounced independently of the first paint.
     await waitFor(() => {
-      expect(load).toHaveBeenCalled();
+      expect(read).toHaveBeenCalled();
       expect(preview).toHaveBeenCalled();
     });
-    load.mockClear();
+    read.mockClear();
     preview.mockClear();
-    const requests = [vi.spyOn(api.projects, 'request'), preview, load];
+    const requests = [vi.spyOn(api.projects, 'request'), preview, read];
     // React Flow keeps the pan/zoom transform on its viewport element.
     const world = () =>
       container.querySelector('.react-flow__viewport') as HTMLElement;

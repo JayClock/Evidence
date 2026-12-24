@@ -2,11 +2,67 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { it, expect, vi } from 'vitest';
-import { parseRequest, type Method } from '@evidence/protocol';
+import { parseRequest, state, type Method } from '@evidence/protocol';
 import { createRuntimeHost } from './host.js';
-import { readWorkspaceSnapshot } from './workspaces.js';
+import { createWorkspace, readWorkspaceSnapshot } from './workspaces.js';
 import { commitModelDirectory, openWorkspace } from '@evidence/model-io';
 import { openEditor } from './editor.js';
+
+it.each(['preview', 'close'] as const)(
+  'defers desktop publication until %s without losing the opening revision',
+  async (trigger) => {
+    const root = mkdtempSync(path.join(tmpdir(), 'deferred-artifacts-'));
+    const notify = vi.fn();
+    const host = createRuntimeHost(notify, { automated: true });
+    const call = (method: Method, params: unknown) =>
+      host.handle(parseRequest(method, params));
+    try {
+      const { document } = await readWorkspaceSnapshot(
+        path.resolve(
+          import.meta.dirname,
+          '../../evidence-model-core/tests/fixtures/acceptance/procurement',
+        ),
+      );
+      await createWorkspace(root, document);
+      const { sessionId, revision } = state.parse(
+        await call('workspace.open', { root, deferInitialArtifacts: true }),
+      );
+      await call('workspace.snapshot', { sessionId });
+      await call('story.read', { sessionId, revision, flowId: 'payment' });
+      expect(
+        notify.mock.calls.some(([event]) => event.params.type === 'artifacts'),
+      ).toBe(false);
+      if (trigger === 'preview') {
+        await call('delivery.preview', { sessionId, revision });
+        await vi.waitFor(
+          () =>
+            expect(notify).toHaveBeenCalledWith(
+              expect.objectContaining({
+                params: expect.objectContaining({
+                  type: 'artifacts',
+                  revision,
+                }),
+              }),
+            ),
+          { timeout: 5000 },
+        );
+      }
+      await call('workspace.close', { sessionId });
+      const completed = notify.mock.calls.filter(
+        ([event]) =>
+          event.params.type === 'artifacts' &&
+          event.params.revision === revision &&
+          event.params.data.status.delivery.kind === 'synced' &&
+          event.params.data.status.sensors.kind === 'checked',
+      );
+      expect(completed).toHaveLength(1);
+    } finally {
+      await host.shutdown(true);
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+  15000,
+);
 
 it('uses one lease and revision for MCP, editor undo, delivery and external-change protection', async () => {
   const notify = vi.fn();

@@ -8,11 +8,8 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import {
-  createDesktopStoryFixture,
-  storySnapshot,
-} from '@evidence/desktop-testing/story';
-import { resolveStoryTraces, type SensorReport } from '@evidence/model-core';
+import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
+import type { SensorReport } from '@evidence/model-core';
 import {
   candidateRoute,
   forbiddenRoleDefense,
@@ -2223,8 +2220,15 @@ describe('EditorScreen', () => {
     const model = createDesktopStoryFixture();
     const request = model.stories[0]!.steps[1]!;
     const api = readyProject(model);
-    api.story.load = async ({ preferredFlowId }) =>
-      storySnapshot(resolveStoryTraces(model), preferredFlowId);
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
+      }),
+    );
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     act(() =>
@@ -2263,12 +2267,13 @@ describe('EditorScreen', () => {
       '2',
     );
     fireEvent.click(suggestion);
-    const diagnostics = await screen.findByRole('list', {
-      name: '本步交付诊断',
-    });
-    fireEvent.click(
-      within(diagnostics).getByRole('button', { name: 'AI 修复规则' }),
+    const details = within(
+      await screen.findByRole('dialog', { name: '本步诊断建议' }),
     );
+    const diagnostics = within(
+      details.getByRole('list', { name: '本步交付诊断' }),
+    );
+    fireEvent.click(diagnostics.getByRole('button', { name: 'AI 修复规则' }));
     const draft = await screen.findByRole('textbox', { name: '业务场景' });
     expect((draft as HTMLTextAreaElement).value).toContain(
       'rule.delivery-guard',

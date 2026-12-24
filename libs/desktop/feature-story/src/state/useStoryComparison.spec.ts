@@ -49,7 +49,7 @@ it('negative control: discards late variant and checkpoint responses after selec
   await flushReads();
   rerender({ ...source, variantId: 'b', checkpointId: undefined });
   await flushReads();
-  const latest = { after: storySnapshot().selected?.projection };
+  const latest = { after: storySnapshot().projection };
   await act(async () => requests[1](latest));
   await act(async () => requests[0]({}));
   expect(result.current.data).toBe(latest);
@@ -83,8 +83,8 @@ it.each(['close', 'disconnect', 'revision'] as const)(
   async (transition) => {
     vi.useFakeTimers();
     const { promise, resolve } = deferredStoryRead<Comparison>();
-    const previous = { before: storySnapshot().selected?.projection };
-    const current = { after: storySnapshot().selected?.projection };
+    const previous = { before: storySnapshot().projection };
+    const current = { after: storySnapshot().projection };
     const compare = vi
       .fn<EvidenceStoryApi['compare']>()
       .mockResolvedValueOnce(previous)
@@ -190,7 +190,7 @@ it.each(['close', 'disconnect', 'revision'] as const)(
 );
 
 it('exposes failure and retries the same selected comparison', async () => {
-  const data = { before: storySnapshot().selected?.projection };
+  const data = { before: storySnapshot().projection };
   const compare = vi
     .fn<EvidenceStoryApi['compare']>()
     .mockRejectedValueOnce(new Error('当前版本已变化'))
@@ -223,7 +223,7 @@ it('exposes failure and retries the same selected comparison', async () => {
 });
 
 it('never pairs repeated or same-label steps by position', () => {
-  const projection = storySnapshot().selected!.projection;
+  const projection = storySnapshot().projection;
   const [scene] = projection.scenes;
   const left = {
     ...projection,

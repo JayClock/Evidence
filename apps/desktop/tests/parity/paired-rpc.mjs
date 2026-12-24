@@ -39,10 +39,12 @@ let temporary;
 let server;
 let closed;
 try {
-  const [{ VERSION }, { createRuntimeRpcClient }] = await Promise.all([
-    import(import.meta.resolve('@evidence/protocol')),
-    import(import.meta.resolve('@evidence/runtime/rpc')),
-  ]);
+  const [{ VERSION }, { createRuntimeRpcClient }, { applyStoryAnalysis }] =
+    await Promise.all([
+      import(import.meta.resolve('@evidence/protocol')),
+      import(import.meta.resolve('@evidence/runtime/rpc')),
+      import(import.meta.resolve('@evidence/model-core')),
+    ]);
   temporary = realpathSync(mkdtempSync(join(tmpdir(), 'evidence-parity-')));
   const env = { ...process.env, HOME: temporary, USERPROFILE: temporary };
   const native = (root, ...args) =>
@@ -96,11 +98,36 @@ try {
       rmSync(file);
     }
     const stories = json('story', '--format', 'json');
-    assert(stories.length > 0, `Missing story projections for ${name}`);
-    const projection = await data('story.project');
+    const expected = stories.find(
+      ({ source, scenes }) => source === 'authored' && scenes.length > 0,
+    );
+    assert(expected, `Missing authored story projections for ${name}`);
+    const { flowId } = expected;
+    const story = await data('story.read', { flowId });
+    assert.deepEqual(Object.keys(story).sort(), ['flow', 'projection']);
+    assert.equal(story.flow.flowId, flowId);
+    const facts = ({ flowId, storyTitle, scenes }) => ({
+      flowId,
+      storyTitle,
+      scenes: scenes.map(({ stepRef, activity, timing }) => ({
+        stepRef,
+        activity,
+        timing,
+      })),
+    });
+    assert.deepEqual(facts(story.projection), facts(expected));
+    assert.equal(story.projection.prefixProgress, undefined);
+    const delivery = await data('delivery.preview');
+    const analysis = delivery.storyAnalysis?.find(
+      (item) => item.flowId === flowId,
+    );
+    assert(analysis, `Missing analysis for ${flowId} in ${name}`);
+    const enriched = applyStoryAnalysis(story.projection, analysis);
+    assert.deepEqual(enriched.prefixProgress, expected.prefixProgress);
+    assert.deepEqual(enriched.gapSlots, expected.gapSlots);
     assert.deepEqual(
-      projection.selected.projection,
-      stories.find((s) => s.flowId === projection.selected.flow.flowId),
+      enriched.scenes.map(({ acceptanceStatus }) => acceptanceStatus),
+      expected.scenes.map(({ acceptanceStatus }) => acceptanceStatus),
     );
     if (name === 'column-subscription') {
       const flowId = 'journey-subscribe-prepaid';

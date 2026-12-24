@@ -6,7 +6,7 @@ import {
   projectModelStories,
 } from '@evidence/model-core';
 import { buildDeterministicWhatIfTriggers } from '@evidence/fulfillment';
-import { previewStoryStep } from './storyService.js';
+import { StoryReader } from './storyService.js';
 import { syncReads } from './stories.js';
 import { expect, it } from 'vitest';
 import { resolve } from 'node:path';
@@ -71,19 +71,18 @@ it('matches full projections for authored, journey and structural step details',
     const first = flows[0];
     if (!first) throw Error('Fixture missing flow');
     const graph = createDomainGraph(model);
+    const reader = new StoryReader(model);
     for (const flow of flows) {
       for (const step of flow.steps) {
-        expect(previewStoryStep(model, flow.flowId, step.ref)).toEqual({
+        expect(reader.step(flow.flowId, step.ref)).toEqual({
           preview: previewJourneyStep(model, flow, step),
           triggers: buildDeterministicWhatIfTriggers(graph, flow, step),
         });
       }
     }
-    expect(() => previewStoryStep(model, first.flowId, 'missing')).toThrow(
+    expect(() => reader.step(first.flowId, 'missing')).toThrow(
       'STEP_NOT_FOUND',
     );
-    expect(() => previewStoryStep(model, 'missing', 'missing')).toThrow(
-      'STEP_NOT_FOUND',
-    );
+    expect(() => reader.step('missing', 'missing')).toThrow('STEP_NOT_FOUND');
   }
 });

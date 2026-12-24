@@ -27,7 +27,7 @@ import {
 } from '../../../tests/editorScreenFixture';
 import { pendingAssumptionsOf } from '@evidence/model-core';
 import type { DomainModelDocument } from '@evidence/schema';
-import { loadStorySnapshot, previewDelivery } from '@evidence/runtime';
+import { previewDelivery } from '@evidence/runtime';
 import {
   procurementReviewRoot,
   directOrderId,
@@ -136,17 +136,13 @@ async function setup(
     : scenario.document;
   options.prepare?.(document);
   const api = readyProject(document);
-  api.story.load = async ({ preferredFlowId }) => {
-    await options.waitForStory;
-    return {
-      ...(await loadStorySnapshot({
-        rootPath: procurementReviewRoot,
-        document: api.agentMock.liveModel()!.document,
-        preferredFlowId: preferredFlowId ?? directOrderId,
-      })),
-      snapshotId: crypto.randomUUID(),
+  if (options.waitForStory) {
+    const read = api.story.read;
+    api.story.read = async (input) => {
+      await options.waitForStory;
+      return read(input);
     };
-  };
+  }
   if (options.projectGap) {
     api.projects.deliveryLivePreview = async (input) => ({
       success: true,

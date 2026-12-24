@@ -11,7 +11,7 @@ import {
   workspaceConfigSchema,
 } from '@evidence/schema';
 
-export const VERSION = { major: 2, minor: 0 } as const;
+export const VERSION = { major: 3, minor: 0 } as const;
 export const MAX_FRAME_BYTES = 4 * 1024 * 1024;
 export const MAX_HEADER_BYTES = 1024;
 export const HANDSHAKE_TIMEOUT_MS = 5000;
@@ -68,6 +68,7 @@ export const parameters = {
   'workspace.open': z.strictObject({
     root: path,
     readOnly: z.boolean().optional(),
+    deferInitialArtifacts: z.boolean().optional(),
   }),
   'workspace.create': z.strictObject({
     root: path.optional(),
@@ -147,7 +148,7 @@ export const parameters = {
     cascade: z.boolean().optional(),
   }),
   'story.step': z.strictObject({ ...flow, stepRef: id }),
-  'story.project': z.strictObject({ ...query, flowId: id.optional() }),
+  'story.read': z.strictObject({ ...session, revision: counter, flowId: id }),
   'story.syncReads': z.strictObject(mutation),
   'story.simulate': z.strictObject({ ...flow, changes: jsonObject }),
   'journey.run': z.strictObject(flow),

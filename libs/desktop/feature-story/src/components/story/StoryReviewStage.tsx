@@ -37,7 +37,7 @@ import type { Assumption } from '@evidence/schema';
 import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
 import {
   computeStoryProjectionDiff,
-  projectModelStories,
+  createStoryIndex,
   rehearsalPrefixPrompt,
   rehearsalRangeOf,
 } from '@evidence/model-core';
@@ -256,9 +256,10 @@ export const StoryReviewStage = ({
         : undefined,
     [pair],
   );
-  const onRehearsalPrefix = modelActionsBlocked
-    ? undefined
-    : (scope: RehearsalScope) => {
+  const readinessActionsAvailable =
+    !modelActionsBlocked && !story.stale && story.analysis.kind === 'ready';
+  const onRehearsalPrefix = readinessActionsAvailable
+    ? (scope: RehearsalScope) => {
         void dispatchIntent({
           focus: { kind: 'canvas' },
           prompt: rehearsalPrefixPrompt(
@@ -269,7 +270,8 @@ export const StoryReviewStage = ({
           rehearsal: scope,
           sketch: false,
         });
-      };
+      }
+    : undefined;
   const onReviewRequest: NonNullable<
     React.ComponentProps<typeof StoryDrawer>['onReviewRequest']
   > = async (reviewRequest, scene) => {
@@ -355,16 +357,16 @@ export const StoryReviewStage = ({
   };
   const validateComments: ValidateComments = ({ flowId, comments }, items) => {
     const live = edits.getDocument();
-    const { selected } = projectModelStories(live, {
-      targetFlowId: flowId,
-    });
+    const flows =
+      live === document ? story.flows : createStoryIndex(live).flows;
+    const flow = flows.find((entry) => entry.flowId === flowId);
     const invalid: number[] = [];
     const valid = comments.flatMap((comment, index) => {
       const matches =
-        selected?.flow.source === 'authored'
-          ? selected.flow.steps.filter(
+        flow?.source === 'authored'
+          ? flow.steps.filter(
               ({ storyId, stepId, entityId, origin }) =>
-                (selected.flow.journey || origin === 'local') &&
+                (flow.journey || origin === 'local') &&
                 storyId === comment.storyId &&
                 stepId === comment.stepId &&
                 entityId === comment.workObjectRef,
@@ -399,7 +401,6 @@ export const StoryReviewStage = ({
       stepBlockLabel={stepBlockLabel}
       renderDiagnostics={renderDiagnostics}
       exampleProgress={exampleProgress}
-      hasDeliverySummary
       renderEngineering={(scene, navigation) => {
         const entityRef = scene.activity.workObject.entityId;
         const call =
@@ -624,7 +625,7 @@ export const StoryReviewStage = ({
       aiConfigured={aiConfigured}
       onConfigureAi={onConfigureAi}
       flowTitle={
-        document.stories.find((story) => story.id === selectedFlowId)?.title
+        story.flows.find(({ flowId }) => flowId === selectedFlowId)?.flowTitle
       }
       focusWhatIf={focusWhatIf}
       onWhatIfFocused={clearWhatIfFocus}
@@ -632,7 +633,7 @@ export const StoryReviewStage = ({
       onOpenBranchEntity={revealOnGraph}
       onOpenPrerequisite={onOpenPrerequisite}
       onGapSlot={
-        modelActionsBlocked
+        !readinessActionsAvailable
           ? undefined
           : (slot) => {
               if (

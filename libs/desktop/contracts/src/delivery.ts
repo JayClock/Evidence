@@ -28,6 +28,7 @@ import type {
   ApiCoverageSummary,
   SensorIssue,
   SensorReport,
+  StoryFlowAnalysis,
 } from '@evidence/model-core';
 import type { DevelopmentStatus } from '@evidence/protocol';
 export type { DevelopmentStatus } from '@evidence/protocol';
@@ -74,6 +75,7 @@ export interface LiveDeliveryPreview {
   /** Only flows authored in the model's business stories. */
   storyFlows: readonly DeliveryStoryFlow[];
   storyReadiness?: readonly StoryReadinessReport[];
+  storyAnalysis?: readonly StoryFlowAnalysis[];
   acceptanceCompilation?: 'empty' | 'compiled' | 'compilation-gap';
   acceptanceFlows?: readonly DeliveryAcceptanceFlow[];
   uncoveredCapabilities: readonly DeliveryCandidateRoute[];

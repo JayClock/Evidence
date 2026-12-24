@@ -298,11 +298,34 @@ const EditorWorkspace = ({
     reviewIdentity,
     triageFilter,
   );
+  const delivery = useDeliveryHub(
+    window.evidenceAPI.projects,
+    project.rootPath,
+    state.runtimeConnected ? state.persistenceId : undefined,
+    state.session,
+    projection.baselineDocument,
+    ai?.settingsRevision ?? 0,
+  );
+  const currentAnalysis =
+    state.persistence.kind !== 'conflict' &&
+    !delivery.stale &&
+    delivery.analysis?.revision === liveModel.revision
+      ? delivery.analysis
+      : null;
   const playback = useEditorPlayback(
     state,
     surfaces,
     contextKinds,
     terminalWorkObjectRefs,
+    !storyHandle
+      ? { kind: 'unknown' }
+      : delivery.error !== null
+        ? { kind: 'error', message: delivery.error, retry: delivery.refresh }
+        : delivery.loading
+          ? { kind: 'pending' }
+          : currentAnalysis?.storyAnalysis
+            ? { kind: 'ready', flows: currentAnalysis.storyAnalysis }
+            : { kind: 'unknown' },
   );
   const { story } = playback;
   const searchRecords = useMemo(
@@ -480,7 +503,7 @@ const EditorWorkspace = ({
     surfaces,
     playback.simulation,
     playback.localFlows,
-    story.flows,
+    playback.analyzedFlows,
   );
   const entityStoryTargets = useMemo(
     () => indexEntityStoryTargets(searchRecords),
@@ -542,19 +565,7 @@ const EditorWorkspace = ({
     closeChainDebug();
     clearStoryLocation();
   }, [externalConflict, closeChainDebug, clearStoryLocation]);
-  const delivery = useDeliveryHub(
-    window.evidenceAPI.projects,
-    project.rootPath,
-    state.runtimeConnected ? state.persistenceId : undefined,
-    state.session,
-    projection.baselineDocument,
-    ai?.settingsRevision ?? 0,
-  );
   const engineering = surfaces.canvasLens === 'engineering';
-  const currentAnalysis =
-    !delivery.stale && delivery.analysis?.revision === liveModel.revision
-      ? delivery.analysis
-      : null;
   const reviewRoutes = externalConflict
     ? undefined
     : currentAnalysis?.reviewRoutes;
@@ -838,7 +849,7 @@ const EditorWorkspace = ({
       (surfaces.chainDebugOpen || lastVisibleChainOwner.current === chainOwner),
     analysis: currentAnalysis,
     stale: delivery.stale || pendingPersistence,
-    flows: playback.localFlows,
+    flows: playback.analyzedFlows,
     rootPath: project.rootPath,
     revision: state.persistenceRevision,
     story: activeStory,
@@ -1547,6 +1558,7 @@ const EditorWorkspace = ({
     ? storyProgress.get(selectedFlowId)
     : undefined;
   const deliveryProgress =
+    story.projection?.prefixProgress?.modelingReadyPrefixLength !== undefined &&
     selectedProgress?.exampleReady !== undefined
       ? selectedProgress.exampleReady + '/' + selectedProgress.total
       : undefined;
@@ -1683,7 +1695,10 @@ const EditorWorkspace = ({
     const first = items[0];
     const target = first?.story;
     const range =
-      target && selectedFlowId === target.flowId && !story.stale
+      target &&
+      selectedFlowId === target.flowId &&
+      !story.stale &&
+      story.analysis.kind === 'ready'
         ? rehearsalRangeOf(story.projection?.prefixProgress)
         : undefined;
     const rehearsal =
@@ -2472,27 +2487,14 @@ ${intent.prompt}`,
                 )
               }
               walkNotice={
-                (playback.controls.error ||
-                  playback.controls.journeyPreview?.rules.some(
-                    ({ id, error }) =>
-                      error ||
-                      playback.controls.journeyPreview?.triggeredRuleIds.includes(
-                        id,
-                      ),
-                  )) && (
+                playback.controls.journeyPreview?.rules.some(
+                  ({ id, error }) =>
+                    error ||
+                    playback.controls.journeyPreview?.triggeredRuleIds.includes(
+                      id,
+                    ),
+                ) && (
                   <div className="flex flex-wrap items-center gap-1 border-b border-warning-border bg-warning-subtle px-4 py-1 text-xs">
-                    {playback.controls.error && (
-                      <>
-                        <span role="alert">{playback.controls.error}</span>
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          onClick={playback.controls.onRetry}
-                        >
-                          重新读取
-                        </Button>
-                      </>
-                    )}
                     {playback.controls.journeyPreview?.rules.map(
                       ({ id, label, error }) =>
                         error ||
@@ -2642,9 +2644,10 @@ ${intent.prompt}`,
               }
               nextTriage={nextInStory}
               stepBlockLabel={(sequence) => {
-                const items = selectedFlowId
-                  ? findingsByStep.get(selectedFlowId)?.get(sequence)
-                  : undefined;
+                const items =
+                  currentAnalysis && selectedFlowId
+                    ? findingsByStep.get(selectedFlowId)?.get(sequence)
+                    : undefined;
                 if (
                   items?.some(
                     ({ blocking, category }) => blocking && category === 'rule',
@@ -2661,12 +2664,13 @@ ${intent.prompt}`,
                 return undefined;
               }}
               renderDiagnostics={({ stepIndex }, blocking) => {
-                const items = selectedFlowId
-                  ? findingsByStep
-                      .get(selectedFlowId)
-                      ?.get(stepIndex)
-                      ?.filter((item) => item.blocking === blocking)
-                  : undefined;
+                const items =
+                  currentAnalysis && selectedFlowId
+                    ? findingsByStep
+                        .get(selectedFlowId)
+                        ?.get(stepIndex)
+                        ?.filter((item) => item.blocking === blocking)
+                    : undefined;
                 return items?.length ? (
                   <StepDiagnostics
                     items={stepFindings(items)}
@@ -2924,7 +2928,11 @@ ${intent.prompt}`,
           }}
           domain={!!domain}
           stale={glossaryPreview ? !deliveryDebugAnalysis : story.stale}
-          projection={story.projection}
+          projection={
+            !story.stale && story.analysis.kind === 'ready'
+              ? story.projection
+              : undefined
+          }
           entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
           chooseFlow={(id) => {
             setChainOpening(undefined);
@@ -2959,7 +2967,9 @@ ${intent.prompt}`,
               : () => generateScenario(selectedFlowId)
           }
           onRehearsalPrefix={
-            modelActionsBlocked
+            modelActionsBlocked ||
+            story.stale ||
+            story.analysis.kind !== 'ready'
               ? undefined
               : (scope: RehearsalScope) => {
                   void modeling.dispatchIntent({

@@ -228,12 +228,46 @@ export function receiptCalculation(
   return `${result.label} = ${left.value} × ${right.value} = ${result.value}`;
 }
 
-export const buildStoryDocument = (
+/** A raw document number identifies a receipt only until it has two preceding matches. */
+export function storyDocumentReferences(
+  ordered: readonly FlowStepTrace[],
+  exact: ReadonlyMap<string, FlowStepTrace> = new Map(
+    ordered.map((step) => [step.ref, step]),
+  ),
+) {
+  const byNumber = new Map<
+    string,
+    { first: FlowStepTrace; duplicate?: number }
+  >();
+  for (const step of ordered) {
+    for (const number of new Set([step.values.id, step.values.ref])) {
+      if (typeof number !== 'string' || !number) continue;
+      const entry = byNumber.get(number);
+      if (entry) entry.duplicate ??= step.sequence;
+      else byNumber.set(number, { first: step });
+    }
+  }
+  return (step: FlowStepTrace, ref: string): string | undefined => {
+    let linked = exact.get(ref);
+    if (!linked) {
+      const entry = byNumber.get(ref);
+      if (
+        entry &&
+        (entry.duplicate === undefined || entry.duplicate >= step.sequence)
+      )
+        linked = entry.first;
+    }
+    return linked && linked.sequence < step.sequence
+      ? `《${linked.entityLabel}》`
+      : undefined;
+  };
+}
+
+function storyDocumentFields(
   step: FlowStepTrace,
   graph: DomainGraph | undefined,
-  referenceLabel: (ref: string) => string | undefined,
-  { actorLabel, verb, isBreach }: BuildStoryDocumentContext,
-): StoryDocumentCard => {
+  referenceLabel?: (ref: string) => string | undefined,
+) {
   const entity = graph?.getEntity(step.entityId);
   const attributes = new Map(
     entity?.attributes?.map((attribute) => [attribute.name, attribute]),
@@ -280,7 +314,7 @@ export const buildStoryDocument = (
       isReferenceField(name, attribute?.valueType) ||
       (typeof value === 'string' &&
         value.includes('#') &&
-        referenceLabel(value))
+        referenceLabel?.(value))
     )
       return 1;
     if (
@@ -314,7 +348,7 @@ export const buildStoryDocument = (
         (ref) =>
           typeof ref === 'string' &&
           (isReferenceField(name, attribute?.valueType) || ref.includes('#')) &&
-          referenceLabel(ref),
+          referenceLabel?.(ref),
       );
     const fields =
       provenance.origin === 'submitted' ? submittedFields : systemFields;
@@ -328,25 +362,80 @@ export const buildStoryDocument = (
       ...(emphasis && { emphasis }),
     });
   }
-  const referenceCode = documentReferenceOf(step);
+  return { submittedFields, systemFields, attributes };
+}
+
+/** The verified receipt equation depends only on compiled numeric fields, not document links. */
+export function compiledStoryDocumentCalculation(
+  step: FlowStepTrace,
+  graph: DomainGraph | undefined,
+  {
+    fields,
+    referenceLabel,
+  }: {
+    fields?: {
+      submittedFields: readonly DocumentCardField[];
+      systemFields: readonly DocumentCardField[];
+      attributes: ReadonlyMap<string, AttributeAST>;
+    };
+    referenceLabel?: (step: FlowStepTrace, ref: string) => string | undefined;
+  },
+): string | undefined {
+  if (step.acceptanceStatus !== 'compiled' || !graph) return undefined;
+  if (
+    !fields &&
+    !graph
+      .attributesOf(step.entityId)
+      .some(
+        ({ name, derivedByRuleRef }) =>
+          derivedByRuleRef && Number.isSafeInteger(step.values[name]),
+      )
+  )
+    return undefined;
+  const { systemFields, submittedFields, attributes } =
+    fields ??
+    storyDocumentFields(
+      step,
+      graph,
+      referenceLabel && ((ref) => referenceLabel(step, ref)),
+    );
   const derived = systemFields.find(({ origin }) => origin === 'derived');
   const ruleId = derived && attributes.get(derived.name)?.derivedByRuleRef;
-  const calculation =
-    step.acceptanceStatus === 'compiled' &&
-    derived &&
-    ruleId &&
-    receiptCalculation(
-      graph?.getRule(ruleId),
-      step.entityId,
-      derived,
-      submittedFields,
-    );
+  if (!derived || !ruleId) return undefined;
+  return receiptCalculation(
+    graph.getRule(ruleId),
+    step.entityId,
+    derived,
+    submittedFields,
+  );
+}
+
+export function completedStoryDocumentStatus(
+  verb: string,
+  isBreach: boolean,
+): string {
   const completed = verb.startsWith('已') ? verb : `已${verb}`;
+  return isBreach ? `${completed} · 违约处置` : completed;
+}
+
+export const buildStoryDocument = (
+  step: FlowStepTrace,
+  graph: DomainGraph | undefined,
+  referenceLabel: (ref: string) => string | undefined,
+  { actorLabel, verb, isBreach }: BuildStoryDocumentContext,
+): StoryDocumentCard => {
+  const fields = storyDocumentFields(step, graph, referenceLabel);
+  const { submittedFields, systemFields } = fields;
+  const calculation =
+    step.acceptanceStatus === 'compiled'
+      ? compiledStoryDocumentCalculation(step, graph, { fields })
+      : undefined;
+  const referenceCode = documentReferenceOf(step);
   return {
     title: step.entityLabel,
     ...(calculation && { calculation }),
     ...(referenceCode && { referenceCode }),
-    statusLabel: isBreach ? `${completed} · 违约处置` : completed,
+    statusLabel: completedStoryDocumentStatus(verb, isBreach),
     isBreach,
     ...(actorLabel &&
       actorLabel !== '经办方待明确' && { submittedBy: `${actorLabel}填报` }),

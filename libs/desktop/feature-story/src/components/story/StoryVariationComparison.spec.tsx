@@ -46,7 +46,7 @@ const documentWithCandidates = () => {
       source: 'authored' as const,
       steps: [first, ...flow.steps.slice(1)],
     };
-    const projected = storySnapshot([trace]).selected!.projection;
+    const projected = storySnapshot([trace]).projection;
     const scene = projected.scenes[0]!;
     const projection: BusinessStoryProjection = {
       ...projected,

@@ -3,7 +3,6 @@ import type {
   ChainSnapshot,
 } from '@evidence/desktop-contracts/chainDebug';
 import type { EvidenceDesktopApi } from '@evidence/desktop-contracts/ipc';
-import type { StorySnapshot } from '@evidence/desktop-contracts/story';
 import type { RuntimeEvent } from '../main/cliHost';
 import type { agentClient } from './agent';
 import type { workspaceBridge } from '../workspaceBridge';
@@ -36,15 +35,8 @@ export function workspaceQueries(
         { revision, flowId, changes: { stepRef, triggerId } },
         revision,
       ),
-    async load({ rootPath, preferredFlowId, revision }) {
-      const data = await query<Omit<StorySnapshot, 'snapshotId'>>(
-        rootPath,
-        'story.project',
-        { revision, flowId: preferredFlowId },
-        revision,
-      );
-      return { ...data, snapshotId: crypto.randomUUID() };
-    },
+    read: ({ rootPath, revision, flowId }) =>
+      query(rootPath, 'story.read', { revision, flowId }, revision),
   };
   const preview: EvidenceDesktopApi['projects']['deliveryLivePreview'] =
     async ({ rootPath, revision: v }) => {

@@ -243,6 +243,7 @@ export function createCliSupervisor(options: CliOptions): CliSupervisor {
       const { sessionId } = await host.call('workspace.open', {
         root,
         readOnly,
+        deferInitialArtifacts: true,
       });
       if (running !== starting) throw Error(resultUnknown);
       const handle = randomUUID();
