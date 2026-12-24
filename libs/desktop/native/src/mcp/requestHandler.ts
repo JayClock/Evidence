@@ -24,7 +24,11 @@ export interface McpRequestHandlerDeps {
   readSession?: (
     request: EvidenceMcpAppRequest,
   ) => Promise<EvidenceMcpAppResult | undefined> | undefined;
-  commitOperator: (request: McpPatchInput) => Promise<McpPatchResult>;
+  commitOperator: (
+    request: McpPatchInput,
+    operationId?: string,
+    trackOperation?: true,
+  ) => Promise<McpPatchResult>;
   capture: McpCaptureService;
   onCall?: (method: EvidenceMcpAppRequest['method']) => void;
 }
@@ -41,7 +45,13 @@ export const createMcpRequestHandler =
     onCall?.(request.method);
     switch (request.method) {
       case 'commit_model_operator':
-        return commitOperator(request.request);
+        return request.trackOperation || request.operationId
+          ? commitOperator(
+              request.request,
+              request.operationId,
+              request.trackOperation,
+            )
+          : commitOperator(request.request);
       case 'get_canvas_screenshot':
         return captureCanvas(renderer, capture, request.targetNodeId);
       case 'get_app_state':

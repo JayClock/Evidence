@@ -214,7 +214,10 @@ export function createRuntimeMcpSession({
   const commit = (
     request: McpPatchInput,
     expectedRevision: number,
-    { sessionToken }: McpBridgeContext = {},
+    {
+      sessionToken,
+      operationId,
+    }: McpBridgeContext & { operationId?: string } = {},
   ) => {
     const turn = getTurn();
     const review = turn?.review;
@@ -556,7 +559,7 @@ export function createRuntimeMcpSession({
         review.applied = true;
       const committed: PatchTransaction = {
         ...transaction,
-        id: randomUUID(),
+        id: operationId ?? randomUUID(),
         turnId: turn?.id ?? randomUUID(),
         baseRevision: expectedRevision,
         revision: result.revision,
@@ -579,8 +582,11 @@ export function createRuntimeMcpSession({
     runSensors: session.runSensors,
     beginReview: session.beginBatch,
     snapshot: session.snapshot,
-    stageOperator: (request: McpPatchInput, revision: number) =>
-      commit(request, revision),
+    stageOperator: (
+      request: McpPatchInput,
+      revision: number,
+      operationId?: string,
+    ) => commit(request, revision, { operationId }),
     latestReport: session.latestReport,
     dispose: session.dispose,
     replace(input: LiveDeliveryInput) {
@@ -681,7 +687,9 @@ export function createRuntimeMcpSession({
       patch: McpPatchInput,
       sessionToken: string,
       requestSignal?: AbortSignal,
+      operationId?: string,
     ): Promise<McpPatchResult> {
+      const context = { sessionToken, operationId };
       const turn = getTurn();
       const revision = session.snapshot()?.revision ?? 0;
       if (
@@ -690,7 +698,7 @@ export function createRuntimeMcpSession({
         turn.readOnly ||
         turn.controller.signal.aborted
       )
-        return commit(patch, revision, { sessionToken }).result;
+        return commit(patch, revision, context).result;
       if (requestSignal?.aborted) {
         if (turn.review) turn.review.rejected = true;
         return session.rejected('写入请求已取消。').result;
@@ -698,8 +706,7 @@ export function createRuntimeMcpSession({
       if (turn.review?.rejected)
         return session.rejected('本轮审阅已失效，请重新核对。').result;
       if (!approve) {
-        if (!turn.review)
-          return commit(patch, revision, { sessionToken }).result;
+        if (!turn.review) return commit(patch, revision, context).result;
         turn.review.rejected = true;
         return session.rejected('写入未获授权。').result;
       }
@@ -732,7 +739,7 @@ export function createRuntimeMcpSession({
         return session.rejected('写入未获授权。').result;
       }
       if (getTurn() !== turn) return session.rejected('本轮已结束。').result;
-      return commit(action, revision, { sessionToken }).result;
+      return commit(action, revision, context).result;
     },
     async handleMcpRead(
       request: EvidenceMcpAppRequest,

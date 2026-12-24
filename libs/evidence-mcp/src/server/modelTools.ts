@@ -36,6 +36,8 @@ import {
   searchModelEntities,
   storyInspectionParameters,
 } from './modelQueries.js';
+import type { McpOperationEvidence } from '../types.js';
+import { McpWriteOutcomeUnknownError } from './operationRecovery.js';
 export type {
   ModelPatchRequest,
   ModelPatchResult,
@@ -102,7 +104,9 @@ export interface ModelToolPorts {
   }>;
   commitOperator: (
     request: ModelPatchRequest,
-  ) => Promise<ModelPatchResult & { revision?: number }>;
+  ) => Promise<
+    ModelPatchResult & { revision?: number; operation?: McpOperationEvidence }
+  >;
 }
 const frontierIssue = z.object({
   code: z.literal('STORY_ACCEPTANCE_FRONTIER'),
@@ -456,6 +460,12 @@ export const createModelTools = (
             baseline: document,
           });
           if (!result.success) {
+            if (result.operation && result.operation.status !== 'rejected')
+              return {
+                text: `${result.error}\n${JSON.stringify(result.operation)}`,
+                value: result,
+                isError: true,
+              };
             const repairHint =
               command.operator === 'grow_fulfillment'
                 ? fulfillmentRepairHint(document, result)
@@ -467,6 +477,17 @@ export const createModelTools = (
               value: repairHint ? { ...result, repairHint } : result,
               isError: true,
             };
+          }
+          if (result.operation?.status === 'unknown') {
+            const { operatorResult, ...staged } = result;
+            const value = {
+              ...operatorResult,
+              ...staged,
+              saveStatus:
+                result.operation.reason === 'STAGED' ? 'staged' : 'unknown',
+              checkStatus: 'unavailable',
+            };
+            return { text: JSON.stringify(value), value };
           }
           const { operatorResult, ...commit } = result;
           const growth =
@@ -578,6 +599,10 @@ export const createModelTools = (
           return { text: JSON.stringify(value, null, 2), value };
         } catch (error) {
           const message = error instanceof Error ? error.message : '未知原因';
+          if (error instanceof McpWriteOutcomeUnknownError) {
+            const value = { error: message, operationStatus: 'unknown' };
+            return { text: JSON.stringify(value), value, isError: true };
+          }
           const issue =
             error instanceof z.ZodError ? error.issues[0] : undefined;
           const code =

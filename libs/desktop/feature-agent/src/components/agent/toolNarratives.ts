@@ -113,6 +113,7 @@ const narratives = {
   ),
   get_domain_model: read('通读业务模型', '正在通读当前业务模型…'),
   get_model_history: read('回看建模变更记录', '正在回看本轮建模记录…'),
+  get_model_operation: read('核对中断的模型写入', '正在核对模型写入证据…'),
   get_canvas_screenshot: read(
     '查看画布布局',
     '正在查看当前画布排版…',

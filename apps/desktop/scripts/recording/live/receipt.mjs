@@ -9,6 +9,7 @@ const reads = new Set([
   'get_focus_context',
   'get_domain_model',
   'get_model_history',
+  'get_model_operation',
   'get_canvas_screenshot',
   'match_business_archetype',
   'inspect_context_map',

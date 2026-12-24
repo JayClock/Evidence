@@ -17,6 +17,10 @@ import { canvasFocus, gapSlotKinds } from './canvasFocus.js';
 import { createModelTools, MODEL_TOOL_NAMES } from './modelTools.js';
 
 import type { EvidenceMcpAppClient } from '../types.js';
+import {
+  createOperationRecoveryTool,
+  MODEL_OPERATION_TOOL,
+} from './operationRecovery.js';
 
 const READ_ONLY: ToolAnnotations = {
   readOnlyHint: true,
@@ -60,6 +64,7 @@ export const TOOL_NAMES = {
   appState: 'get_app_state',
   domainModel: 'get_domain_model',
   modelHistory: 'get_model_history',
+  modelOperation: MODEL_OPERATION_TOOL,
   screenshot: 'get_canvas_screenshot',
   stageGate: 'run_stage_gate',
   runSensors: 'run_sensors',
@@ -466,6 +471,9 @@ export const createEvidenceTools = (
         ).value,
       ),
   }),
+  ...(client.getModelOperation
+    ? [createOperationRecoveryTool(client.getModelOperation)]
+    : []),
   ...createModelTools({
     loadDocument: async () =>
       (await client.getDomainModel({ includeRules: true })).document,

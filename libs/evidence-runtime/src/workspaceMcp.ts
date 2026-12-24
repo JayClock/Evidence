@@ -28,10 +28,16 @@ export function bindWorkspaceMcp(
   const handle = async (
     sessionId: string,
     request: EvidenceMcpAppRequest,
+    signal?: AbortSignal,
   ): Promise<EvidenceMcpAppResult> => {
     if (closed || sessionId !== initial.sessionId)
       throw new EvidenceMcpError('NO_ACTIVE_PROJECT', 'SESSION_CLOSED');
     const { document, revision, readOnly } = editor.snapshot();
+    if (request.method === 'get_model_operation')
+      return editor.mcpOperations.lookup(
+        request,
+        readOnly || options.canWrite?.() === false ? undefined : sessionId,
+      );
     model.replace({
       rootPath: editor.root,
       document,
@@ -46,25 +52,33 @@ export function bindWorkspaceMcp(
     if (request.method === 'commit_model_operator') {
       if (readOnly || options.canWrite?.() === false)
         throw new EvidenceMcpError('PATCH_REJECTED', 'READ_ONLY');
-      const settle = model.beginReview();
-      let accepted = false;
-      try {
-        const { transaction, result } = model.stageOperator(
-          request.request,
-          revision,
-        );
-        if (transaction) editor.commitTurn([transaction]);
-        accepted = result.success;
-        settle(accepted);
-        // Only an explicitly accepted write can resume a failed save. A gate
-        // check or a rejected operator must leave the blocked draft alone.
-        if (accepted && (transaction || editor.status().kind === 'failed'))
-          await editor.flush(true);
-        return result;
-      } catch (error) {
-        if (!accepted) settle(false);
-        throw error;
-      }
+      return editor.mcpOperations.execute(
+        request,
+        sessionId,
+        signal,
+        async (operationId) => {
+          const settle = model.beginReview();
+          let accepted = false;
+          try {
+            const { transaction, result } = model.stageOperator(
+              request.request,
+              revision,
+              operationId,
+            );
+            if (transaction) editor.commitTurn([transaction]);
+            accepted = result.success;
+            settle(accepted);
+            // Only an explicitly accepted write can resume a failed save. A gate
+            // check or a rejected operator must leave the blocked draft alone.
+            if (accepted && (transaction || editor.status().kind === 'failed'))
+              await editor.flush(true);
+            return result;
+          } catch (error) {
+            if (!accepted) settle(false);
+            throw error;
+          }
+        },
+      );
     }
     if (request.method === 'run_stage_gate') {
       const saved = await editor.flush();
@@ -94,8 +108,8 @@ export async function openStandaloneMcp(root: string) {
     const binding = bindWorkspaceMcp(editor);
     const { sessionId } = editor.state();
     return {
-      handle: (request: EvidenceMcpAppRequest) =>
-        binding.handle(sessionId, request),
+      handle: (request: EvidenceMcpAppRequest, signal?: AbortSignal) =>
+        binding.handle(sessionId, request, signal),
       async close() {
         await editor.close();
         binding.close();
@@ -113,7 +127,9 @@ export function startWorkspaceBridge(
   const binding = bindWorkspaceMcp(editor);
   const { sessionId } = editor.state();
   return startEvidenceMcpHttp({
-    handleRequest: (request) => binding.handle(sessionId, request),
+    recovery: true,
+    handleRequest: (request, _context, signal) =>
+      binding.handle(sessionId, request, signal),
   }).then(
     (server) => ({
       ...server,

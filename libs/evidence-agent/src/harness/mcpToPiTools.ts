@@ -10,7 +10,12 @@ import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import {
+  ErrorCode,
+  McpError,
+  type CallToolResult,
+} from '@modelcontextprotocol/sdk/types.js';
+import { McpOperationRecovery, operationTool } from './mcpOperationRecovery.js';
 import { ToolErrorGuard } from './toolErrorGuard.js';
 
 export const MCP_WRITE_APPROVAL_MS = 120_000;
@@ -86,6 +91,7 @@ export async function connectMcpTools({
   }));
   if (localMcp) configs.push({ name: 'evidence-local', open: localMcp });
   const clients: Client[] = [];
+  const recoveries: McpOperationRecovery[] = [];
   const tools: ToolDefinition<Parameters>[] = [];
   const usedNames = new Set<string>();
   const close = async () => {
@@ -105,10 +111,20 @@ export async function connectMcpTools({
       try {
         await mcp.connect(transport);
         let cursor: string | undefined;
+        let recovery: McpOperationRecovery | undefined;
         do {
           const listing = await mcp.listTools({ cursor }, { signal });
           cursor = listing.nextCursor;
           for (const tool of listing.tools) {
+            if (
+              tool.name === operationTool &&
+              (name === 'evidence-mcp' || name === 'evidence-local') &&
+              mcp.getServerVersion()?.name === 'evidence-desktop' &&
+              !recovery
+            ) {
+              recovery = new McpOperationRecovery(mcp);
+              recoveries.push(recovery);
+            }
             const {
               name: remoteName,
               title = remoteName,
@@ -151,19 +167,47 @@ export async function connectMcpTools({
                   ),
                 );
               },
-              execute(_toolCallId, input, toolSignal) {
+              execute(toolCallId, input, toolSignal) {
                 return guard.run(localName, input, toolSignal, async () => {
-                  const result = await mcp.callTool(
-                    { name: remoteName, arguments: input },
-                    undefined,
-                    {
-                      signal: toolSignal,
-                      timeout: isReadOnly ? undefined : writeTimeout,
-                    },
-                  );
-                  if (!('content' in result) || !Array.isArray(result.content))
-                    throw new Error('MCP returned no tool content.');
-                  return toPiResult(result as CallToolResult);
+                  if (!isReadOnly && recovery)
+                    return toPiResult(
+                      await recovery.write(
+                        remoteName,
+                        toolCallId,
+                        input,
+                        writeTimeout,
+                        toolSignal,
+                      ),
+                    );
+                  try {
+                    const result = await mcp.callTool(
+                      { name: remoteName, arguments: input },
+                      undefined,
+                      {
+                        signal: toolSignal,
+                        timeout: isReadOnly ? undefined : writeTimeout,
+                      },
+                    );
+                    toolSignal?.throwIfAborted();
+                    if (
+                      !('content' in result) ||
+                      !Array.isArray(result.content)
+                    )
+                      throw new Error('MCP returned no tool content.');
+                    return toPiResult(result as CallToolResult);
+                  } catch (error) {
+                    toolSignal?.throwIfAborted();
+                    if (
+                      isReadOnly &&
+                      error instanceof McpError &&
+                      error.code === ErrorCode.RequestTimeout
+                    )
+                      throw new Error(
+                        'MCP 只读查询超时；请缩小查询范围后重试。',
+                        { cause: error },
+                      );
+                    throw error;
+                  }
                 });
               },
             });
@@ -173,7 +217,31 @@ export async function connectMcpTools({
         signal.removeEventListener('abort', onAbort);
       }
     }
-    return { tools, close, guard };
+    return {
+      tools,
+      close,
+      guard,
+      async recover(signal?: AbortSignal) {
+        const results = await Promise.all(
+          recoveries.map((recovery) => recovery.pending(signal)),
+        );
+        const operations = results.flatMap(
+          (result) => result?.operations ?? [],
+        );
+        const unavailable = results.some((result) => result?.unavailable);
+        if (operations.length || unavailable)
+          return JSON.stringify({
+            operations,
+            ...(unavailable && { unavailable }),
+          });
+        return undefined;
+      },
+      async acknowledge(signal?: AbortSignal) {
+        await Promise.all(
+          recoveries.map((recovery) => recovery.acknowledge(signal)),
+        );
+      },
+    };
   } catch {
     await close();
     signal.throwIfAborted();

@@ -17,6 +17,13 @@ import {
   type EvidenceToolResult,
 } from './toolset.js';
 
+import {
+  operationMetadata,
+  operationMetadataSchema,
+  MODEL_OPERATION_TOOL,
+  type OperationMetadata,
+} from './operationRecovery.js';
+
 const toCallToolResult = (result: EvidenceToolResult): CallToolResult => ({
   ...(result.isError === true ? { isError: true } : {}),
   content: [
@@ -69,9 +76,31 @@ export const createEvidenceMcpServer = (
         inputSchema: tool.inputSchema,
         annotations: tool.annotations,
       },
-      async (input: Record<string, unknown>) => {
+      async (input: Record<string, unknown>, extra) => {
         try {
-          return toCallToolResult(await tool.run(input));
+          if (
+            tool.annotations.readOnlyHint &&
+            tool.name !== MODEL_OPERATION_TOOL
+          )
+            return toCallToolResult(await tool.run(input));
+          const meta = operationMetadataSchema.parse(
+            extra._meta?.['evidence/modelOperation'],
+          );
+          const context: OperationMetadata = {
+            input: meta,
+            signal: extra.signal,
+          };
+          return await operationMetadata.run(context, async () => {
+            const result = await tool.run(input);
+            return {
+              ...toCallToolResult(result),
+              ...(tool.name === MODEL_OPERATION_TOOL
+                ? { structuredContent: result.value as Record<string, unknown> }
+                : context.evidence && {
+                    structuredContent: { operation: context.evidence },
+                  }),
+            };
+          });
         } catch (error) {
           return errorResult(error);
         }

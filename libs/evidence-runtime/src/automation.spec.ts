@@ -105,15 +105,49 @@ it('uses one lease and revision for MCP, editor undo, delivery and external-chan
       command: { operator: 'update_model_manifest', input: { name: 'second' } },
       baseline,
     };
+    const { data } = await call('mcp.read', {
+      sessionId,
+      request: {
+        method: 'get_model_operation',
+        control: { reserve: request.operator },
+      },
+    });
+    if (!data || typeof data !== 'object' || !('value' in data))
+      throw new Error('Missing operation reservation');
+    const { value } = data;
+    if (
+      !value ||
+      typeof value !== 'object' ||
+      !('operations' in value) ||
+      !Array.isArray(value.operations)
+    )
+      throw new Error('Missing operation evidence');
+    const mcpOperationId: unknown = value.operations[0]?.operationId;
+    expect(mcpOperationId).toEqual(expect.any(String));
     const write = {
       sessionId,
       operationId: 'rename',
       expectedRevision: 0,
       request,
+      mcpOperationId,
     };
     const receipt = await call('mcp.write', write);
-    expect(receipt).toMatchObject({ revision: 1, data: { success: true } });
+    const expectedOperation = {
+      operationId: mcpOperationId,
+      status: 'committed',
+      revision: 1,
+    };
+    expect(receipt).toMatchObject({
+      revision: 1,
+      data: { success: true, operation: expectedOperation },
+    });
     expect(await call('mcp.write', write)).toEqual(receipt);
+    expect(
+      await call('mcp.read', {
+        sessionId,
+        request: { method: 'get_model_operation', operationId: mcpOperationId },
+      }),
+    ).toMatchObject({ data: { value: { operations: [expectedOperation] } } });
     await expect(
       call('model.undo', {
         sessionId,
