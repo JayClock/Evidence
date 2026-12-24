@@ -452,6 +452,39 @@ export function createPaymentStory(): import('@evidence/schema').DomainStoryAST 
   };
 }
 
+/** A payment story with addressed IDs and both actors authorized for offline compilation. */
+export function createRehearsablePaymentModel(): DomainModelDocument {
+  const model = createProcurementModel();
+  const story = createPaymentStory();
+  const [signed, requested] = story.steps;
+  model.stories = [story];
+  model.relationships.push({
+    type: 'relationship',
+    kind: 'plays_role',
+    id: 'relation.seller-plays-seller',
+    sourceRef: model.entities.find(({ key }) => key === 'party.seller-sales')!
+      .id,
+    targetRef: requested!.actorRef,
+    label: '扮演卖方',
+  });
+  for (const [step, id] of [
+    [signed!, 'contract-17'],
+    [requested!, 'request-17'],
+  ] as const) {
+    model.entities
+      .find(({ id }) => id === step.workObjectRef)!
+      .attributes!.push({
+        name: 'id',
+        label: '凭证编号',
+        meaning: '凭证实例编号',
+        valueType: 'id',
+        required: true,
+      });
+    step.values.id = id;
+  }
+  return model;
+}
+
 /** A contract whose quantity and assessment reference come from one pricing call. */
 export function createCapabilityModel(): DomainModelDocument {
   const model = createProcurementModel();

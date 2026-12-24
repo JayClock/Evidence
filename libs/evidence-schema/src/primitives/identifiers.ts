@@ -58,6 +58,10 @@ export const ATTRIBUTE_NAME_PATTERN = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
 /** CEL variable aliases declared in `rule.bindings`, e.g. `request`. */
 export const CEL_VARIABLE_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
+export const ENTITY_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export const EntityIdSchema = z.string().length(36).regex(ENTITY_ID_PATTERN);
+
 export const DomainIdSchema = z.string().regex(DOMAIN_ID_PATTERN);
 export const AttributeNameSchema = z.string().regex(ATTRIBUTE_NAME_PATTERN);
 export const CelVariableNameSchema = z.string().regex(CEL_VARIABLE_PATTERN);

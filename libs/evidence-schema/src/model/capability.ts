@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { AttributeNameSchema } from '../primitives/identifiers.js';
+import {
+  AttributeNameSchema,
+  EntityIdSchema,
+} from '../primitives/identifiers.js';
 import { ValueTypeSchema } from '../primitives/valueTypes.js';
 import { DYNAMIC_PROBLEM_CONTRACTS } from '../protocol/problem.js';
 
@@ -39,6 +42,21 @@ export const CapabilityOperationSchema = z
     outputs: z.array(CapabilityFieldSchema).min(1),
     errors: z.array(CapabilityErrorSchema).default([]),
     idempotency: CapabilityIdempotencySchema.optional(),
+    storyStateChanges: z
+      .array(
+        z.strictObject({
+          entityRef: EntityIdSchema,
+          field: AttributeNameSchema,
+          instanceIdOutput: AttributeNameSchema,
+          beforeOutput: AttributeNameSchema,
+          afterOutput: AttributeNameSchema,
+        }),
+      )
+      .min(1)
+      .optional()
+      .describe(
+        '可选演练观测绑定：三项输出分别证明同一业务对象实例的 ID、该字段的变化前值与变化后值。不根据余额公式或字段名称补值。',
+      ),
   })
   .strict();
 export type CapabilityOperationAST = z.infer<typeof CapabilityOperationSchema>;

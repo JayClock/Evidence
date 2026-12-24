@@ -77,6 +77,16 @@ const requireUnreferencedSource = (
         : [];
     }),
   );
+  for (const entity of model.entities) {
+    if (entity.category !== 'role') continue;
+    for (const operation of entity.capabilities ?? [])
+      if (
+        operation.storyStateChanges?.some(
+          (change) => change.entityRef === entityRef && change.field === name,
+        )
+      )
+        readers.push(`${entity.id}#${operation.name}`);
+  }
   for (const story of model.stories) {
     for (const fixture of story.fixtures ?? [])
       if (

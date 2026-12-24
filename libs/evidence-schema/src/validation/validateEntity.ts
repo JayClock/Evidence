@@ -293,6 +293,37 @@ export const validateEntities = (
           op.errors.map((e) => e.code),
           [...capabilityPath, i, 'errors'],
         );
+        for (const [j, change] of (op.storyStateChanges ?? []).entries()) {
+          const target = entityOf(index, change.entityRef)?.attributes?.find(
+            ({ name }) => name === change.field,
+          );
+          const identity = op.outputs.find(
+            ({ name }) => name === change.instanceIdOutput,
+          );
+          const before = op.outputs.find(
+            ({ name }) => name === change.beforeOutput,
+          );
+          const after = op.outputs.find(
+            ({ name }) => name === change.afterOutput,
+          );
+          if (
+            !target ||
+            target.name === 'id' ||
+            identity?.valueType !== 'id' ||
+            before?.valueType !== target.valueType ||
+            after?.valueType !== target.valueType ||
+            identity === before ||
+            identity === after ||
+            before === after
+          )
+            addIssue(
+              ctx,
+              'role.capability.storyStateChange',
+              [...capabilityPath, i, 'storyStateChanges', j],
+              '业务状态变化需要已声明的目标字段、独立的对象 ID 输出和两个与目标字段同类型的不同输出。',
+              entity.id,
+            );
+        }
       }
     }
     for (const [i, attr] of (entity.attributes ?? []).entries()) {

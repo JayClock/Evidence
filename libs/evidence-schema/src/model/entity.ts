@@ -4,13 +4,15 @@ import {
   AttributeNameSchema,
   DOMAIN_ID_PATTERN,
   DomainIdSchema,
+  EntityIdSchema,
 } from '../primitives/identifiers.js';
 import { ValueTypeSchema } from '../primitives/valueTypes.js';
 import { vocabularyIds, vocabularyLabels } from '../primitives/vocabulary.js';
 
-export const ENTITY_ID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-export const EntityIdSchema = z.string().length(36).regex(ENTITY_ID_PATTERN);
+export {
+  ENTITY_ID_PATTERN,
+  EntityIdSchema,
+} from '../primitives/identifiers.js';
 export const EntityKeySchema = z.string().regex(DOMAIN_ID_PATTERN);
 export type EntityId = z.infer<typeof EntityIdSchema>;
 export type EntityKey = z.infer<typeof EntityKeySchema>;
