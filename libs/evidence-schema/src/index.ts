@@ -42,6 +42,7 @@ export {
 export {
   compactCanonicalJson,
   prettyCanonicalJson,
+  writeCanonicalJson,
 } from './primitives/canonicalJson.js';
 export {
   JsonPatchSchema,
