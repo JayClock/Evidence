@@ -734,14 +734,24 @@ export function createRuntimeHost(
       case 'journey.run':
         return view(runJourney(root, document, request.params.flowId));
       case 'delivery.preview': {
-        // The desktop requests this independently of selection, even in an empty model.
-        entry.automation?.startInitial();
-        const result = await entry.previews.request(
-          { rootPath: root, revision, document, baseDocument: entry.baseline },
-          stories().index,
-        );
-        signal?.throwIfAborted();
-        return view(result);
+        // Rendering a large publication can block the event loop long enough
+        // to starve the preview's native comparator pipes and timeout.
+        try {
+          const result = await entry.previews.request(
+            {
+              rootPath: root,
+              revision,
+              document,
+              baseDocument: entry.baseline,
+            },
+            stories().index,
+          );
+          signal?.throwIfAborted();
+          return view(result);
+        } finally {
+          // A failed comparison must not suppress publication of a saved model.
+          entry.automation?.startInitial();
+        }
       }
       case 'delivery.context': {
         const { target, audience } = request.params;

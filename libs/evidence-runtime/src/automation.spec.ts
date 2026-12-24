@@ -7,8 +7,9 @@ import { createRuntimeHost } from './host.js';
 import { createWorkspace, readWorkspaceSnapshot } from './workspaces.js';
 import { commitModelDirectory, openWorkspace } from '@evidence/model-io';
 import { openEditor } from './editor.js';
+import * as preview from './preview.js';
 
-it.each(['preview', 'close'] as const)(
+it.each(['preview', 'failed preview', 'close'] as const)(
   'defers desktop publication until %s without losing the opening revision',
   async (trigger) => {
     const root = mkdtempSync(path.join(tmpdir(), 'deferred-artifacts-'));
@@ -32,8 +33,26 @@ it.each(['preview', 'close'] as const)(
       expect(
         notify.mock.calls.some(([event]) => event.params.type === 'artifacts'),
       ).toBe(false);
-      if (trigger === 'preview') {
-        await call('delivery.preview', { sessionId, revision });
+      if (trigger !== 'close') {
+        if (trigger === 'failed preview') {
+          const failure = vi
+            .spyOn(preview, 'previewDelivery')
+            .mockRejectedValueOnce(new Error('comparison failed'));
+          try {
+            await expect(
+              call('delivery.preview', { sessionId, revision }),
+            ).rejects.toThrow('comparison failed');
+          } finally {
+            failure.mockRestore();
+          }
+        } else {
+          await call('delivery.preview', { sessionId, revision });
+          expect(
+            notify.mock.calls.some(
+              ([event]) => event.params.type === 'artifacts',
+            ),
+          ).toBe(false);
+        }
         await vi.waitFor(
           () =>
             expect(notify).toHaveBeenCalledWith(
