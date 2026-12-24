@@ -357,7 +357,7 @@ export async function commitModelDirectory(
   if (staged.length) {
     for (const relative of changedPaths)
       await assertSourceFile(modelDirectory, relative);
-    await withStagedOutputs({ files: staged }, async (swap) => {
+    const beforePublish = async () => {
       const disk = await readModelDirectory(modelDirectory);
       if (disk.issues.length || modelDigestOf(disk.files) !== baselineDigest)
         throw new ModelSourceChangedError(
@@ -365,9 +365,20 @@ export async function commitModelDirectory(
         );
       for (const relative of changedPaths)
         await assertSourceFile(modelDirectory, relative);
-      swap();
-      return true;
-    });
+    };
+    const first = staged[0]!;
+    if (staged.length === 1 && first.content !== null) {
+      // A single replacement needs no backup gap between two renames.
+      await writeFileAtomically(first.file, first.content, {
+        beforeRename: beforePublish,
+      });
+    } else {
+      await withStagedOutputs({ files: staged }, async (swap) => {
+        await beforePublish();
+        swap();
+        return true;
+      });
+    }
   }
   return {
     written,
