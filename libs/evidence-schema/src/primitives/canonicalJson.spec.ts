@@ -37,6 +37,15 @@ describe('canonical JSON', () => {
     );
   });
 
+  it('keeps repeated references, escaped values and omitted members across large arrays', () => {
+    const row = { z: '验收\n"\\', b: undefined, a: [null, '𠀀', 1] };
+    const rows = Array(30000).fill(row);
+    const expected = JSON.stringify({ a: row.a, z: row.z });
+    expect(compactCanonicalJson({ rows })).toBe(
+      `{"rows":[${Array(rows.length).fill(expected).join(',')}]}`,
+    );
+  });
+
   it('rejects cycles and bigint rather than silently losing data', () => {
     const cycle: Record<string, unknown> = {};
     cycle['self'] = cycle;

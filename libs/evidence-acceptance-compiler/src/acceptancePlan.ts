@@ -79,8 +79,11 @@ function policyDigest(
 }
 
 /** Transport identity for the complete published plan, including example bytes. */
-export const acceptancePlanDigest = (plan: AcceptancePlan): string =>
-  digestOf(plan);
+export function acceptancePlanDigest(plan: AcceptancePlan): string {
+  const compiled = compiledPlans.get(plan);
+  if (!compiled) return digestOf(plan);
+  return (compiled.digest ??= digestOf(plan));
+}
 
 /** Bind the runner to executable requests, checks and contract bindings only. */
 export function acceptanceExecutionDigest(
@@ -367,7 +370,10 @@ const compiledBrand: unique symbol = Symbol('compiled acceptance plan');
 export type CompiledAcceptancePlan = PlanInputs & {
   readonly [compiledBrand]: true;
 };
-const compiledPlans = new WeakSet<CompiledAcceptancePlan>();
+const compiledPlans = new WeakMap<
+  object,
+  { handle: CompiledAcceptancePlan; digest?: string }
+>();
 
 /** Reuse the checked plan and suite across internal consumers. Only the
  * compiler can create a handle, and its owned JSON graph is immutable. */
@@ -380,14 +386,14 @@ export function compileAcceptancePlan(
   });
   freezeContractData(compiled.plan);
   freezeContractData(compiled.suite);
-  compiledPlans.add(compiled);
+  compiledPlans.set(compiled.plan, { handle: compiled });
   return compiled;
 }
 
 export function readCompiledAcceptancePlan(
   compiled: CompiledAcceptancePlan,
 ): PlanInputs {
-  if (!compiledPlans.has(compiled))
+  if (compiledPlans.get(compiled.plan)?.handle !== compiled)
     throw new AcceptancePlanError(
       'SHAPE',
       'Expected a compiled acceptance plan',
@@ -634,6 +640,11 @@ export function consumeAcceptancePlan(
     Object.getOwnPropertyDescriptor(raw, 'kind')?.value !== acceptancePlanKind
   )
     throw new AcceptancePlanError('KIND', 'Expected AcceptancePlan');
+  const compiled = compiledPlans.get(raw);
+  if (compiled) {
+    checkSource(compiled.handle.plan.source, expected);
+    return compiled.handle;
+  }
   assertJson(raw);
   if (
     isRecord(raw.data) &&
@@ -649,16 +660,27 @@ export function consumeAcceptancePlan(
   return finishPlan(result.data, expected);
 }
 
+function checkSource(
+  source: AcceptancePlanSource,
+  expected?: AcceptancePlanSource,
+) {
+  if (expected && !equalJsonData(expected, source))
+    throw new AcceptancePlanError(
+      'SNAPSHOT',
+      'Plan does not match the expected model, policy or source',
+    );
+}
+
 function finishPlan(
   plan: AcceptancePlan,
   expected?: AcceptancePlanSource,
   building = false,
 ): PlanInputs {
   const { data, source } = plan;
+  checkSource(source, expected);
   if (
     source.modelId !== data.modelId ||
-    source.policyDigest !== policyDigest(data) ||
-    (expected && !equalJsonData(expected, source))
+    source.policyDigest !== policyDigest(data)
   )
     throw new AcceptancePlanError(
       'SNAPSHOT',

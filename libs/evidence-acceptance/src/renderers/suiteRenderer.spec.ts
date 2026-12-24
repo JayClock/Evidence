@@ -54,6 +54,20 @@ it('writes the complete compiled plan and retains ordered flows, source, occurre
   expect(persisted.data.obligations.length).toBeGreaterThan(0);
   expect(Object.isFrozen(persisted.data.flows[0]!.steps[0])).toBe(true);
   assertAcceptanceDelivery(compiled, files);
+  for (const malformed of [
+    text.trimEnd(),
+    text + '\n',
+    text.slice(0, -2) + ' \n',
+  ]) {
+    expect(() =>
+      assertAcceptanceDelivery(compiled, {
+        ...files,
+        [suiteManifest]: malformed,
+      }),
+    ).toThrow(
+      `DEFAULT_PRODUCT_OUTPUT: required or invalid .evidence/acceptance/${suiteManifest}`,
+    );
+  }
   const altered = structuredClone(persisted);
   Object.values(altered.data.examples)[0]!.value.amount = 1;
   expect(() =>

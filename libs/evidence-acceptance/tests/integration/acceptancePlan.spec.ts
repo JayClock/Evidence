@@ -746,9 +746,18 @@ it('reuses compiler-owned input while public readers reject later mutations to w
   expect(() => renderCompiledAcceptancePlan({ ...compiled })).toThrow(
     'ACCEPTANCE_PLAN_SHAPE',
   );
-  const mutable = structuredClone(plan);
+  expect(() =>
+    consumeAcceptancePlan(compiled.plan, {
+      ...compiled.plan.source,
+      modelId: 'different-model',
+    }),
+  ).toThrow('ACCEPTANCE_PLAN_SNAPSHOT');
+  expect(acceptancePlanDigest(compiled.plan)).toBe(digestOf(plan));
+  const mutable = Object.freeze(structuredClone(plan));
+  const before = acceptancePlanDigest(mutable);
   renderAcceptancePlan(mutable);
   mutable.data.stages[0]!.bailOnFailure = false;
+  expect(acceptancePlanDigest(mutable)).not.toBe(before);
   expect(() => renderAcceptancePlan(mutable)).toThrow(
     'ACCEPTANCE_PLAN_SNAPSHOT',
   );
