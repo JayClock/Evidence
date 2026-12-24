@@ -4,6 +4,7 @@ import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { options } from '../cli.mjs';
+import { caseURL } from '../actions/enterprise.mjs';
 import { timeline } from '../runtime/capture.mjs';
 import { isolatedEnvironment } from '../runtime/desktop.mjs';
 import { summary } from '../runtime/manifest.mjs';
@@ -30,6 +31,9 @@ test('reject missing footage, undocumented scenes, live calls and ambiguous mode
     ['record', '--scene', 'enterprise-whatif', '--ai', 'live'],
     ['verify', '--preview', '--scene', 'purchase-probe'],
     ['verify', '--scene', '../local'],
+    ['verify', '--scene', 'enterprise-sales,enterprise-sales'],
+    ['record', '--scene', 'enterprise-overview,freight'],
+    ['verify', '--scene', 'enterprise-sales,'],
   ])
     assert.throws(() => options(args));
   assert.equal(
@@ -38,6 +42,27 @@ test('reject missing footage, undocumented scenes, live calls and ambiguous mode
   );
 });
 
+test('case evidence requires an explicit credential-free HTTP loopback URL', () => {
+  for (const url of [
+    undefined,
+    'https://example.com/',
+    'http://127.0.0.1/',
+    'http://user@127.0.0.1:4179/',
+    'http://127.0.0.1:4179/?key=value',
+    'http://127.0.0.1:4179/#result',
+  ]) {
+    assert.throws(() => caseURL('http', { EVIDENCE_DEMO_HTTP_URL: url }));
+  }
+  assert.throws(() =>
+    caseURL('accounting', { EVIDENCE_DEMO_HTTP_URL: 'http://127.0.0.1:4179/' }),
+  );
+  assert.equal(
+    caseURL('accounting', {
+      EVIDENCE_DEMO_ACCOUNTING_URL: 'http://127.0.0.1:4179/accounting',
+    }).pathname,
+    '/accounting',
+  );
+});
 test('pass only the isolated profile and required environment to the check build', () => {
   const env = isolatedEnvironment('/demo', {
     HOME: '/personal',

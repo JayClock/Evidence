@@ -12,7 +12,7 @@ import { verifySnapshot } from './runtime/snapshots.mjs';
 import { scenes } from './scenes/subscription.mjs';
 import http from './scenes/http-acceptance.mjs';
 import freight from './scenes/freight.mjs';
-import enterpriseWhatif from './scenes/enterprise-whatif.mjs';
+import { enterprise } from './scenes/enterprise.mjs';
 const exec = promisify(execFile);
 const poster = {
   overview: 'third-party-proof',
@@ -25,6 +25,15 @@ const poster = {
   'http-acceptance': 'reject-total',
   freight: 'late-settlement',
   'enterprise-whatif': 'w4',
+  'enterprise-overview': 'o4',
+  'enterprise-financing': 'f2',
+  'enterprise-procurement': 'p2',
+  'enterprise-production': 'c3',
+  'enterprise-sales': 's2',
+  'enterprise-accounting': 'a5',
+  'enterprise-recovery': 'w6',
+  'enterprise-distribution': 't2',
+  'enterprise-delivery': 'e5',
 };
 const stamp = (ms) => new Date(Math.round(ms)).toISOString().slice(11, 23);
 export function subtitles(shots, language) {
@@ -86,7 +95,7 @@ async function review(run, command) {
     ...scenes,
     http,
     freight,
-    enterpriseWhatif,
+    ...enterprise,
     draft,
     overview,
     { id: 'payment-channel', cues },
@@ -142,7 +151,7 @@ async function review(run, command) {
   } else {
     assert.equal(m.input, scene.fixture ?? scene.demo);
     verifySnapshot(m, m.afterSnapshot);
-    if (scene === enterpriseWhatif) {
+    if (enterprise.includes(scene)) {
       assert.equal(
         m.preflight?.status,
         'passed',

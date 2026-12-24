@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export async function waitForStory(d, id, title) {
-  assert.match(id, /^[a-z0-9-]+$/);
+  assert.match(id, /^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/);
   await d.page.locator('[data-flow-id="' + id + '"]').waitFor();
   // The canvas and title can switch while the CLI is still projecting steps.
   await d.story

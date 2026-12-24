@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { markTarget, observeActions, shotActions } from './coordinates.mjs';
 
 export class MediaError extends Error {}
 
@@ -23,11 +24,19 @@ export function timeline(timestamps, end) {
   ].join('\n');
 }
 
-export async function capture(page, directory, act, signal) {
+export async function capture(
+  page,
+  directory,
+  act,
+  signal,
+  { recordActions = false } = {},
+) {
   await mkdir(directory);
   const session = await page.context().newCDPSession(page);
   const timestamps = [];
   const writes = new Set();
+  const events = recordActions ? [] : undefined;
+  let stopObserving;
   let failure;
   const failed = (error) => {
     failure ??= new MediaError(error.message, { cause: error });
@@ -38,7 +47,8 @@ export async function capture(page, directory, act, signal) {
     if (writes.size >= 32) failed(new Error('Frame queue overflow'));
     if (failure) return;
     const index = timestamps.length;
-    // CDP wall times can regress. Time each displayed frame in receive order.
+    // CDP swap times can regress, especially across navigation. Use the same
+    // first-frame receive time to anchor the encoded footage and input events.
     timestamps.push(performance.now() / 1000);
     const writing = writeFile(
       path.join(directory, index + '.jpg'),
@@ -52,6 +62,7 @@ export async function capture(page, directory, act, signal) {
   }
   let end;
   try {
+    if (events) stopObserving = await observeActions(session, events);
     session.on('Page.screencastFrame', receive);
     await session.send('Page.startScreencast', { format: 'jpeg', quality: 95 });
     await Promise.race([
@@ -60,11 +71,18 @@ export async function capture(page, directory, act, signal) {
         throw new MediaError('Screencast produced no frames');
       }),
     ]);
-    await act();
+    if (failure) throw failure;
+    await act(
+      events &&
+        (async (target, label) => {
+          events.push(await markTarget(page, target, label));
+        }),
+    );
     await session.send('Page.stopScreencast');
     end = performance.now() / 1000;
   } finally {
     session.off('Page.screencastFrame', receive);
+    await stopObserving?.().catch(failed);
     await session.detach().catch(failed);
     await Promise.all(writes);
   }
@@ -82,5 +100,6 @@ export async function capture(page, directory, act, signal) {
     frames: timestamps.length,
     duration,
     timestamps: timestamps.map((t) => +(t - timestamps[0]).toFixed(6)),
+    ...(events && { actions: shotActions(events, timestamps[0], end) }),
   };
 }

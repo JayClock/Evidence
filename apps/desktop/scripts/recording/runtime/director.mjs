@@ -7,6 +7,11 @@ import { encode } from './media.mjs';
 
 export function director({ page, workspace, runDir, temp, manifest, signal }) {
   const { mode } = manifest;
+  const recordActions =
+    mode === 'record' && manifest.scene.startsWith('enterprise-');
+  let activeMark;
+  let storyPage;
+  let story;
   const hold = (ms) =>
     mode === 'verify' ? Promise.resolve() : delay(ms, null, { signal });
   return {
@@ -18,7 +23,19 @@ export function director({ page, workspace, runDir, temp, manifest, signal }) {
     signal,
     // Reserve room for pointer movement within narrated shots.
     hold: (ms) => hold(manifest.scene === 'purchase-probe' ? ms : ms * 0.8),
-    story: page.getByRole('region', { name: '业务故事', exact: true }),
+    get story() {
+      if (storyPage !== this.page) {
+        storyPage = this.page;
+        story = storyPage.getByRole('region', {
+          name: '业务故事',
+          exact: true,
+        });
+      }
+      return story;
+    },
+    async mark(target, label) {
+      await activeMark?.(target, label);
+    },
     async click(target) {
       await target.scrollIntoViewIfNeeded();
       if (mode !== 'verify') {
@@ -35,9 +52,9 @@ export function director({ page, workspace, runDir, temp, manifest, signal }) {
       result.status = 'passed';
     },
     async reopen() {
-      await page.reload();
+      await this.page.reload();
       await this.story.waitFor({ timeout: 30000 });
-      await ready(page);
+      await ready(this.page);
     },
     async take({ id, seconds, zh, en }, action) {
       assert(Number.isFinite(seconds) && seconds > 0);
@@ -55,9 +72,9 @@ export function director({ page, workspace, runDir, temp, manifest, signal }) {
       ) {
         const selector =
           'button[aria-label^="配置联调环境：http"] span.truncate';
-        const label = page.locator(selector);
+        const label = this.page.locator(selector);
         await label.waitFor({ state: 'attached' });
-        await page.addStyleTag({
+        await this.page.addStyleTag({
           content: selector + ' { visibility:hidden !important }',
         });
         assert.equal(await label.isVisible(), false);
@@ -70,16 +87,40 @@ export function director({ page, workspace, runDir, temp, manifest, signal }) {
       assert(!manifest.shots.some((shot) => shot.id === id), 'Duplicate shot');
       const shot = { id, status: 'failed' };
       manifest.shots.push(shot);
-      async function perform() {
+      async function perform(mark) {
         shot.startedAt = new Date().toISOString();
         const start = performance.now();
-        await action();
-        if (durationMs) await hold(durationMs - (performance.now() - start));
-        shot.endedAt = new Date().toISOString();
+        if (mark)
+          activeMark = async (target, label) => {
+            assert(
+              typeof label === 'string' && label.trim(),
+              `Shot ${id}: mark requires a label`,
+            );
+            try {
+              await mark(target, label);
+            } catch (error) {
+              throw new Error(`Shot ${id}: ${error.message}`, { cause: error });
+            }
+          };
+        try {
+          await action();
+          if (durationMs) await hold(durationMs - (performance.now() - start));
+          shot.endedAt = new Date().toISOString();
+        } finally {
+          activeMark = undefined;
+        }
       }
       if (mode === 'record') {
         const frames = path.join(temp, id);
-        shot.capture = await capture(page, frames, perform, signal);
+        const { actions, ...footage } = await capture(
+          this.page,
+          frames,
+          perform,
+          signal,
+          { recordActions },
+        );
+        shot.capture = footage;
+        if (actions) shot.actions = actions;
         shot.file = 'clips/' + id + '.mp4';
         shot.video = await encode(
           frames,
