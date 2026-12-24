@@ -50,8 +50,9 @@ async function sample(t) {
 test('screen only verified files and keep missing chapters out of the player', async (t) => {
   const { root, first, add } = await sample(t);
   await add('b2', 'royalty');
-  const dest = await screening(['a1', 'b2'], root);
-  assert.equal((await readdir(dest)).length, 10);
+  await add('c3', 'enterprise-whatif');
+  const dest = await screening(['a1', 'b2', 'c3'], root);
+  assert.equal((await readdir(dest)).length, 14);
   for (const lang of ['index', 'en']) {
     const html = await readFile(path.join(dest, lang + '.html'), 'utf8');
     assert.match(html, lang === 'index' ? /缺片/ : /Missing/);
@@ -59,8 +60,13 @@ test('screen only verified files and keep missing chapters out of the player', a
       html,
       lang === 'index' ? /验证签收后的结算/ : /settlement after signoff/,
     );
+    assert.match(
+      html,
+      lang === 'index' ? /无法同时付清/ : /not enough cash to pay both/,
+    );
+    assert.match(html, /enterprise-whatif\.mp4/);
     assert.doesNotMatch(html, /sensitive details|overview\.mp4|private\.log/);
-    assert.equal(html.match(/data:text\/vtt;base64,/g).length, 4);
+    assert.equal(html.match(/data:text\/vtt;base64,/g).length, 6);
     assert.ok(html.indexOf('royalty.mp4') < html.indexOf('freight.mp4'));
   }
   await screening(['a1'], root);

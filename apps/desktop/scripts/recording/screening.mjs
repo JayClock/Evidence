@@ -80,6 +80,13 @@ const scenes = [
     '本地推演 · CLI 连接指定的结算与上游服务，验证签收后的结算。',
     'Local replay. The CLI uses the supplied settlement and upstream services to verify settlement after signoff.',
   ],
+  [
+    'enterprise-whatif',
+    '远山制造：到期只收到 40 万元',
+    'Yuanshan: Only ¥400k received by the deadline',
+    '离线桌面推演 · 区分影响分析与已建部分回款故事。货款和工资仍到期，无法同时付清。未执行 HTTP 验收。',
+    'Offline desktop replay. The impact analysis and the authored partial-payment branch are distinct. Both bills remain due, but there is not enough cash to pay both. No HTTP acceptance test was run.',
+  ],
 ];
 
 async function isDirectory(dir) {

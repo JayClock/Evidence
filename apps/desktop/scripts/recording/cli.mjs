@@ -19,13 +19,24 @@ import {
   copyFixture,
   demoWorkspace,
   root,
+  withRecordingTemp,
 } from './runtime/workspace.mjs';
 import purchaseProbe from './scenes/purchase-probe.mjs';
 import { scenes as subscription } from './scenes/subscription.mjs';
 import httpAcceptance from './scenes/http-acceptance.mjs';
 import freight from './scenes/freight.mjs';
+import enterpriseWhatif from './scenes/enterprise-whatif.mjs';
 
-const scenes = [purchaseProbe, ...subscription, httpAcceptance, freight];
+const scenes = [
+  purchaseProbe,
+  ...subscription,
+  httpAcceptance,
+  freight,
+  enterpriseWhatif,
+];
+const runLimit = 180_000;
+const bounded = (signal) =>
+  AbortSignal.any([signal, AbortSignal.timeout(runLimit)]);
 
 export function options([command, ...args]) {
   const {
@@ -56,7 +67,7 @@ export function options([command, ...args]) {
     selected,
     'Provide --scene ' +
       scenes.map((s) => s.id).join('|') +
-      '. Subscription and freight require EVIDENCE_DEMO_WORKSPACE. ' +
+      '. Subscription, freight and enterprise-whatif require EVIDENCE_DEMO_WORKSPACE. ' +
       'Freight also requires EVIDENCE_DEMO_UPSTREAM_URL and EVIDENCE_DEMO_SETTLEMENT_URL.',
   );
   return { mode: preview ? 'preview' : command, scene: selected };
@@ -120,32 +131,42 @@ async function doctor(signal) {
   return report.record ? 0 : 2;
 }
 
-async function execute({ mode, scene }, signal) {
+async function checkSnapshot(manifest, workspace, before, key, label, signal) {
+  const result = { label, status: 'failed' };
+  manifest.assertions.push(result);
+  try {
+    manifest[key] = await snapshotDigests(workspace, signal);
+    verifySnapshot(before, manifest[key]);
+    result.status = 'passed';
+  } catch (error) {
+    result.message = summary(error);
+    throw error;
+  }
+}
+
+async function execute({ mode, scene }, control) {
+  let signal = bounded(control);
   if (mode === 'doctor') return doctor(signal);
   const { runDir, manifest, save } = await createRun(scene, mode);
   console.log(path.relative(root, runDir));
   let exitCode = 2;
-  try {
-    if (scene.demo) manifest.status = 'not-run';
-    const input = scene.demo ? demoWorkspace() : undefined;
-    if (scene.id === 'freight') freightEndpoints();
-    await access(checkBuild);
-    if (mode === 'record') manifest.tools = await checkEncoder(signal);
+
+  const shoot = async (preparedWorkspace, preparedTemp) => {
     await withDesktop(
       signal,
       async ({ dashboard, temp, appDigest, appVersion }) => {
-        const workspace = scene.fixture
-          ? await copyFixture(temp, scene.fixture)
-          : await copyDemoWorkspace(temp, input);
-        await scene.configure?.(workspace);
-        if (scene.fixture) await exportFixture({ workspace, signal });
-        else await verifyExport({ workspace, signal });
+        const workspace =
+          preparedWorkspace ?? (await copyFixture(temp, scene.fixture));
+        if (!preparedWorkspace) {
+          await scene.configure?.(workspace);
+          await exportFixture({ workspace, signal });
+          Object.assign(manifest, await snapshotDigests(workspace, signal));
+        }
         manifest.status = 'running';
         Object.assign(manifest, {
           appVersion,
           appDigest,
           input: scene.fixture ?? scene.demo,
-          ...(await snapshotDigests(workspace)),
         });
         const page = await openEditor(dashboard, workspace);
         manifest.reducedMotion = await page.evaluate(
@@ -155,11 +176,15 @@ async function execute({ mode, scene }, signal) {
         exitCode = 1;
         try {
           await scene.run(d);
-          await d.check('源模型与验收摘要未变化', async () => {
-            manifest.afterSnapshot = await snapshotDigests(workspace);
-            verifySnapshot(manifest, manifest.afterSnapshot);
-            return manifest.afterSnapshot;
-          });
+          if (!preparedWorkspace)
+            await checkSnapshot(
+              manifest,
+              workspace,
+              manifest,
+              'afterSnapshot',
+              '源模型与验收摘要未变化',
+              signal,
+            );
         } catch (error) {
           // Capture only the story region, keeping system and configuration details private.
           if (!signal.aborted)
@@ -173,20 +198,104 @@ async function execute({ mode, scene }, signal) {
         }
       },
       scene.desktopSigner,
+      preparedTemp,
     );
     signal.throwIfAborted();
+  };
+
+  try {
+    if (scene.demo) manifest.status = 'not-run';
+    const input = scene.demo ? demoWorkspace() : undefined;
+    if (scene.id === 'freight') freightEndpoints();
+    await access(checkBuild);
+    if (mode === 'record') manifest.tools = await checkEncoder(signal);
+    if (!input) await shoot();
+    else {
+      await withRecordingTemp(async (temp) => {
+        const largeCase = scene === enterpriseWhatif;
+        const preflight = (manifest.preflight = {
+          startedAt: new Date().toISOString(),
+          status: 'failed',
+        });
+        let workspace, failure;
+        try {
+          manifest.sourceSnapshot = await snapshotDigests(input, signal);
+          workspace = await copyDemoWorkspace(temp, input, signal);
+          await scene.configure?.(workspace);
+          Object.assign(manifest, await snapshotDigests(workspace, signal));
+          verifySnapshot(
+            manifest.sourceSnapshot,
+            manifest,
+            'Demo copy differs from source',
+          );
+          await verifyExport(
+            { workspace, signal },
+            largeCase ? { timeout: runLimit, heapMiB: 10_240 } : undefined,
+          );
+          // Reject a source changed concurrently while the copy was verified.
+          verifySnapshot(
+            manifest.sourceSnapshot,
+            await snapshotDigests(input, signal),
+            'Demo source changed during preflight',
+          );
+          signal.throwIfAborted();
+          preflight.status = 'passed';
+          preflight.finishedAt = new Date().toISOString();
+          // This case's exact-byte export verification is offline and precedes the
+          // separately bounded desktop session (including startup and shutdown).
+          if (largeCase) signal = bounded(control);
+          await shoot(workspace, temp);
+        } catch (error) {
+          failure = error;
+        }
+        preflight.finishedAt ??= new Date().toISOString();
+        const checks = [];
+        // After the desktop is closed, record integrity even on a timed-out shot.
+        const audit = largeCase || signal.aborted ? bounded(control) : signal;
+        if (manifest.sourceSnapshot)
+          checks.push(
+            checkSnapshot(
+              manifest,
+              input,
+              manifest.sourceSnapshot,
+              'afterSourceSnapshot',
+              '案例源模型与验收摘要未变化',
+              audit,
+            ),
+          );
+        if (manifest.modelDigest)
+          checks.push(
+            checkSnapshot(
+              manifest,
+              workspace,
+              manifest,
+              'afterSnapshot',
+              '录制副本模型与验收摘要未变化',
+              audit,
+            ),
+          );
+        const rejected = (await Promise.allSettled(checks)).find(
+          (result) => result.status === 'rejected',
+        );
+        if (failure) throw failure;
+        if (rejected) throw rejected.reason;
+        if (!largeCase) signal.throwIfAborted();
+      });
+    }
+    control.throwIfAborted();
     manifest.status = 'passed';
     console.log(scene.id, mode, manifest.status);
     return 0;
   } catch (error) {
-    if (signal.aborted) manifest.status = 'interrupted';
+    if (control.aborted || (signal.aborted && manifest.status !== 'not-run'))
+      manifest.status = 'interrupted';
     else if (manifest.status !== 'not-run') manifest.status = 'failed';
     manifest.failure = {
       shot: manifest.shots.find((s) => s.status === 'failed')?.id,
       assertion: manifest.assertions.find((a) => a.status === 'failed')?.label,
       message: summary(error),
     };
-    console.error(scene.id, manifest.failure);
+    console.error(scene.id, manifest.status, manifest.failure);
     return error instanceof MediaError ? 3 : exitCode;
   } finally {
     manifest.finishedAt = new Date().toISOString();
@@ -201,7 +310,7 @@ if (import.meta.main) {
   try {
     process.exitCode = await execute(
       options(process.argv.slice(2)),
-      AbortSignal.any([control.signal, AbortSignal.timeout(180000)]),
+      control.signal,
     );
   } catch (error) {
     console.error(summary(error));

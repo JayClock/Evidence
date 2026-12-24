@@ -14,6 +14,23 @@ test('bilingual subtitles follow measured cuts and avoid bottom assertions', () 
   assert.deepEqual(render('zh'), render('en'));
   assert.equal(render('zh')[2], '00:00:06.033 --> 00:00:09.050 line:5%');
 });
+
+test('keep bilingual shortfall captions clear of amounts at the bottom', () => {
+  const shot = {
+    id: 'w4',
+    captions: {
+      zh: ['应付80万元，缺20万元。'],
+      en: ['¥800k due. ¥200k short.'],
+    },
+    video: { seconds: 10 },
+  };
+  for (const lang of ['zh', 'en'])
+    assert.match(
+      subtitles([shot], lang),
+      /00:00:00\.000 --> 00:00:10\.000 line:5%/,
+    );
+});
+
 test('reject missing translations, leaked addresses, overlapping markup and excess lines', () => {
   for (const text of [
     '',

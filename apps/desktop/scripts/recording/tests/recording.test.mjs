@@ -27,6 +27,7 @@ test('reject missing footage, undocumented scenes, live calls and ambiguous mode
     ['record'],
     ['verify', '--scene', 'overview'],
     ['record', '--scene', 'purchase-probe', '--ai', 'live'],
+    ['record', '--scene', 'enterprise-whatif', '--ai', 'live'],
     ['verify', '--preview', '--scene', 'purchase-probe'],
     ['verify', '--scene', '../local'],
   ])

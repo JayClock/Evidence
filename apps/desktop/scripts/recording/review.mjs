@@ -12,6 +12,7 @@ import { verifySnapshot } from './runtime/snapshots.mjs';
 import { scenes } from './scenes/subscription.mjs';
 import http from './scenes/http-acceptance.mjs';
 import freight from './scenes/freight.mjs';
+import enterpriseWhatif from './scenes/enterprise-whatif.mjs';
 const exec = promisify(execFile);
 const poster = {
   overview: 'third-party-proof',
@@ -23,6 +24,7 @@ const poster = {
   'discontinued-refund': 'reader-refunded',
   'http-acceptance': 'reject-total',
   freight: 'late-settlement',
+  'enterprise-whatif': 'w4',
 };
 const stamp = (ms) => new Date(Math.round(ms)).toISOString().slice(11, 23);
 export function subtitles(shots, language) {
@@ -33,6 +35,7 @@ export function subtitles(shots, language) {
     assert(items.length > 0 && captions.zh.length === captions.en.length);
     const ms = video.seconds * 1000;
     assert(Number.isFinite(ms) && ms >= items.length * 1000);
+    const start = elapsed;
     items.forEach((s, i) => {
       assert(
         s.trim() &&
@@ -43,15 +46,19 @@ export function subtitles(shots, language) {
         'Unsafe or malformed caption',
       );
       lines.push(
-        stamp(elapsed + (ms * i) / items.length) +
+        stamp(start + (ms * i) / items.length) +
           ' --> ' +
-          stamp(elapsed + (ms * (i + 1)) / items.length) +
+          stamp(start + (ms * (i + 1)) / items.length) +
           ([
             'stub',
             'confirm',
             'reject-total',
             'pending-choice',
             'confirm-choice',
+            'w1',
+            'w2',
+            'w3',
+            'w4',
           ].includes(id)
             ? ' line:5%'
             : ''),
@@ -79,6 +86,7 @@ async function review(run, command) {
     ...scenes,
     http,
     freight,
+    enterpriseWhatif,
     draft,
     overview,
     { id: 'payment-channel', cues },
@@ -134,6 +142,15 @@ async function review(run, command) {
   } else {
     assert.equal(m.input, scene.fixture ?? scene.demo);
     verifySnapshot(m, m.afterSnapshot);
+    if (scene === enterpriseWhatif) {
+      assert.equal(
+        m.preflight?.status,
+        'passed',
+        'Demo export was not verified',
+      );
+      verifySnapshot(m.sourceSnapshot, m, 'Demo copy differs from source');
+      verifySnapshot(m.sourceSnapshot, m.afterSourceSnapshot);
+    }
   }
   const base = scene.id;
   const dest = path.join(dir, 'publish');

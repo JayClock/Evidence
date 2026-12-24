@@ -13,13 +13,19 @@ import { isolatedEnvironment } from './desktop.mjs';
 
 const exec = promisify(execFile);
 
-async function cli({ workspace, signal }, args, profiles) {
+async function cli(
+  { workspace, signal },
+  args,
+  profiles,
+  { timeout = 30000, heapMiB } = {},
+) {
   const env = isolatedEnvironment(path.dirname(workspace));
   if (profiles)
     env.EVIDENCE_ACCEPTANCE_AUTH_PROFILES = JSON.stringify(profiles);
   const { stdout, stderr } = await exec(
     process.execPath,
     [
+      ...(heapMiB ? ['--max-old-space-size=' + heapMiB] : []),
       path.join(root, 'apps/cli/dist/cli.js'),
       ...args,
       '--workspace',
@@ -30,7 +36,7 @@ async function cli({ workspace, signal }, args, profiles) {
       cwd: path.dirname(workspace),
       signal,
       maxBuffer: 12 * 1024 * 1024,
-      timeout: 30000,
+      timeout,
     },
   );
   if (stderr) console.error(stderr);
@@ -42,8 +48,23 @@ export async function exportFixture(d) {
   await verifyExport(d);
 }
 
-export async function verifyExport(d) {
-  await cli(d, ['export', '--verify']);
+export async function verifyExport(d, options) {
+  try {
+    await cli(d, ['export', '--verify'], undefined, options);
+  } catch (error) {
+    d.signal?.throwIfAborted();
+    const stderr = error.stderr?.trim();
+    const differences = stderr?.match(/^(?:MISSING|MODIFIED|EXTRA):.*$/gm);
+    const reason = error.killed
+      ? 'CLI verification timed out'
+      : differences?.join('\n') ||
+        stderr ||
+        error.stdout?.trim() ||
+        error.message;
+    throw new Error('Delivery export verification failed: ' + reason, {
+      cause: error,
+    });
+  }
 }
 
 export async function configurePayment(workspace) {

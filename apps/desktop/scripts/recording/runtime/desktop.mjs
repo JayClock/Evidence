@@ -1,12 +1,11 @@
 import { spawn } from 'node:child_process';
 import { constants } from 'node:fs';
-import { cp, mkdtemp, realpath, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp } from 'node:fs/promises';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium } from 'playwright-core';
 import pkg from '../../../package.json' with { type: 'json' };
-import { root, treeDigest } from './workspace.mjs';
+import { root, treeDigest, withRecordingTemp } from './workspace.mjs';
 
 export const checkBuild =
   process.env.EVIDENCE_DEMO_CHECK_BUILD ||
@@ -95,10 +94,13 @@ export async function openEditor(dashboard, workspace) {
   return page;
 }
 
-export async function withDesktop(signal, run, signer) {
-  const temp = await realpath(
-    await mkdtemp(path.join(tmpdir(), 'evidence-demo-')),
-  );
+export function withDesktop(signal, run, signer, temp) {
+  const launch = (directory) => runDesktop(signal, run, signer, directory);
+  return temp ? launch(temp) : withRecordingTemp(launch);
+}
+
+async function runDesktop(signal, run, signer, temp) {
+  signal.throwIfAborted();
   const bundle = path.join(temp, 'installed');
   let gui, closed, browser;
   const terminate = () => {
@@ -112,7 +114,7 @@ export async function withDesktop(signal, run, signer) {
       verbatimSymlinks: true,
       mode: constants.COPYFILE_FICLONE,
     });
-    const appDigest = await treeDigest(bundle);
+    const appDigest = await treeDigest(bundle, signal);
     signal.throwIfAborted();
     const env = isolatedEnvironment(temp);
     if (signer) {
@@ -175,6 +177,5 @@ export async function withDesktop(signal, run, signer) {
     }
     terminate();
     await closed;
-    await rm(temp, { recursive: true, force: true, maxRetries: 3 });
   }
 }
