@@ -1,0 +1,2526 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>领域故事建模 · Evidence</title>
+    <style>
+      :root {
+        --ink: #0f172a;
+        --sub: #334155;
+        --light: #56677d;
+        --line: #e2e8f0;
+        --soft: #f8fafc;
+        --blue: #2f5d8f;
+        --tint: #eff6ff;
+        --green: #166534;
+        --amber: #92400e;
+        --red: #9f1239;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      ol,
+      ul {
+        margin: 0;
+      }
+      body {
+        background: var(--soft);
+        color: var(--ink);
+        font:
+          14px/1.6 Inter,
+          -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      summary,
+      select {
+        cursor: pointer;
+      }
+      button {
+        border: 0;
+        background: none;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        text-align: left;
+        border-radius: 7px;
+      }
+      button:hover,
+      summary:hover {
+        background: #edf2f8;
+        color: var(--blue);
+      }
+      :focus-visible {
+        outline: 3px solid #5296dc;
+        outline-offset: 2px;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.5;
+      }
+      svg {
+        width: 17px;
+        height: 17px;
+        flex: none;
+        vertical-align: middle;
+      }
+      h1 {
+        font-size: 25px;
+        letter-spacing: -0.5px;
+        line-height: 1.4;
+      }
+      h2 {
+        font-size: 16px;
+      }
+      h3 {
+        font-size: 14px;
+      }
+      small,
+      .small {
+        font-size: 12px;
+        color: var(--light);
+      }
+      .row,
+      .spread,
+      .group {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .spread {
+        justify-content: space-between;
+      }
+      .group {
+        flex-wrap: wrap;
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      .muted {
+        color: var(--light);
+      }
+      .blue,
+      .link {
+        color: var(--blue);
+      }
+      .ok {
+        color: var(--green);
+      }
+      .amber {
+        color: var(--amber);
+      }
+      .link {
+        font-size: 13px;
+        font-weight: 550;
+        padding: 4px 3px;
+      }
+      .btn {
+        padding: 7px 12px;
+        background: white;
+        border: 1px solid #cbd5e1;
+        font-size: 13px;
+        font-weight: 550;
+      }
+      .primary {
+        background: var(--blue);
+        color: white;
+        border-color: var(--blue);
+      }
+      .primary:hover {
+        background: #204975;
+        color: white;
+      }
+      .icon {
+        padding: 7px;
+      }
+      .pill,
+      .role,
+      .doc {
+        display: inline-flex;
+        gap: 5px;
+        align-items: center;
+        padding: 3px 8px;
+        font-size: 12px;
+        font-weight: 550;
+        line-height: 19px;
+        border-radius: 5px;
+        background: var(--tint);
+        color: var(--blue);
+      }
+      .pill.ok {
+        color: var(--green);
+        background: #ecf9f1;
+      }
+      .role {
+        background: #fffbeb;
+        color: #8e3e0e;
+        border: 1px solid #f3d9b5;
+      }
+      .doc {
+        background: #fff5f7;
+        color: var(--red);
+        border: 1px solid #f8c9d7;
+      }
+      .role svg,
+      .doc svg,
+      .small svg,
+      .link svg {
+        width: 15px;
+        height: 15px;
+      }
+      header {
+        height: 56px;
+        background: white;
+        border-bottom: 1px solid var(--line);
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 18px;
+        gap: 12px;
+      }
+      .logo {
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.6px;
+      }
+      .logo svg {
+        color: var(--blue);
+        width: 25px;
+        height: 25px;
+      }
+      .project {
+        border-left: 1px solid var(--line);
+        padding-left: 16px;
+        margin-left: 7px;
+        font-size: 13px;
+        font-weight: 550;
+        color: var(--sub);
+      }
+      .switch {
+        padding: 3px;
+        background: #f1f5f9;
+        border-radius: 9px;
+        gap: 2px;
+      }
+      .switch button {
+        padding: 5px 15px;
+        color: var(--light);
+        font-size: 13px;
+      }
+      .switch [aria-pressed='true'] {
+        background: white;
+        color: var(--blue);
+        font-weight: 600;
+        box-shadow: 0 1px 3px #10224018;
+      }
+      .end {
+        justify-content: flex-end;
+      }
+      select {
+        background: white;
+        border: 1px solid var(--line);
+        font-size: 13px;
+        border-radius: 6px;
+        padding: 5px 7px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: clamp(225px, 19vw, 274px) minmax(0, 1fr) clamp(
+            330px,
+            27vw,
+            389px
+          );
+        height: calc(100dvh - 56px);
+      }
+      nav,
+      aside,
+      main {
+        min-width: 0;
+        overflow: auto;
+      }
+      nav,
+      aside {
+        background: white;
+      }
+      nav {
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--line);
+        padding: 21px 16px 15px;
+        gap: 22px;
+      }
+      .navLabel {
+        color: var(--light);
+        font-size: 12px;
+        font-weight: 550;
+        margin: 0 8px 10px;
+        letter-spacing: 0.5px;
+      }
+      .navItem {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 10px;
+        font-size: 14px;
+        padding: 10px 9px;
+        color: var(--sub);
+      }
+      .navItem[aria-current='true'] {
+        color: var(--blue);
+        font-weight: 600;
+        background: #e8eef6;
+      }
+      .navItem .no {
+        font:
+          12px ui-monospace,
+          monospace;
+        color: var(--light);
+      }
+      .navItem svg:last-child {
+        width: 16px;
+      }
+      .branch {
+        margin-top: 5px;
+      }
+      .rule {
+        border-top: 1px solid var(--line);
+        padding-top: 20px;
+      }
+      .count {
+        min-width: 21px;
+        border-radius: 5px;
+        color: var(--amber);
+        background: #fef3d5;
+        text-align: center;
+        font-size: 12px;
+      }
+      .source {
+        margin-top: auto;
+        padding: 13px 14px;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        font-size: 13px;
+        line-height: 1.8;
+        color: var(--sub);
+      }
+      .source p {
+        margin-top: 7px;
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+      }
+      #stage {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+      }
+      .intro {
+        padding: 14px 30px 13px;
+        background: white;
+        border-bottom: 1px solid var(--line);
+      }
+      .intro h1 {
+        margin: 11px 0;
+      }
+      .intro p {
+        color: var(--light);
+        font-size: 14px;
+      }
+      .intro .top {
+        font-size: 13px;
+        color: var(--light);
+      }
+      .script {
+        padding: 16px 30px 12px;
+        overflow: auto;
+        flex: 1;
+      }
+      .caption {
+        font-size: 12px;
+        color: var(--light);
+        margin-bottom: 16px;
+      }
+      .timeline {
+        padding: 0;
+        list-style: none;
+      }
+      .step {
+        position: relative;
+        padding: 0 0 14px 44px;
+      }
+      .step:not(:last-child)::before {
+        content: '';
+        position: absolute;
+        top: 28px;
+        bottom: -28px;
+        width: 1px;
+        left: 15px;
+        background: #cbd5e1;
+      }
+      .stepNo {
+        position: absolute;
+        top: 16px;
+        left: 0;
+        font-size: 12px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #cbd5e1;
+        border-radius: 50%;
+        background: white;
+        width: 31px;
+        height: 31px;
+        color: var(--light);
+        font-weight: 600;
+      }
+      .current .stepNo {
+        color: white;
+        background: var(--blue);
+        border-color: var(--blue);
+      }
+      .sheet {
+        background: white;
+        border: 1px solid #dae2ed;
+        border-radius: 11px;
+        box-shadow: 0 2px 3px #22334d03;
+      }
+      .current .sheet {
+        border-color: var(--blue);
+        box-shadow: 0 3px 10px #253f5c08;
+      }
+      .stepHead {
+        padding: 17px 18px;
+        width: 100%;
+        font-size: 13px;
+        color: var(--sub);
+        gap: 12px;
+      }
+      .stepHead .group {
+        gap: 8px;
+      }
+      .stepHead:hover {
+        background: var(--soft);
+      }
+      .stepBody {
+        padding: 0 18px 17px;
+        color: var(--sub);
+      }
+      .stepBody > p {
+        margin: 0 0 15px;
+      }
+      .receipt {
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--soft);
+        overflow: hidden;
+      }
+      .receiptTop,
+      .receiptFoot {
+        font-size: 12px;
+        padding: 11px 15px;
+      }
+      .receiptTop {
+        border-bottom: 1px solid var(--line);
+      }
+      .receiptTop b {
+        font-size: 13px;
+      }
+      .receiptFoot {
+        background: white;
+        color: var(--light);
+        border-top: 1px dashed #cbd5e1;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        padding: 15px;
+        gap: 10px;
+      }
+      .fields strong {
+        display: block;
+        margin-top: 3px;
+        font-size: 15px;
+        color: var(--ink);
+      }
+      .changes {
+        padding: 8px 15px 12px;
+        border-top: 1px solid var(--line);
+        container-type: inline-size;
+      }
+      .changes caption {
+        text-align: left;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .changes th,
+      .changes td {
+        padding: 5px 0;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .changes thead th {
+        color: var(--light);
+        font-weight: 500;
+      }
+      .changes td:last-child {
+        color: var(--blue);
+        font-weight: 600;
+      }
+      .changes tbody tr:last-child > * {
+        border: 0;
+      }
+      .changes table {
+        table-layout: fixed;
+      }
+      #example {
+        max-width: 156px;
+      }
+      @container (max-width:320px) {
+        .changes th,
+        .changes td {
+          padding-right: 4px;
+        }
+      }
+      .stepActions {
+        margin-top: 13px;
+      }
+      .stageFooter {
+        margin-left: 44px;
+        padding-top: 6px;
+        font-size: 13px;
+      }
+      .hint {
+        border-left: 3px solid var(--blue);
+        padding: 5px 13px;
+        margin: 12px 0;
+        background: var(--tint);
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        border-left: 1px solid var(--line);
+      }
+      .sideTitle {
+        padding: 18px 21px;
+        border-bottom: 1px solid var(--line);
+      }
+      .sideTitle h2 svg {
+        color: var(--blue);
+        width: 20px;
+        height: 20px;
+      }
+      #graph {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        background: radial-gradient(circle, #cbd5e1 0.8px, transparent 1px) 0
+          0/16px 16px var(--soft);
+        padding: 16px 18px;
+        gap: 18px;
+      }
+      #graph .diagram {
+        margin: auto 0;
+        text-align: center;
+      }
+      .boundary {
+        border: 1px dashed #a4b3c8;
+        background: #ffffff9c;
+        border-radius: 16px;
+        padding: 18px 12px 22px;
+        position: relative;
+      }
+      .boundary h3 {
+        margin-bottom: 22px;
+        color: var(--sub);
+      }
+      .actors {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .graphNode {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        align-items: center;
+        border: 1px solid var(--node);
+        color: var(--node);
+        background: var(--wash);
+        font-size: 13px;
+        font-weight: 550;
+        padding: 10px 6px;
+        border-radius: 8px;
+      }
+      .person {
+        --node: #166534;
+        --wash: #f2fbf5;
+      }
+      .actor {
+        --node: #92400e;
+        --wash: #fffbeb;
+      }
+      .proof {
+        --node: #9f1239;
+        --wash: #fff5f7;
+      }
+      .context {
+        --node: #64748b;
+        --wash: #f8fafc;
+      }
+      .edge {
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: 40px;
+        color: var(--light);
+        font-size: 11px;
+      }
+      .edge:before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        border-left: 1px solid #94a3b8;
+      }
+      .edge:after {
+        content: '';
+        position: absolute;
+        bottom: 1px;
+        left: calc(50% - 3px);
+        width: 6px;
+        height: 6px;
+        transform: rotate(45deg);
+        border: solid #94a3b8;
+        border-width: 0 1px 1px 0;
+      }
+      .edge span {
+        position: relative;
+        background: white;
+        padding: 0 4px;
+      }
+      .join {
+        height: 28px;
+        width: calc(50% + 10px);
+        margin: auto;
+        border: 1px solid #94a3b8;
+        border-top: none;
+        border-radius: 0 0 8px 8px;
+      }
+      .proofNode {
+        margin: auto;
+        min-width: 56%;
+        flex-direction: column;
+        gap: 1px;
+      }
+      button.proofNode:hover {
+        box-shadow: 0 0 0 3px #9f123912;
+        background: var(--wash);
+        color: var(--node);
+      }
+      .proofNode[aria-current='true'] {
+        outline: 3px solid #f9d6df;
+        outline-offset: 1px;
+      }
+      .graphInfo {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 12px 14px;
+        text-align: left;
+      }
+      .graphInfo p {
+        font-size: 13px;
+        color: var(--sub);
+        margin-top: 5px;
+      }
+      .legend {
+        justify-content: space-evenly;
+        padding: 15px 8px;
+        border-top: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--light);
+      }
+      .legend span:before {
+        content: '';
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border: 1px solid var(--node);
+        background: var(--wash);
+        border-radius: 3px;
+        margin-right: 5px;
+      }
+      .sideTitle .link {
+        white-space: nowrap;
+      }
+      #progress {
+        padding: 0 0 3px;
+      }
+      #progress .lead {
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #progress .reason {
+        margin: 4px 0 8px;
+        color: var(--sub);
+      }
+      #progress .link {
+        font-size: 12px;
+        padding: 2px 4px;
+      }
+      #progress .trail {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #progress .trail details {
+        flex: 1 0 auto;
+        min-width: 0;
+        max-width: 100%;
+      }
+      #progress .trail details[open] {
+        flex-basis: 100%;
+      }
+      .log {
+        padding: 0;
+        list-style: none;
+      }
+      .log li {
+        position: relative;
+        padding: 0 0 12px 28px;
+      }
+      .log li:not(:last-child):before {
+        content: '';
+        position: absolute;
+        left: 9px;
+        width: 1px;
+        background: var(--line);
+        top: 22px;
+        bottom: 1px;
+      }
+      .log li > svg {
+        position: absolute;
+        top: 2px;
+        left: 0;
+        width: 19px;
+        height: 19px;
+        background: white;
+      }
+      .log p {
+        color: var(--light);
+        margin: 2px 0;
+      }
+      .question {
+        padding: 6px 10px;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--amber);
+        border: 1px solid #f4deb4;
+        background: #fffbf0;
+        border-radius: 7px;
+      }
+      .question.resolved {
+        color: var(--green);
+        border-color: #c5e4d2;
+        background: #f3faf6;
+      }
+      .question button {
+        color: inherit;
+        flex: none;
+      }
+      details {
+        margin-top: 4px;
+      }
+      summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 5px;
+        min-height: 26px;
+        font-size: 12px;
+        color: var(--light);
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      details[open] summary svg {
+        transform: rotate(90deg);
+      }
+      .tool {
+        padding: 9px 2px;
+      }
+      .tool code {
+        color: var(--blue);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .tool small {
+        display: block;
+      }
+      .phaseButtons {
+        margin-left: auto;
+        gap: 4px;
+      }
+      .phaseButtons .btn {
+        font-size: 12px;
+        padding: 4px 8px;
+      }
+      .phaseButtons .icon {
+        padding: 4px;
+      }
+      #compactStatus {
+        width: 100%;
+        padding: 6px 14px;
+        justify-content: flex-start;
+        border-bottom: 1px solid var(--line);
+        color: var(--blue);
+        font-size: 12px;
+      }
+      #dock:has(#thread:not([hidden])) #compactStatus {
+        display: none;
+      }
+      .plan {
+        padding: 20px;
+      }
+      .plan h3 {
+        font-size: 16px;
+        margin-bottom: 7px;
+      }
+      .plan p {
+        color: var(--light);
+      }
+      .plan button {
+        margin-top: 10px;
+      }
+      dialog {
+        width: min(480px, 93vw);
+        border: 1px solid var(--line);
+        color: var(--ink);
+        border-radius: 14px;
+        padding: 24px;
+        box-shadow: 0 20px 75px #0f172a24;
+      }
+      dialog::backdrop {
+        background: #0f172a44;
+      }
+      dialog h2 {
+        font-size: 19px;
+      }
+      dialog p {
+        margin: 14px 0;
+        line-height: 1.8;
+        color: var(--sub);
+      }
+      dialog .end {
+        margin-top: 22px;
+      }
+      label.option {
+        display: block;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px;
+        margin-top: 10px;
+        cursor: pointer;
+      }
+      label:has(:checked) {
+        background: var(--tint);
+        border-color: var(--blue);
+      }
+      input {
+        accent-color: var(--blue);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+        padding: 10px 4px;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      #dock {
+        position: relative;
+        margin: 8px 28px 14px;
+        background: white;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 3px 14px #243d5e0c;
+        border-radius: 14px;
+        flex: none;
+      }
+      #dock:focus-within {
+        border-color: var(--blue);
+      }
+      #dock:has(#thread:not([hidden])) {
+        border-radius: 15px;
+        box-shadow: 0 6px 24px #243d5e18;
+      }
+      #thread:not([hidden]) {
+        display: flex;
+        flex-direction: column;
+        max-height: min(40dvh, 360px);
+      }
+      #dock.large #thread:not([hidden]) {
+        height: min(65dvh, 650px);
+        max-height: none;
+      }
+      #dock.large #messages {
+        flex: 1;
+      }
+      @media (min-width: 991px) {
+        main:has(#thread:not([hidden])) .intro {
+          padding-block: 10px;
+        }
+        main:has(#thread:not([hidden])) .intro h1 {
+          margin: 5px 0;
+          font-size: 21px;
+        }
+        main:has(#thread:not([hidden])) .stepHead {
+          padding-block: 10px;
+        }
+        main:has(#thread:not([hidden])) .stepBody {
+          padding-bottom: 9px;
+        }
+        main:has(#thread:not([hidden])) .stepBody > p {
+          margin-bottom: 8px;
+        }
+        main:has(#thread:not([hidden])) .fields {
+          padding-block: 9px;
+        }
+        main:has(#thread:not([hidden])) .receiptTop,
+        main:has(#thread:not([hidden])) .receiptFoot {
+          padding-block: 6px;
+        }
+        main:has(#thread:not([hidden])) .stepActions {
+          margin-top: 5px;
+        }
+        main:has(#thread:not([hidden])) .step:last-child {
+          padding-bottom: 4px;
+        }
+        main:has(#thread:not([hidden])) .stageFooter {
+          padding-top: 0;
+        }
+        main:has(#dock.large #thread:not([hidden])) .intro {
+          display: none;
+        }
+      }
+      #dock form {
+        padding: 7px 9px 7px 14px;
+        gap: 6px;
+      }
+      #scope {
+        min-width: 0;
+        max-width: 30%;
+        border: 0;
+        background: var(--tint);
+        color: var(--blue);
+        font-size: 12px;
+        font-weight: 550;
+        text-overflow: ellipsis;
+      }
+      #question {
+        font: inherit;
+        font-size: 13px;
+        line-height: 22px;
+        padding: 4px;
+        min-width: 0;
+        flex: 1;
+        field-sizing: content;
+        max-height: 88px;
+        resize: none;
+        border: none;
+        outline: none;
+        background: none;
+        color: var(--ink);
+      }
+      #question::placeholder {
+        color: var(--light);
+      }
+      #send {
+        background: var(--blue);
+        color: white;
+        border-radius: 50%;
+        padding: 6px;
+      }
+      #send:hover:not(:disabled) {
+        background: #204975;
+      }
+      #messages {
+        padding: 10px 15px 5px;
+        overflow: auto;
+        overscroll-behavior: contain;
+        font-size: 13px;
+        color: var(--sub);
+        min-height: 70px;
+        overflow-wrap: anywhere;
+      }
+      #messages p {
+        white-space: pre-wrap;
+      }
+      #messages .ask {
+        margin: 10px 0 8px auto;
+        background: #e8eef6;
+        border-radius: 10px 10px 2px 10px;
+        padding: 7px 11px;
+        width: fit-content;
+        max-width: 85%;
+      }
+      #messages .reply {
+        border-left: 2px solid var(--blue);
+        padding-left: 10px;
+      }
+      .threadHead {
+        padding: 8px 14px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+      }
+      .threadHead select {
+        font-size: 12px;
+        max-width: 128px;
+      }
+      #readOnly {
+        padding: 4px 7px;
+        font-size: 12px;
+        color: var(--light);
+      }
+      #readOnly[aria-pressed='true'] {
+        background: var(--tint);
+        color: var(--blue);
+      }
+      #suggestions {
+        padding: 6px 12px 10px;
+        gap: 6px;
+        border-bottom: 1px solid var(--line);
+      }
+      #suggestions button {
+        font-size: 12px;
+        padding: 4px 8px;
+      }
+      @media (max-height: 660px) and (min-width: 991px) {
+        #stage .intro {
+          padding: 10px 18px;
+        }
+        #stage .intro p {
+          display: none;
+        }
+        #thread:not([hidden]) {
+          max-height: 45dvh;
+        }
+        #stage .script {
+          flex: 1 0 120px;
+        }
+      }
+      @media (max-width: 1200px) {
+        .script,
+        .intro {
+          padding: 18px;
+        }
+        .stepBody {
+          padding: 0 12px 13px;
+        }
+        .stepHead {
+          padding: 16px 12px;
+        }
+        .step {
+          padding-left: 37px;
+        }
+        .stageFooter {
+          margin-left: 37px;
+        }
+        #dock {
+          margin: 6px 12px 10px;
+        }
+        .threadHead {
+          gap: 4px;
+          padding: 7px 9px;
+        }
+        .threadHead select {
+          max-width: 96px;
+        }
+        .project {
+          font-size: 12px;
+        }
+        .fields {
+          grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+        }
+        .stepHead .muted {
+          display: none;
+        }
+      }
+      @media (max-width: 990px) {
+        #dock {
+          position: fixed;
+          z-index: 2;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          margin: 8px;
+          box-shadow: 0 0 18px #10243c22;
+        }
+        #dock form {
+          padding: 7px;
+          gap: 2px;
+        }
+        #dock form > svg {
+          display: none;
+        }
+        #thread:not([hidden]) {
+          max-height: 57dvh;
+        }
+        #dock.large #thread:not([hidden]) {
+          height: 76dvh;
+        }
+        .threadHead {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto auto auto;
+          row-gap: 2px;
+        }
+        .threadHead strong {
+          grid-column: 1 / 3;
+        }
+        #phaseButtons {
+          grid-row: 2;
+          grid-column: 1 / 3;
+          margin: 0;
+        }
+        #recent {
+          grid-row: 2;
+          grid-column: 3;
+          justify-self: end;
+          max-width: 84px;
+        }
+        #readOnly {
+          grid-row: 2;
+          grid-column: 4;
+          padding-inline: 2px;
+        }
+        #enlarge {
+          grid-row: 1;
+          grid-column: 3;
+          justify-self: end;
+        }
+        #collapse {
+          grid-row: 1;
+          grid-column: 4;
+          justify-self: end;
+        }
+        #suggestions {
+          gap: 4px;
+          padding: 6px 8px;
+        }
+        #suggestions button {
+          padding: 4px 5px;
+          font-size: 11px;
+        }
+        #dock .question {
+          flex-wrap: wrap;
+        }
+        #dock .question span {
+          min-width: 145px;
+        }
+        #dock form #aiMark {
+          display: none;
+        }
+        #stage {
+          overflow: visible;
+          flex: auto;
+        }
+        .layout {
+          padding-bottom: 102px;
+        }
+        html {
+          scroll-padding-bottom: 102px;
+        }
+        .layout {
+          height: auto;
+          grid-template-columns: 1fr;
+        }
+        header {
+          height: auto;
+          padding: 10px 14px;
+          display: flex;
+          justify-content: space-between;
+          flex-wrap: wrap;
+        }
+        .switch {
+          order: 3;
+        }
+        .project {
+          display: none;
+        }
+        nav {
+          border: 0;
+          border-bottom: 1px solid var(--line);
+          display: block;
+          padding: 10px 15px;
+        }
+        nav h2,
+        .navLabel,
+        nav .source {
+          display: none;
+        }
+        nav section,
+        nav .rule {
+          display: inline;
+          padding: 0;
+          border: none;
+        }
+        nav .navItem {
+          width: auto;
+          font-size: 13px;
+          padding: 7px;
+          margin: 0 3px 3px 0;
+        }
+        .navItem .no {
+          display: none;
+        }
+        .script {
+          overflow: visible;
+        }
+        aside {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+        .intro .top,
+        .caption,
+        .stepActions,
+        .stepHead,
+        .receiptTop,
+        .stageFooter {
+          flex-wrap: wrap;
+        }
+        .stepHead {
+          gap: 5px;
+        }
+        .intro h1 {
+          font-size: 21px;
+        }
+        .stepHead .group {
+          gap: 5px;
+        }
+        .role,
+        .doc {
+          padding: 2px 5px;
+        }
+        .fields {
+          grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+        }
+        .script {
+          padding: 16px 12px;
+        }
+        .stageFooter {
+          margin-left: 0;
+        }
+        .stepHead > .row {
+          margin-left: auto;
+        }
+        .stepBody {
+          font-size: 13px;
+        }
+        .sideTitle {
+          padding: 16px;
+        }
+        .step {
+          padding-left: 34px;
+        }
+        .stepNo {
+          width: 26px;
+          height: 26px;
+        }
+        .step:not(:last-child):before {
+          left: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="row">
+        <b class="row logo" id="brand"></b
+        ><select id="example" aria-label="演示案例"></select>
+      </div>
+      <div class="switch row" id="lens" aria-label="视角"></div>
+      <div class="row end">
+        <label class="small" for="phase">原型演示</label
+        ><select id="phase">
+          <option>故事构想</option>
+          <option selected>增量起草</option>
+          <option>离线演练</option>
+          <option>故事审阅</option></select
+        ><button
+          class="icon muted"
+          id="reset"
+          aria-label="重置演示"
+          title="重置演示"
+          data-act="reset"
+        ></button>
+      </div>
+    </header>
+    <div class="layout">
+      <nav id="rail" aria-label="故事导航"></nav>
+      <main>
+        <div id="stage"></div>
+        <section id="dock" aria-label="画布 AI 对话">
+          <button
+            id="compactStatus"
+            aria-controls="thread"
+            aria-expanded="false"
+          ></button>
+          <div id="thread" hidden>
+            <div class="threadHead row">
+              <strong class="row blue" id="chatLabel">AI 对话</strong>
+              <div id="phaseButtons" class="row phaseButtons"></div>
+              <select id="recent" aria-label="最近对话"></select>
+              <button id="readOnly" aria-pressed="false">只读提问</button>
+              <button
+                id="enlarge"
+                class="icon"
+                aria-pressed="false"
+                aria-label="展开阅读"
+                title="展开阅读"
+              ></button>
+              <button
+                id="collapse"
+                class="icon"
+                aria-label="收起对话"
+                title="收起对话 (Esc)"
+              ></button>
+            </div>
+            <div id="messages" role="log" aria-label="对话记录">
+              <article id="progress" aria-label="本轮建模过程"></article>
+              <div id="replies"></div>
+            </div>
+            <div class="group" id="suggestions"></div>
+          </div>
+          <form id="composer" class="row" aria-label="AI 指令">
+            <span class="blue" id="aiMark"></span>
+            <label class="sr" for="scope">选择讨论对象</label>
+            <select id="scope" title="选择讨论对象"></select>
+            <label class="sr" for="question">询问 AI，或描述修改意见</label>
+            <textarea
+              id="question"
+              name="question"
+              rows="1"
+              maxlength="2000"
+              aria-keyshortcuts="Meta+L Control+L /"
+              placeholder="询问 AI，或描述修改意见…"
+              title="Enter 发送 · Shift + Enter 换行"
+            ></textarea>
+            <button
+              type="button"
+              class="icon muted"
+              id="toggleChat"
+              aria-controls="thread"
+              aria-expanded="false"
+              aria-label="展开对话"
+            ></button>
+            <button
+              type="submit"
+              id="send"
+              aria-label="发送"
+              title="发送"
+              disabled
+            ></button>
+          </form>
+        </section>
+      </main>
+      <aside aria-label="伴随四色图">
+        <div class="sideTitle spread">
+          <h2 class="row" id="graphLabel">伴随四色图</h2>
+          <button class="link" id="glossary">概念词典</button>
+        </div>
+        <div id="graph">
+          <div class="spread">
+            <select id="range" aria-label="伴随图范围">
+              <option value="step">当前步骤</option>
+              <option value="story">整个故事</option></select
+            ><span class="small" id="graphCount"></span>
+          </div>
+          <div id="diagram" class="diagram"></div>
+          <div id="graphInfo" class="graphInfo"></div>
+        </div>
+        <div class="legend group" aria-label="四色图图例">
+          <span class="context">上下文</span><span class="person">参与方</span
+          ><span class="actor">角色</span><span class="proof">凭证</span>
+        </div>
+      </aside>
+    </div>
+    <div role="status" class="sr" id="status"></div>
+    <dialog id="modal" aria-labelledby="dialogTitle" closedby="any"></dialog>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const paths = {
+        chat: 'M4 4h16v12H9l-5 4z',
+        maximize: 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
+        send: 'M12 20V4m-7 7 7-7 7 7',
+        layers: 'M12 3 2 8l10 5 10-5z M2 12l10 5 10-5 M2 16l10 5 10-5',
+        book: 'M12 6C9 4 5 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14',
+        code: 'm7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+        reset: 'M3 11a9 9 0 1 1 3 8M3 4v7h7',
+        check: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M7.5 12l3 3 6-6',
+        dot: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+        circle: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+        branch:
+          'M6 3v12m-3 3a3 3 0 1 0 6 0 3 3 0 1 0-6 0M6 15q0-6 8-6t5-5M15 3l4 1-1 4',
+        inbox: 'M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5',
+        box: 'm12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
+        file: 'M14 2H5v20h14V7l-5-5v6h5M9 12h6m-6 4h6',
+        user: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2q0-5 8-5t8 5v2',
+        right: 'm9 6 6 6-6 6',
+        down: 'm6 9 6 6 6-6',
+        up: 'm6 15 6-6 6 6',
+        arrow: 'M4 12h16m-6-6 6 6-6 6',
+        spark:
+          'm10 4 2.6 7.4L20 14l-7.4 2.6L10 24l-2.6-7.4L0 14l7.4-2.6zM20 1v6m-3-3h6',
+        help: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.01',
+        close: 'm6 6 12 12M6 18 18 6',
+        play: 'M6 4v16l13-8z',
+        route: 'M4 6h12a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h12M3 6h1m15 12h2',
+        list: 'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
+      };
+      const icon = (name, cls = '') =>
+        `<svg class="${cls}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[name]}"/></svg>`;
+      const button = (act, text, cls = 'link', attrs = '') =>
+        `<button class="${cls}" data-act="${act}" ${attrs}>${text}</button>`;
+      const n = (i) => String(i + 1).padStart(2, '0');
+      const examples = [
+        {
+          name: '青禾健身工作室',
+          journey: '会员从购课到上课',
+          source:
+            '会员购买课包后可以预约教练。每次上课扣减一次课时，提前 24 小时可以免费取消。',
+          participants: { 会员: '小林', 工作室: '青禾健身', 教练: '周教练' },
+          rule: {
+            name: '免费取消窗口',
+            metric: '提前时长',
+            unit: '小时',
+            limits: [24, 12],
+            values: [30, 24, 18, 12, 6],
+            sample: 18,
+            question: '不足 {limit} 取消，是否扣减课时？',
+            choices: ['不扣课时', '扣减 1 次'],
+            pass: '免费取消',
+            example: '提前 18 小时取消会怎样？',
+            match: '提前\\s*(\\d+)\\s*小时',
+          },
+          flows: [
+            {
+              title: '会员购买课包',
+              description:
+                '会员小林购买 10 次私教课，工作室收到款项后发放课包。',
+              reason: '先核对收款，再发放课包，避免把下单当成付款。',
+              steps: [
+                {
+                  role: '会员',
+                  verb: '提交',
+                  doc: '购课订单',
+                  target: '工作室',
+                  text: '小林选择 10 次私教课，按每次 200 元下单。',
+                  id: 'ORD-031',
+                  fields: {
+                    购买次数: '10 次',
+                    单价: '¥200',
+                    订单金额: '¥2,000',
+                  },
+                  note: '订单金额 = 10 × 200 元。下单不代表到账。',
+                  related: '课包权益',
+                },
+                {
+                  role: '工作室',
+                  verb: '出具',
+                  doc: '收款确认',
+                  target: '会员',
+                  text: '工作室核对实收金额与购课订单一致。',
+                  id: 'PAY-031',
+                  fields: {
+                    订单: 'ORD-031',
+                    实收金额: '¥2,000',
+                    付款人: '小林',
+                  },
+                  note: '实收金额来自收款确认，不从订单金额推断。',
+                  related: '课包权益',
+                },
+                {
+                  role: '工作室',
+                  verb: '发放',
+                  doc: '课包权益',
+                  target: '会员',
+                  text: '工作室按已收款的订单，为小林发放 10 次私教课权益。',
+                  id: 'PKG-008',
+                  fields: {
+                    会员: '小林',
+                    可用次数: '10 次',
+                    付款依据: 'PAY-031',
+                  },
+                  note: '课包初始次数取自购课订单。',
+                  related: '课包权益',
+                },
+              ],
+              kind: 'main',
+            },
+            {
+              title: '预约教练',
+              description:
+                '小林选择周教练的可用时段。工作室确认预约，此时课包仍有 10 次。',
+              reason: '预约确定的是教练和时段。课程还没发生，可用课时不变。',
+              steps: [
+                {
+                  role: '会员',
+                  verb: '提交',
+                  doc: '预约申请',
+                  target: '工作室',
+                  text: '小林预约 12 月 8 日下午两点的一节私教课。',
+                  id: 'REQ-026',
+                  fields: {
+                    教练: '周教练',
+                    上课时间: '12 月 8 日 14:00',
+                    课包: 'PKG-008',
+                  },
+                  note: '申请需要指定教练、时段和课包。',
+                  related: '课包权益',
+                },
+                {
+                  role: '工作室',
+                  verb: '出具',
+                  doc: '预约确认',
+                  target: '会员',
+                  text: '周教练在该时段有空，课包还有 10 次可用，预约成立。',
+                  id: 'BKG-026',
+                  fields: {
+                    课程时长: '60 分钟',
+                    可用次数: '10 次',
+                    教练: '周教练',
+                  },
+                  note: '预约只保留时段，不直接扣减课时。',
+                  related: '课包权益',
+                },
+              ],
+              kind: 'main',
+            },
+            {
+              title: '上课与课时核销',
+              description:
+                '会员按预约到课，教练确认课程完成后，工作室从课包中扣减 1 次。',
+              reason:
+                '材料约定“每次上课扣减一次课时”。预约成功不能证明已经上课，因此以教练的完课确认为核销依据。',
+              steps: [
+                {
+                  role: '会员',
+                  verb: '提交',
+                  doc: '到课记录',
+                  target: '教练',
+                  text: '小林按预约到场，周教练核对本次预约。',
+                  id: 'ATT-026',
+                  fields: {
+                    预约编号: 'BKG-026',
+                    会员: '小林',
+                    到课时间: '13:58',
+                  },
+                  note: '到课只证明会员到场，尚不能证明课程完成。',
+                  related: '课包权益',
+                },
+                {
+                  role: '教练',
+                  verb: '签发',
+                  doc: '完课确认',
+                  target: '工作室',
+                  text: '周教练在 15:00 确认小林完成了这节课。',
+                  id: 'CLS-026',
+                  fields: {
+                    教练: '周教练',
+                    上课时间: '14:00–15:00',
+                    实际时长: '60 分钟',
+                  },
+                  note: '完课确认对应同一笔预约 BKG-026。',
+                  related: '课包权益',
+                },
+                {
+                  role: '工作室',
+                  verb: '出具',
+                  doc: '课时核销单',
+                  target: '会员',
+                  text: '工作室核对周教练的完课确认，从小林的私教课包中扣减 1 次。',
+                  id: 'USE-026',
+                  fields: {
+                    会员: '小林',
+                    课包编号: 'PKG-008',
+                    本次核销: '1 次',
+                  },
+                  note: '扣减依据：完课确认 CLS-026 · 同一节课只核销一次。',
+                  changes: [
+                    ['课包权益', '剩余课时', '10 次', '9 次'],
+                    ['课程预约', '预约状态', '已确认', '已完成'],
+                  ],
+                  related: '课包权益',
+                },
+              ],
+              kind: 'main',
+            },
+            {
+              title: '取消预约',
+              description:
+                '小林在开课前 18 小时申请取消。免费取消窗口为至少 {limit}。',
+              reason: '取消是替代完课的分支，不能与完课重复核销。',
+              steps: [
+                {
+                  role: '会员',
+                  verb: '提交',
+                  doc: '取消申请',
+                  target: '工作室',
+                  text: '原定次日 14:00 的课程，小林于当日 20:00 申请取消。',
+                  id: 'CAN-026',
+                  fields: {
+                    预约: 'BKG-026',
+                    提前时长: '18 小时',
+                    免费窗口: '{limit}',
+                  },
+                  note: '按开课时间与申请时间的差计算。',
+                },
+                {
+                  role: '工作室',
+                  verb: '核对',
+                  doc: '取消结果',
+                  target: '会员',
+                  text: '核对本次申请：{result}。',
+                  id: 'RES-026',
+                  fields: {
+                    提前时长: '18 小时',
+                    免费窗口: '{limit}',
+                    处理结果: '{result}',
+                  },
+                  note: '窗口外的处理需由工作室确认。',
+                  decision: true,
+                },
+              ],
+              kind: 'branch',
+            },
+            {
+              title: '课包权益',
+              description:
+                '从课包本身看，购课使权益生效，预约不扣次，完课核销后余额减少。',
+              reason:
+                '课包余额只记录实际发生的变动。预约只核对权益，核销单才改变余额。',
+              steps: [
+                {
+                  role: '工作室',
+                  verb: '创建',
+                  doc: '课包权益',
+                  target: '会员',
+                  text: '以收款确认为依据，课包开始生效。',
+                  id: 'PKG-008',
+                  fields: {
+                    状态: '可使用',
+                    初始余额: '10 次',
+                    来源: 'PAY-031',
+                  },
+                  note: '对应第一幕 · 会员购买课包。',
+                  related: '会员购买课包',
+                },
+                {
+                  role: '工作室',
+                  verb: '核验',
+                  doc: '预约资格',
+                  target: '会员',
+                  text: '检查课包可用，预约不改变剩余课时。',
+                  id: 'BKG-026',
+                  fields: { 预约前: '10 次', 预约后: '10 次', 变动: '0 次' },
+                  note: '对应第二幕 · 预约教练。',
+                  related: '预约教练',
+                },
+                {
+                  role: '工作室',
+                  verb: '更新',
+                  doc: '课包余额',
+                  target: '会员',
+                  text: '核销单 USE-026 生效，课包仍可使用。',
+                  id: 'PKG-008',
+                  fields: { 核销前: '10 次', 变动: '−1 次', 核销后: '9 次' },
+                  note: '对应第三幕 · 上课与课时核销。',
+                  changes: [['课包权益', '剩余课时', '10 次', '9 次']],
+                  related: '上课与课时核销',
+                },
+              ],
+              kind: 'domain',
+            },
+          ],
+          events: [
+            ['get_modeling_bootstrap_context', '核对现有故事与课包权益', 0],
+            ['grow_contract', '建立购课与授课约定', 1],
+            ['grow_domain', '建立课包权益', 1],
+            ['grow_fulfillment', '关联预约、完课与核销', 1],
+            ['upsert_stories', '保存主线和取消分支', 2],
+            ['run_sensors', '核对主线演练结果', 3],
+          ],
+          replay: '课包从 10 次变为 9 次，与核销单一致。',
+        },
+        {
+          name: '远山制造采购',
+          journey: '采购与分批交付',
+          source:
+            '采购 100 件轴承，允许分批交货。按验收合格数入库，单批至少 40 件可直接入库。',
+          participants: {
+            采购方: '远山制造',
+            供货方: '恒川机电',
+            仓管员: '陈卓',
+            质检员: '李妍',
+          },
+          rule: {
+            name: '直接入库门槛',
+            metric: '本批合格数',
+            unit: '件',
+            limits: [40, 30],
+            values: [60, 40, 35, 30, 20],
+            sample: 35,
+            question: '单批不足 {limit} 时，如何处理？',
+            choices: ['合并下批验收', '提交人工复核'],
+            pass: '直接入库',
+            example: '合格 35 件怎么处理？',
+            match: '合格\\s*(\\d+)\\s*件',
+          },
+          flows: [
+            {
+              title: '确认采购订单',
+              description: '采购方订购 100 件轴承，供货方确认分批交付。',
+              reason: '订单约定总量，不能据此认定已经收货。',
+              steps: [
+                {
+                  role: '采购方',
+                  verb: '签发',
+                  doc: '采购订单',
+                  target: '供货方',
+                  text: '远山向恒川订购 100 件轴承。',
+                  id: 'PO-510',
+                  fields: { 物料: '轴承', 订购数: '100 件', 单价: '¥80' },
+                  note: '订单明确允许分批交付。',
+                },
+                {
+                  role: '供货方',
+                  verb: '回传',
+                  doc: '接单确认',
+                  target: '采购方',
+                  text: '恒川安排首批发货 60 件。',
+                  id: 'ACK-510',
+                  fields: { 关联订单: 'PO-510', 首批: '60 件', 待发: '40 件' },
+                  note: '发货计划不作为入库依据。',
+                },
+              ],
+              kind: 'main',
+            },
+            {
+              title: '首批验收入库',
+              description:
+                '首批 60 件轴承全部验收合格。仓管员按验收单入库，剩余 40 件待交。',
+              reason:
+                '发货不等于入库。按本批验收合格数更新库存和订单待交数量。',
+              steps: [
+                {
+                  role: '质检员',
+                  verb: '签发',
+                  doc: '验收单',
+                  target: '仓管员',
+                  text: '李妍核验首批到货的 60 件轴承，全部合格。',
+                  id: 'QC-051',
+                  fields: {
+                    批次: 'B-01',
+                    实收数量: '60 件',
+                    合格数量: '60 件',
+                  },
+                  note: '验收合格数不得超过本批实收数。',
+                  related: '轴承库存',
+                },
+                {
+                  role: '仓管员',
+                  verb: '登记',
+                  doc: '入库单',
+                  target: '采购方',
+                  text: '陈卓依据验收单将 60 件轴承记入可用库存。',
+                  id: 'IN-051',
+                  fields: { 物料: '轴承', 批次: 'B-01', 本次入库: '60 件' },
+                  note: '依据验收单 QC-051，仅入账本批合格数量。',
+                  changes: [
+                    ['轴承库存', '可用数量', '120 件', '180 件'],
+                    ['采购订单', '待交数量', '100 件', '40 件'],
+                  ],
+                  related: '轴承库存',
+                },
+              ],
+              kind: 'main',
+            },
+            {
+              title: '小批量交付',
+              description:
+                '另一个示例：首批只验收合格 35 件，直接入库门槛为 {limit}。',
+              reason: '门槛按单批合格数判断，不使用订单总量。',
+              steps: [
+                {
+                  role: '质检员',
+                  verb: '提交',
+                  doc: '小批验收单',
+                  target: '采购方',
+                  text: '本批合格 35 件，处理结果：{result}。',
+                  id: 'QC-052',
+                  fields: {
+                    合格数: '35 件',
+                    入库门槛: '{limit}',
+                    处理结果: '{result}',
+                  },
+                  note: '仅推演替代路径，不计入主线库存。',
+                  decision: true,
+                },
+              ],
+              kind: 'branch',
+            },
+            {
+              title: '轴承库存',
+              description: '按实际入库单逐笔增加可用库存。',
+              reason: '验收合格后，仓管员登记入库才改变库存。',
+              steps: [
+                {
+                  role: '仓管员',
+                  verb: '登记',
+                  doc: '库存流水',
+                  target: '采购方',
+                  text: '按入库单 IN-051 增加可用库存。',
+                  id: 'INV-051',
+                  fields: { 物料: '轴承', 来源: 'IN-051', 变动: '+60 件' },
+                  note: '库存流水追溯至已验收的入库单。',
+                  changes: [['轴承库存', '可用数量', '120 件', '180 件']],
+                  related: '首批验收入库',
+                },
+              ],
+              kind: 'domain',
+            },
+          ],
+          events: [
+            ['get_modeling_bootstrap_context', '核对采购订单与已有库存', 0],
+            ['grow_contract', '登记分批交货约定', 1],
+            ['grow_fulfillment', '关联验收单与入库单', 1],
+            ['trace_evidence', '追溯入库数量来源', 1],
+            ['upsert_stories', '保存主线和小批量分支', 2],
+            ['run_sensors', '核对首批入库结果', 3],
+          ],
+          replay:
+            '本批入库 60 件，库存从 120 件变为 180 件，订单尚待交付 40 件。',
+        },
+      ];
+      const sessions = examples.map(() => ({
+        phase: 1,
+        engineering: false,
+        history: [],
+        choice: null,
+        variant: 0,
+        conversations: new Map(),
+      }));
+      let state,
+        example,
+        rule,
+        flows,
+        titles,
+        participants,
+        mainFlows,
+        primary,
+        branch,
+        conversations;
+      function selectExample(index) {
+        state = sessions[index];
+        example = examples[index];
+        ({ rule, flows, participants } = example);
+        conversations = state.conversations;
+        titles = flows.map((f) => f.title);
+        mainFlows = flows.filter((f) => f.kind === 'main');
+        primary = flows.indexOf(mainFlows.at(-1));
+        branch = flows.findIndex((f) => f.kind === 'branch');
+        if (state.story === undefined) choose(primary);
+        if ($('tools')) {
+          $('tools').open = false;
+          $('decisions').open = false;
+        }
+        $('readOnly').setAttribute('aria-pressed', String(!!state.readOnly));
+        render();
+        setChat(matchMedia('(min-width:991px)').matches);
+      }
+      function choose(i) {
+        state.story = i;
+        state.step = flows[i].steps.length - 1;
+      }
+      const limit = (variant = state.variant) =>
+        rule.limits[variant] + ' ' + rule.unit;
+      const outcome = (value, variant = state.variant) =>
+        value >= rule.limits[variant] ? rule.pass : (state.choice ?? '待确认');
+      const fillText = (text) =>
+        text
+          .replaceAll('{limit}', limit())
+          .replaceAll('{result}', outcome(rule.sample));
+      function changeTable(changes) {
+        const rows = changes?.filter(
+          ([, , before, after]) =>
+            before != null && after != null && before !== after,
+        );
+        if (!rows?.length) return '';
+        return `<div class="changes"><table><caption>业务状态变化</caption><thead><tr>${['业务对象', '字段', '变化前', '变化后'].map((x) => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(([object, field, before, after]) => `<tr><th scope="row">${object}</th><td>${field}</td><td>${before}</td><td>${after}</td></tr>`).join('')}</tbody></table></div>`;
+      }
+      const edge = (label) => `<div class="edge"><span>${label}</span></div>`;
+      function graph(steps) {
+        const { story, step, phase } = state;
+        const active = phase === 0 ? -1 : step;
+        const range = $('range');
+        range.options[0].disabled = active < 0;
+        range.value = active < 0 ? 'story' : range.dataset.preferred || 'step';
+        const single = range.value === 'step';
+        $('graphCount').textContent =
+          phase === 0
+            ? '构想 · 尚未写入'
+            : single
+              ? `第 ${active + 1} / ${steps.length} 步`
+              : `共 ${steps.length} 步`;
+        const actor = (role) =>
+          `<div><div class="graphNode person">${icon('user')}${participants[role]}</div>${edge('扮演')}<div class="graphNode actor">${role}</div></div>`;
+        const proof = (row, i) => {
+          const label = `<b class="row">${icon('file')}${row.doc}</b><small>${single ? row.id : row.role + ' → ' + row.target}</small>`;
+          return phase === 0
+            ? `<div class="graphNode proof proofNode">${label}</div>`
+            : button(
+                'focus' + i,
+                label,
+                'graphNode proof proofNode',
+                `aria-current="${active === i}" title="定位到第 ${i + 1} 步"`,
+              );
+        };
+        const row = steps[active];
+        const content = single
+          ? `<div class="actors">${actor(row.role)}${actor(row.target)}</div><div class="join"></div>${edge(row.role + ' → ' + row.target)}${proof(row, active)}`
+          : steps
+              .map((item, i) => (i ? edge('下一步') : '') + proof(item, i))
+              .join('');
+        $('diagram').innerHTML =
+          `<div class="boundary"><h3>${titles[story]}</h3>${content}</div>`;
+        $('graphInfo').innerHTML = single
+          ? `<b class="row">${icon('route')}本步依据</b><p>${row.note}</p>${button('explain', '在对话中追问 ' + icon('arrow'))}`
+          : `<b>${phase === 0 ? '拟定故事' : '步骤关联'}</b><p>${flows[story].reason}</p>`;
+      }
+      $('range').onchange = () => {
+        $('range').dataset.preferred = $('range').value;
+        graph(flows[state.story].steps);
+      };
+      $('graphLabel').innerHTML = icon('route') + '伴随四色图';
+      $('glossary').onclick = () => {
+        const { title, description, steps } = flows[state.story];
+        dialog(
+          title + ' · 概念词典',
+          `<p>${fillText(description)}</p>${steps.map(({ role, doc, id, note }) => `<h3>${doc} · ${id}</h3><p>${role}：${note}</p>`).join('')}`,
+        );
+      };
+      function render() {
+        const { phase: p, story: s, step: k, engineering: eng } = state;
+        const plan = p === 0,
+          review = p === 3,
+          done = p >= 2,
+          known = state.choice !== null;
+        const flow = flows[s],
+          { steps, kind } = flow;
+        const main = kind === 'main',
+          revising = s === branch && state.history.length > 0;
+        const ruleQuestion = fillText(rule.question);
+        graph(steps);
+        $('phase').selectedIndex = p;
+        $('lens').innerHTML = ['业务视角', '工程视角']
+          .map((t, i) =>
+            button(
+              'lens' + i,
+              icon(i ? 'code' : 'book') + t,
+              '',
+              `aria-pressed="${eng === !!i}"`,
+            ),
+          )
+          .join('');
+        const nav = (i, lead, tail = '') =>
+          button(
+            'story' + i,
+            lead + `<span class="grow">${titles[i]}</span>` + tail,
+            'navItem',
+            `aria-current="${i === s}"`,
+          );
+        const groups = [
+          ['main', example.journey],
+          ['branch', '分支故事'],
+          ['domain', '领域生命周期'],
+        ];
+        $('rail').innerHTML =
+          '<h2>故事导航</h2>' +
+          groups
+            .map(([type, label]) => {
+              const items = flows.filter((f) => f.kind === type);
+              return items.length
+                ? `<section><p class="navLabel">${label}</p>${items
+                    .map((item, j) => {
+                      const i = flows.indexOf(item);
+                      if (type === 'main')
+                        return nav(
+                          i,
+                          `<span class="no">${n(j)}</span>`,
+                          plan
+                            ? icon('circle', 'muted')
+                            : !done && i === primary
+                              ? icon('dot', 'blue')
+                              : icon('check', 'ok'),
+                        );
+                      return type === 'branch'
+                        ? nav(
+                            i,
+                            icon('branch'),
+                            known ? icon('check', 'ok') : icon('help', 'amber'),
+                          )
+                        : nav(i, icon('box'));
+                    })
+                    .join('')}</section>`
+                : '';
+            })
+            .join('') +
+          `<section class="rule">${button('review', icon('inbox') + `<span class="grow">${known ? '已确认口径' : '待确认收件箱'}</span>` + (known ? icon('check', 'ok') : '<span class="count">1</span>'), 'navItem')}</section><div class="source"><b class="row">${icon('file')}原始业务描述</b><p>${example.source}</p></div>`;
+        const status = revising
+          ? '修订预览'
+          : plan
+            ? '故事构想'
+            : !done
+              ? '草稿预览'
+              : kind === 'branch' && !known
+                ? '待确认'
+                : review || !main
+                  ? '已保存'
+                  : '已保存 · 演练中';
+        const stageHeading = main
+          ? '第 ' + (mainFlows.indexOf(flow) + 1) + ' 幕'
+          : groups.find(([type]) => type === kind)[1];
+        const cards = steps
+          .map(
+            (
+              {
+                role,
+                verb,
+                doc,
+                target,
+                text,
+                id,
+                fields,
+                note,
+                decision,
+                changes,
+                related,
+              },
+              i,
+            ) => {
+              const open = k === i;
+              const unresolved = decision && outcome(rule.sample) === '待确认';
+              const replayed =
+                done &&
+                main &&
+                (review || s !== primary || i < steps.length - 1);
+              return `<li class="step ${open ? 'current' : ''}"><span class="stepNo">${n(i)}</span><article class="sheet">${button('step' + i, `<span class="group"><span class="role">${icon('user')}${role}</span>${verb}<span class="doc">${icon('file')}${doc}</span><span class="row muted">${icon('arrow')}${target}</span></span><span class="row small">${unresolved ? '待确认' : replayed ? icon('check', 'ok') + '已回放' : open ? '预览' : ''}${icon(open ? 'up' : 'down')}</span>`, 'stepHead spread', `aria-expanded="${open}"`)}${
+                open
+                  ? `<div class="stepBody"><p>${fillText(text)}</p><div class="receipt"><div class="receiptTop spread"><b class="row">${icon('file')}凭证示例</b><span class="muted">${id}　·　模拟数据</span></div><div class="fields">${Object.entries(
+                      fields,
+                    )
+                      .map(
+                        ([key, value]) =>
+                          `<div><small>${key}</small><strong>${fillText(value)}</strong></div>`,
+                      )
+                      .join(
+                        '',
+                      )}</div>${changeTable(changes)}<p class="receiptFoot row">${icon('route')}${note}</p></div>${eng ? `<p class="hint"><code>story[${s}].steps[${i}] · ${id}</code></p>` : ''}<div class="stepActions spread">${button('explain', icon('help') + '查看建模依据')}${related ? button('related', '查看关联对象 · ' + related + icon('arrow')) : button('compare', '对照业务条件 ' + icon('arrow'))}</div></div>`
+                  : ''
+              }</article></li>`;
+            },
+          )
+          .join('');
+        const next = main
+          ? (mainFlows[mainFlows.indexOf(flow) + 1] ?? flows[branch])
+          : flows[primary];
+        $('stage').innerHTML =
+          `<div class="intro"><div class="spread top"><span class="row">${icon('book')}${example.journey} ${icon('right')} ${stageHeading}</span>${button('compare', icon('branch') + '场景推演', 'btn')}</div><div class="group"><h1>${flow.title}</h1><span class="pill ${done && !revising ? 'ok' : ''}">${status}</span></div><p>${fillText(flow.description)}</p></div>
+<div class="script"><div class="caption spread"><span>${plan ? '拟定故事结构 · 尚未写入' : steps.length + ' 个步骤 · 故事剧本'}</span><span>${revising ? '本地修订 · 尚未回放' : plan ? '按业务材料规划' : '演练数据仅供核对'}</span></div>${plan ? `<article class="sheet plan"><h3>拟定的业务顺序</h3><p>${steps.map((x) => x.role + x.verb + x.doc).join(' → ')}</p><p class="hint">${flow.reason}</p></article>` : `<ol class="timeline">${cards}</ol><div class="stageFooter spread"><span class="muted">${main ? '接下来' : '返回主线'}</span>${button('story' + flows.indexOf(next), next.title + icon('arrow'))}</div>`}</div>`;
+        if (state.history.length) {
+          const previous = state.history.at(-1);
+          const diff =
+            previous.variant === state.variant
+              ? `${previous.choice ?? '待确认'} → ${state.choice}`
+              : `${rule.name}：${limit(previous.variant)} → ${limit()}`;
+          $('rail')
+            .querySelector('.rule')
+            .insertAdjacentHTML(
+              'beforeend',
+              `<div class="hint"><small>${diff}</small><br>${button('undo', icon('reset') + '撤回上次修改')}</div>`,
+            );
+        }
+        const tools = example.events.filter(([, , phase]) => phase <= p);
+        const topic = revising
+          ? flow.title + ' · 修订预览'
+          : [
+              example.journey + ' · 故事构想',
+              '起草 · ' + titles[primary],
+              '演练 · ' + titles[primary],
+              '主线已完成离线演练',
+            ][p];
+        const entries = (plan ? mainFlows.slice(0, 1) : mainFlows).map((f) => [
+          f.title,
+          f.reason,
+          flows.indexOf(f),
+        ]);
+        const targetSteps = flows[primary].steps;
+        if (done)
+          entries.push([
+            '核对演练结果',
+            review
+              ? example.replay
+              : `已回放前 ${targetSteps.length - 1} 步，正在核对${targetSteps.at(-1).doc}。`,
+            primary,
+          ]);
+        if (revising)
+          entries.push([
+            '复核分支',
+            `${rule.metric} ${rule.sample} ${rule.unit}：${outcome(rule.sample)}。修订后的分支尚未回放。`,
+            branch,
+          ]);
+        const [, reason] = entries.at(-1);
+        const actionText = ['开始起草', '演练故事', '完成演练', '修订业务条件'][
+          p
+        ];
+        const showTools = eng || $('tools')?.open;
+        const showPast = $('decisions')?.open && !review;
+        $('phaseButtons').innerHTML =
+          button(
+            'back',
+            icon('right'),
+            'icon muted',
+            `aria-label="上一步" title="上一步" style="transform:rotate(180deg)" ${plan ? 'disabled' : ''}`,
+          ) +
+          button(
+            review ? 'compare' : 'next',
+            actionText + icon(review ? 'branch' : 'arrow'),
+            'btn primary',
+          );
+        $('compactStatus').innerHTML =
+          icon(review && !revising ? 'check' : 'dot') +
+          `<span class="grow">${topic}</span>` +
+          (known ? '' : `<span class="amber">1 项待确认</span>`) +
+          icon('up');
+        $('progress').innerHTML =
+          `<div class="spread"><div class="row lead">${icon(review && !revising ? 'check' : 'dot', review && !revising ? 'ok' : 'blue')}${topic}</div>${revising ? button('undo', '撤回上次修改') : plan ? '' : button('locate', '定位第 ' + targetSteps.length + ' 步 ' + icon('arrow'))}</div>
+          <p class="reason">${reason}</p>
+          <div class="question row ${known ? 'resolved' : ''}">${icon(known ? 'check' : 'help')}<span class="grow">${known ? '已确认' : '待确认'} · ${ruleQuestion}${known ? ' ' + state.choice : ''}</span>${button('review', (known ? '修改口径' : '确认业务口径') + icon('arrow'))}</div>
+          <div class="trail"><details id="decisions" ${showPast ? 'open' : ''}><summary>${icon('right')}建模过程 · ${entries.length} 项判断</summary>
+          <ol class="log">${entries
+            .map(([title, copy, target], i) => {
+              const last = i === entries.length - 1;
+
+              const active = last && (!review || revising);
+              return `<li>${icon(active ? 'dot' : 'check', active ? 'blue' : 'ok')}<b>${title}</b><p>${copy}</p>${button('story' + target, '查看' + titles[target] + icon('arrow'))}</li>`;
+            })
+            .join('')}</ol></details>
+          <details id="tools" ${showTools ? 'open' : ''}><summary>${icon('right')}技术详情 · ${tools.length} 次工具调用</summary>${tools.map(([name, result]) => `<div class="tool"><code>${name}</code><small>${result}</small></div>`).join('')}</details></div>`;
+        $('status').textContent =
+          topic + '，当前查看' + titles[s] + '，' + status;
+        showContext();
+      }
+      function dialog(title, body, actions = '') {
+        $('modal').innerHTML =
+          `<div class="spread"><h2 id="dialogTitle">${title}</h2>${button('close', icon('close'), 'icon', 'aria-label="关闭"')}</div>${body}<div class="end group">${button('close', actions ? '取消' : '关闭', 'btn')}${actions}</div>`;
+        if (!$('modal').open) $('modal').showModal();
+      }
+      function compare() {
+        const other = 1 - state.variant;
+        dialog(
+          '业务条件对照',
+          `<p>${rule.name}：${limit()} → ${limit(other)}。达到门槛即适用，未确认的结果不作推断。</p><table><thead><tr><th scope="col">${rule.metric}</th><th scope="col">当前 · ${limit()}</th><th scope="col">拟改 · ${limit(other)}</th></tr></thead><tbody>${rule.values.map((value) => `<tr><th scope="row">${value} ${rule.unit}</th><td>${outcome(value)}</td><td class="${outcome(value) !== outcome(value, other) ? 'blue' : ''}">${outcome(value, other)}</td></tr>`).join('')}</tbody></table><p class="small">只修订「${titles[branch]}」示例，不变更主线演练结果。</p>`,
+          button('revise', '改为 ' + limit(other), 'btn primary'),
+        );
+      }
+      function action(act) {
+        const { story: s, step: k, phase: p } = state;
+        if (act === 'close') return $('modal').close();
+        if (act === 'review')
+          return dialog(
+            '确认业务口径',
+            `<p>${fillText(rule.question)} 仅在本案例中生效。</p>${rule.choices.map((text, i) => `<label class="option"><input type="radio" name="choice" value="${i}" ${state.choice === text ? 'checked' : ''}> ${text}</label>`).join('')}<p id="error" role="alert" class="amber"></p>`,
+            button('confirm', '确认并查看分支', 'btn primary'),
+          );
+        if (act === 'explain') {
+          return submitQuestion(`为什么需要${flows[s].steps[k].doc}？`);
+        }
+        if (act === 'compare') return compare();
+        if (act === 'reset')
+          return dialog(
+            '重置演示？',
+            '<p>清除当前案例的对话与修订，恢复原始业务条件。其他案例不受影响。</p>',
+            button('restart', '重置演示', 'btn primary'),
+          );
+        if (act === 'confirm' || act === 'revise') {
+          const selected = $('modal').querySelector(':checked');
+          if (act === 'confirm' && !selected) {
+            $('error').textContent = '请选择一种处理方式。';
+            return;
+          }
+          state.history.push({ variant: state.variant, choice: state.choice });
+          if (act === 'confirm') state.choice = rule.choices[selected.value];
+          else state.variant = 1 - state.variant;
+          $('modal').close();
+          choose(branch);
+        } else if (act === 'undo') {
+          Object.assign(state, state.history.pop());
+          choose(branch);
+        } else if (act === 'restart') {
+          $('modal').close();
+          conversations.clear();
+          delete $('range').dataset.preferred;
+          if ($('dock').classList.contains('large')) $('enlarge').click();
+          $('tools').open = false;
+          $('decisions').open = false;
+          $('readOnly').setAttribute('aria-pressed', 'false');
+          Object.assign(state, {
+            variant: 0,
+            choice: null,
+            readOnly: false,
+            phase: 0,
+            history: [],
+            engineering: false,
+          });
+          choose(flows.indexOf(mainFlows[0]));
+        } else if (
+          act === 'back' ||
+          act === 'next' ||
+          act.startsWith('phase')
+        ) {
+          state.phase =
+            act === 'back'
+              ? p - 1
+              : act === 'next'
+                ? p + 1
+                : Number(act.slice(5));
+          choose(state.phase ? primary : flows.indexOf(mainFlows[0]));
+        } else if (act.startsWith('story')) choose(Number(act.slice(5)));
+        else if (act.startsWith('focus')) state.step = Number(act.slice(5));
+        else if (act.startsWith('step')) {
+          const i = Number(act.slice(4));
+          state.step = k === i ? -1 : i;
+        } else if (act.startsWith('lens')) state.engineering = act === 'lens1';
+        else if (act === 'locate') choose(primary);
+        else if (act === 'related') {
+          choose(titles.indexOf(flows[s].steps[k].related));
+          const linked = flows[state.story].steps.findIndex(
+            (x) => x.related === titles[s],
+          );
+          if (linked !== -1 && flows[state.story].kind === 'domain')
+            state.step = linked;
+        }
+        const activePanel = document.activeElement?.closest('nav,main,aside');
+        const follow = document.activeElement?.dataset.act === act;
+        const advance =
+          act === 'back' ||
+          act === 'next' ||
+          act === 'restart' ||
+          act.startsWith('phase');
+        if (act.startsWith('lens') && $('tools'))
+          $('tools').open = state.engineering;
+        render();
+        if (advance || act === 'lens1') {
+          setChat(true);
+          if (act === 'lens1') $('tools').scrollIntoView({ block: 'nearest' });
+          else $('messages').scrollTop = 0;
+        }
+        if (follow)
+          (activePanel || document)
+            .querySelector(`[data-act="${act}"]`)
+            ?.focus({ preventScroll: true });
+        if (!act.startsWith('lens'))
+          $('stage')
+            .querySelector('.current')
+            ?.scrollIntoView({ block: 'nearest' });
+        if (
+          matchMedia('(max-width:990px)').matches &&
+          !act.startsWith('step')
+        ) {
+          if (
+            act.startsWith('focus') ||
+            act === 'locate' ||
+            act.startsWith('story')
+          )
+            setChat(false);
+          $('stage').scrollIntoView();
+        }
+      }
+      const input = $('question');
+      const scopeKey = () =>
+        `${state.story}:${state.phase === 0 ? -1 : state.step}`;
+      const readOnly = () =>
+        $('readOnly').getAttribute('aria-pressed') === 'true';
+      function contextTitle(key) {
+        const [story, step] = key.split(':').map(Number);
+        return step < 0 ? titles[story] : flows[story].steps[step].doc;
+      }
+      function setChat(open) {
+        $('thread').hidden = !open;
+        $('compactStatus').setAttribute('aria-expanded', String(open));
+        const label = open ? '收起对话' : '展开对话';
+        $('toggleChat').setAttribute('aria-expanded', String(open));
+        $('toggleChat').setAttribute('aria-label', label);
+        $('toggleChat').title = label;
+        if (open) {
+          $('messages').scrollTop = $('replies').childElementCount
+            ? $('messages').scrollHeight
+            : 0;
+          if (matchMedia('(min-width:991px)').matches)
+            $('stage')
+              .querySelector('.current')
+              ?.scrollIntoView({ block: 'nearest' });
+        }
+      }
+      function showContext() {
+        const key = scopeKey(),
+          s = state.story;
+        const thread = conversations.get(key);
+        const steps = flows[s].steps;
+        $('scope').replaceChildren(new Option(titles[s], -1));
+        if (state.phase !== 0)
+          steps.forEach((row, i) => $('scope').add(new Option(row.doc, i)));
+        $('scope').value = key.split(':')[1];
+        updateRecent();
+        input.value = thread?.draft ?? '';
+        input.placeholder = readOnly()
+          ? '继续追问，不修改故事…'
+          : '询问 AI，或描述修改意见…';
+        $('send').disabled = !input.value.trim();
+        const log = $('replies');
+        log.replaceChildren();
+        function message(cls, text) {
+          const p = document.createElement('p');
+          p.className = cls;
+          p.textContent = text;
+          log.append(p);
+        }
+        if (thread?.turns.length)
+          message('small', `追问 · ${contextTitle(key)} · 本地示例`);
+        for (const { question, answer, proposal } of thread?.turns ?? []) {
+          message('ask', question);
+          message('reply', answer);
+          if (proposal && !readOnly())
+            log.insertAdjacentHTML(
+              'beforeend',
+              button('compare', '对照业务条件 ' + icon('arrow')),
+            );
+        }
+        const suggestions = ['这一步的依据是什么？', rule.example];
+        if (!readOnly()) suggestions.push('建模操作');
+        $('suggestions').replaceChildren(
+          ...suggestions.map((label, i) => {
+            const b = document.createElement('button');
+            b.className = 'btn';
+            b.textContent = label;
+            b.onclick = () => {
+              if (i === 2)
+                return dialog(
+                  '建模操作',
+                  `<p>对照「${rule.name}」或确认分支中的待定事项。</p>`,
+                  button('compare', '场景推演', 'btn') +
+                    button('review', '确认业务口径', 'btn primary'),
+                );
+              submitQuestion(label);
+            };
+            return b;
+          }),
+        );
+        $('messages').scrollTop = log.childElementCount
+          ? $('messages').scrollHeight
+          : 0;
+      }
+      function updateRecent() {
+        $('recent').replaceChildren(new Option('最近对话', ''));
+        for (const [id, entry] of conversations) {
+          if (entry.turns.length || entry.draft)
+            $('recent').add(
+              new Option(contextTitle(id) + (entry.draft ? ' · 草稿' : ''), id),
+            );
+        }
+        $('recent').disabled = $('recent').length === 1;
+      }
+      function conversation() {
+        const key = scopeKey();
+        if (!conversations.has(key))
+          conversations.set(key, { draft: '', turns: [] });
+        return conversations.get(key);
+      }
+      function submitQuestion(question) {
+        if (!question) return;
+        const thread = conversation(),
+          s = state.story,
+          k = state.step;
+        const step = state.phase === 0 || k < 0 ? null : flows[s].steps[k];
+        const change = /修改|改成|改为|调整/.test(question);
+        const proposal = change && !readOnly();
+        const sample = question.match(new RegExp(rule.match));
+        let answer;
+        if (change && readOnly())
+          answer = '当前为只读提问，未修改故事。关闭只读提问后可使用建模操作。';
+        else if (proposal)
+          answer = `未修改故事。当前示例支持对照「${rule.name}」的两个方案，请核对后再修订。`;
+        else if (sample)
+          answer = `${rule.metric} ${sample[1]} ${rule.unit}：${outcome(Number(sample[1]))}。当前${rule.name}为 ${limit()}。`;
+        else if (/依据|为什么|凭证|怎么/.test(question))
+          answer = step
+            ? fillText(step.text) + ' ' + step.note
+            : flows[s].reason;
+        else
+          answer =
+            '这条消息只保留在本次演示对话里，未修改故事。可用下方示例问题体验凭证追问和取消推演。';
+        thread.turns.push({ question, answer, proposal });
+        showContext();
+        setChat(true);
+        input.focus({ preventScroll: true });
+      }
+      $('scope').onchange = () => {
+        action('step' + $('scope').value);
+        setChat(true);
+      };
+      $('recent').onchange = () => {
+        if (!$('recent').value) return;
+        const [s, k] = $('recent').value.split(':').map(Number);
+        if (state.phase === 0 && k >= 0) state.phase = 1;
+        state.story = s;
+        state.step = k;
+        render();
+        setChat(true);
+      };
+      $('readOnly').onclick = () => {
+        state.readOnly = !readOnly();
+        $('readOnly').setAttribute('aria-pressed', String(state.readOnly));
+        showContext();
+      };
+      $('progress').addEventListener('click', (event) => {
+        const summary = event.target.closest('summary');
+        if (!summary) return;
+        const details = summary.parentElement;
+        details.addEventListener(
+          'toggle',
+          () => {
+            if (!details.isConnected) return;
+            const messages = $('messages');
+            messages.scrollTop = details.open
+              ? messages.scrollTop +
+                summary.getBoundingClientRect().top -
+                messages.getBoundingClientRect().top -
+                6
+              : 0;
+          },
+          { once: true },
+        );
+      });
+      $('chatLabel').innerHTML = icon('spark') + 'AI 对话';
+      $('compactStatus').onclick = () => {
+        setChat(true);
+        $('messages').scrollTop = 0;
+      };
+      $('enlarge').innerHTML = icon('maximize');
+      $('enlarge').onclick = () => {
+        const large = $('dock').classList.toggle('large');
+        $('enlarge').setAttribute('aria-pressed', String(large));
+        $('enlarge').title = large ? '恢复大小' : '展开阅读';
+        $('enlarge').setAttribute('aria-label', $('enlarge').title);
+      };
+      $('toggleChat').innerHTML = icon('chat');
+      $('toggleChat').title = '展开对话';
+      $('send').innerHTML = icon('send');
+      $('collapse').innerHTML = icon('down');
+      $('aiMark').innerHTML = icon('spark');
+      $('toggleChat').onclick = () => setChat($('thread').hidden);
+      $('collapse').onclick = () => {
+        setChat(false);
+        $('toggleChat').focus();
+      };
+      input.onfocus = () => setChat(true);
+      input.oninput = () => {
+        const entry = conversation();
+        const toggle = !!entry.draft !== !!input.value;
+        entry.draft = input.value;
+        if (toggle) updateRecent();
+        $('send').disabled = !input.value.trim();
+      };
+      input.onkeydown = (e) => {
+        if (
+          e.key !== 'Enter' ||
+          e.shiftKey ||
+          e.isComposing ||
+          e.keyCode === 229
+        )
+          return;
+        e.preventDefault();
+        $('composer').requestSubmit();
+      };
+      $('composer').onsubmit = (e) => {
+        e.preventDefault();
+        const question = input.value.trim();
+        if (!question) return;
+        conversation().draft = '';
+        submitQuestion(question);
+      };
+      document.addEventListener('keydown', (e) => {
+        if ($('modal').open || e.isComposing) return;
+        if (e.key === 'Escape' && !$('thread').hidden) {
+          $('collapse').click();
+          return;
+        }
+        if (
+          ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') ||
+          (e.key === '/' && !e.target.matches('textarea,input,select'))
+        ) {
+          e.preventDefault();
+          setChat(true);
+          input.focus();
+        }
+      });
+      $('brand').innerHTML = icon('layers') + 'Evidence';
+      $('reset').innerHTML = icon('reset');
+      $('phase').onchange = (e) => action('phase' + e.target.selectedIndex);
+      document.addEventListener('click', (event) => {
+        const el = event.target.closest('button[data-act]');
+        if (el) action(el.dataset.act);
+      });
+      examples.forEach((data, index) =>
+        $('example').add(new Option(data.name, index)),
+      );
+      $('example').onchange = () => selectExample($('example').selectedIndex);
+      selectExample($('example').selectedIndex);
+    </script>
+  </body>
+</html>
