@@ -2,6 +2,10 @@ import {
   createEmptyDomainModel,
   type DomainModelDocument,
 } from '@evidence/schema';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
 import { executeOperator, type OperatorCommand } from '@evidence/model-session';
 import { operatorContracts } from '@evidence/model-session/contracts';
 import { describe, expect, it } from 'vitest';
@@ -267,6 +271,31 @@ describe('batch preflight and commit parity', () => {
       expect(session.getSnapshot()).toEqual(before);
     },
   );
+
+  it('retains the offending input path but redacts raw model validation details', async () => {
+    const { session, preflight, tool } = setup(createProcurementModel());
+    for (const field of ['id', 'signed_at']) {
+      const story = createPaymentStory();
+      story.steps[0]!.values = { quantity: 1, [field]: 'private-value' };
+      const operator = 'upsert_stories';
+      const input = { stories: [{ kind: 'fulfillment', story }] };
+      for (const result of [
+        await preflight.run({ operator, input }),
+        await tool(operator).run(input),
+      ]) {
+        expect(result.isError).toBe(true);
+        expect(result.value).toMatchObject({
+          error: 'OPERATION_FAILED',
+          diagnostic: {
+            code: 'story.value',
+            inputPath: ['stories', 0, 'story', 'steps', 0, 'values', field],
+          },
+        });
+        expect(result.text).not.toMatch(/private-value|domain model issue/);
+      }
+    }
+    expect(session.getSnapshot()).toMatchObject({ revision: 4, history: [] });
+  });
 
   it('validates repaired same-batch references without persisting, then saves with production identities', async () => {
     const { session, tool, preflight } = setup(createEmptyDomainModel());

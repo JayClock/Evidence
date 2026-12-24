@@ -14,6 +14,7 @@ import {
   type SensorReport,
 } from '@evidence/model-core';
 import {
+  DomainModelValidationError,
   JsonPatchSchema,
   strictValidateDomainModel,
   type DomainModelDocument,
@@ -199,9 +200,13 @@ export function createInProcessMcpSession(options: SessionOptions) {
         },
       };
     } catch (error) {
+      const diagnostic = operatorDiagnosticOf(error);
+      // A field diagnostic can cross the MCP boundary without the raw values.
+      if (source === 'mcp' && error instanceof DomainModelValidationError)
+        return rejected('OPERATION_FAILED', diagnostic);
       return rejected(
         error instanceof Error ? error.message : '模型补丁提交失败。',
-        operatorDiagnosticOf(error),
+        diagnostic,
       );
     }
   }
