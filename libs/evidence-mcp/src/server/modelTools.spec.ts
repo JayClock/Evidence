@@ -127,15 +127,65 @@ describe('shared model tool registry', () => {
     expect(commitOperator).not.toHaveBeenCalled();
   });
   it.each([
-    'missing',
-    'error',
-    'partial',
-    'passed',
-    'stale',
-    'blocked',
-  ] as const)(
-    'reports the actual status of a %s story write',
-    async (state) => {
+    {
+      state: 'missing',
+      checkStatus: 'unavailable',
+      reasonCode: 'missing-report',
+      replay: 'unverified',
+      verdict: '没有收到检查报告。',
+    },
+    {
+      state: 'error',
+      checkStatus: 'unavailable',
+      reasonCode: 'check-error',
+      replay: 'unverified',
+      verdict: '检查未能执行',
+    },
+    {
+      state: 'unchecked',
+      checkStatus: 'unavailable',
+      reasonCode: 'unverified-revision',
+      replay: 'unverified',
+      verdict: '无法确认检查对应提交修订。',
+    },
+    {
+      state: 'stale',
+      checkStatus: 'unavailable',
+      reasonCode: 'revision-mismatch',
+      replay: 'unverified',
+      verdict: '检查报告与提交修订不一致。',
+    },
+    {
+      state: 'blocked',
+      checkStatus: 'blocked',
+      reasonCode: 'blocking-issues',
+      replay: 'unverified',
+      verdict: '检查发现阻断。',
+    },
+    {
+      state: 'no-evidence',
+      checkStatus: 'no-blockers',
+      reasonCode: undefined,
+      replay: 'unverified',
+      verdict: '检查未发现阻断。没有本次目标完整离线回放的凭证。',
+    },
+    {
+      state: 'partial',
+      checkStatus: 'no-blockers',
+      reasonCode: undefined,
+      replay: 'partial',
+      verdict: '不能认定全部通过。',
+    },
+    {
+      state: 'passed',
+      checkStatus: 'no-blockers',
+      reasonCode: undefined,
+      replay: 'passed',
+      verdict: '均已完成离线回放，不代表真实 HTTP 验收通过。',
+    },
+  ])(
+    'reports the actual status of a $state story write',
+    async ({ state, checkStatus, reasonCode, replay, verdict }) => {
       const model = createProcurementModel();
       const story = createPaymentStory();
       const revision = 7;
@@ -152,33 +202,55 @@ describe('shared model tool registry', () => {
           state === 'missing'
             ? undefined
             : async () => {
-                if (state === 'error') throw new Error('unavailable');
+                if (state === 'error')
+                  throw new Error('internal /private/story.yml stack');
                 return {
                   blockCount: state === 'blocked' ? 1 : 0,
                   issues: [],
-                  documentRevision: state === 'stale' ? revision + 1 : revision,
-                  storyRehearsals: [
-                    {
-                      storyId: story.id,
-                      compiledPrefixLength: state === 'partial' ? 2 : 3,
-                      totalSteps: 3,
-                    },
-                  ],
+                  documentRevision:
+                    state === 'stale'
+                      ? revision - 1
+                      : state === 'unchecked'
+                        ? undefined
+                        : revision,
+                  storyRehearsals: ['blocked', 'no-evidence'].includes(state)
+                    ? []
+                    : [
+                        {
+                          storyId: story.id,
+                          compiledPrefixLength: state === 'partial' ? 2 : 3,
+                          totalSteps: 3,
+                        },
+                      ],
                 };
               },
       });
       const result = await tools
         .find(({ name }) => name === names.upsert_stories)!
         .run({ stories: [{ kind: 'fulfillment', story }] });
+      expect(result.isError).toBeUndefined();
       expect(result.value).toMatchObject({
         saveStatus: 'saved',
-        checkStatus:
-          state === 'blocked'
-            ? 'blocked'
-            : ['missing', 'error', 'stale'].includes(state)
-              ? 'unavailable'
-              : 'no-blockers',
+        submittedRevision: revision,
+        checkStatus,
+        check: {
+          stage: 'post-save',
+          checkedRevision: ['missing', 'error', 'unchecked'].includes(state)
+            ? null
+            : state === 'stale'
+              ? revision - 1
+              : revision,
+          retryable: checkStatus === 'unavailable',
+          ...(reasonCode !== undefined && { reasonCode }),
+        },
+        replay: {
+          status: replay,
+          targets: [{ storyId: story.id, status: replay }],
+        },
+        agentConclusion: expect.stringMatching(/^已保存/),
       });
+      expect(JSON.parse(result.text).agentConclusion).toContain(verdict);
+      expect(result.text).not.toContain('/private/story.yml');
       if (state === 'passed')
         expect(result.value).toMatchObject({
           rehearsals: [
@@ -220,14 +292,27 @@ describe('shared model tool registry', () => {
       ],
     });
     expect(receipt.isError, receipt.text).toBeUndefined();
-    expect(JSON.parse(receipt.text).rehearsals).toEqual([
-      {
-        storyId: mainline.id,
-        totalSteps: 3,
-        documentRevision: 1,
-        kind: 'offline-replay',
+    expect(JSON.parse(receipt.text)).toMatchObject({
+      targetStoryIds: [mainline.id, branch.id],
+      replay: {
+        status: 'partial',
+        targets: [
+          { storyId: mainline.id, status: 'passed' },
+          { storyId: branch.id, status: 'unverified' },
+        ],
       },
-    ]);
+      rehearsals: [
+        {
+          storyId: mainline.id,
+          totalSteps: 3,
+          documentRevision: 1,
+          kind: 'offline-replay',
+        },
+      ],
+      agentConclusion: expect.stringContaining(
+        '仅 1 个完成离线回放，不能认定全部通过',
+      ),
+    });
   });
 
   it.each([
@@ -417,6 +502,7 @@ describe('shared model tool registry', () => {
     const { tool } = setup(createProcurementModel(), async () => ({
       blockCount: 3,
       issues: [issue, breach, unrelated],
+      documentRevision: 1,
     }));
     const receipt = await tool(names.upsert_stories).run({
       stories: [{ kind: 'fulfillment', story: createPaymentStory() }],
@@ -1229,6 +1315,7 @@ describe('shared model tool registry', () => {
     const { tool, session } = setup(createEmptyDomainModel(), async () => ({
       blockCount: issues.length,
       issues,
+      documentRevision: 2,
     }));
     const receipt = await tool(names.grow_contract).run({
       ...subscriptionDraft,

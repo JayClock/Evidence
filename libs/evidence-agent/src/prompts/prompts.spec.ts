@@ -565,7 +565,7 @@ describe('evidence modeling instructions', () => {
     );
     expect(WORKFLOW_PROMPT).toContain('在 attributes 中声明必填的 id 字段');
     expect(WORKFLOW_PROMPT).toMatch(
-      /最后一次写入回执缺检查结果[^。]+run_sensors/,
+      /最后一次写入回执缺检查结果[^。]+run_sensors[^。]+只传此 ID 重查，不要再次写入/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /报价何时生效[^。]+。[^。]+本单哪张回执[^。]+截图只供核对/,
