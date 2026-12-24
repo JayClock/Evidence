@@ -85,6 +85,123 @@ it('distinguishes targets and field paths in batch validation failures', async (
   expect(call).toHaveBeenCalledTimes(4);
 });
 
+it('blocks legacy reference guesses but not a corrected operation shape', async () => {
+  const guard = new ToolErrorGuard();
+  const invalid = vi.fn(async (id: string) => ({
+    isError: true,
+    content: [
+      { type: 'text' as const, text: `算子提交被拒绝：找不到关系 ${id}。` },
+    ],
+    details: undefined,
+  }));
+  for (const relationshipId of ['auto', 'made-up', 'another']) {
+    await guard.run(
+      'upsert_relationships',
+      { relationships: [{ relationshipId }] },
+      undefined,
+      () => invalid(relationshipId),
+    );
+  }
+  expect(invalid).toHaveBeenCalledTimes(2);
+  const create = vi.fn(async () => ({ content: [], details: undefined }));
+  await guard.run(
+    'upsert_relationships',
+    {
+      relationships: [
+        { kind: 'references', sourceRef: 'first', targetRef: 'second' },
+      ],
+    },
+    undefined,
+    create,
+  );
+  expect(create).toHaveBeenCalledOnce();
+});
+
+it('keeps reads parallel and ignores cancellations and temporary failures for the retry budget', async () => {
+  const guard = new ToolErrorGuard();
+  const scope = {
+    server: 'fixture',
+    operation: 'inspect_story',
+    readOnly: true,
+  };
+  const answer = Promise.withResolvers<void>();
+  const invalid = vi.fn(async () => {
+    await answer.promise;
+    return {
+      isError: true,
+      content: [{ type: 'text' as const, text: 'No such story' }],
+      details: {
+        error: {
+          code: 'story.notFound',
+          reason: 'not_found',
+          operation: scope.operation,
+          target: { kind: 'story', reference: 'missing', path: ['storyId'] },
+          message: 'No such story',
+          actions: [],
+        },
+      },
+    };
+  });
+  const missing = () =>
+    guard.run(
+      scope.operation,
+      { storyId: 'missing' },
+      undefined,
+      invalid,
+      scope,
+    );
+  const pending = [missing(), missing(), missing()];
+  expect(invalid).toHaveBeenCalledTimes(3);
+  answer.resolve();
+  await Promise.all(pending);
+  await missing();
+  expect(invalid).toHaveBeenCalledTimes(4);
+  expect(await missing()).toMatchObject({
+    details: { error: { code: 'agent.retry_limit' } },
+  });
+  expect(invalid).toHaveBeenCalledTimes(4);
+
+  guard.resetTurn();
+  const temporary = vi.fn(async () => ({
+    isError: true,
+    content: [{ type: 'text' as const, text: 'Invalid arguments' }],
+    details: {
+      error: {
+        code: 'service.timeout',
+        reason: 'temporary_failure',
+        operation: scope.operation,
+        message: 'Invalid arguments',
+        actions: [],
+      },
+    },
+  }));
+  for (let i = 0; i < 3; i++) {
+    await guard.run(
+      scope.operation,
+      { storyId: 'missing' },
+      undefined,
+      temporary,
+      scope,
+    );
+  }
+  expect(temporary).toHaveBeenCalledTimes(3);
+
+  const controller = new AbortController();
+  await guard.run(
+    scope.operation,
+    { storyId: 'missing' },
+    controller.signal,
+    () => {
+      controller.abort();
+      return invalid();
+    },
+    scope,
+  );
+  await missing();
+  await missing();
+  expect(invalid).toHaveBeenCalledTimes(7);
+});
+
 it('blocks duplicate retries for one evidence trace and still accepts another anchor', async () => {
   const guard = new ToolErrorGuard();
   const invalid = vi.fn(async () => {

@@ -1,5 +1,6 @@
 import {
   EntityRefSchema,
+  ModelMutationError,
   resolveEntityInDraft,
 } from '@evidence/model-session/contracts';
 import {
@@ -112,7 +113,12 @@ export function inspectStory(
     }
   }
   if (storyId !== undefined && story === undefined)
-    throw new Error(`没有找到故事或旅程 ${storyId}。`);
+    throw new ModelMutationError(
+      'flow.notFound',
+      `没有找到故事或旅程 ${storyId}。`,
+      [],
+      { kind: 'flow', reference: storyId, path: ['storyId'] },
+    );
 
   // With no historical snapshot at the document port, report present-day
   // story issues rather than claiming they were introduced by a recent edit.
@@ -256,7 +262,13 @@ export function evaluateRuleOrScenario(
     const story = [...document.stories, ...document.journeys].find(
       ({ id }) => id === storyId,
     );
-    if (!story) throw new Error(`没有找到故事 ${storyId}。`);
+    if (!story)
+      throw new ModelMutationError(
+        'flow.notFound',
+        `没有找到故事 ${storyId}。`,
+        [],
+        { kind: 'flow', reference: storyId, path: ['storyId'] },
+      );
     return {
       mode,
       storyId: story.id,
@@ -265,7 +277,13 @@ export function evaluateRuleOrScenario(
   }
 
   const rule = document.rules.find(({ id }) => id === ruleId);
-  if (!rule) throw new Error(`没有找到规则 ${ruleId}。`);
+  if (!rule)
+    throw new ModelMutationError(
+      'rule.notFound',
+      `没有找到规则 ${ruleId}。`,
+      [],
+      { kind: 'rule', reference: ruleId, path: ['ruleId'] },
+    );
   const { accesses, errors } = extractRuleAttributeAccesses(rule);
   return {
     mode,
@@ -281,7 +299,12 @@ export function evaluateRuleOrScenario(
             binding.type === 'timestamp',
         );
         if (clockBinding && asOf === undefined)
-          throw new Error('请在试算中通过 asOf 指定业务时点。');
+          throw new ModelMutationError(
+            'input.required',
+            '请在试算中通过 asOf 指定业务时点。',
+            [],
+            { kind: 'argument', path: ['asOf'] },
+          );
         // This placeholder is not exposed to rules without a clock binding.
         return { bindings: inputs, asOf: asOf ?? '1970-01-01T00:00:00Z' };
       }),

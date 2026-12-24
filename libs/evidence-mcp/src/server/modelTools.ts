@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  DomainModelValidationError,
+  type ToolFailure,
   deriveStoryStepInputs,
   isChannelEvidence,
   isContractContext,
@@ -14,7 +14,6 @@ import {
   EntityRefSchema,
   findEntityByRef,
   operatorContracts,
-  ModelMutationError,
   type ModelOperatorName,
   type ModelPatchRequest,
   type ModelPatchResult,
@@ -36,6 +35,7 @@ import {
   searchModelEntities,
   storyInspectionParameters,
 } from './modelQueries.js';
+import { caughtToolFailure, toolFailure } from './toolRecovery.js';
 export type {
   ModelPatchRequest,
   ModelPatchResult,
@@ -324,6 +324,7 @@ export interface ModelToolResult {
   text: string;
   value: unknown;
   isError?: boolean;
+  failure?: ToolFailure;
 }
 export interface ModelTool {
   name: (typeof MODEL_TOOL_NAMES)[keyof typeof MODEL_TOOL_NAMES];
@@ -411,6 +412,7 @@ function fulfillmentRepairHint(
 }
 
 function queryDomainContexts(
+  operation: string,
   document: DomainModelDocument,
   ref: string | undefined,
   select: (id?: string) => unknown,
@@ -428,7 +430,16 @@ function queryDomainContexts(
       )
       .map(({ id, key, label }) => ({ id, key, label }));
     const value = { error, availableDomainContexts };
-    return { text: JSON.stringify(value, null, 2), value, isError: true };
+    return {
+      text: JSON.stringify(value, null, 2),
+      value,
+      isError: true,
+      failure: toolFailure(operation, {
+        error,
+        code: 'context.notFound',
+        target: { kind: 'context', reference: ref, path: ['contextRef'] },
+      }),
+    };
   }
   const value = select(context?.id);
   return { text: JSON.stringify(value, null, 2), value };
@@ -466,6 +477,7 @@ export const createModelTools = (
                 (repairHint ? '\n' + repairHint : ''),
               value: repairHint ? { ...result, repairHint } : result,
               isError: true,
+              failure: toolFailure(def.name, result),
             };
           }
           const { operatorResult, ...commit } = result;
@@ -577,21 +589,12 @@ export const createModelTools = (
           };
           return { text: JSON.stringify(value, null, 2), value };
         } catch (error) {
-          const message = error instanceof Error ? error.message : '未知原因';
-          const issue =
-            error instanceof z.ZodError ? error.issues[0] : undefined;
-          const code =
-            error instanceof ModelMutationError
-              ? error.code
-              : error instanceof DomainModelValidationError
-                ? error.issues[0]?.code
-                : issue?.code === 'custom'
-                  ? (issue.params?.['validationCode'] ?? issue.code)
-                  : issue?.code;
+          const failure = caughtToolFailure(def.name, error);
           return {
-            text: `算子未执行：${message}`,
-            value: { error: message, code },
+            text: `未取得算子结果：${failure.message}`,
+            value: { error: failure.message, code: failure.code },
             isError: true,
+            failure,
           };
         }
       },
@@ -639,7 +642,16 @@ export const createModelTools = (
         const pair = graph.fulfillmentPair(requestRef);
         if (pair === undefined) {
           const error = '没有找到该履约请求。';
-          return { text: error, value: { error }, isError: true };
+          return {
+            text: error,
+            value: { error },
+            isError: true,
+            failure: toolFailure(MODEL_TOOL_NAMES.inspectFulfillmentRequest, {
+              error,
+              code: 'entity.notFound',
+              target: { kind: 'entity', reference: ref, path: ['requestRef'] },
+            }),
+          };
         }
         const deadline = timeAttributeOf(pair.request, 'deadline');
         const value = {
@@ -743,9 +755,12 @@ export const createModelTools = (
       readOnly: true,
       run: async ({ contextRef }) => {
         const document = await ports.loadDocument();
-        return queryDomainContexts(document, contextRef, (id) => [
-          ...aggregateTree(document, id).values(),
-        ]);
+        return queryDomainContexts(
+          MODEL_TOOL_NAMES.getAggregateTree,
+          document,
+          contextRef,
+          (id) => [...aggregateTree(document, id).values()],
+        );
       },
     }),
     define({
@@ -756,10 +771,14 @@ export const createModelTools = (
       readOnly: true,
       run: async ({ contextRef }) => {
         const document = await ports.loadDocument();
-        return queryDomainContexts(document, contextRef, (id) =>
-          (document.domainStories ?? []).filter(
-            (story) => !id || story.contextRef === id,
-          ),
+        return queryDomainContexts(
+          MODEL_TOOL_NAMES.listDomainStories,
+          document,
+          contextRef,
+          (id) =>
+            (document.domainStories ?? []).filter(
+              (story) => !id || story.contextRef === id,
+            ),
         );
       },
     }),

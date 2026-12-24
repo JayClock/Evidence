@@ -152,19 +152,28 @@ export async function connectMcpTools({
                 );
               },
               execute(_toolCallId, input, toolSignal) {
-                return guard.run(localName, input, toolSignal, async () => {
-                  const result = await mcp.callTool(
-                    { name: remoteName, arguments: input },
-                    undefined,
-                    {
-                      signal: toolSignal,
-                      timeout: isReadOnly ? undefined : writeTimeout,
-                    },
-                  );
-                  if (!('content' in result) || !Array.isArray(result.content))
-                    throw new Error('MCP returned no tool content.');
-                  return toPiResult(result as CallToolResult);
-                });
+                return guard.run(
+                  localName,
+                  input,
+                  toolSignal,
+                  async () => {
+                    const result = await mcp.callTool(
+                      { name: remoteName, arguments: input },
+                      undefined,
+                      {
+                        signal: toolSignal,
+                        timeout: isReadOnly ? undefined : writeTimeout,
+                      },
+                    );
+                    if (
+                      !('content' in result) ||
+                      !Array.isArray(result.content)
+                    )
+                      throw new Error('MCP returned no tool content.');
+                    return toPiResult(result as CallToolResult);
+                  },
+                  { server: name, operation: remoteName, readOnly: isReadOnly },
+                );
               },
             });
           }

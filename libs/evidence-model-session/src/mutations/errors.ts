@@ -1,4 +1,4 @@
-import type { EntityPlacementIssue } from '@evidence/schema';
+import type { EntityPlacementIssue, ToolFailureTarget } from '@evidence/schema';
 
 /** Stable machine-readable failure reasons for rejected commands. */
 export type MutationErrorCode =
@@ -6,6 +6,7 @@ export type MutationErrorCode =
   | 'operator.unknown'
   | 'transaction.invalidSource'
   | 'operator.rejected'
+  | 'input.required'
   | 'id.invalid'
   | 'id.duplicate'
   | 'key.duplicate'
@@ -42,6 +43,10 @@ export type MutationErrorCode =
   | 'relationship.references.endpoints'
   | 'relationship.flowKind'
   | 'relationship.self'
+  | 'story.notFound'
+  | 'journey.notFound'
+  | 'flow.notFound'
+  | 'transaction.stale'
   | 'rule.notFound'
   | 'rule.duplicate'
   | 'rule.referenced'
@@ -58,6 +63,7 @@ export class ModelMutationError extends Error {
     code: MutationErrorCode,
     message: string,
     details: readonly string[] = [],
+    readonly target?: ToolFailureTarget,
   ) {
     super(message);
     this.name = 'ModelMutationError';

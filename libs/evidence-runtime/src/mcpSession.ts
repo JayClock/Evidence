@@ -218,9 +218,12 @@ export function createRuntimeMcpSession({
   ) => {
     const turn = getTurn();
     const review = turn?.review;
-    const reject = (error: string) => {
+    const reject = (error: string, code = 'review.required') => {
       if (review) review.rejected = true;
-      return { result: session.rejected(error).result, transaction: undefined };
+      return {
+        result: session.rejected(error, code).result,
+        transaction: undefined,
+      };
     };
     if (
       sessionToken !== undefined &&
@@ -229,13 +232,18 @@ export function createRuntimeMcpSession({
         turn.controller.signal.aborted)
     )
       return {
-        result: session.rejected('ACP 访谈已结束或取消，未提交模型变更。')
-          .result,
+        result: session.rejected(
+          'ACP 访谈已结束或取消，未提交模型变更。',
+          'request.cancelled',
+        ).result,
         transaction: undefined,
       };
     if (turn && sessionToken === undefined)
       return {
-        result: session.rejected('AI 正在编辑模型，请等待本轮结束。').result,
+        result: session.rejected(
+          'AI 正在编辑模型，请等待本轮结束。',
+          'service.busy',
+        ).result,
         transaction: undefined,
       };
     if (turn?.readOnly) return reject('本轮探问只读，未提交模型变更。');
@@ -571,6 +579,7 @@ export function createRuntimeMcpSession({
     } catch (error) {
       return reject(
         error instanceof Error ? error.message : '模型补丁提交失败。',
+        'operator.unknownFailure',
       );
     }
   };
@@ -657,7 +666,11 @@ export function createRuntimeMcpSession({
         (approve || turn.review)
       ) {
         if (turn.review) turn.review.rejected = true;
-        return { success: false, error: '写入未获授权。' };
+        return {
+          success: false,
+          error: '写入未获授权。',
+          code: 'review.required',
+        };
       }
       const { result, transaction } = commit(patch, expectedRevision, context);
       if (!result.success)
@@ -665,6 +678,7 @@ export function createRuntimeMcpSession({
           success: false as const,
           error: result.error,
           code: result.code,
+          ...(result.target && { target: result.target }),
         };
       const { appliedCommands, createdIds, createdEntities, operatorResult } =
         result;
@@ -693,15 +707,18 @@ export function createRuntimeMcpSession({
         return commit(patch, revision, { sessionToken }).result;
       if (requestSignal?.aborted) {
         if (turn.review) turn.review.rejected = true;
-        return session.rejected('写入请求已取消。').result;
+        return session.rejected('写入请求已取消。', 'request.cancelled').result;
       }
       if (turn.review?.rejected)
-        return session.rejected('本轮审阅已失效，请重新核对。').result;
+        return session.rejected(
+          '本轮审阅已失效，请重新核对。',
+          'review.required',
+        ).result;
       if (!approve) {
         if (!turn.review)
           return commit(patch, revision, { sessionToken }).result;
         turn.review.rejected = true;
-        return session.rejected('写入未获授权。').result;
+        return session.rejected('写入未获授权。', 'review.required').result;
       }
       const action = structuredClone(patch);
       const signal = requestSignal
@@ -729,9 +746,12 @@ export function createRuntimeMcpSession({
       }
       if (!allow || signal.aborted) {
         if (turn.review) turn.review.rejected = true;
-        return session.rejected('写入未获授权。').result;
+        return signal.aborted
+          ? session.rejected('写入请求已取消。', 'request.cancelled').result
+          : session.rejected('写入未获授权。', 'review.required').result;
       }
-      if (getTurn() !== turn) return session.rejected('本轮已结束。').result;
+      if (getTurn() !== turn)
+        return session.rejected('本轮已结束。', 'request.cancelled').result;
       return commit(action, revision, { sessionToken }).result;
     },
     async handleMcpRead(
