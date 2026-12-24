@@ -1,6 +1,6 @@
 import type { DomainModelDocument, RuleAST } from '@evidence/schema';
-import { Environment } from '@marcbachmann/cel-js';
 
+import { createCelEnvironment } from '../engine/environment.js';
 import { CEL_TYPE_NAMES } from '../values/codec.js';
 
 /** Type-check against the authored aliases, including element types in CEL macros. */
@@ -9,7 +9,7 @@ export function analyzeRule(
   rule: RuleAST,
 ): string | undefined {
   // Entities and money are JSON records and can contain values of different types.
-  const env = new Environment({ homogeneousAggregateLiterals: false });
+  const env = createCelEnvironment({ homogeneousAggregateLiterals: false });
   const writing =
     rule.trigger?.event === 'before_write' ||
     rule.trigger?.event === 'on_write';
