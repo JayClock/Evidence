@@ -95,6 +95,26 @@ const baseRule: RuleAST = {
 };
 
 describe('analyzeRule', () => {
+  it('checks integer sums over bound fields and mapped collections', () => {
+    const sum = {
+      ...baseRule,
+      bindings: { items: { ref: REQUEST_ID, cardinality: 'many' } },
+      expression: 'items.map(i, i.quantity).sum()',
+      resultType: 'int',
+    } as const;
+    expect(analyzeRule(model, sum)).toBeUndefined();
+    expect(
+      analyzeRule(model, {
+        ...baseRule,
+        expression: '[request.quantity, 1].sum()',
+        resultType: 'int',
+      }),
+    ).toBeUndefined();
+    expect(analyzeRule(model, { ...sum, resultType: 'bool' })).toContain(
+      'CEL returns int',
+    );
+  });
+
   it('accepts valid entity bindings, timestamps, and collection macros', () => {
     expect(analyzeRule(model, baseRule)).toBeUndefined();
     expect(
