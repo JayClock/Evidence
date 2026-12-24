@@ -4,6 +4,8 @@ import {
   resolveStory,
   resolveJourney,
   storyStepRole,
+  storyReferenceIssues,
+  type StoryReferenceIssue,
   type DomainGraph,
   type FlowSegmentRole,
   type ResolvedStoryFixture,
@@ -46,6 +48,9 @@ export interface BoundStoryStep {
   expectedStatus: number;
   route: DeliveryRoute | null;
   bindingError?: string;
+  referenceIssues?: readonly StoryReferenceIssue[];
+  /** A unique command route whose authored references could not be bound. */
+  candidateRoute?: DeliveryRoute;
   /** Canonical dependencies and authored HTTP facts used by the acceptance compiler. */
   source: ResolvedStoryStep;
 }
@@ -69,42 +74,36 @@ export interface BoundStoryFlow {
   steps: readonly BoundStoryStep[];
 }
 
-function checkPathParameters(
-  source: ResolvedStoryStep,
-  route: DeliveryRoute,
-): string | undefined {
-  for (const name of Object.keys(source.pathParameters ?? {}))
-    if (!route.path.includes(`{${name}}`))
-      return `unknown path parameter '${name}'`;
-  return undefined;
-}
-
 function bindStep(
   graph: DomainGraph,
   step: ResolvedStoryStep,
   candidates: readonly DeliveryRoute[],
   preceding: ReadonlyMap<string, string>,
   precedingParents: ReadonlyMap<string, readonly string[]>,
-): Pick<BoundStoryStep, 'route' | 'bindingError'> {
-  const causes = [
-    ...step.basedOn,
-    ...Object.values(step.pathParameters ?? {}).map(
-      (capture) => capture.stepRef,
-    ),
-  ];
-  const missing = causes.find((ref) => !preceding.has(ref));
-  if (missing)
-    return {
-      route: null,
-      bindingError: `requires preceding step '${missing}'`,
-    };
-
+): Pick<
+  BoundStoryStep,
+  'route' | 'bindingError' | 'referenceIssues' | 'candidateRoute'
+> {
   const matches = selectStepRoute(
     step,
     candidates,
     preceding,
     (ref) => precedingParents.get(ref) ?? [],
   );
+  const candidateRoute =
+    matches.length === 1
+      ? matches[0]
+      : candidates.length === 1
+        ? candidates[0]
+        : undefined;
+  const referenceIssues = storyReferenceIssues(step, preceding, candidateRoute);
+  if (referenceIssues.length)
+    return {
+      route: null,
+      bindingError: referenceIssues[0]!.message,
+      candidateRoute,
+      referenceIssues,
+    };
   if (
     matches.length === 0 &&
     candidates.length === 0 &&
@@ -123,8 +122,6 @@ function bindStep(
         : 'requires exactly one modeled command route',
     };
   const route = matches[0]!;
-  const bindingError = checkPathParameters(step, route);
-  if (bindingError) return { route: null, bindingError };
   const allowed = allowedCallerRoleRefs(route);
   if (!allowed.includes(step.actorRef)) {
     const actor = graph.getEntity(step.actorRef);

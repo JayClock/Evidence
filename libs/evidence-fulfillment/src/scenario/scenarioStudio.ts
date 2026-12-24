@@ -5,12 +5,19 @@ import {
   storyStepInstanceId,
   resolveStory,
   resolveJourney,
+  indexStoryBindings,
+  storyEvidenceEdges,
+  storyEvidenceLocation,
+  storyReferenceIssues,
+  type StoryBindingDiagnostic,
+  type StoryEvidenceEdge,
+  type StoryEvidenceLocation,
 } from '@evidence/model-core';
 import {
+  fixedProblem,
   isDomainParticipant,
   isStoryWorkObject,
   type DomainModelDocument,
-  type StoryStepAST,
   equalJsonData,
 } from '@evidence/schema';
 
@@ -28,7 +35,11 @@ import { capabilityRequirements } from '../delivery/capabilities.js';
 import { exampleCapabilityResults } from './capabilityExamples.js';
 import { prepareFulfillmentRuntime } from '../runtime/fulfillmentRuntime.js';
 
-import type { DynamicAffordance } from '../runtime/types.js';
+import type {
+  DispatchResult,
+  DynamicAffordance,
+  RequestTransition,
+} from '../runtime/types.js';
 
 export interface ScenarioEvaluation {
   ref: string;
@@ -37,6 +48,14 @@ export interface ScenarioEvaluation {
   gaps: string[];
   status: number;
   rejectedByRuleRef?: string;
+  evidence?: {
+    location: StoryEvidenceLocation;
+    instanceId?: string;
+    parentInstanceIds: readonly string[];
+    dependencies: readonly StoryEvidenceEdge[];
+    requestTransitions?: readonly RequestTransition[];
+  };
+  bindingDiagnostic?: StoryBindingDiagnostic;
   nextAffordances: DynamicAffordance[];
 }
 export const createInteractiveScenarioSession = (
@@ -80,17 +99,6 @@ export function exampleInputs(
     injectedCapabilityResults: exampleCapabilityResults(contracts, values),
   };
 }
-function parents(
-  deps: readonly string[],
-  parameters: StoryStepAST['pathParameters'],
-) {
-  return [
-    ...new Set([
-      ...deps,
-      ...Object.values(parameters ?? {}).map((source) => source.stepRef),
-    ]),
-  ];
-}
 export function evaluateScenario(
   model: DomainModelDocument,
   flowId: string,
@@ -114,8 +122,24 @@ export function evaluateScenario(
   );
   const { commands } = indexStoryRoutes(model, addresses);
   const preceding = new Map(
-    steps.map(({ ref, workObjectRef }) => [ref, workObjectRef]),
+    fixtures.map(({ ref, workObjectRef }) => [ref, workObjectRef]),
   );
+  const precedingParents = new Map(
+    fixtures.map((source) => [
+      source.ref,
+      [
+        ...new Set(
+          storyEvidenceEdges(source).map(({ toStepRef }) => toStepRef),
+        ),
+      ],
+    ]),
+  );
+  const bindings = indexStoryBindings(graph, {
+    flowId,
+    ...(journey && { journey: true }),
+    fixtures,
+    steps,
+  });
   const emitted = new Map<string, string>();
   const instanceOf = (ref: string) => emitted.get(ref) ?? ref;
   const fixtureGaps: string[] = [];
@@ -126,9 +150,7 @@ export function evaluateScenario(
       const fixtureFact = runtime.seedDomainFact({
         entityRef: fixture.workObjectRef,
         instanceId: storyStepInstanceId(fixture.ref, fixture.values),
-        parentRefs: parents(fixture.dependsOn, fixture.pathParameters).map(
-          instanceOf,
-        ),
+        parentRefs: precedingParents.get(fixture.ref)!.map(instanceOf),
         values: fixture.values,
       });
       emitted.set(fixture.ref, fixtureFact.instanceId);
@@ -141,28 +163,75 @@ export function evaluateScenario(
   return steps.map((step, index) => {
     if (!isStoryWorkObject(graph.getEntity(step.workObjectRef)))
       throw new Error(`Unknown work object at '${step.ref}'`);
-    const parentInstanceIds = parents(step.basedOn, step.pathParameters).map(
-      instanceOf,
-    );
+    const dependencies = storyEvidenceEdges(step);
+    const parentRefs = [
+      ...new Set(dependencies.map(({ toStepRef }) => toStepRef)),
+    ];
+    const parentInstanceIds = parentRefs.map(instanceOf);
+    const modeledRoutes = commands.get(step.workObjectRef) ?? [];
     const candidates = selectStepRoute(
       step,
-      commands.get(step.workObjectRef) ?? [],
+      modeledRoutes,
       preceding,
+      (ref) => precedingParents.get(ref) ?? [],
     );
     const route = candidates.length === 1 ? candidates[0] : undefined;
+    const diagnosticRoute =
+      route ?? (modeledRoutes.length === 1 ? modeledRoutes[0] : undefined);
+    const location = storyEvidenceLocation(step);
+    const issues = storyReferenceIssues(
+      step,
+      preceding,
+      diagnosticRoute,
+      emitted,
+    );
+    for (const edge of dependencies) {
+      if (
+        edge.field !== 'pathParameters' ||
+        !route ||
+        !route.path.includes(`{${edge.parameter}}`)
+      )
+        continue;
+      const id = emitted.get(edge.toStepRef);
+      if (id === undefined) continue; // A failed predecessor is handled by dispatch.
+      let capture: unknown;
+      try {
+        capture = readResponsePath(runtime.get(id)?.values, edge.jsonpath);
+      } catch {
+        // A malformed JSONPath cannot supply a resource ID.
+      }
+      if (capture !== id)
+        issues.push({
+          code: 'invalid_path_capture',
+          field: 'pathParameters',
+          parameter: edge.parameter,
+          reference: edge.reference,
+          message: `path parameter '${edge.parameter}' needs a JSONPath capturing the referenced instance ID`,
+        });
+    }
+    preceding.set(step.ref, step.workObjectRef);
+    precedingParents.set(step.ref, parentRefs);
+    const gaps = index === 0 ? [...fixtureGaps] : [];
     const asOf = step.asOf!; // The executable prefix stops before any undated step.
     runtime.advanceClock(asOf);
-    const res = runtime.dispatch({
-      ...(route && { routeId: route.id }),
-      entityRef: step.workObjectRef,
-      actingRoleRef: step.actorRef,
-      asOf,
-      injectedInstanceId: storyStepInstanceId(step.ref, step.values),
-      parentInstanceIds,
-      ...exampleInputs(graph, step.workObjectRef, step.values, route),
-    });
+    const instanceId = storyStepInstanceId(step.ref, step.values);
+    const res: DispatchResult = issues.length
+      ? {
+          ok: false,
+          ...fixedProblem('input.invalid'),
+          message: issues.map(({ message }) => message).join('；'),
+          ruleOutcomes: [],
+        }
+      : runtime.dispatch({
+          ...(route && { routeId: route.id }),
+          entityRef: step.workObjectRef,
+          actingRoleRef: step.actorRef,
+          asOf,
+          injectedInstanceId: instanceId,
+          parentInstanceIds,
+          ...exampleInputs(graph, step.workObjectRef, step.values, route),
+        });
     if (res.ok) emitted.set(step.ref, res.instance.instanceId);
-    const gaps = index === 0 ? [...fixtureGaps] : [];
     if (!res.ok) gaps.push(`HTTP ${res.status}。${res.message}`);
     const values = res.ok ? res.instance.values : {};
     if (res.ok)
@@ -194,10 +263,33 @@ export function evaluateScenario(
         gaps.push(`${path} 与填写的预期值不一致。`);
     }
     const source = res.ok ? res.instance.instanceId : parentInstanceIds.at(-1);
+    const binding = res.ruleOutcomes.find(
+      ({ ruleRef, bindingError }) =>
+        bindingError && (res.ok || res.failedRuleRef === ruleRef),
+    )?.bindingError;
     return {
       ref: step.ref,
       values,
       rules: res.ruleOutcomes,
+      evidence: {
+        location,
+        ...(res.ok && { instanceId: res.instance.instanceId }),
+        parentInstanceIds: res.ok ? res.instance.parentRefs : [],
+        dependencies,
+        ...(res.ok &&
+          res.transitionedRequests.length > 0 && {
+            requestTransitions: res.transitionedRequests,
+          }),
+      },
+      ...((binding || issues.length) && {
+        bindingDiagnostic: bindings.diagnose(step, {
+          route: diagnosticRoute,
+          issues,
+          binding,
+          instances: emitted,
+          currentInstanceId: instanceId,
+        }),
+      }),
       status: res.status,
       ...(!res.ok &&
         res.failedRuleRef && { rejectedByRuleRef: res.failedRuleRef }),
