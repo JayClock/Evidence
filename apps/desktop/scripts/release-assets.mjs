@@ -15,15 +15,13 @@ import { fileURLToPath } from 'node:url';
 export const releaseDir = fileURLToPath(
   new URL('../out/release/', import.meta.url),
 );
-export const targets = ['darwin-arm64', 'darwin-x64', 'linux-x64', 'win32-x64'];
+export const targets = ['darwin-arm64', 'linux-x64', 'win32-x64'];
 
 function patterns(target) {
-  const [platform, arch] = target.split('-');
+  assert(targets.includes(target), `Unknown target ${target}`);
+  const [platform] = target.split('-');
   return {
-    darwin: [
-      new RegExp(`-${arch}\\.dmg$`),
-      new RegExp(`-darwin-${arch}-.+\\.zip$`),
-    ],
+    darwin: [/-arm64\.dmg$/, /-darwin-arm64-.+\.zip$/],
     win32: [/\.exe$/, /-full\.nupkg$/, /^RELEASES$/],
     linux: [/\.deb$/, /\.rpm$/],
   }[platform];

@@ -92,6 +92,50 @@ jobs:
           RELEASE_CLI: ${{ needs.verify.outputs.cli }}
         run: node .github/scripts/release/desktop-release.mjs prepare
 
+  local-mac:
+    needs: [verify, prepare-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - *checkout
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Try the single-use Mac runner
+        id: local
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_CLI: ${{ needs.verify.outputs.cli }}
+          PREVIEW_VERSION: ${{ (inputs.draft || inputs.skip_publish_release) && needs.verify.outputs.version || '' }}
+        run: node .github/scripts/release/local-mac.mjs
+      - uses: actions/upload-artifact@v4
+        if: steps.local.outcome == 'success'
+        id: upload
+        continue-on-error: true
+        with:
+          name: darwin-arm64
+          path: apps/desktop/out/release/darwin-arm64/
+          if-no-files-found: error
+          overwrite: true
+
+  hosted-mac:
+    needs: [verify, prepare-release, local-mac]
+    if: >-
+      !cancelled() && needs.verify.result == 'success' && needs.prepare-release.result == 'success' &&
+      !needs.local-mac.outputs.artifact
+    uses: ./.github/workflows/desktop-mac.yml
+    with:
+      hosted: true
+      cli: ${{ needs.verify.outputs.cli }}
+      preview_version: ${{ (inputs.draft || inputs.skip_publish_release) && needs.verify.outputs.version || '' }}
+    secrets: inherit
+
   build-and-publish:
     needs: [verify, prepare-release]
     runs-on: ${{ matrix.os }}
@@ -101,9 +145,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: darwin-arm64, os: macos-26, arch: arm64 }
-          # Run the packaged x64 app natively, including its ACP handshake.
-          - { target: darwin-x64, os: macos-15-intel, arch: x64 }
           - { target: win32-x64, os: windows-latest, arch: x64 }
           # electron-installer-redhat 3.4.0 needs the pre-4.20 RPM build layout.
           - { target: linux-x64, os: ubuntu-24.04, arch: x64 }
@@ -117,7 +158,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
-            ~/Library/Caches/electron
+
             ~/.cache/electron
             ~\AppData\Local\electron\Cache
           key: electron-${{ matrix.target }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -128,25 +169,7 @@ jobs:
         run: node .github/scripts/release/desktop-release.mjs preview-version
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y rpm fakeroot dpkg xvfb
-      - name: Import Apple signing identity
-        if: runner.os == 'macOS'
-        env:
-          P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
-          PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-        run: |
-          [[ -n "$P12" && -n "$IDENTITY" ]] || exit 0
-          cert="$RUNNER_TEMP/desktop.p12"
-          keychain="$RUNNER_TEMP/desktop.keychain-db"
-          keypass=$(openssl rand -hex 32)
-          printf '%s' "$P12" | base64 -D > "$cert"
-          security create-keychain -p "$keypass" "$keychain"
-          security set-keychain-settings -lut 21600 "$keychain"
-          security unlock-keychain -p "$keypass" "$keychain"
-          security import "$cert" -P "$PASSWORD" -k "$keychain" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$keypass" "$keychain"
-          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
-          printf 'APPLE_SIGNING_IDENTITY=%s\n' "$IDENTITY" >> "$GITHUB_ENV"
+
       - name: Import Windows signing certificate
         if: runner.os == 'Windows'
         shell: pwsh
@@ -161,9 +184,7 @@ jobs:
       - name: Package application
         env:
           RELEASE_CLI: ${{ needs.verify.outputs.cli }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
         run: pnpm nx run desktop:package -- --arch=${{ matrix.arch }}
       - name: Smoke test packaged binary
         shell: bash
@@ -192,11 +213,13 @@ jobs:
         if: always()
         shell: bash
         run: |
-          if [[ "$RUNNER_OS" == macOS && -e "$RUNNER_TEMP/desktop.keychain-db" ]]; then security delete-keychain "$RUNNER_TEMP/desktop.keychain-db"; fi
-          rm -f "$RUNNER_TEMP/desktop.p12" "$RUNNER_TEMP/desktop.pfx"
+          rm -f "$RUNNER_TEMP/desktop.pfx"
 
   finalize-release:
-    needs: [verify, build-and-publish]
+    needs: [verify, build-and-publish, local-mac, hosted-mac]
+    if: >-
+      !cancelled() && needs.verify.result == 'success' && needs.build-and-publish.result == 'success' &&
+      (needs.local-mac.outputs.artifact != '' || needs.hosted-mac.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write

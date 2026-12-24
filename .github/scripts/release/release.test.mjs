@@ -15,6 +15,7 @@ import path from 'node:path';
 import { it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parseTag, releaseInfo } from './version.mjs';
+import { waitForMac } from './local-mac.mjs';
 import {
   inventory,
   targets,
@@ -38,6 +39,42 @@ function checkout(t, group, version) {
   }
   return { cwd, app, output, run };
 }
+
+it('bounds offline and stalled Mac jobs without cancelling completed builds', async () => {
+  let time = 0;
+  let cancelled = false;
+  const run = { head_sha: 'release', status: 'queued' };
+  const mac = {
+    status: () => run,
+    acquired: () => run.status === 'in_progress',
+    cancel: () => {
+      cancelled = true;
+    },
+    sha: run.head_sha,
+    now: () => time,
+    sleep: async (ms) => {
+      time += ms;
+    },
+  };
+  await assert.rejects(waitForMac(mac), /timed out/);
+  assert.equal(time, 300_000);
+  assert.equal(cancelled, true);
+  time = 0;
+  cancelled = false;
+  run.status = 'in_progress';
+  await assert.rejects(waitForMac(mac), /timed out/);
+  assert.equal(time, 51 * 60_000);
+  assert.equal(cancelled, true);
+  cancelled = false;
+  run.status = 'completed';
+  run.conclusion = 'failure';
+  await assert.rejects(waitForMac(mac), /did not succeed/);
+  run.conclusion = 'success';
+  await waitForMac(mac);
+  assert.equal(cancelled, false);
+  run.head_sha = 'other';
+  await assert.rejects(waitForMac(mac), /ref moved/);
+});
 
 it('rejects ambiguous versions and tags belonging to the other product', () => {
   for (const version of ['1.0.0+build', 'v1.0.0', '1.0.0-rc.01', ' 1.0.0'])
@@ -137,7 +174,7 @@ it('keeps desktop preview overrides out of public releases', (t) => {
   );
 });
 
-it('combines all nine desktop assets and rejects a replaced installer before publication', async (t) => {
+it('combines desktop assets and rejects Intel Mac or replaced installers before publication', async (t) => {
   const { cwd, run } = checkout(t, 'desktop', '1.0.0');
   for (const target of targets) {
     const dir = path.join(cwd, 'release-artifacts', target);
@@ -169,7 +206,15 @@ it('combines all nine desktop assets and rejects a replaced installer before pub
       const [digest, name] = line.split('  ');
       return { name, digest: `sha256:${digest}` };
     });
-  assert.equal(assets.length, 9);
+  assert.throws(
+    () =>
+      verifyGithubAssets(
+        manifest + `${'a'.repeat(64)}  App-x64.dmg\n`,
+        assets,
+        false,
+      ),
+    /Unexpected asset: App-x64.dmg/,
+  );
   verifyGithubAssets(manifest, assets, false);
   assert.throws(
     () => verifyGithubAssets(manifest, assets, true),

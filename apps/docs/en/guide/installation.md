@@ -19,7 +19,7 @@ Evidence ships as a **Desktop Modeling Workbench** (Electron + React Flow) and a
 ## Option 1: Prebuilt Desktop Installer
 
 1. Visit [GitHub Releases](https://github.com/evidence-modeling/Evidence/releases) to download the installer and SHA-256 checksum file for your platform:
-   - **macOS**: Apple Silicon (`arm64`) and Intel (`x64`)
+   - **macOS**: Apple Silicon (`arm64`) only
    - **Windows**: `x64`
    - **Linux**: `x64`
 2. Optionally verify the checksum after downloading:

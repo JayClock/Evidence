@@ -19,7 +19,7 @@ Evidence 由 **桌面建模工作台**（Electron + React Flow）与 **统一 CL
 ## 方式一：下载桌面安装包（推荐用于快速体验画布）
 
 1. 前往 [GitHub Releases](https://github.com/evidence-modeling/Evidence/releases) 查看对应平台的安装包与 SHA-256 校验文件。发布流程覆盖：
-   - **macOS**：Apple Silicon (`arm64`) 与 Intel (`x64`)
+   - **macOS**：仅支持 Apple Silicon (`arm64`)
    - **Windows**：`x64`
    - **Linux**：`x64`
 2. 校验安装包哈希（可选但推荐）：

@@ -1,0 +1,111 @@
+name: Apple Silicon release checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      preview_version:
+        type: string
+      cli:
+        type: string
+      cli_run:
+        description: Parent CLI run supplying the smoke-test tarball instead of a desktop build
+        type: string
+  workflow_call:
+    inputs:
+      hosted:
+        required: true
+        type: boolean
+      preview_version:
+        type: string
+      cli:
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-cli:
+    if: inputs.cli_run != ''
+    runs-on: ${{ format('evidence-mac-{0}-{1}', github.run_id, github.run_attempt) }}
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-tarballs
+          path: dist/npm-release/tarballs/
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.cli_run }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - env:
+          EXPECTED_TARGET: darwin-arm64
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: node apps/cli/scripts/smoke-tarballs.mjs
+
+  package:
+    if: inputs.cli_run == ''
+    runs-on: ${{ inputs.hosted && 'macos-26' || format('evidence-mac-{0}-{1}', github.run_id, github.run_attempt) }}
+    timeout-minutes: 45
+    env:
+      NX_DAEMON: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - if: inputs.preview_version != ''
+        env:
+          RELEASE_VERSION: ${{ inputs.preview_version }}
+          INPUT_DRAFT: 'true'
+        run: node .github/scripts/release/desktop-release.mjs preview-version
+      - name: Import Apple signing identity
+        env:
+          P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
+          PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          [[ -n "$P12" && -n "$IDENTITY" ]] || exit 0
+          cert="$RUNNER_TEMP/desktop.p12"
+          keychain="$RUNNER_TEMP/desktop.keychain-db"
+          keypass=$(openssl rand -hex 32)
+          printf '%s' "$P12" | base64 -D > "$cert"
+          security create-keychain -p "$keypass" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keypass" "$keychain"
+          security import "$cert" -P "$PASSWORD" -k "$keychain" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keypass" "$keychain"
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+          printf 'APPLE_SIGNING_IDENTITY=%s\n' "$IDENTITY" >> "$GITHUB_ENV"
+      - name: Package application
+        env:
+          RELEASE_CLI: ${{ inputs.cli }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: pnpm nx run desktop:package -- --arch=arm64
+      - run: pnpm nx run desktop:verify-packaged -- --arch=arm64
+      - run: pnpm nx run desktop:make -- --arch=arm64 --skip-package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darwin-arm64
+          path: apps/desktop/out/release/darwin-arm64/
+          if-no-files-found: error
+          overwrite: true
+      - name: Remove signing files
+        if: always()
+        run: |
+          if [[ -e "$RUNNER_TEMP/desktop.keychain-db" ]]; then security delete-keychain "$RUNNER_TEMP/desktop.keychain-db"; fi
+          rm -f "$RUNNER_TEMP/desktop.p12"

@@ -71,6 +71,47 @@ jobs:
           path: dist/npm-release/tarballs/
           if-no-files-found: error
 
+  local-mac:
+    needs: stage-tarball
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    outputs:
+      result: ${{ steps.local.outcome }}
+    steps:
+      - *checkout
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: local
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/release/local-mac.mjs cli
+
+  hosted-mac:
+    needs: [stage-tarball, local-mac]
+    if: >-
+      !cancelled() && needs.stage-tarball.result == 'success' && needs.local-mac.outputs.result != 'success'
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - *checkout
+      - &artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: cli-tarballs
+          path: dist/npm-release/tarballs/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - env:
+          EXPECTED_TARGET: darwin-arm64
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: node apps/cli/scripts/smoke-tarballs.mjs
+
   smoke-test-tarball:
     needs: stage-tarball
     runs-on: ${{ matrix.runner }}
@@ -80,7 +121,6 @@ jobs:
       matrix:
         include:
           - { runner: ubuntu-latest, arch: x64, target: linux-x64 }
-          - { runner: macos-latest, arch: arm64, target: darwin-arm64 }
           - { runner: windows-latest, arch: x64, target: win32-x64 }
           - {
               runner: ubuntu-latest,
@@ -93,11 +133,7 @@ jobs:
         if: runner.os == 'Windows'
         run: git config --global core.longpaths true
       - *checkout
-      - &artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: cli-tarballs
-          path: dist/npm-release/tarballs/
+      - *artifacts
       - if: ${{ !matrix.alpine }}
         uses: actions/setup-node@v4
         with:
@@ -119,8 +155,11 @@ jobs:
           node:22-alpine node apps/cli/scripts/smoke-tarballs.mjs
 
   publish-npm:
-    if: github.repository == 'evidence-modeling/Evidence' && (github.event_name == 'push' || !inputs.dry_run)
-    needs: [verify, smoke-test-tarball]
+    if: >-
+      !cancelled() && github.repository == 'evidence-modeling/Evidence' && (github.event_name == 'push' || !inputs.dry_run) &&
+      needs.verify.result == 'success' && needs.smoke-test-tarball.result == 'success' &&
+      (needs.local-mac.outputs.result == 'success' || needs.hosted-mac.result == 'success')
+    needs: [verify, smoke-test-tarball, local-mac, hosted-mac]
     runs-on: ubuntu-latest
     environment: npm
     concurrency:
@@ -148,6 +187,7 @@ jobs:
 
   github-release:
     needs: [verify, publish-npm]
+    if: ${{ !cancelled() && needs.publish-npm.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

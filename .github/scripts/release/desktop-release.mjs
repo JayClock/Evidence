@@ -165,6 +165,21 @@ switch (process.argv[2]) {
       release.isDraft && release.targetCommitish === env.GITHUB_SHA,
       'Expected the prepared draft',
     );
+    // Only this job can publish the selected Mac build, never a late local attempt.
+    const macFiles = checksums
+      .trim()
+      .split('\n')
+      .map((line) => line.split('  ')[1])
+      .filter((name) => name.endsWith('.dmg') || name.endsWith('.zip'));
+    gh(
+      'release',
+      'upload',
+      tag,
+      '--clobber',
+      ...macFiles.map((name) =>
+        path.join('release-artifacts', 'darwin-arm64', name),
+      ),
+    );
     verifyGithubAssets(checksums, assetsFor(release), false);
     gh('release', 'upload', tag, 'SHA256SUMS.txt', '--clobber');
     if (!manual || env.INPUT_DRAFT === 'false')

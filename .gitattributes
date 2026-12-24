@@ -7,3 +7,8 @@
 # Templates and published workflows share a byte-level ownership digest.
 /libs/evidence-delivery-pipeline/github-actions/*.yml text eol=lf
 **/.github/workflows/evidence-*.yml text eol=lf
+
+# The public CLI and bundled desktop host hash these files byte for byte.
+/apps/desktop/starter-models/*.json text eol=lf
+/libs/*/schemas/*.json text eol=lf
+/libs/evidence-delivery-pipeline/src/developmentReplayCore.ts text eol=lf

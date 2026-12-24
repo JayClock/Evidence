@@ -20,6 +20,8 @@ const { values } = parseArgs({
   },
 });
 const { platform, arch } = values;
+if ((platform === 'darwin' || platform === 'mas') && arch !== 'arm64')
+  throw new Error('Evidence for macOS requires Apple Silicon (arm64)');
 if (values.unsigned) {
   rmSync(path.join(desktop, 'out/check'), { recursive: true, force: true });
 }
