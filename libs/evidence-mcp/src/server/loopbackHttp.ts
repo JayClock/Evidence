@@ -77,8 +77,10 @@ export async function startEvidenceMcpHttp({
     });
     const mcp = createEvidenceMcpServer({
       appClient: createMcpRequestClient(
-        (request, signal) =>
-          handleRequest(request, context, currentCall.getStore() ?? signal),
+        global && !recovery
+          ? (request) => handleRequest(request, context)
+          : (request, signal) =>
+              handleRequest(request, context, currentCall.getStore() ?? signal),
         recovery,
       ),
     });

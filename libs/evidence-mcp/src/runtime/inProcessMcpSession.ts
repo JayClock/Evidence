@@ -13,6 +13,7 @@ import {
   type SensorReport,
 } from '@evidence/model-core';
 import {
+  DomainModelValidationError,
   JsonPatchSchema,
   strictValidateDomainModel,
   type DomainModelDocument,
@@ -115,7 +116,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
     result: {
       success: false,
       error,
-      code,
+      ...(code && { code }),
       revision: snapshot?.revision ?? 0,
       undoable: false,
       diagnostics: [
@@ -175,6 +176,8 @@ export function createInProcessMcpSession(options: SessionOptions) {
         },
       };
     } catch (error) {
+      if (source === 'mcp' && error instanceof DomainModelValidationError)
+        return rejected('OPERATION_FAILED', 'OPERATION_FAILED');
       return rejected(
         error instanceof Error ? error.message : '模型补丁提交失败。',
         error instanceof ModelMutationError ? error.code : undefined,

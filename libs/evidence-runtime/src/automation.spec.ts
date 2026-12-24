@@ -2,7 +2,16 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { it, expect, vi } from 'vitest';
-import { parseRequest, state, type Method } from '@evidence/protocol';
+import {
+  parseRequest,
+  parseResult,
+  state,
+  type Method,
+} from '@evidence/protocol';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
 import { createRuntimeHost } from './host.js';
 import { createWorkspace, readWorkspaceSnapshot } from './workspaces.js';
 import { commitModelDirectory, openWorkspace } from '@evidence/model-io';
@@ -82,6 +91,52 @@ it.each(['preview', 'failed preview', 'close'] as const)(
   },
   15000,
 );
+
+it('returns a redacted rejected operation across the desktop RPC boundary, not an unknown write', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'mcp-rejected-'));
+  const host = createRuntimeHost(vi.fn(), { automated: true });
+  try {
+    await createWorkspace(root, createProcurementModel());
+    const { sessionId, revision } = state.parse(
+      await host.handle(parseRequest('workspace.open', { root })),
+    );
+    const baseline = (await readWorkspaceSnapshot(root)).document;
+    for (const field of ['id', 'signed_at']) {
+      const story = createPaymentStory();
+      story.steps[0]!.values = { quantity: 1, [field]: 'private-value' };
+      const operator = 'upsert_stories';
+      const input = { stories: [{ kind: 'fulfillment', story }] };
+      const request = parseRequest('mcp.write', {
+        sessionId,
+        operationId: `reject-${field}`,
+        expectedRevision: revision,
+        trackOperation: true,
+        request: {
+          operator,
+          rationale: 'sign',
+          command: { operator, input },
+          baseline,
+        },
+      });
+      const receipt = parseResult(await host.handle(request), request);
+      expect(receipt).toMatchObject({
+        revision,
+        data: {
+          success: false,
+          error: 'OPERATION_FAILED',
+          operation: { status: 'rejected', reason: 'WRITE_REJECTED' },
+        },
+      });
+      expect(JSON.stringify(receipt)).not.toMatch(
+        /private-value|domain model issue/,
+      );
+    }
+    expect((await readWorkspaceSnapshot(root)).document).toEqual(baseline);
+  } finally {
+    await host.shutdown(true);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 it('uses one lease and revision for MCP, editor undo, delivery and external-change protection', async () => {
   const notify = vi.fn();
