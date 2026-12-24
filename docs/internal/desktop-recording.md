@@ -56,7 +56,7 @@
     pnpm demo:produce --film enterprise --lang zh --version cut-01 --edit <edit.json>
     pnpm demo:produce --film enterprise-short --lang zh --version cut-01 --edit <edit.json>
 
-也可选剪辑文件里 `standalone` 定义的独立片段。`--runs` 默认为 `dist/recording`，`--assets` 默认为剪辑文件所在目录。支持 `--poster-frame`（从 0 起）、`--no-overlays` 和 `--no-transitions`；关闭叠加或叠化不改变时码，不会移除审定的图解与来源说明。更换录音、字幕、镜头或封面时使用新 `--version`，未改的音源和画面可从本地缓存复用。源文件与审批仍逐次核对。
+也可选剪辑文件里 `standalone` 定义的独立片段。`--runs` 默认为 `dist/recording`，`--assets` 默认为剪辑文件所在目录。支持 `--poster-frame`（从 0 起）、`--no-overlays` 和 `--no-transitions`；关闭叠加或叠化不改变时码，不会移除审定的图解与来源说明。上下两端都有目标时，镜头会等比缩小，在下方留出字幕带；相互叠化的镜头保持相同构图比例。更换录音、字幕、镜头或封面时使用新 `--version`，未改的音源和画面可从本地缓存复用。源文件与审批仍逐次核对。
 
 可用 `annotations` 逐段标注公式或单位。图解仅用于有已审 `basis` 的 `graphic` 镜头，不与 `annotations` 叠用。标题卡填 `graphic.type: "title"`、`title`、`sourceLabel`，可加 `kicker` 与 `subtitle`。双列比较用 `type: "comparison"`、`title` 和两个 `columns`；每列填 `label`、`sourceLabel`、`basisIndex`（从零起算）、同一 `baseline`、`asOf`、`paymentBasis` 和逐行的 `values`（`measure`、`unit`、带正负号的十进制文本 `amount`）。不要把预计缺口写成实际负余额。中文图解需本机中文字体，例如思源黑体或 Noto Sans CJK SC。
 
@@ -70,7 +70,7 @@
 
 ## 剧本维护
 
-剧本准备完成后记录模型和验收目录的 SHA-256 摘要，预演结束再比对。若有差异，检查来源和导出一致性并保留失败记录。普通测试无需 GUI、编码器或模型密钥。图形会话中运行 `node --test apps/desktop/scripts/recording/tests/locator.desktop.mjs` 可复现失效定位器，核对恢复及真实付款请求。
+剧本准备完成后记录模型和验收目录的 SHA-256 摘要，预演结束再比对。若有差异，检查来源和导出一致性并保留失败记录。普通测试无需 GUI、编码器或模型密钥。已装 FFmpeg、FFprobe 和 libx264 时，可用 `EVIDENCE_TEST_MEDIA=1 node --test apps/desktop/scripts/recording/tests/quality.test.mjs` 实测编码与解码。另设 `EVIDENCE_TEST_AUDIO` 指向本机可用、短于两秒的非静音测试录音，运行 `node --test apps/desktop/scripts/recording/tests/timeline.test.mjs` 检查实际合成、叠化与版本隔离。图形会话中运行 `node --test apps/desktop/scripts/recording/tests/locator.desktop.mjs` 可复现失效定位器，核对恢复及真实付款请求。
 
 | 变更                           | 最小复验与重录范围                              |
 | ------------------------------ | ----------------------------------------------- |

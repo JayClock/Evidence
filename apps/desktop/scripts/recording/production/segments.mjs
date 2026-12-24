@@ -55,34 +55,32 @@ function visual({ source, inFrame, outFrame, annotations, focus, graphic }) {
   ]);
 }
 
-// Reserve the top/bottom caption bands throughout the cut, including protected
-// targets from the other side of a dissolve. Never hide a number to fit a cue.
-function placement(layers, index, transitions) {
-  const { cut, focus } = layers[index];
-  const next = layers[index + 1];
-  const prev = layers[index - 1];
-  const length = cut.outFrame - cut.inFrame;
-  const start = cut.transition.frames;
-  const end = length - (next?.cut.transition.frames ?? 0);
-  let top = true;
-  let bottom = true;
-  for (let f = 0; f < length; f++) {
-    const boxes = f < end || transitions ? [...focus(f).targets] : [];
-    if (f < start && transitions)
-      boxes.push(
-        ...prev.focus(prev.cut.outFrame - prev.cut.inFrame - start + f).targets,
-      );
-    if (f >= end) boxes.push(...next.focus(f - end).targets);
-    for (const box of boxes) {
-      if (box.y < captionInset) top = false;
-      if (box.y + box.height > height - captionInset) bottom = false;
+// A dissolve shares one composition. Keep the same subtitle edge and scale
+// until the next hard cut, even when actions travel from one edge to the other.
+export function captionLayout(layers) {
+  const placements = {};
+  for (let begin = 0; begin < layers.length; ) {
+    let top = true;
+    let bottom = true;
+    let end = begin;
+    do {
+      const { cut, focus } = layers[end++];
+      const length = cut.outFrame - cut.inFrame;
+      for (let f = 0; f < length && (top || bottom); f++) {
+        for (const box of focus(f).targets) {
+          if (box.y < captionInset) top = false;
+          if (box.y + box.height > height - captionInset) bottom = false;
+        }
+      }
+    } while (layers[end]?.cut.transition.frames);
+    for (let index = begin; index < end; index++) {
+      const layer = layers[index];
+      layer.reserve = !top && !bottom;
+      placements[layer.cut.id] = bottom || layer.reserve ? 'bottom' : 'top';
     }
+    begin = end;
   }
-  assert(
-    top || bottom,
-    `${cut.id}: protected targets occupy both subtitle bands; split the cut or change focus`,
-  );
-  return bottom ? 'bottom' : 'top';
+  return placements;
 }
 
 export async function segments(
@@ -100,7 +98,7 @@ export async function segments(
       );
     }
   }
-  const placements = {};
+  const placements = captionLayout(layers);
   const files = [];
   const renderer = await Promise.all(
     [
@@ -120,9 +118,9 @@ export async function segments(
       transitions && cut.transition.frames ? layers[i - 1] : null;
     const length = (layers[i + 1]?.cut.atFrame ?? film.frames) - cut.atFrame;
     try {
-      placements[cut.id] = placement(layers, i, transitions);
       const key = [
         renderer,
+        layer.reserve,
         encoder,
         overlays,
         visual(cut),

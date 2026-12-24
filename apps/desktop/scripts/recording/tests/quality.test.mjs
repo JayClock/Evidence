@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import {
   checkFilm,
   inspectClip,
+  validateClipMetadata,
   validateDecodedFilm,
   validateFilmMetadata,
 } from '../production/quality.mjs';
@@ -174,6 +175,34 @@ test('rejects truncated or silent decoded audio despite conforming stream metada
   );
 });
 
+test('raw clips must be single-track 30 fps with the selected frame count and aspect', () => {
+  const cut = film.cuts[0];
+  const [stream, extra] = media().streams;
+  const input = { ...stream, nb_read_frames: String(cut.source.frames) };
+  for (const height of [900, 810]) {
+    assert.deepEqual(
+      validateClipMetadata(
+        { streams: [{ ...input, width: 1440, height }] },
+        cut,
+      ),
+      { width: 1440, height },
+    );
+  }
+  for (const [streams, reason] of [
+    [[input, extra], /one video stream/],
+    [[{ ...input, height: 1920 }], /16:10 or 16:9/],
+    [[{ ...input, avg_frame_rate: '24/1' }], /constant 30 fps/],
+    [[{ ...input, r_frame_rate: '60/1' }], /constant 30 fps/],
+    [
+      [{ ...input, nb_read_frames: '39' }],
+      /Expected 40 source frames, decoded 39/,
+    ],
+  ])
+    assert.throws(() => validateClipMetadata({ streams }, cut), reason);
+});
+
+const mediaTest = process.env.EVIDENCE_TEST_MEDIA === '1' ? test : test.skip;
+
 async function videoFixtures(t) {
   const directory = await mkdtemp(join(tmpdir(), 'recording-quality-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
@@ -205,40 +234,46 @@ async function videoFixtures(t) {
   };
 }
 
-test('inspects decoded source frame count and supports both capture sizes', async (t) => {
-  const fixture = await videoFixtures(t);
-  const source = { ...film.cuts[1].source, frames: 6 };
-  const cut = { ...film.cuts[1], source };
-  const tall = await fixture('tall', '160x100');
-  assert.deepEqual(await inspectClip(tall, cut), { width: 160, height: 100 });
-  const wide = await fixture('wide', '160x90');
-  assert.deepEqual(await inspectClip(wide, cut), { width: 160, height: 90 });
-  await assert.rejects(
-    inspectClip(wide, { ...cut, source: { ...source, frames: 7 } }),
-    /closing \(source run-two\/stock\/stock-save\) @ 00:00:01:06 \(frame 36\): Expected 7 source frames, decoded 6/,
-  );
-  await assert.rejects(
-    checkFilm(wide, film),
-    /short-review @ 00:00:00:00 .*Expected exactly one video and one audio stream/,
-  );
-});
+mediaTest(
+  'inspects decoded source frame count and supports both capture sizes',
+  async (t) => {
+    const fixture = await videoFixtures(t);
+    const source = { ...film.cuts[1].source, frames: 6 };
+    const cut = { ...film.cuts[1], source };
+    const tall = await fixture('tall', '160x100');
+    assert.deepEqual(await inspectClip(tall, cut), { width: 160, height: 100 });
+    const wide = await fixture('wide', '160x90');
+    assert.deepEqual(await inspectClip(wide, cut), { width: 160, height: 90 });
+    await assert.rejects(
+      inspectClip(wide, { ...cut, source: { ...source, frames: 7 } }),
+      /closing \(source run-two\/stock\/stock-save\) @ 00:00:01:06 \(frame 36\): Expected 7 source frames, decoded 6/,
+    );
+    await assert.rejects(
+      checkFilm(wide, film),
+      /short-review @ 00:00:00:00 .*Expected exactly one video and one audio stream/,
+    );
+  },
+);
 
-test('rejects source aspect ratio, frame rate and extra track mismatches', async (t) => {
-  const fixture = await videoFixtures(t);
-  const cut = {
-    ...film.cuts[0],
-    source: { ...film.cuts[0].source, frames: 6 },
-  };
-  await assert.rejects(
-    inspectClip(await fixture('square', '96x96'), cut),
-    /Expected 16:10 or 16:9/,
-  );
-  await assert.rejects(
-    inspectClip(await fixture('slow', '160x90', 24), cut),
-    /Expected constant 30 fps/,
-  );
-  await assert.rejects(
-    inspectClip(await fixture('extra', '160x90', 30, 2), cut),
-    /Expected exactly one video stream and no other tracks/,
-  );
-});
+mediaTest(
+  'rejects source aspect ratio, frame rate and extra track mismatches',
+  async (t) => {
+    const fixture = await videoFixtures(t);
+    const cut = {
+      ...film.cuts[0],
+      source: { ...film.cuts[0].source, frames: 6 },
+    };
+    await assert.rejects(
+      inspectClip(await fixture('square', '96x96'), cut),
+      /Expected 16:10 or 16:9/,
+    );
+    await assert.rejects(
+      inspectClip(await fixture('slow', '160x90', 24), cut),
+      /Expected constant 30 fps/,
+    );
+    await assert.rejects(
+      inspectClip(await fixture('extra', '160x90', 30, 2), cut),
+      /Expected exactly one video stream and no other tracks/,
+    );
+  },
+);

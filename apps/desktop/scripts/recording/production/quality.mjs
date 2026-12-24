@@ -75,37 +75,40 @@ async function probe(file, countFrames = false) {
 
 export async function inspectClip(file, cut) {
   try {
-    const { streams } = await probe(file, true);
-    const [video] = streams;
-    assert(
-      streams.length === 1 && video.codec_type === 'video',
-      'Expected exactly one video stream and no other tracks',
-    );
-    const { width, height } = video;
-    assert(
-      Number.isInteger(width) &&
-        Number.isInteger(height) &&
-        width > 0 &&
-        height > 0 &&
-        (width * 10 === height * 16 || width * 9 === height * 16),
-      `Expected 16:10 or 16:9 source video, got ${width}x${height}`,
-    );
-    assert(
-      fraction(video.avg_frame_rate) === fps &&
-        fraction(video.r_frame_rate) === fps,
-      `Expected constant ${fps} fps source video, got ${video.avg_frame_rate} average and ${video.r_frame_rate} nominal`,
-    );
-    assert(
-      Number(video.nb_read_frames) === cut.source.frames,
-      `Expected ${cut.source.frames} source frames, decoded ${video.nb_read_frames ?? 'none'}`,
-    );
-    return { width, height };
+    return validateClipMetadata(await probe(file, true), cut);
   } catch (error) {
     throw new Error(
       `${shot(cut)} @ ${timecode(cut.atFrame)} (frame ${cut.atFrame}): ${error.message}`,
       { cause: error },
     );
   }
+}
+
+export function validateClipMetadata({ streams }, cut) {
+  const [video] = streams;
+  assert(
+    streams.length === 1 && video.codec_type === 'video',
+    'Expected exactly one video stream and no other tracks',
+  );
+  const { width, height } = video;
+  assert(
+    Number.isInteger(width) &&
+      Number.isInteger(height) &&
+      width > 0 &&
+      height > 0 &&
+      (width * 10 === height * 16 || width * 9 === height * 16),
+    `Expected 16:10 or 16:9 source video, got ${width}x${height}`,
+  );
+  assert(
+    fraction(video.avg_frame_rate) === fps &&
+      fraction(video.r_frame_rate) === fps,
+    `Expected constant ${fps} fps source video, got ${video.avg_frame_rate} average and ${video.r_frame_rate} nominal`,
+  );
+  assert(
+    Number(video.nb_read_frames) === cut.source.frames,
+    `Expected ${cut.source.frames} source frames, decoded ${video.nb_read_frames ?? 'none'}`,
+  );
+  return { width, height };
 }
 
 export function validateFilmMetadata({ streams, format }, film) {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createCanvas } from '@napi-rs/canvas';
 import { planFocus } from '../production/focus.mjs';
+import { captionLayout } from '../production/segments.mjs';
 import { drawHighlight } from '../production/highlight.mjs';
 import { drawPointer } from '../production/pointer.mjs';
 
@@ -28,6 +29,33 @@ function mark(frame, rect = amount, view = viewport) {
     pointer: null,
   };
 }
+
+test('reserve a stable subtitle band across a dissolve but restore full size at a hard cut', () => {
+  const layer = (id, y, frames) => {
+    const cut = {
+      id,
+      inFrame: 0,
+      outFrame: 90,
+      transition: { frames },
+      source: { ...shot, actions: [mark(3, { ...amount, y })] },
+    };
+    return { cut, focus: planFocus(cut, raster) };
+  };
+  const layers = [
+    layer('top', 1, 0),
+    layer('low', 850, 8),
+    layer('alone', 850, 0),
+  ];
+  assert.deepEqual(captionLayout(layers), {
+    top: 'bottom',
+    low: 'bottom',
+    alone: 'top',
+  });
+  assert.deepEqual(
+    layers.map((item) => item.reserve),
+    [true, true, false],
+  );
+});
 
 function move(frame, x, y, view = viewport) {
   return {

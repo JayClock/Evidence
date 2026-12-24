@@ -8,7 +8,7 @@ import { drawPointer } from './pointer.mjs';
 import { planGraphics } from './title-card.mjs';
 import { transitionOpacity } from './transition.mjs';
 import { inspectClip } from './quality.mjs';
-import { width, height } from './callout.mjs';
+import { width, height, captionInset } from './callout.mjs';
 
 function ffmpeg(args, input) {
   const process = spawn('ffmpeg', ['-v', 'error', '-nostdin', ...args], {
@@ -91,11 +91,33 @@ function paint(ctx, layer, image, frame) {
   ctx.save();
   ctx.fillStyle = '#101d27';
   ctx.fillRect(0, 0, width, height);
+  // Use the same transform for the recording and its measured overlays. Clip
+  // the camera overscan before it can paint into the reserved subtitle band.
+  let targets = state.targets;
+  if (layer.reserve) {
+    const k = (height - captionInset) / height;
+    const offset = (width - width * k) / 2;
+    ctx.save();
+    ctx.translate(offset, 0);
+    ctx.scale(k, k);
+    ctx.beginPath();
+    ctx.rect(0, 0, width, height);
+    ctx.clip();
+    if (layer.cut.annotations.length) {
+      targets = targets.map((r) => ({
+        x: offset + r.x * k,
+        y: r.y * k,
+        width: r.width * k,
+        height: r.height * k,
+      }));
+    }
+  }
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(image, box.x, box.y, box.width, box.height);
   drawHighlight(ctx, state);
   drawPointer(ctx, state);
-  layer.graphics(ctx, frame, state.targets);
+  if (layer.reserve) ctx.restore();
+  layer.graphics(ctx, frame, targets);
   ctx.restore();
 }
 
