@@ -99,6 +99,109 @@ it('edits only questions from the active subject and restores its draft without 
   expect(sendReview).not.toHaveBeenCalled();
 });
 
+it('keeps receipt actions tied to the original revision across collapse and hides glossary tool data', async () => {
+  const expandConversation = vi.fn();
+  const onReview = vi.fn();
+  const onLocate = vi.fn();
+  const view = (threadOpen: boolean, revision: number, glossary = false) =>
+    sketch(false, vi.fn(), {
+      initialPrompt: undefined,
+      threadOpen,
+      expandConversation,
+      modelingContext: { revision, onReview, onLocate },
+      agent: {
+        running: false,
+        stop: vi.fn(),
+        stopError: null,
+        focusByMessageId: new Map(),
+        messages: [
+          {
+            id: 'draft',
+            role: 'assistant',
+            status: { type: 'complete', reason: 'stop' },
+            metadata: glossary
+              ? { custom: { readOnlyContextId: 'term' } }
+              : undefined,
+            content: [
+              {
+                type: 'tool-call',
+                toolCallId: 'facts',
+                toolName: 'get_modeling_bootstrap_context',
+                args: {},
+                result: { matches: [] },
+              },
+              {
+                type: 'tool-call',
+                toolCallId: 'write',
+                toolName: 'upsert_stories',
+                args: {
+                  stories: [
+                    {
+                      kind: 'fulfillment',
+                      story: { id: 'sale', title: '签约' },
+                    },
+                  ],
+                },
+                result: {
+                  revision: 2,
+                  saveStatus: 'saved',
+                  checkStatus: 'no-blockers',
+                  rehearsals: [
+                    {
+                      storyId: 'sale',
+                      kind: 'offline-replay',
+                      documentRevision: 2,
+                      totalSteps: 2,
+                    },
+                  ],
+                  pendingReview: {
+                    assumptions: [
+                      {
+                        id: 'deadline',
+                        topic: '确认交货期限',
+                        currentChoice: '周五',
+                      },
+                    ],
+                    disputes: [],
+                  },
+                },
+              },
+              { type: 'text', text: '请核对交付日期。' },
+            ],
+          },
+        ],
+      },
+    });
+  const { rerender } = render(view(false, 2));
+  fireEvent.click(
+    screen.getByRole('button', { name: /1 项待确认.*展开建模进展/ }),
+  );
+  expect(expandConversation).toHaveBeenCalledOnce();
+  rerender(view(true, 2));
+  expect(
+    await screen.findByRole('button', { name: /技术详情/, expanded: false }),
+  ).toBeVisible();
+  expect(screen.getByRole('region', { name: '建模进展' })).toHaveTextContent(
+    '离线',
+  );
+  fireEvent.click(screen.getByRole('button', { name: '去审阅' }));
+  expect(onReview).toHaveBeenCalledWith(
+    expect.objectContaining({ kind: 'assumption', id: 'deadline' }),
+  );
+  const history = screen.getByText(/建模过程 ·/);
+  fireEvent.click(history);
+  expect(history.closest('details')).toHaveAttribute('open');
+  rerender(view(true, 3));
+  expect(screen.queryByRole('button', { name: '去审阅' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '查看故事' })).toBeNull();
+  expect(
+    screen.getByRole('region', { name: '建模进展' }),
+  ).not.toHaveTextContent('确认交货期限');
+  rerender(view(true, 3, true));
+  expect(screen.queryByRole('region', { name: '建模进展' })).toBeNull();
+  expect(screen.queryByText(/技术详情/)).toBeNull();
+});
+
 it('preserves the reading viewport and counts uncapped modeling text across collapse', () => {
   const start = vi.fn();
   const view = (threadOpen: boolean) => sketch(false, start, { threadOpen });

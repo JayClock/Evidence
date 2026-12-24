@@ -119,28 +119,36 @@ const DefaultToolGroup: FC<PropsWithChildren<{ group: ThreadGroupPart }>> = ({
 }) => {
   const {
     toolResultNeedsAttention,
+    compactToolGroup,
     summarizeToolGroup = defaultToolGroupLabel,
   } = useContext(ThreadComponentsContext);
   const messageParts = useAuiState((s) => s.message.parts);
   const parts = group.indices
     .map((index) => messageParts[index])
     .filter((part) => part?.type === 'tool-call');
-  const hasFinding = parts.some(
-    (part) =>
-      part.isError ||
-      (part.status.type === 'complete' &&
-        toolResultNeedsAttention?.(part.toolName, part.result)),
-  );
+  const messageId = useAuiState((s) => s.message.id);
+  const compactLabel = compactToolGroup?.(messageId, parts.length);
+  const hasFinding =
+    !compactLabel &&
+    parts.some(
+      (part) =>
+        part.isError ||
+        (part.status.type === 'complete' &&
+          toolResultNeedsAttention?.(part.toolName, part.result)),
+    );
   const active = group.status.type === 'running';
   const attention =
     hasFinding ||
     group.counts.incomplete > 0 ||
     group.counts.requiresAction > 0;
-  const [open, setOpen] = useState(active || attention);
+  const [open, setOpen] = useState(!compactLabel && (active || attention));
   const [previous, setPrevious] = useState({ active, attention });
   if (previous.active !== active || previous.attention !== attention) {
     setPrevious({ active, attention });
-    if ((active && !previous.active) || (attention && !previous.attention))
+    if (
+      !compactLabel &&
+      ((active && !previous.active) || (attention && !previous.attention))
+    )
       setOpen(true);
   }
 
@@ -151,7 +159,7 @@ const DefaultToolGroup: FC<PropsWithChildren<{ group: ThreadGroupPart }>> = ({
       onOpenChange={setOpen}
     >
       <ToolGroupTrigger
-        label={summarizeToolGroup(parts, active)}
+        label={compactLabel ?? summarizeToolGroup(parts, active)}
         active={active}
       />
       <ToolGroupContent>{children}</ToolGroupContent>
@@ -186,6 +194,8 @@ export type ThreadComponents = {
     active: boolean,
   ) => string;
   toolResultNeedsAttention?: (toolName: string, result: unknown) => boolean;
+  /** When a separate progress view is available, leave details closed unless action is required. */
+  compactToolGroup?: (messageId: string, count: number) => string | undefined;
   TaskGroup?: ComponentType<{ group: ThreadGroupPart }> | undefined;
   renderUserMessageHeader?: (messageId: string) => ReactNode;
   renderAssistantMessageFooter?: (messageId: string) => ReactNode;

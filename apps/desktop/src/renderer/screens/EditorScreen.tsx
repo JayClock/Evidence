@@ -2072,6 +2072,8 @@ ${intent.prompt}`,
                 modeling={modeling}
                 review={review}
                 triage={storyTriage}
+                inbox={inbox}
+                onOpenReview={openTriageItem}
                 locateReviewSource={locateReviewSource}
                 navigation={navigation}
                 playback={playback}

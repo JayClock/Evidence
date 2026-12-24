@@ -23,6 +23,7 @@ export function CanvasConversationDock({
   context,
   whatIf,
   busy,
+  activity,
   onStop,
 }: {
   id: string;
@@ -34,6 +35,7 @@ export function CanvasConversationDock({
   context?: ReactNode;
   whatIf: boolean;
   busy: boolean;
+  activity?: string;
   onStop?: () => void;
 }) {
   const [height, setHeight] = useState<number>();
@@ -57,7 +59,7 @@ export function CanvasConversationDock({
       style={{
         height: expanded
           ? maxHeight
-          : (height ?? (inline ? '16rem' : standardHeight)),
+          : (height ?? (inline && !activity ? '16rem' : standardHeight)),
         maxHeight,
       }}
       className={cn(
@@ -129,9 +131,10 @@ export function CanvasConversationDock({
           {busy && (
             <span
               role="status"
-              className="shrink-0 text-xs whitespace-nowrap text-muted-foreground @max-sm/dock:sr-only"
+              title={activity}
+              className="min-w-0 truncate text-xs text-muted-foreground @max-sm/dock:sr-only"
             >
-              思考中…
+              {activity ?? '思考中…'}
             </span>
           )}
         </div>

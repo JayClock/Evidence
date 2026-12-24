@@ -163,7 +163,16 @@ export const useEditorModeling = (
   const seenCheckpoint = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (running || !latest || latest.turnId === seenCheckpoint.current) return;
-    if (surfaces.stageView.kind === 'variation_compare') {
+    // Follow an initial draft, but never replace a story the reader already had open.
+    const readingExisting =
+      surfaces.stageView.kind === 'story' &&
+      (latest.beforeDocument.stories.some(
+        ({ id }) => id === surfaces.selectedFlowId,
+      ) ||
+        latest.beforeDocument.journeys.some(
+          ({ id }) => id === surfaces.selectedFlowId,
+        ));
+    if (readingExisting || surfaces.stageView.kind === 'variation_compare') {
       seenCheckpoint.current = latest.turnId;
       return;
     }
@@ -180,7 +189,13 @@ export const useEditorModeling = (
       enterStoryReview(flowId);
     });
     return () => cancelAnimationFrame(frame);
-  }, [enterStoryReview, latest, running, surfaces.stageView.kind]);
+  }, [
+    enterStoryReview,
+    latest,
+    running,
+    surfaces.stageView.kind,
+    surfaces.selectedFlowId,
+  ]);
   const closeCanvasAi = useCallback(
     (restoreFocus = true) => {
       focusNextDock.current = false;

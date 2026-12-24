@@ -50,6 +50,8 @@ export const EditorAiComposer = ({
   modeling,
   review,
   triage,
+  inbox,
+  onOpenReview,
   locateReviewSource,
   navigation,
   playback,
@@ -63,6 +65,8 @@ export const EditorAiComposer = ({
   modeling: EditorModeling;
   review: EditorReview;
   triage?: readonly TriageItem[];
+  inbox: readonly TriageItem[];
+  onOpenReview: (item: TriageItem) => boolean;
   locateReviewSource: (source: ReviewSource) => void;
   navigation: CanvasNavigation;
   playback: EditorPlayback;
@@ -378,6 +382,13 @@ export const EditorAiComposer = ({
     },
     [state.document, state.graph, playback.localFlows],
   );
+  const resolveModelingLabel = useCallback(
+    (kind: 'story' | 'object', ref: string) =>
+      kind === 'story'
+        ? state.flows.find((flow) => flow.flowId === ref)?.flowTitle
+        : state.graph.getEntity(ref)?.label,
+    [state.flows, state.graph],
+  );
   const selectFocus = useCallback(
     (focus: AgentTurnFocus) => {
       if (focus.kind === 'what_if')
@@ -389,6 +400,38 @@ export const EditorAiComposer = ({
   return (
     <AgentComposer
       agent={agent}
+      modelingContext={
+        glossary
+          ? undefined
+          : {
+              revision: state.persistenceRevision,
+              resolveLabel: resolveModelingLabel,
+              onLocate: ({ flowId, stepKey }) => {
+                if (
+                  !playback.locate(
+                    { flowId, stepKey, source: 'receipt' },
+                    stepKey === undefined,
+                  )
+                ) {
+                  toast.info('故事或步骤已变化，请从故事导航重新选择。');
+                  return;
+                }
+                closeCanvasAi(false);
+              },
+              onReview: ({ kind, id }) => {
+                const item = inbox.find(
+                  (entry) => entry.kind === kind && entry.id === id,
+                );
+                if (!item || !onOpenReview(item)) {
+                  toast.info(
+                    '未找到可审阅的步骤，请核对当前模型的待确认收件箱。',
+                  );
+                  return;
+                }
+                closeCanvasAi(false);
+              },
+            }
+      }
       activeFocus={reviewSubject ? canvasFocus : activeFocus}
       readOnlyQuestion={
         glossary && {
@@ -768,7 +811,7 @@ export const EditorAiComposer = ({
       renderDock={(
         id,
         content,
-        { drafts, clearDrafts, modeling: commands },
+        { drafts, clearDrafts, modeling: commands, activity },
       ) => (
         <CanvasConversationDock
           inline
@@ -865,6 +908,7 @@ export const EditorAiComposer = ({
           }
           whatIf={!reviewSubject && activeFocus.kind === 'what_if'}
           busy={agent.running}
+          activity={activity}
           onStop={agent.stop}
         />
       )}
