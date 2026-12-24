@@ -141,6 +141,26 @@ function boundField(
   return undefined;
 }
 
+/** Resolve fields nested inside collection macros such as map(...).sum(). */
+function boundFields(
+  graph: DomainGraph,
+  rule: RuleAST,
+  bindings: Record<string, unknown>,
+  node: ASTNode,
+  scope: CelScope,
+): BoundField[] {
+  const fields = new Map<string, BoundField>();
+  walkCelAst(node, (child, childScope) => {
+    const field = boundField(graph, rule, bindings, child, childScope);
+    if (field) {
+      const key = `${field.entityId}:${field.field.name}`;
+      const previous = fields.get(key);
+      if (!previous || (!previous.money && field.money)) fields.set(key, field);
+    }
+  });
+  return [...fields.values()];
+}
+
 function belowTarget(
   target: unknown,
   actual: BoundField,
@@ -378,63 +398,74 @@ function fieldTriggers(
       const equality = node.op === '==' || node.op === '!=';
       const matchesOnFailure = breach === (node.op === '==');
       const tryField = (operand: ASTNode, threshold: ASTNode) => {
-        const source = boundField(graph, rule, bindings, operand, scope);
-        if (!source) return;
-        const downstream = scenario.downstreamInputs.has(source.entityId);
-        const inputs = downstream
-          ? scenario.downstreamInputs.get(source.entityId)
-          : source.entityId === step.entityId && source.value !== undefined
-            ? scenario.inputAttributes
-            : undefined;
-        if (!inputs?.includes(source.field)) return;
-        const limit = boundField(graph, rule, bindings, threshold, scope);
+        const sources = new Map<string, BoundField>();
+        const direct = boundField(graph, rule, bindings, operand, scope);
+        if (direct)
+          sources.set(`${direct.entityId}:${direct.field.name}`, direct);
+        for (const field of boundFields(graph, rule, bindings, operand, scope))
+          sources.set(`${field.entityId}:${field.field.name}`, field);
+        const limit =
+          boundField(graph, rule, bindings, threshold, scope) ??
+          boundFields(graph, rule, bindings, threshold, scope)[0];
         const target =
           threshold.op === 'value'
             ? celValueToJson(threshold.args)
-            : limit?.value;
-        let trial: FieldTrial | undefined;
-        if (equality && downstream && threshold.op === 'value')
-          trial = qualityTrial(
-            source,
-            target,
-            matchesOnFailure,
-            graph.getEntity(source.entityId)!.label,
-            obligor,
+            : (limit?.value ??
+              (limit?.entityId === step.entityId
+                ? step.values[limit.field.name]
+                : undefined));
+        for (const source of sources.values()) {
+          const downstream = scenario.downstreamInputs.has(source.entityId);
+          const inputs = downstream
+            ? scenario.downstreamInputs.get(source.entityId)
+            : source.entityId === step.entityId && source.value !== undefined
+              ? scenario.inputAttributes
+              : undefined;
+          if (!inputs?.includes(source.field)) continue;
+          let trial: FieldTrial | undefined;
+          if (equality && downstream && threshold.op === 'value')
+            trial = qualityTrial(
+              source,
+              target,
+              matchesOnFailure,
+              graph.getEntity(source.entityId)!.label,
+              obligor,
+            );
+          if (!trial && (!equality || !matchesOnFailure)) {
+            const strictMinimum =
+              !equality && breach === (node.op === '<=' || node.op === '>=');
+            trial = deficitTrial(source, limit, target, strictMinimum, obligor);
+          }
+          if (!trial || found.has(trial.category)) continue;
+          const hypothesis = scenario.fieldTrial(
+            source.entityId,
+            source.field.name,
+            trial.abnormal,
           );
-        if (!trial && (!equality || !matchesOnFailure)) {
-          const strictMinimum =
-            !equality && breach === (node.op === '<=' || node.op === '>=');
-          trial = deficitTrial(source, limit, target, strictMinimum, obligor);
+          const decide = (h: WhatIfHypothesis) =>
+            whenEvaluable(() => scenario.apply(h).decide(rule).result);
+          if (
+            decide(hypothesis) !== breach ||
+            decide(
+              scenario.fieldTrial(
+                source.entityId,
+                source.field.name,
+                trial.normal,
+              ),
+            ) !== !breach
+          )
+            continue;
+          const { category, label, triggerSummary } = trial;
+          found.set(category, {
+            id: `${rule.id}:${category}`,
+            category,
+            label,
+            triggerSummary,
+            targetedRuleId: rule.id,
+            expectedItems: scenario.expectedItems,
+            hypothesis,
+          });
         }
-        if (!trial || found.has(trial.category)) return;
-        const hypothesis = scenario.fieldTrial(
-          source.entityId,
-          source.field.name,
-          trial.abnormal,
-        );
-        const decide = (h: WhatIfHypothesis) =>
-          whenEvaluable(() => scenario.apply(h).decide(rule).result);
-        if (
-          decide(hypothesis) !== breach ||
-          decide(
-            scenario.fieldTrial(
-              source.entityId,
-              source.field.name,
-              trial.normal,
-            ),
-          ) !== !breach
-        )
-          return;
-        const { category, label, triggerSummary } = trial;
-        found.set(category, {
-          id: `${rule.id}:${category}`,
-          category,
-          label,
-          triggerSummary,
-          targetedRuleId: rule.id,
-          expectedItems: scenario.expectedItems,
-          hypothesis,
-        });
       };
       const [left, right] = node.args;
       if (equality) {

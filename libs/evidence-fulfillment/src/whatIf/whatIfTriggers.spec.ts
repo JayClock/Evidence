@@ -746,6 +746,46 @@ describe('deterministic What-If triggers', () => {
     ]);
   });
 
+  it('derives a deficit trigger from a filtered, summed series of confirmations', () => {
+    const model = createProcurementModel();
+    const completion = model.rules[0]!;
+    completion.expression =
+      'confirmations.filter(c, c.confirmed_at <= request.expired_at).map(c, c.paid_minor_units).sum() >= request.requested_minor_units';
+    const graph = createDomainGraph(model);
+    const request = {
+      ...step,
+      values: { ...step.values, requested_minor_units: 100 },
+    };
+    const flow = { steps: [request], fixtures: [] };
+    const deficit = buildDeterministicWhatIfTriggers(graph, flow, request).find(
+      (item) => item.category === 'deficit',
+    );
+    const confirmationId = graph.fulfillmentPair(step.entityId)!
+      .confirmations[0]!.id;
+    expect(deficit).toMatchObject({
+      label: '「确认金额」不足',
+      triggerSummary: '买方的确认金额略低于约定金额',
+      hypothesis: {
+        confirmedAt: step.asOf,
+        downstreamValues: {
+          [confirmationId]: { paid_minor_units: 99 },
+        },
+      },
+    });
+    expect(evaluateWhatIfTrigger(graph, flow, request, deficit!)).toMatchObject(
+      {
+        breached: true,
+        ruleOutcomes: [
+          expect.objectContaining({
+            ruleId: completion.id,
+            kind: 'completion',
+            result: false,
+          }),
+        ],
+      },
+    );
+  });
+
   it.each([
     [
       'confirmation',
