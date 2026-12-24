@@ -1,3 +1,4 @@
+import type { AgentStreamEvent } from '@evidence/agent';
 import { startEvidenceMcpHttp, EvidenceMcpError } from '@evidence/mcp';
 import type {
   LiveModelInput,
@@ -38,6 +39,19 @@ export function createWorkspaceAgent(
     writeError?: unknown;
   };
   let active: Turn | undefined;
+  // After a synchronous projection, ACP can deliver hundreds of cumulative
+  // snapshots in one turn. Collapse them before assigning RPC sequence numbers.
+  let pending:
+    | Extract<AgentStreamEvent, { type: 'assistant-message' }>
+    | undefined;
+  let scheduled: NodeJS.Immediate | undefined;
+  function flushMessage() {
+    clearImmediate(scheduled);
+    scheduled = undefined;
+    const event = pending;
+    pending = undefined;
+    if (active && event) notify(active.id, { event });
+  }
   let bridge: Awaited<ReturnType<typeof startEvidenceMcpHttp>> | undefined;
   const runtime = createAgentRuntime({
     ...ports,
@@ -52,13 +66,23 @@ export function createWorkspaceAgent(
     transport: {
       publishSessionState: (state) => notify('', { state }),
       publishReport: (report) => {
+        flushMessage();
         if (active) notify(active.id, { report });
       },
-      publishEvent: (event) => {
-        if (active) notify(active.id, { event });
+      publishEvent(event) {
+        if (!active) return;
+        if (event.type === 'assistant-message') {
+          pending = event;
+          if (event.done) flushMessage();
+          else scheduled ??= setImmediate(flushMessage);
+          return;
+        }
+        flushMessage();
+        notify(active.id, { event });
       },
       publishPatch(transaction) {
         if (!active || active.id !== transaction.turnId) return;
+        flushMessage();
         try {
           editor.commitTurn([transaction]);
         } catch (error) {
@@ -176,6 +200,7 @@ export function createWorkspaceAgent(
           checkpointId: committed[0]?.turnId,
         };
       } finally {
+        flushMessage();
         active = undefined;
         signal.removeEventListener('abort', abort);
         approvals.close();

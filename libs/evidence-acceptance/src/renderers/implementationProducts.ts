@@ -7,6 +7,7 @@ import type {
 import { requireDefaultProduct } from '@evidence/acceptance-compiler';
 import { renderInteractionDelivery } from '../interactionDelivery.js';
 import { digestBytes, compactCanonicalJson } from '@evidence/schema';
+import { digestOf } from '@evidence/model-core';
 import { validateBrunoToolBinding } from './bruno/brunoToolBinding.js';
 import { brunoSliceDigest } from './bruno/brunoSlices.js';
 import {
@@ -36,14 +37,22 @@ export function projectImplementationProducts(
   plan: AcceptancePlan,
   delivery: ImplementationContextInput['delivery'],
   context: ImplementationContext,
+  mode: 'publish' | 'verify',
   tool?: ProjectionResult,
 ) {
   const { tasks, interactions } = renderInteractionDelivery(context);
-  const implementationFiles = {
-    'plan.json': compactCanonicalJson(context.implementationPlan) + '\n',
+  const implementationFiles: Record<string, string> = {
     'tasks.md': tasks,
     'interactions.md': interactions,
   };
+  if (mode === 'publish')
+    implementationFiles['plan.json'] =
+      compactCanonicalJson(context.implementationPlan) + '\n';
+  const implementationDigests = digests(implementationFiles);
+  // The caller already holds the published plan during preflight. Derive its
+  // expected bytes independently without retaining another serialized copy.
+  if (mode === 'verify')
+    implementationDigests['plan.json'] = digestOf(context.implementationPlan);
   const product = 'bruno.collection';
   const { planDigest } = context;
   const projected =
@@ -71,11 +80,12 @@ export function projectImplementationProducts(
   return {
     files,
     implementationFiles,
+    implementationDigests,
     byteDigests,
     inventory: {
       [planProduct]: {
         base: 'implementation-root' as const,
-        files: digests(implementationFiles),
+        files: implementationDigests,
       },
       [product]: { base: 'acceptance-root' as const, files: byteDigests },
     },

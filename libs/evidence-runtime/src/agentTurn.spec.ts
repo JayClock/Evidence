@@ -3,7 +3,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { parseRequest, state, type Method } from '@evidence/protocol';
+import type { AgentStreamEvent } from '@evidence/agent';
+import { parseRequest, replay, state, type Method } from '@evidence/protocol';
 import { MCP_BEARER_TOKEN_ENV, MCP_HTTP_URL_ENV } from '@evidence/mcp';
 import { createRuntimeHost } from './host.js';
 import * as editors from './editor.js';
@@ -47,6 +48,7 @@ async function setup(supportsMcpPassthrough = false) {
   const dispose = vi.fn(async () => undefined);
   const configure = vi.fn(async () => []);
   let environment: Record<string, string> = {};
+  let listener: (event: AgentStreamEvent) => void;
   const host = createRuntimeHost(notify, {
     agent: {
       resolveLaunchSpec: async () => ({
@@ -70,7 +72,10 @@ async function setup(supportsMcpPassthrough = false) {
           hasSystemPrompt: () => true,
           setConfigOption: configure,
           subscribeConfigOptions: () => () => undefined,
-          subscribe: () => () => undefined,
+          subscribe(receive) {
+            listener = receive;
+            return () => undefined;
+          },
           prompt,
           abort,
           dispose,
@@ -112,6 +117,7 @@ async function setup(supportsMcpPassthrough = false) {
     sessionId,
     root,
     terminals,
+    emit: (event: AgentStreamEvent) => listener(event),
     prompt,
     abort,
     dispose,
@@ -122,6 +128,48 @@ async function setup(supportsMcpPassthrough = false) {
     },
   };
 }
+
+it('keeps a burst of buffered assistant snapshots replayable across a tool receipt and settlement', async () => {
+  const t = await setup();
+  const taskId = randomUUID();
+  const message = (text: string, done = false): AgentStreamEvent => ({
+    type: 'assistant-message',
+    parts: [{ type: 'text', text }],
+    done,
+  });
+  const receipt: AgentStreamEvent = {
+    type: 'tool-call-completed',
+    toolCallId: 'save',
+    toolName: 'save',
+    output: 'saved',
+    isError: false,
+  };
+  t.prompt.mockImplementationOnce(async () => {
+    t.emit(message('saving'));
+    t.emit(receipt);
+    for (let i = 1; i <= 500; i++) t.emit(message('甲'.repeat(i)));
+    t.emit(message('甲'.repeat(500), true));
+  });
+  await t.start(taskId);
+  await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+  const resumed = replay.parse(
+    await t.call('events.resume', { sessionId: t.sessionId, after: 0 }),
+  );
+  expect(resumed.snapshotRequired).toBe(false);
+  expect(
+    resumed.events
+      .filter(({ params }) => params.taskId === taskId)
+      .map(({ params }) =>
+        params.type === 'progress' ? params.data.event : params.type,
+      ),
+  ).toEqual([
+    message('saving'),
+    receipt,
+    message('甲'.repeat(500), true),
+    { type: 'agent-settled', aborted: false },
+    'completed',
+  ]);
+});
 
 it.each(['cancelled', 'completed'])(
   'settles once with %s first and keeps the next workspace isolated',

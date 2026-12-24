@@ -1,5 +1,5 @@
 // L0 Primitives
-export { digestBytes } from './primitives/digest.js';
+export { digestBytes, digestCanonicalJson } from './primitives/digest.js';
 export { compareText, groupDefinedBy } from './primitives/vocabulary.js';
 export {
   AttributeNameSchema,

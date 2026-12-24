@@ -267,6 +267,28 @@ it('rebuilds the implementation handoff from published JSON in any card read ord
   ]);
 });
 
+it('rejects a truncated plan even if its manifest digest was refreshed', () => {
+  const plan = artifacts.files['plan.json']!.slice(0, -1);
+  const manifest = structuredClone(artifacts.manifest);
+  manifest.data.products['implementation.plan']!.files['plan.json'] =
+    implementationByteDigest(plan);
+  const reader = memoryReader(artifacts);
+  const { findings } = verifyImplementationArtifacts(input, {
+    ...reader,
+    readImplementation(file) {
+      if (file === 'manifest.json') return JSON.stringify(manifest);
+      if (file === 'plan.json') return plan;
+      return reader.readImplementation(file);
+    },
+  }).data;
+  expect(findings).toContainEqual(
+    expect.objectContaining({
+      file: 'plan.json',
+      code: 'IMPLEMENTATION_ASSET_IDENTITY',
+    }),
+  );
+});
+
 it('registers the production projector and validator boundary', () => {
   expect(registeredExtensions.map(({ id, kind }) => `${kind}:${id}`)).toEqual([
     'projector:implementation-slices',

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compactCanonicalJson, prettyCanonicalJson } from './canonicalJson.js';
+import { digestBytes, digestCanonicalJson } from './digest.js';
 
 describe('canonical JSON', () => {
   it('sorts nested objects without reordering arrays or mutating input', () => {
@@ -44,6 +45,15 @@ describe('canonical JSON', () => {
     expect(compactCanonicalJson({ rows })).toBe(
       `{"rows":[${Array(rows.length).fill(expected).join(',')}]}`,
     );
+  });
+
+  it('hashes multi-block UTF-8 files without splitting characters or dropping the final LF', () => {
+    const rows = Array(12000).fill({ a: '履约𠀀', z: '\n' });
+    const value = { a: 'x'.repeat(65529) + '𠀀\ud800', rows };
+    const text = JSON.stringify(value) + '\n';
+    const expected = digestBytes(new TextEncoder().encode(text));
+    expect(digestBytes(text)).toBe(expected);
+    expect(digestCanonicalJson(value)).toBe(expected);
   });
 
   it('rejects cycles and bigint rather than silently losing data', () => {

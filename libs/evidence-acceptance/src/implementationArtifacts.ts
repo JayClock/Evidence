@@ -366,6 +366,7 @@ export function assembleImplementationArtifacts(
     plan,
     input.delivery,
     context,
+    'publish',
     tool,
   );
   const files: Record<string, string> = { ...products.implementationFiles };
@@ -910,6 +911,7 @@ function verifyImplementationArtifactsCore(
       plan,
       input.delivery,
       context,
+      'verify',
     );
     if (!equalJsonData(products.inventory, manifest.data.products))
       finding(
@@ -1020,19 +1022,17 @@ function verifyImplementationArtifactsCore(
         ),
       );
     }
-    for (const [file, content] of Object.entries(
-      products.implementationFiles,
+    for (const [file, expectedDigest] of Object.entries(
+      products.implementationDigests,
     )) {
       const actual = reader.readImplementation(file);
       if (actual === undefined)
         finding(file, new Error(`IMPLEMENTATION_ASSET_MISSING: ${file}`));
-      else if (
-        implementationByteDigest(actual) !== implementationByteDigest(content)
-      )
+      else if (implementationByteDigest(actual) !== expectedDigest)
         finding(file, new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${file}`));
     }
     const expectedImplementationFiles = new Set([
-      ...Object.keys(products.implementationFiles),
+      ...Object.keys(products.implementationDigests),
       'manifest.json',
       ...[...expectedSlices.keys()].map((key) => `slices/${key}.json`),
       ...Object.values(shared).map(({ file }) => file),
