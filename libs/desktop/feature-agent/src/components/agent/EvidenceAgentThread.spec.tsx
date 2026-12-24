@@ -139,6 +139,26 @@ describe('EvidenceAgentThread', () => {
     expect(group).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('shows preflight as a check, not a saved change', async () => {
+    render(
+      <EvidenceAgentThread
+        conversation={toolConversation([
+          {
+            type: 'tool-call',
+            toolCallId: 'preflight',
+            toolName: 'preflight_model_operator',
+            args: {},
+            result: { status: 'valid', revision: 4, authorized: false },
+          },
+        ])}
+      />,
+    );
+    expect(
+      await screen.findByRole('button', {
+        name: '预检批量模型变更 · 预检完成，未保存',
+      }),
+    ).toBeVisible();
+  });
   it.each([
     { issues: [], label: '通过', status: 'ok', expanded: false },
     {

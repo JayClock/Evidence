@@ -47,6 +47,7 @@ covers:
 | `get_api_diff`                | 比对当前画布与会话基线的 API 增量，可传 `proposedPatches` 试算，或设 `refreshSensors: true` 先刷新传感器。不会写入模型或确认基线。                                                                           |
 | `get_api_topology`            | 返回已选 API 的上下文归属、业务路径和跨上下文依赖；不同于业务上下文地图。                                                                                                                                    |
 | `get_api_network_next_hops`   | 按 `roleRef` 查已选 API 的入口，或再传 `routeId` 查询读取链接与动作元数据。                                                                                                                                  |
+| `preflight_model_operator`    | 在当前模型上预检 `operator` 和正式提交所用的 `input`。返回首个阻断项及可用的字段路径、候选或审核要求。预检不写入、不授权；提交仍会校验。                                                                     |
 | `preview_openapi_contract`    | 在内存中投影并返回 OpenAPI 3.1 契约，不写入交付文件。                                                                                                                                                        |
 
 ### 3. 对象、关系与履约组织算子（写入）

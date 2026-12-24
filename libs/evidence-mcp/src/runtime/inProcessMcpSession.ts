@@ -1,7 +1,8 @@
 import {
   applyModelPatches,
-  ModelMutationError,
+  operatorDiagnosticOf,
   prepareCommittedTransaction,
+  type OperatorDiagnostic,
   type CommittedOperatorTransaction,
   type ModelSelection,
 } from '@evidence/model-session';
@@ -111,15 +112,23 @@ export function createInProcessMcpSession(options: SessionOptions) {
       throw new EvidenceMcpError('NO_ACTIVE_PROJECT', '当前画布尚未同步。');
     return snapshot;
   };
-  const rejected = (error: string, code?: string): McpSessionCommit => ({
+  const rejected = (
+    error: string,
+    diagnostic?: OperatorDiagnostic,
+  ): McpSessionCommit => ({
     result: {
       success: false,
       error,
-      code,
+      code: diagnostic?.code,
+      ...(diagnostic && { diagnostic }),
       revision: snapshot?.revision ?? 0,
       undoable: false,
       diagnostics: [
-        { severity: 'block', code: code ?? 'PATCH_REJECTED', message: error },
+        {
+          severity: 'block',
+          code: diagnostic?.code ?? 'PATCH_REJECTED',
+          message: error,
+        },
       ],
     },
   });
@@ -127,9 +136,12 @@ export function createInProcessMcpSession(options: SessionOptions) {
     request: McpPatchInput,
     expectedRevision: number,
     source: 'agent' | 'mcp' = 'mcp',
+    validateOnly = false,
   ): McpSessionCommit {
     if (!snapshot || snapshot.revision !== expectedRevision)
-      return rejected('画布修订版本已变化，请重试。');
+      return rejected('画布修订版本已变化，请重试。', {
+        code: 'transaction.stale',
+      });
     try {
       const prepared = prepareCommittedTransaction(
         snapshot.document,
@@ -138,6 +150,18 @@ export function createInProcessMcpSession(options: SessionOptions) {
         options.maintainReads,
       );
       const { transaction, document, operatorResult } = prepared;
+      if (validateOnly)
+        return {
+          result: {
+            success: true,
+            revision: snapshot.revision,
+            undoable: false,
+            diagnostics: [],
+            appliedCommands: [],
+            createdIds: [],
+            createdEntities: [],
+          },
+        };
       const diagnostics = strictValidateDomainModel(document).issues.map(
         (issue) => ({
           severity: 'block' as const,
@@ -177,7 +201,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
     } catch (error) {
       return rejected(
         error instanceof Error ? error.message : '模型补丁提交失败。',
-        error instanceof ModelMutationError ? error.code : undefined,
+        operatorDiagnosticOf(error),
       );
     }
   }
@@ -296,6 +320,15 @@ export function createInProcessMcpSession(options: SessionOptions) {
       signal?: AbortSignal,
     ): Promise<McpDiagnosticResult> {
       signal?.throwIfAborted();
+      if (request.method === 'preflight_model_operator')
+        return {
+          value: commitPatch(
+            request.request,
+            requireSnapshot().revision,
+            'mcp',
+            true,
+          ).result,
+        };
       if (request.method === 'get_implementation_context') {
         const { document, revision } = requireSnapshot();
         const resolved = options.implementationSnapshot?.(document, revision);

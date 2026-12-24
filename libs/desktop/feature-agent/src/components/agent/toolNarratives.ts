@@ -162,6 +162,12 @@ const narratives = {
     running: '正在排查权责与口径缺口…',
     done: '未发现缺口',
   },
+  preflight_model_operator: {
+    category: 'check',
+    title: '预检批量模型变更',
+    running: '正在预检拟议变更…',
+    done: '预检完成，未保存',
+  },
   run_sensors: {
     category: 'check',
     title: '业务一致性检查',

@@ -1,10 +1,19 @@
-import type { EntityPlacementIssue } from '@evidence/schema';
+import type { EntityPlacementIssue, RelationshipAST } from '@evidence/schema';
+
+export type MutationIssueLocation = {
+  objectRef: string;
+  field?: readonly (string | number)[];
+  contextRef?: string;
+  candidates?: readonly string[];
+  relationship?: RelationshipAST;
+};
 
 /** Stable machine-readable failure reasons for rejected commands. */
 export type MutationErrorCode =
   | EntityPlacementIssue['code']
   | 'operator.unknown'
   | 'transaction.invalidSource'
+  | 'transaction.stale'
   | 'operator.rejected'
   | 'id.invalid'
   | 'id.duplicate'
@@ -58,6 +67,7 @@ export class ModelMutationError extends Error {
     code: MutationErrorCode,
     message: string,
     details: readonly string[] = [],
+    readonly location?: MutationIssueLocation,
   ) {
     super(message);
     this.name = 'ModelMutationError';

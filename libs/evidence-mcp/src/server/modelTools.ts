@@ -463,6 +463,9 @@ export const createModelTools = (
             return {
               text:
                 `算子提交被拒绝：${result.error}` +
+                (result.diagnostic
+                  ? '\n' + JSON.stringify(result.diagnostic)
+                  : '') +
                 (repairHint ? '\n' + repairHint : ''),
               value: repairHint ? { ...result, repairHint } : result,
               isError: true,
