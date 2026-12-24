@@ -1,4 +1,7 @@
-import { createProcurementModel } from '@evidence/model-core/testing';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -124,6 +127,43 @@ describe('createEvidenceMcpServer', () => {
     expect(
       tools.find(({ name }) => name === 'grow_fulfillment')?.inputSchema,
     ).toHaveProperty('properties.rules');
+  });
+
+  it('exposes a correctable field without forwarding raw story validation errors', async () => {
+    const session = createInProcessMcpSession({
+      rootPath: '/repo',
+      modelRoot: '/repo/.evidence/model',
+      initial: { document: createProcurementModel(), revision: 3 },
+    });
+    const server = createEvidenceMcpServer({ appClient: session.client });
+    const [local, remote] = InMemoryTransport.createLinkedPair();
+    await server.connect(remote);
+    const mcp = new Client({ name: 'test', version: '0.0.1' });
+    connected = mcp;
+    await mcp.connect(local);
+    for (const field of ['id', 'signed_at']) {
+      const story = createPaymentStory();
+      story.steps[0]!.values = { quantity: 1, [field]: 'private-value' };
+      const result = await mcp.callTool({
+        name: 'upsert_stories',
+        arguments: { stories: [{ kind: 'fulfillment', story }] },
+      });
+      expect(result).toMatchObject({
+        isError: true,
+        content: [{ text: expect.stringContaining('OPERATION_FAILED') }],
+        structuredContent: {
+          error: {
+            code: 'story.value',
+            target: { path: ['stories', 0, 'steps', 0, 'values', field] },
+            actions: [{ kind: 'correct_arguments' }],
+          },
+        },
+      });
+      expect(JSON.stringify(result)).not.toMatch(
+        /private-value|domain model issue/,
+      );
+    }
+    expect(session.getSnapshot()).toMatchObject({ revision: 3, history: [] });
   });
 
   it('reports model failures with executable recovery without converting a missing update into a create', async () => {

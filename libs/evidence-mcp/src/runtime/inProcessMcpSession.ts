@@ -12,6 +12,7 @@ import {
   type SensorReport,
 } from '@evidence/model-core';
 import {
+  DomainModelValidationError,
   JsonPatchSchema,
   strictValidateDomainModel,
   type DomainModelDocument,
@@ -184,6 +185,9 @@ export function createInProcessMcpSession(options: SessionOptions) {
         request.operator,
         error,
       );
+      // Publish the stable location and recovery action, not raw model values.
+      if (source === 'mcp' && error instanceof DomainModelValidationError)
+        return rejected(`OPERATION_FAILED [${code}]`, code, target);
       return rejected(message, code, target);
     }
   }
