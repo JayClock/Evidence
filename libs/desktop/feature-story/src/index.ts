@@ -43,6 +43,7 @@ export {
   type StoryReviewComments,
 } from './state/useStoryReviewComments';
 export { StoryToolsMenu } from './components/story/StoryToolsMenu';
+export { BusinessRegressionSet } from './components/story/BusinessRegressionSet';
 export {
   supportingStorySources,
   type SupportingCredential,

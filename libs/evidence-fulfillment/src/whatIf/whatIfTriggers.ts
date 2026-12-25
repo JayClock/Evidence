@@ -19,6 +19,8 @@ import {
 
 import {
   createWhatIfScenario,
+  whatIfAttempt,
+  type WhatIfAttempt,
   type WhatIfCompletionGap,
   type WhatIfExpectedItem,
   type WhatIfHypothesis,
@@ -66,15 +68,7 @@ export interface WhatIfTriggerEvaluation {
     readonly label: string;
     readonly reason: string;
   }[];
-  readonly attempts?: readonly {
-    readonly entityRef: string;
-    readonly entityLabel: string;
-    readonly ok: boolean;
-    readonly status: number;
-    readonly code?: string;
-    readonly failedRuleRef?: string;
-    readonly message?: string;
-  }[];
+  readonly attempts?: readonly WhatIfAttempt[];
   readonly completionGap?: WhatIfCompletionGap;
   /** Recorded steps that still succeeded before the recomputed decision failed. */
   readonly adjudication?: {
@@ -726,6 +720,7 @@ export function evaluateWhatIfTrigger(
   trace: WhatIfTraceInput,
   step: FlowStepTrace,
   trigger: WhatIfTrigger,
+  { collectRuleErrors = false } = {},
 ): WhatIfTriggerEvaluation {
   if (
     trigger.mode === 'structural' &&
@@ -736,6 +731,7 @@ export function evaluateWhatIfTrigger(
     return evaluateStructuralWhatIf(graph, step.entityId, trigger.category);
   const rules = whatIfRulesForStep(graph, step.entityId);
   if (
+    !collectRuleErrors &&
     trigger.targetedRuleId !== undefined &&
     !rules.some(({ id }) => id === trigger.targetedRuleId)
   )
@@ -764,6 +760,7 @@ export function evaluateWhatIfTrigger(
       });
     } catch (error) {
       if (
+        !collectRuleErrors &&
         !structuralBreach &&
         !missingProof &&
         !(
@@ -804,17 +801,9 @@ export function evaluateWhatIfTrigger(
     ruleOutcomes,
     ...(unevaluatedRules.length > 0 && { unevaluatedRules }),
     ...(adjudication && { adjudication }),
-    attempts: trial.attempts.map(({ entityRef, entityLabel, ...result }) => ({
-      entityRef,
-      entityLabel,
-      ok: result.ok,
-      status: result.status,
-      ...(!result.ok && {
-        code: result.code,
-        failedRuleRef: result.failedRuleRef,
-        message: result.message,
-      }),
-    })),
+    attempts: trial.attempts.map((result) =>
+      whatIfAttempt(result, result.entityRef, result.entityLabel),
+    ),
     completionGap,
     structuralBreach,
     breached:

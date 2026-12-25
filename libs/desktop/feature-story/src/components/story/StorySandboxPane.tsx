@@ -11,6 +11,7 @@ import type { FlowStepTrace } from '@evidence/model-core';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { WhatIfSection } from './WhatIfSection';
+import { BusinessRegressionSet } from './BusinessRegressionSet';
 
 export const StorySandboxPane = ({
   playback,
@@ -137,7 +138,9 @@ export const StorySandboxPane = ({
           aria-labelledby={headingId}
           className="flex min-w-0 flex-col gap-3 px-3 pb-3"
         >
-          {(activeEvaluation || playback.pendingWhatIfTrigger) && (
+          {(activeEvaluation ||
+            playback.pendingWhatIfTrigger ||
+            playback.evaluationError) && (
             <Button
               type="button"
               variant="ghost"
@@ -162,6 +165,9 @@ export const StorySandboxPane = ({
             onOpenEntity={onOpenBranchEntity}
             onSelectRequest={selectRequest}
           />
+          {playback.businessRegression && (
+            <BusinessRegressionSet {...playback.businessRegression} />
+          )}
         </section>
       </CollapsibleContent>
     </Collapsible>

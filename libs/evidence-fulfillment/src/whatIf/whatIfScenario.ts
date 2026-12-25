@@ -51,6 +51,55 @@ export interface WhatIfHypothesis {
   };
 }
 
+export interface WhatIfAttempt {
+  readonly entityRef: string;
+  readonly entityLabel: string;
+  readonly ok: boolean;
+  readonly status: number;
+  readonly code?: string;
+  readonly failedRuleRef?: string;
+  readonly rejectionRuleId?: string;
+  readonly ruleError?: string;
+  readonly message?: string;
+}
+
+export function whatIfAttempt(
+  result: DispatchResult,
+  entityRef: string,
+  entityLabel: string,
+): WhatIfAttempt {
+  if (result.ok)
+    return { entityRef, entityLabel, ok: true, status: result.status };
+  const { status, code, failedRuleRef, message } = result;
+  const rule = result.ruleOutcomes.find(
+    ({ ruleRef }) => ruleRef === failedRuleRef,
+  );
+  const rejected =
+    (code === 'guard.rejected' || code === 'invariant.violated') &&
+    rule?.value === false &&
+    !rule.error;
+  return {
+    entityRef,
+    entityLabel,
+    ok: false,
+    status,
+    code,
+    failedRuleRef,
+    message,
+    ...(rejected && { rejectionRuleId: failedRuleRef }),
+    ...(rule?.error && { ruleError: rule.error }),
+  };
+}
+
+export class WhatIfDispatchError extends Error {
+  constructor(
+    step: FlowStepTrace,
+    readonly attempt: WhatIfAttempt,
+  ) {
+    super(`${step.ref}: ${attempt.message}`);
+  }
+}
+
 export interface WhatIfCompletionGap {
   readonly requestId: string;
   readonly ruleId: string;
@@ -414,7 +463,11 @@ export function createWhatIfScenario(
         ...current.values,
         ...hypothesis.values,
       });
-      if (!result.ok) throw new Error(`${ref}: ${result.message}`);
+      if (!result.ok)
+        throw new WhatIfDispatchError(
+          current,
+          whatIfAttempt(result, current.entityId, current.entityLabel),
+        );
       const downstreamRefs: string[] = [];
       for (const item of [...expectedItems].sort(
         (a, b) =>

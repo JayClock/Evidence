@@ -16,6 +16,7 @@ import type {
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import type { SensorIssue } from '@evidence/model-core';
 import { StoryDrawer } from './StoryDrawer';
+import type { ChangeReviewSources } from './ChangeReviewPanel';
 import type { StoryLocationRequest } from '../../model/storyLocation';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
 import type { RenameSemanticTerm } from './SemanticTermChip';
@@ -101,6 +102,7 @@ export const StoryReviewStage = ({
   onOpenReviewList,
   analysis,
   stageActions,
+  changeReview,
   commentListOpen,
   onCommentListClose,
   commentListPosition,
@@ -190,6 +192,7 @@ export const StoryReviewStage = ({
   onOpenReviewList: () => void;
   analysis: LiveDeliveryPreview | null;
   stageActions?: ReactNode;
+  changeReview?: ChangeReviewSources;
   commentListOpen?: boolean;
   commentListPosition?: React.ComponentProps<
     typeof StoryDrawer
@@ -478,6 +481,15 @@ export const StoryReviewStage = ({
         );
       }}
       stageActions={stageActions}
+      changeReview={
+        changeReview && {
+          ...changeReview,
+          document,
+          rootPath: source.rootPath,
+          handle: source.handle,
+          revision: source.revision,
+        }
+      }
       commentListOpen={commentListOpen}
       onCommentListClose={onCommentListClose}
       commentListPosition={commentListPosition}

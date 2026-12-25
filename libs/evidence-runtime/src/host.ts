@@ -44,7 +44,13 @@ import { WriteScopeUnresolvedError } from './turnWriteScope.js';
 import { checkModel, inspectModel, projectModel } from './queries.js';
 import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
 import { runJourney, simulateStory } from './simulation.js';
+import {
+  listBusinessCounterexamples,
+  runBusinessCounterexamples,
+  saveBusinessCounterexample,
+} from './businessCounterexamples.js';
 import { StoryReader } from './storyService.js';
+import { reviewStoryChanges } from './storyChangeReview.js';
 import { createStarterModels } from './starterModels.js';
 import {
   createDraft,
@@ -87,10 +93,14 @@ export const capabilities: Method[] = [
   'model.inspect',
   'model.lineage',
   'story.compare',
+  'story.reviewChanges',
   'story.deleteImpact',
   'story.step',
   'story.read',
   'story.simulate',
+  'story.counterexamples',
+  'story.saveCounterexample',
+  'story.runCounterexamples',
   'journey.run',
   'delivery.preview',
   'delivery.context',
@@ -366,7 +376,10 @@ export function createRuntimeHost(
     const paths = entry ? [entry.editor.root] : [];
     if ('root' in params && params.root) paths.push(params.root);
     if ('destination' in params) paths.push(params.destination);
-    if (request.method === 'delivery.preview') {
+    if (
+      request.method === 'delivery.preview' ||
+      request.method === 'story.reviewChanges'
+    ) {
       // Serialize snapshot capture with edits, not the lifetime of an analysis.
       const { result } = await requests.run(paths, async () => ({
         result: dispatch(request, signal),
@@ -715,6 +728,30 @@ export function createRuntimeHost(
           after: project(document, variantId),
         });
       }
+      case 'story.reviewChanges': {
+        const { baseline } = request.params;
+        let baselineDocument;
+        if (baseline.kind === 'opening') baselineDocument = entry.baseline;
+        if (baseline.kind === 'checkpoint') {
+          const checkpoint = editor
+            .snapshot()
+            .checkpoints.find((item) => item.turnId === baseline.checkpointId);
+          if (!checkpoint) throw Error('CHECKPOINT_NOT_FOUND');
+          baselineDocument =
+            baseline.position === 'before'
+              ? checkpoint.beforeDocument
+              : checkpoint.afterDocument;
+        }
+        const result = await reviewStoryChanges(
+          root,
+          document,
+          baselineDocument,
+        );
+        signal?.throwIfAborted();
+        if (editor.state().revision !== revision)
+          throw new EditorError('REVISION_CONFLICT', editor.state().revision);
+        return view(result);
+      }
       case 'story.deleteImpact':
         return view(
           analyzeStoryDeleteImpact(
@@ -739,6 +776,17 @@ export function createRuntimeHost(
           throw Error('INVALID_PARAMS');
         return view(simulateStory(root, document, flowId, stepRef, triggerId));
       }
+      case 'story.counterexamples':
+        return view(listBusinessCounterexamples(root));
+      case 'story.saveCounterexample':
+        if (readOnly) throw Error('READ_ONLY');
+        return view(
+          await saveBusinessCounterexample(root, stories(), request.params),
+        );
+      case 'story.runCounterexamples':
+        return view(
+          runBusinessCounterexamples(root, stories(), request.params.id),
+        );
       case 'journey.run':
         return view(runJourney(root, document, request.params.flowId));
       case 'delivery.preview': {
@@ -816,7 +864,10 @@ export function createRuntimeHost(
           const saved = await createWorkspace(
             request.params.destination,
             document,
-            { githubWorkflows: false },
+            {
+              githubWorkflows: false,
+              businessCounterexamples: listBusinessCounterexamples(root),
+            },
           );
           const receipt = {
             sessionId,
@@ -873,7 +924,10 @@ export function createRuntimeHost(
           const saved = await createWorkspace(
             request.params.destination,
             document,
-            { githubWorkflows: false },
+            {
+              githubWorkflows: false,
+              businessCounterexamples: listBusinessCounterexamples(root),
+            },
           );
           const receipt = {
             sessionId,

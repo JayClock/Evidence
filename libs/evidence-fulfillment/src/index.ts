@@ -60,6 +60,7 @@ export {
 export { evaluateStructuralWhatIf } from './whatIf/structuralWhatIf.js';
 export {
   createWhatIfScenario,
+  WhatIfDispatchError,
   type WhatIfCompletionGap,
   type WhatIfExpectedItem,
   type WhatIfHypothesis,

@@ -14,6 +14,7 @@ import { canonicalStepRef, type DomainModelDocument } from '@evidence/schema';
 import {
   readWorkspaceConfig,
   resolveWorkspaceConfig,
+  type ResolvedWorkspaceConfig,
 } from '@evidence/model-io';
 
 import {
@@ -52,16 +53,16 @@ export function previewSources(root: string) {
   return { delivery, acceptance, publishedContract, digest, baselineError };
 }
 
-export async function previewDelivery(
-  input: PreviewInput,
-  sources = previewSources(input.rootPath),
-  index?: StoryIndex,
-  signal?: AbortSignal,
+export function projectDraftStoryInputs(
+  document: DomainModelDocument,
+  {
+    delivery,
+    acceptance,
+  }: Pick<ResolvedWorkspaceConfig, 'delivery' | 'acceptance'>,
 ) {
-  const { delivery, acceptance } = sources;
-  const candidate = buildDelivery(input.document, delivery, () => false);
+  const candidate = buildDelivery(document, delivery, () => false);
   const compiled = projectAcceptanceTests(
-    input.document,
+    document,
     candidate.routes,
     undefined,
     candidate.openapi,
@@ -72,6 +73,20 @@ export async function previewDelivery(
       isolatePrefixes: true,
       includeStoryStateChanges: true,
     },
+  );
+  return { candidate, compiled };
+}
+
+export async function previewDelivery(
+  input: PreviewInput,
+  sources = previewSources(input.rootPath),
+  index?: StoryIndex,
+  signal?: AbortSignal,
+) {
+  const { delivery, acceptance } = sources;
+  const { candidate, compiled } = projectDraftStoryInputs(
+    input.document,
+    sources,
   );
   if (signal) await setImmediate(undefined, { signal });
   let { publishedContract, baselineError } = sources;

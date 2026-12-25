@@ -12,6 +12,11 @@ import {
   ModelSourceChangedError,
 } from '@evidence/model-io';
 import type { DomainModelDocument } from '@evidence/schema';
+import type { BusinessCounterexample } from '@evidence/protocol';
+import {
+  listBusinessCounterexamples,
+  writeBusinessCounterexamples,
+} from './businessCounterexamples.js';
 import { readWorkspaceSnapshot } from './queries.js';
 export { readWorkspaceSnapshot } from './queries.js';
 import { withWorkspaceLease } from './lease.js';
@@ -19,13 +24,22 @@ import { withWorkspaceLease } from './lease.js';
 export function createWorkspace(
   target: string,
   document: DomainModelDocument,
-  options: { createDirectory?: boolean; githubWorkflows?: boolean } = {},
+  options: {
+    createDirectory?: boolean;
+    githubWorkflows?: boolean;
+    businessCounterexamples?: readonly BusinessCounterexample[];
+  } = {},
 ) {
   return withWorkspaceLease([target], async () => {
     if (options.createDirectory) await createWorkspaceRoot(target);
     const workspace = await scaffoldWorkspace(target, document, {
       githubWorkflows: options.githubWorkflows,
     });
+    if (options.businessCounterexamples)
+      await writeBusinessCounterexamples(
+        workspace.root,
+        options.businessCounterexamples,
+      );
     return { ...workspace, document };
   });
 }
@@ -43,9 +57,11 @@ export function saveDraft(
   if (!isDraft(root, directory)) throw new Error('当前工作区不是本地草稿。');
   return withWorkspaceLease([root, destination], async () => {
     const { document } = await readWorkspaceSnapshot(root);
+    const cases = listBusinessCounterexamples(root);
     const workspace = await scaffoldWorkspace(destination, document, {
       githubWorkflows: false,
     });
+    await writeBusinessCounterexamples(workspace.root, cases);
     return { ...workspace, document };
   });
 }

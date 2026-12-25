@@ -6,6 +6,7 @@ import type { FlowStepTrace } from '@evidence/model-core';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import type { StoryFork } from '../../state/storyForks';
 import type { WhatIfCapability } from '../../state/whatIfCapability';
+import { SaveBusinessCounterexample } from './SaveBusinessCounterexample';
 
 function TriggerCard({
   trigger,
@@ -137,7 +138,10 @@ export function WhatIfSection({
   const triggers = capability?.status === 'eligible' ? capability.triggers : [];
   const selectedTrigger = triggers.find(
     ({ id }) =>
-      id === (playback.pendingWhatIfTrigger ?? activeEvaluation?.trigger.id),
+      id ===
+      (playback.selectedWhatIfTrigger ??
+        playback.pendingWhatIfTrigger ??
+        activeEvaluation?.trigger.id),
   );
   const expectedItems = new Set(
     (selectedTrigger ? [selectedTrigger] : triggers).flatMap(
@@ -147,6 +151,20 @@ export function WhatIfSection({
   const requests = playback.whatIfRequests.filter(
     ({ ref }) => ref !== playback.step?.ref,
   );
+  const { activeFlowId, businessRegression, step } = playback;
+  const failedAttempts =
+    activeEvaluation?.attempts?.filter(({ ok }) => !ok) ?? [];
+  const businessResult = failedAttempts.some(
+    ({ rejectionRuleId }) => !rejectionRuleId,
+  )
+    ? '执行失败'
+    : failedAttempts.length
+      ? '规则拒收'
+      : activeEvaluation?.breached
+        ? '判定违约'
+        : activeEvaluation?.unevaluatedRules?.length
+          ? '判定未完成'
+          : '未判定违约';
   return (
     <>
       {onSelectRequest && requests.length > 0 && (
@@ -234,7 +252,7 @@ export function WhatIfSection({
       {playback.pendingWhatIfTrigger && <p role="status">正在推演…</p>}
       {playback.evaluationError && (
         <p role="alert">
-          当前示例无法计算全部判定规则，请在画布核对相关规则与前序凭证。
+          当前示例无法计算全部判定规则。执行失败 · {playback.evaluationError}
         </p>
       )}
       {activeEvaluation && (
@@ -248,12 +266,31 @@ export function WhatIfSection({
               仅标出受影响环节，尚未校验具体金额、时点或条件规则。
             </p>
           )}
+          {activeEvaluation.trigger.mode !== 'structural' && (
+            <p>业务结果 · {businessResult}</p>
+          )}
+          {failedAttempts.map(
+            (
+              { entityRef, entityLabel, rejectionRuleId, ruleError, message },
+              index,
+            ) => (
+              <p key={`${entityRef}:${index}`} className="wrap-anywhere">
+                {entityLabel} ·{' '}
+                {rejectionRuleId
+                  ? `规则 ${rejectionRuleId} 拒收`
+                  : ruleError
+                    ? `规则执行失败 · ${ruleError}`
+                    : `推演执行失败 · ${message ?? ''}`}
+              </p>
+            ),
+          )}
           {activeEvaluation.ruleOutcomes.length > 0 && (
             <ul aria-label="执行规则判定" className="my-2 list-disc ps-4">
               {activeEvaluation.ruleOutcomes.map(
                 ({ ruleId, label, result, description }) => (
                   <li key={ruleId}>
-                    {label} · {result ? '判定成立' : '判定未成立'}
+                    {label} ·{' '}
+                    {result ? '判定成立（true）' : '判定未成立（false）'}
                     {description &&
                       description !== label &&
                       ` · ${description}`}
@@ -284,13 +321,39 @@ export function WhatIfSection({
               )}
             </ul>
           ) : activeEvaluation.trigger.mode === 'structural' ||
-            activeEvaluation.unevaluatedRules?.length ? (
+            activeEvaluation.unevaluatedRules?.length ||
+            failedAttempts.length ? (
             <p className="text-muted-foreground">当前推演未定位到中断步骤。</p>
           ) : (
             <p>本流程后续步骤不受影响</p>
           )}
         </section>
       )}
+      {selectedTrigger &&
+        selectedTrigger.mode !== 'structural' &&
+        step &&
+        activeFlowId &&
+        businessRegression &&
+        (activeEvaluation || playback.evaluationError) && (
+          <SaveBusinessCounterexample
+            key={JSON.stringify([
+              playback.playbackScope,
+              activeFlowId,
+              step.ref,
+              selectedTrigger.id,
+            ])}
+            {...businessRegression}
+            flowId={activeFlowId}
+            flowTitle={
+              playback.flows.find(({ flowId }) => flowId === activeFlowId)
+                ?.flowTitle ?? activeFlowId
+            }
+            stepRef={step.ref}
+            entityLabel={step.entityLabel}
+            trigger={selectedTrigger}
+            evaluation={activeEvaluation}
+          />
+        )}
       <AgreedOutcomes
         modeledOutcomes={playback.modeledOutcomes}
         {...outcomes}

@@ -7,9 +7,22 @@ import {
 } from './agent.js';
 import { z } from 'zod';
 import {
+  businessCounterexampleName,
+  businessExpectationSchema,
+} from './storyCounterexamples.js';
+import {
   implementationQuerySchema,
   workspaceConfigSchema,
 } from '@evidence/schema';
+
+export {
+  businessCounterexampleSchema,
+  businessRegressionSetSchema,
+  type BusinessCounterexample,
+  type BusinessExpectation,
+  type BusinessRegressionResult,
+  type SaveBusinessCounterexample,
+} from './storyCounterexamples.js';
 
 export const VERSION = { major: 3, minor: 0 } as const;
 export const MAX_FRAME_BYTES = 4 * 1024 * 1024;
@@ -145,6 +158,18 @@ export const parameters = {
     variantId: id.optional(),
     checkpointId: id.optional(),
   }),
+  'story.reviewChanges': z.strictObject({
+    ...query,
+    baseline: z.discriminatedUnion('kind', [
+      z.strictObject({ kind: z.literal('opening') }),
+      z.strictObject({ kind: z.literal('published') }),
+      z.strictObject({
+        kind: z.literal('checkpoint'),
+        checkpointId: id,
+        position: z.enum(['before', 'after']),
+      }),
+    ]),
+  }),
   'story.deleteImpact': z.strictObject({
     ...query,
     storyId: id,
@@ -156,6 +181,18 @@ export const parameters = {
   'story.read': z.strictObject({ ...session, revision: counter, flowId: id }),
   'story.syncReads': z.strictObject(mutation),
   'story.simulate': z.strictObject({ ...flow, changes: jsonObject }),
+  'story.counterexamples': z.strictObject(query),
+  'story.saveCounterexample': z.strictObject({
+    ...flow,
+    stepRef: id,
+    triggerId: id,
+    name: businessCounterexampleName,
+    expected: businessExpectationSchema,
+  }),
+  'story.runCounterexamples': z.strictObject({
+    ...query,
+    id: z.uuid().optional(),
+  }),
   'journey.run': z.strictObject(flow),
   'delivery.preview': z.strictObject(query),
   'delivery.context': z.strictObject({

@@ -28,6 +28,8 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ComponentProps,
+  type ReactNode,
 } from 'react';
 import {
   ACCEPTANCE_STATUS_LABELS,
@@ -48,13 +50,13 @@ import {
   type StoryEngineeringNavigation,
 } from './StoryScriptView';
 import type { Assumption } from '@evidence/schema';
-import type { ReactNode } from 'react';
 import {
   DisputePlaybackPane,
   type ProjectedDispute,
 } from './DisputePlaybackPane';
 import { disputeStepIn } from '../../state/disputeStepIn';
 import { StoryCommentList } from './StoryCommentList';
+import { ChangeReviewPanel } from './ChangeReviewPanel';
 import { useStoryRehearsal } from '../../state/useStoryRehearsal';
 import {
   type QueuedComment,
@@ -171,6 +173,7 @@ interface StoryDrawerProps {
   renderDiagnostics?: (scene: StoryScene, blocking: boolean) => ReactNode;
   reviewStrip?: ReactNode;
   stageActions?: ReactNode;
+  changeReview?: Omit<ComponentProps<typeof ChangeReviewPanel>, 'onOpen'>;
   commentListOpen?: boolean;
   onCommentListClose?: () => void;
   commentListPosition?: StoryCommentListPosition;
@@ -243,6 +246,7 @@ export const StoryDrawer = ({
   renderDiagnostics,
   exampleProgress,
   stageActions,
+  changeReview,
   commentListOpen: controlledCommentList,
   onCommentListClose,
   commentListPosition,
@@ -725,7 +729,7 @@ export const StoryDrawer = ({
       lang="zh-CN"
       className="flex h-full min-h-0 min-w-0 flex-col bg-background text-sm text-foreground @container/stage"
     >
-      {(title || stageActions) && (
+      {(title || stageActions || changeReview) && (
         <header className="shrink-0 border-b border-border bg-surface py-3">
           <div className="mx-auto grid max-w-[760px] content-start gap-1.5 px-[clamp(16px,4cqi,40px)]">
             <div className="flex min-w-0 items-center justify-between gap-2">
@@ -902,6 +906,12 @@ export const StoryDrawer = ({
               </div>
               <div className="ms-auto flex flex-wrap items-center justify-end gap-1">
                 {stageActions}
+                {changeReview && (
+                  <ChangeReviewPanel
+                    {...changeReview}
+                    onOpen={transport.stop}
+                  />
+                )}
               </div>
             </div>
           </div>

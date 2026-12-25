@@ -876,6 +876,14 @@ export const installDesktopApi = ({
             }
           : {};
       },
+      async reviewChanges() {
+        return {
+          contract: {
+            kind: 'unavailable',
+            message: '此工作区没有已发布的 OpenAPI 契约。',
+          },
+        };
+      },
       async step({ flowId, stepRef }) {
         const { document, flow, step } = storyStep(flowId, stepRef);
         return {
@@ -900,6 +908,11 @@ export const installDesktopApi = ({
           evaluation: evaluateWhatIfTrigger(graph, flow, step, trigger),
         };
       },
+      counterexamples: async () => [],
+      saveCounterexample: async () => {
+        throw Error('BUSINESS_COUNTEREXAMPLES_UNAVAILABLE');
+      },
+      runCounterexamples: async () => [],
       read: async ({ flowId }) =>
         createStoryIndex(readStorySource().document).read(flowId),
     },

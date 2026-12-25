@@ -114,6 +114,12 @@ export interface StoryPlaybackController {
   whatIfRequests: FlowStepTrace[];
   whatIfRequestTarget: FlowStepTrace | undefined;
   isWhatIfRequest: boolean;
+  selectedWhatIfTrigger?: string;
+  businessRegression?: {
+    api: EvidenceStoryApi;
+    rootPath: string;
+    revision: number;
+  };
   pendingWhatIfTrigger: string | undefined;
   jumpToStep: (sequence: number) => void;
   selectWhatIfTrigger: (trigger: WhatIfTrigger) => void;
@@ -649,6 +655,9 @@ export const useStoryPlayback = ({
         ? whatIfRequestOptions.linked[0]
         : undefined,
     isWhatIfRequest,
+    selectedWhatIfTrigger: triggerId,
+    businessRegression:
+      activeHandle === undefined ? undefined : { api, rootPath, revision },
     pendingWhatIfTrigger: simulation.isFetching ? triggerId : undefined,
     jumpToStep,
     selectWhatIfTrigger,

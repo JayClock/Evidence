@@ -530,6 +530,46 @@ it('lets independent story reads complete out of order within one bound revision
   await expect(slow).resolves.toEqual(result('slow').data);
 });
 
+it('keeps counterexample persistence and replay on the selected workspace revision', async () => {
+  const invoke = vi.fn().mockResolvedValue({ revision: 7, data: [] });
+  const bridge = workspaceBridge(invoke, () => vi.fn());
+  const agent = agentClient(bridge);
+  const rootPath = '/fixture';
+  agent.bind(rootPath, 'workspace', 7);
+  const { story } = workspaceQueries(agent, bridge);
+  const scope = { rootPath, revision: 7 };
+  const example = {
+    flowId: 'journey',
+    stepRef: 'story#request',
+    triggerId: 'timeout',
+    name: '付款超时',
+    expected: { kind: 'rule', ruleId: 'deadline', value: true } as const,
+  };
+  const extra = { input: { values: { amount: 999 } }, handle: 'foreign' };
+  await story.saveCounterexample({ ...scope, ...example, ...extra });
+  await story.counterexamples(scope);
+  await story.runCounterexamples(scope);
+  expect(invoke.mock.calls.slice(1)).toEqual([
+    [
+      'workspace:invoke',
+      'workspace',
+      'story.saveCounterexample',
+      { revision: 7, ...example },
+    ],
+    ['workspace:invoke', 'workspace', 'story.counterexamples', { revision: 7 }],
+    [
+      'workspace:invoke',
+      'workspace',
+      'story.runCounterexamples',
+      { revision: 7, id: undefined },
+    ],
+  ]);
+  invoke.mockResolvedValueOnce({ revision: 8, data: [] });
+  await expect(story.runCounterexamples(scope)).rejects.toThrow(
+    'STALE_RESPONSE',
+  );
+});
+
 it('forwards only story locators and discards a receipt from a different revision or closed binding', async () => {
   const invoke = vi.fn().mockResolvedValue({ revision: 7, data: {} });
   const bridge = workspaceBridge(invoke, () => vi.fn());

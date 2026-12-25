@@ -27,6 +27,8 @@ export function workspaceQueries(
         { revision, flowId, variantId, checkpointId },
         revision,
       ),
+    reviewChanges: ({ rootPath, revision, baseline }) =>
+      query(rootPath, 'story.reviewChanges', { revision, baseline }, revision),
     step: ({ rootPath, revision, flowId, stepRef }) =>
       query(rootPath, 'story.step', { revision, flowId, stepRef }, revision),
     simulate: ({ rootPath, revision, flowId, stepRef, triggerId }) =>
@@ -36,6 +38,25 @@ export function workspaceQueries(
         { revision, flowId, changes: { stepRef, triggerId } },
         revision,
       ),
+    counterexamples: ({ rootPath, revision }) =>
+      query(rootPath, 'story.counterexamples', { revision }, revision),
+    saveCounterexample: ({
+      rootPath,
+      revision,
+      flowId,
+      stepRef,
+      triggerId,
+      name,
+      expected,
+    }) =>
+      query(
+        rootPath,
+        'story.saveCounterexample',
+        { revision, flowId, stepRef, triggerId, name, expected },
+        revision,
+      ),
+    runCounterexamples: ({ rootPath, revision, id }) =>
+      query(rootPath, 'story.runCounterexamples', { revision, id }, revision),
     read: ({ rootPath, revision, flowId }) =>
       query(rootPath, 'story.read', { revision, flowId }, revision),
   };
