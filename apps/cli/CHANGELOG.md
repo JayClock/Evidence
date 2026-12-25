@@ -1,3 +1,14 @@
+## 0.1.0-rc.3 (2026-12-25)
+
+### Features
+
+- Trace document instances across stories and explain ambiguous bindings ([#134](https://github.com/evidence-modeling/Evidence/pull/134)).
+- Find stories and journeys by business name, check a batch without writing, and preview renames before migrating references ([#137](https://github.com/evidence-modeling/Evidence/pull/137), [#135](https://github.com/evidence-modeling/Evidence/pull/135), [#139](https://github.com/evidence-modeling/Evidence/pull/139)).
+
+### Fixes
+
+- Report recovery actions for repeated tool failures and align the CEL sum instructions with the engine ([#133](https://github.com/evidence-modeling/Evidence/pull/133), [#132](https://github.com/evidence-modeling/Evidence/pull/132)).
+
 ## 0.1.0-rc.2 (2026-12-24)
 
 ### 🚀 Features
