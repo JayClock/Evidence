@@ -89,7 +89,10 @@ export const allocateEntityIdentities = (
   return requestedKeys.map((requestedKey) => {
     const key = EntityKeySchema.parse(requestedKey);
     if (keys.has(key))
-      fail('key.duplicate', `entity key '${key}' is already used.`);
+      fail('key.duplicate', `entity key '${key}' is already used.`, [], {
+        objectRef: key,
+        field: ['key'],
+      });
     keys.add(key);
     // A collision never makes an existing identity available for reuse.
     for (let attempt = 0; attempt < 16; attempt++) {

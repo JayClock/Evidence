@@ -12,6 +12,7 @@ const labels = Object.freeze({
   mutate_rules: '保存或删除规则',
   update_model_manifest: '更新模型资料',
   rename_ubiquitous_term: '同步故事术语',
+  rename_flow: '重命名故事或旅程',
   delete_entities: '删除对象',
   roleify_and_invert_dependency: '反转依赖并隔离变化点',
   record_assumptions: '登记业务假设',

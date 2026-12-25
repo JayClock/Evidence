@@ -11,6 +11,7 @@ import {
   type ModelPatchResult,
   type OperatorCommand,
 } from '@evidence/model-session';
+import { previewFlowRename } from '@evidence/model-session/contracts';
 import {
   DomainModelValidationError,
   isContractEntity,
@@ -462,6 +463,21 @@ const cases = {
     valid: { storyIds: ['signing'], cascade: true },
     invalid: { storyIds: [missing] },
   },
+  rename_flow: (() => {
+    const rename = {
+      source: { kind: 'journey', id: journey.id },
+      mode: 'id',
+      newId: 'payment-rehearsal',
+    } as const;
+    const { previewRevision } = previewFlowRename(model(), rename);
+    return {
+      valid: { rename, previewRevision },
+      invalid: {
+        rename: { ...rename, newId: 'unconfirmed-target' },
+        previewRevision,
+      },
+    };
+  })(),
   mutate_rules: {
     valid: {
       upsert: [
@@ -562,7 +578,6 @@ const errorCodeOf = (error: unknown): string | undefined => {
 };
 
 it('has valid and invalid cases for every model operator', () => {
-  expect(MCP_MODEL_OPERATOR_NAMES).toHaveLength(17);
   expect(Object.keys(cases).sort()).toEqual(
     MCP_MODEL_OPERATOR_NAMES.toSorted(),
   );

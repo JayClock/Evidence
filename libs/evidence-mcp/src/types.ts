@@ -18,6 +18,7 @@ import type {
   ImplementationQuery,
   JsonPatchOperation,
 } from '@evidence/schema';
+import type { CheckFailure, ModelWriteReceipt } from './writeOutcomes.js';
 
 /** Stable failure reasons a bridge call can report. */
 export type EvidenceMcpErrorCode =
@@ -99,9 +100,11 @@ export interface McpScreenshot {
 export type McpPatchInput = ModelPatchRequest;
 
 export type McpPatchResult = ModelPatchResult & {
+  receipt?: ModelWriteReceipt;
   revision: number;
   undoable: boolean;
   diagnostics: readonly McpSensorIssue[];
+  operation?: McpOperationEvidence;
   /** Display names from the exact snapshots on either side of this tool call. */
   changes?: ReadonlyArray<{
     id: string;
@@ -109,6 +112,36 @@ export type McpPatchResult = ModelPatchResult & {
     kind: 'entity' | 'relationship';
     change: 'added' | 'modified' | 'removed';
   }>;
+};
+
+export type McpOperationEvidence = {
+  operationId: string;
+  operator?: string;
+} & (
+  | {
+      status: 'committed';
+      revision: number;
+      editorSessionId: string;
+      checkpointId: string;
+      sourceDigest: string;
+      affectedIds?: readonly string[];
+    }
+  | {
+      status: 'unknown' | 'not-executed' | 'rejected' | 'cancelled';
+      reason?: string;
+    }
+);
+
+export type McpOperationQuery = {
+  method: 'get_model_operation';
+  operationId?: string;
+  /** Transport metadata, never taken from the model's tool arguments. */
+  control?: { reserve: string } | { acknowledge: string };
+};
+
+export type McpOperationLookup = {
+  operations: readonly McpOperationEvidence[];
+  unavailable?: true;
 };
 
 /** Logical contexts and the dependencies that cross their boundaries. */
@@ -160,7 +193,10 @@ export type EvidenceMcpAppRequest =
   | {
       method: 'commit_model_operator';
       request: McpPatchInput;
+      operationId?: string;
+      trackOperation?: true;
     }
+  | McpOperationQuery
   | McpDiagnosticRequest
   | { method: 'run_stage_gate'; target: 'api' }
   | { method: 'get_api_topology' }
@@ -169,10 +205,12 @@ export type EvidenceMcpAppRequest =
 
 export type McpDiagnosticRequest =
   | ({ method: 'get_implementation_context' } & ImplementationQuery)
+  | { method: 'preflight_model_operator'; request: McpPatchInput }
   | {
       method: 'run_sensors';
       scope?: string;
       includeKeyDataDetails?: boolean;
+      receiptId?: string;
     }
   | {
       method: 'get_api_diff';
@@ -182,6 +220,8 @@ export type McpDiagnosticRequest =
 
 export interface McpDiagnosticResult {
   value: unknown;
+  receipt?: ModelWriteReceipt;
+  receiptUnavailable?: CheckFailure;
 }
 
 export type EvidenceMcpAppResult =
@@ -190,6 +230,7 @@ export type EvidenceMcpAppResult =
   | McpModelHistory
   | McpScreenshot
   | McpPatchResult
+  | McpOperationLookup
   | McpStageGateResult
   | McpContextTopology
   | McpOpenApiContract
@@ -213,6 +254,7 @@ export interface EvidenceMcpAppClient {
   getModelHistory(input: ModelHistoryReadOptions): Promise<McpModelHistory>;
   getScreenshot(input: { targetNodeId?: string }): Promise<McpScreenshot>;
   commitOperator(request: McpPatchInput): Promise<McpPatchResult>;
+  getModelOperation?(operationId?: string): Promise<McpOperationLookup>;
   readModelDiagnostics(
     request: McpDiagnosticRequest,
   ): Promise<McpDiagnosticResult>;

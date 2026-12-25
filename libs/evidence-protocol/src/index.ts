@@ -88,7 +88,12 @@ export const parameters = {
   'workspace.status': z.strictObject(session),
   'workspace.regenerate': z.strictObject(mutation),
   'mcp.read': z.strictObject({ ...session, request: jsonObject }),
-  'mcp.write': z.strictObject({ ...mutation, request: jsonObject }),
+  'mcp.write': z.strictObject({
+    ...mutation,
+    request: jsonObject,
+    mcpOperationId: z.uuid().optional(),
+    trackOperation: z.literal(true).optional(),
+  }),
   'sensors.run': z.strictObject({ ...query, scope: z.array(id).optional() }),
   'sensors.latest': z.strictObject(session),
   'agent.state': z.strictObject(session),

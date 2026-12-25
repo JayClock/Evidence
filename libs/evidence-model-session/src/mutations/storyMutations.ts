@@ -1,3 +1,4 @@
+import { fail } from './guards.js';
 import {
   deleteStoryWithCascadeMutator,
   type StoryDeleteOptions,
@@ -28,7 +29,10 @@ export function upsertJourney(
 export function deleteJourney(draft: DomainModelDocument, id: string): void {
   const journeys = draft.journeys.filter((journey) => journey.id !== id);
   if (journeys.length === draft.journeys.length)
-    throw new Error(`Unknown journey '${id}'`);
+    fail('journey.notFound', `Unknown journey '${id}'`, [], {
+      kind: 'journey',
+      reference: id,
+    });
   assertValidDomainModel({ ...draft, journeys });
   draft.journeys = journeys;
 }
@@ -38,7 +42,11 @@ export function requireStory(
   id: string,
 ): DomainStoryAST {
   const story = model.stories.find((item) => item.id === id);
-  if (!story) throw new Error(`Unknown story '${id}'`);
+  if (!story)
+    fail('story.notFound', `Unknown story '${id}'`, [], {
+      kind: 'story',
+      reference: id,
+    });
   return story;
 }
 

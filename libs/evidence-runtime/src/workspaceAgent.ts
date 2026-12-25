@@ -1,4 +1,5 @@
 import type { AgentStreamEvent } from '@evidence/agent';
+import { randomUUID } from 'node:crypto';
 import { startEvidenceMcpHttp, EvidenceMcpError } from '@evidence/mcp';
 import type {
   LiveModelInput,
@@ -34,6 +35,8 @@ export function createWorkspaceAgent(
   const approvals = createApprovals(ask);
   type Turn = {
     id: string;
+    operationOwner: string;
+    retryOfTurnId?: string;
     review: boolean;
     connecting: boolean;
     writeError?: unknown;
@@ -93,26 +96,41 @@ export function createWorkspaceAgent(
   });
   async function connect() {
     bridge ??= await startEvidenceMcpHttp({
+      recovery: true,
       ownsSessionToken: runtime.ownsToken,
       async handleRequest(request, context, signal) {
-        if (
-          !context.sessionToken ||
-          !runtime.ownsToken(context.sessionToken) ||
-          !active
-        )
+        const token = context.sessionToken;
+        if (!token || !runtime.ownsToken(token))
+          throw new EvidenceMcpError('NO_ACTIVE_PROJECT', 'SESSION_CLOSED');
+        if (request.method === 'get_model_operation')
+          return editor.mcpOperations.lookup(
+            request,
+            active?.operationOwner,
+            active?.retryOfTurnId,
+          );
+        if (!active)
           throw new EvidenceMcpError('NO_ACTIVE_PROJECT', 'SESSION_CLOSED');
         if (request.method === 'commit_model_operator') {
           const turn = active;
           if (turn.writeError) throw turn.writeError;
-          const result = await runtime.requestSessionPatch(
-            request.request,
-            context.sessionToken,
+          return editor.mcpOperations.execute(
+            request,
+            turn.operationOwner,
             signal,
+            async (operationId) => {
+              const result = await runtime.requestSessionPatch(
+                request.request,
+                token,
+                signal,
+                operationId,
+              );
+              if (turn.writeError) throw turn.writeError;
+              if (!turn.review && result.success && result.undoable)
+                await editor.flush();
+              return result;
+            },
+            turn.retryOfTurnId,
           );
-          if (turn.writeError) throw turn.writeError;
-          if (!turn.review && result.success && result.undoable)
-            await editor.flush();
-          return result;
         }
         if (request.method === 'get_canvas_screenshot')
           throw new EvidenceMcpError('SCREENSHOT_FAILED', 'CANVAS_UNAVAILABLE');
@@ -157,6 +175,8 @@ export function createWorkspaceAgent(
       if (readOnly) throw Error('READ_ONLY');
       const turn: Turn = {
         id: taskId,
+        operationOwner: randomUUID(),
+        retryOfTurnId,
         connecting: true,
         review: focus?.kind === 'canvas' && !!focus.reviewRequest,
       };
@@ -200,6 +220,7 @@ export function createWorkspaceAgent(
           checkpointId: committed[0]?.turnId,
         };
       } finally {
+        editor.mcpOperations.finish(turn.operationOwner, signal.aborted);
         flushMessage();
         active = undefined;
         signal.removeEventListener('abort', abort);

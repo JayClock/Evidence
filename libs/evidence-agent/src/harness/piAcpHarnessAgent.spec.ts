@@ -18,6 +18,7 @@ import {
   getCurrentTools,
   normalizeContext,
 } from '@earendil-works/pi-ai';
+import { SettingsManager } from '@earendil-works/pi-coding-agent';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import {
@@ -55,6 +56,7 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
   });
   let call = 0;
   let omitUsage = false;
+  let overloaded = false;
   let dropSocket: (() => void) | undefined;
   const partial = Promise.withResolvers<void>();
   const exported: ExportedSpan[] = [];
@@ -85,6 +87,14 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
     let body = '';
     for await (const chunk of req) body += chunk.toString();
     requested(JSON.parse(body));
+    if (overloaded) {
+      res.writeHead(529, { 'Content-Type': 'application/json' }).end(
+        JSON.stringify({
+          error: { type: 'overloaded_error', message: 'Model is overloaded' },
+        }),
+      );
+      return;
+    }
     const round = ++call;
     if (round === 3) {
       readyToCancel();
@@ -404,6 +414,20 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
     );
     expect(latest?._meta?.['evidence/tokens']).toBeDefined();
     expect(latest?._meta).not.toHaveProperty('evidence/turnUsage');
+    overloaded = true;
+    const retry = vi
+      .spyOn(SettingsManager.prototype, 'getRetrySettings')
+      .mockReturnValue({
+        enabled: false,
+        maxRetries: 0,
+        baseDelayMs: 1,
+        maxAgentDelayMs: 1,
+      });
+    try {
+      await expect(prompt('model overloaded')).rejects.toThrow('模型服务过载');
+    } finally {
+      retry.mockRestore();
+    }
   } finally {
     connection.close();
     await harness.close();

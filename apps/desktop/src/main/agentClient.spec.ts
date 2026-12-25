@@ -53,6 +53,14 @@ it('scopes events to the bound project and turn, keeps usage even without a live
   await expect(done).resolves.toEqual({ success: true, events: [event] });
   expect(request).toHaveBeenCalledTimes(2);
 });
+it('shows the host clarification for the active turn instead of a generic failure', async () => {
+  const { prompt, send } = setup();
+  const done = prompt();
+  const message = '同名故事有多个匹配，请确认履约故事或领域故事。';
+  send('failed', { code: 'WRITE_SCOPE_UNRESOLVED', message });
+  await expect(done).resolves.toMatchObject({ success: false, error: message });
+});
+
 it('invalidates the old binding and never retries the active turn after a disconnect', async () => {
   const { client, request, prompt, send } = setup();
   const first = prompt();

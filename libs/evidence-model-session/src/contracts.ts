@@ -6,6 +6,7 @@ import {
   DomainIdSchema,
   DomainJourneyASTSchema,
   DomainStoryASTSchema,
+  FlowRenameCommitSchema,
   RoleifyConfirmationIntentSchema,
   VariationKindSchema,
 } from '@evidence/schema';
@@ -30,6 +31,8 @@ import { EntityRefSchema } from './mutations/resolveRef.js';
 import { TraceEvidenceInputSchema } from './mutations/traceEvidence.js';
 import { nonEmptyText } from './operators/inputSchemas.js';
 import { RenameUbiquitousTermInputSchema } from './operators/renameUbiquitousTerm.js';
+export { previewFlowRename } from './operators/renameFlow.js';
+
 export const operatorContracts = {
   grow_domain: {
     name: 'grow_domain',
@@ -49,7 +52,7 @@ export const operatorContracts = {
     name: 'grow_fulfillment',
     label: modelOperatorLabel('grow_fulfillment'),
     description:
-      '用 grow_contract 回执 fulfillmentRefs 选合同上下文与双方角色。先定 result（确认签发方），再写 request，双边合同的请求角色可反推。用 breachOutcomes 从正常 requestRef 衍生违约救济。用 rules 同批声明守卫、不变量和派生规则，完成与违约规则分别用 fulfillmentPairs[].completionRule 和 breachOutcomes[].breachRule。CEL 时间戳直接比较，金额分量用 int(m.minorUnits)，集合用 confirmations.all(c, ...) 或 confirmations.exists(c, ...)，map、filter 同理，不支持 list.sum()。',
+      '用 grow_contract 回执 fulfillmentRefs 选合同上下文与双方角色。先定 result（确认签发方），再写 request，双边合同的请求角色可反推。用 breachOutcomes 从正常 requestRef 衍生违约救济。用 rules 同批声明守卫、不变量和派生规则，完成与违约规则分别用 fulfillmentPairs[].completionRule 和 breachOutcomes[].breachRule。CEL 时间戳直接比较，金额分量用 int(m.minorUnits)。逐笔判断用 all 或 exists；分次回款按同币种最小单位累计至截止时刻（含）：`confirmations.filter(c, c.confirmed_at <= request.expired_at).map(c, c.paid_minor_units).sum() >= request.requested_minor_units`。sum() 只接受 CEL int 列表，空列表为 0，非整数或总额超出有符号 64 位范围时报错。',
     inputSchema: GrowFulfillmentInputSchema,
   },
   trace_evidence: {
@@ -83,7 +86,7 @@ export const operatorContracts = {
     name: 'upsert_stories',
     label: modelOperatorLabel('upsert_stories'),
     description:
-      '批量保存故事、旅程、假设和争议举证。履约故事整份用 story，局部用 storyId 和 steps.upsert，二选一。仅发送允许变化的字段。journeys[].prerequisites 只填领域故事 ID，履约前置写在 story.prerequisites。basedOn 唯一匹配上游返回 id 时省略 pathParameters，有歧义时显式绑定。steps.upsert 的 values 按顶层合并，仅在明确要求删除或重建时用 removeValues 或 replaceValues。',
+      '批量保存故事、旅程、假设和争议举证。仅修改说明时使用 descriptions（类型、已有 ID、新说明），不提交整条记录。履约故事整份用 story，局部用 storyId 和 steps.upsert，二选一。仅发送允许变化的字段。journeys[].prerequisites 只填领域故事 ID，履约前置写在 story.prerequisites。basedOn 唯一匹配上游返回 id 时省略 pathParameters，有歧义时显式绑定。steps.upsert 的 values 按顶层合并，仅在明确要求删除或重建时用 removeValues 或 replaceValues。',
     inputSchema: UpsertStoriesInputSchema,
   },
   delete_stories: {
@@ -111,6 +114,13 @@ export const operatorContracts = {
     description:
       '在模型、故事、假设和争议中同步一个业务对象名称或故事动作，保留所有标识和引用。',
     inputSchema: RenameUbiquitousTermInputSchema,
+  },
+  rename_flow: {
+    name: 'rename_flow',
+    label: modelOperatorLabel('rename_flow'),
+    description:
+      '按明确类型和 ID 重命名已有故事或旅程。先用 preview_flow_rename 查看影响，经用户确认后原样传回 rename 和 previewRevision。mode=title 只改标题；mode=id 迁移模型内引用，不更新外部消费者。',
+    inputSchema: FlowRenameCommitSchema,
   },
   delete_entities: {
     name: 'delete_entities',

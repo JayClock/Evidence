@@ -195,16 +195,20 @@ export function projectAcceptanceTests(
   // Resolve gaps against every candidate so an invalid actor or branch keeps its modeling diagnostic.
   if (bound.some((flow) => flow.steps.some((step) => !step.route))) {
     const full = bindStoryFlowsToRoutes(model, candidates);
-    const reasons = new Map(
+    const byFlow = new Map(
       full.map((flow) => [
         flow.storyId,
-        new Map(flow.steps.map((step) => [step.ref, step.bindingError])),
+        new Map(flow.steps.map((step) => [step.ref, step])),
       ]),
     );
     for (const flow of bound)
       for (const step of flow.steps) {
-        const reason = reasons.get(flow.storyId)?.get(step.ref);
-        if (!step.route && reason) step.bindingError = reason;
+        const candidate = byFlow.get(flow.storyId)?.get(step.ref);
+        if (!step.route && candidate?.bindingError) {
+          step.bindingError = candidate.bindingError;
+          step.candidateRoute = candidate.candidateRoute;
+          step.referenceIssues = candidate.referenceIssues;
+        }
       }
   }
   const seedRoutes = new Map(

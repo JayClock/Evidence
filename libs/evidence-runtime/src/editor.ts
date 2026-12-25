@@ -38,6 +38,7 @@ import {
   type PersistenceStatus,
 } from './livePersistence.js';
 import { workspaceFingerprint, readWorkspaceSnapshot } from './workspaces.js';
+import { createMcpOperations, type McpOperations } from './mcpOperations.js';
 
 export type EditRequest = Extract<
   Request,
@@ -72,6 +73,7 @@ interface ImplementationSnapshot {
 }
 export interface WorkspaceEditor {
   readonly root: string;
+  readonly mcpOperations: McpOperations;
   state(): EditorState;
   status(): PersistenceStatus;
   checkSource(): Promise<boolean>;
@@ -149,6 +151,7 @@ export async function openEditor(
       ),
     });
     const sessionId = randomUUID();
+    const mcpOperations = createMcpOperations(initial.root, sessionId);
     let savedSourcePaths = initial.sourcePaths;
     const layouts = new WeakMap<
       DomainModelDocument,
@@ -221,6 +224,7 @@ export async function openEditor(
         persistedRevision = saved.revision;
         sourceDigest = saved.sourceDigest;
         savedSourcePaths = saved.sourcePaths ?? savedSourcePaths;
+        mcpOperations.persisted(saved.revision, saved.sourceDigest);
         options.persisted?.(saved);
       },
     });
@@ -271,6 +275,7 @@ export async function openEditor(
       feedback = undefined;
     };
     return {
+      mcpOperations,
       commitTurn(transactions) {
         if (!writable) fail('READ_ONLY');
         if (closing || closed) fail('SESSION_CLOSED');
@@ -304,6 +309,7 @@ export async function openEditor(
           fail('REVISION_CONFLICT');
         model.applyCommittedTurn(transactions, { turnId, focusNodeId });
         revision += transactions.length;
+        mcpOperations.applied(transactions, revision, turnId);
         const receipt = {
           sessionId,
           operationId,

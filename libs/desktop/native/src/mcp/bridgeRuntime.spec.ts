@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createEmptyDomainModel } from '@evidence/schema';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -104,8 +105,17 @@ it('routes authenticated ACP calls to the owning editor and revokes expired cred
   }
 });
 
-it('routes a write once to the CLI without a renderer round trip', async () => {
+it('routes a write once to the CLI with its operation identity and no renderer round trip', async () => {
   const owner = editor();
+  const operationId = randomUUID();
+  const operation = {
+    operationId,
+    status: 'committed',
+    revision: 3,
+    editorSessionId: randomUUID(),
+    checkpointId: randomUUID(),
+    sourceDigest: `sha256:${'0'.repeat(64)}`,
+  } as const;
   const writer = vi.fn<Options['commitOperator']>().mockResolvedValue({
     success: true,
     appliedCommands: ['trace_evidence'],
@@ -114,6 +124,7 @@ it('routes a write once to the CLI without a renderer round trip', async () => {
     revision: 3,
     undoable: true,
     diagnostics: [],
+    operation,
   });
   const runtime = await setup({
     getActiveContents: () => owner.contents,
@@ -136,6 +147,7 @@ it('routes a write once to the CLI without a renderer round trip', async () => {
     const pending = client.callTool({
       name: TOOL_NAMES.trace_evidence,
       arguments: input,
+      _meta: { 'evidence/modelOperation': { operationId } },
     });
     const reply = await pending;
     expect(owner.sent).toEqual([]);
@@ -149,10 +161,13 @@ it('routes a write once to the CLI without a renderer round trip', async () => {
         },
         baseline: expect.objectContaining({ manifest: expect.any(Object) }),
       }),
+      operationId,
+      true,
     );
     expect(writer).toHaveBeenCalledTimes(1);
     expect(reply).toMatchObject({
       content: [{ type: 'text', text: expect.any(String) }],
+      structuredContent: { operation },
     });
     const [{ text }] = reply.content as [{ text: string }];
     expect(JSON.parse(text)).toMatchObject({ success: true });

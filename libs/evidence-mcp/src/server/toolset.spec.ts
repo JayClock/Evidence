@@ -94,6 +94,7 @@ const createClient = (
     },
     summary: { contracts: 1, fulfillments: 1, entities: 0, rules: 0 },
   })),
+  getModelOperation: vi.fn(async () => ({ operations: [] })),
   getScreenshot: vi.fn(async () => ({
     nodeId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     width: 320,
@@ -329,6 +330,7 @@ const operatorDomain = {
   delete_relationships: 'relationship',
   upsert_stories: 'story',
   delete_stories: 'story',
+  rename_flow: 'story',
   mutate_rules: 'rule',
   update_model_manifest: 'model',
 
@@ -1183,6 +1185,8 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.appState,
       TOOL_NAMES.domainModel,
       TOOL_NAMES.modelHistory,
+      TOOL_NAMES.modelOperation,
+      TOOL_NAMES.batchPreflight,
       TOOL_NAMES.screenshot,
       TOOL_NAMES.stageGate,
       TOOL_NAMES.runSensors,
@@ -1196,8 +1200,10 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.searchModelEntities,
       TOOL_NAMES.getAggregateTree,
       TOOL_NAMES.listDomainStories,
+      TOOL_NAMES.searchModelFlows,
       TOOL_NAMES.inspectStory,
       TOOL_NAMES.evaluateRuleOrScenario,
+      TOOL_NAMES.previewFlowRename,
       ...MCP_MODEL_OPERATOR_NAMES,
       TOOL_NAMES.apiTopology,
       TOOL_NAMES.apiNetworkNextHops,
@@ -1347,7 +1353,7 @@ describe('createEvidenceTools', () => {
 
     expect(writers.map((tool) => tool.name)).toEqual(MCP_MODEL_OPERATOR_NAMES);
     const readPrefix =
-      /^(list|get|search|inspect|scan|run|evaluate|preview|parse|annotate|match)_/;
+      /^(list|get|search|inspect|scan|run|evaluate|preview|preflight|parse|annotate|match)_/;
     for (const { name, annotations } of tools) {
       expect(annotations.readOnlyHint, name).toBe(readPrefix.test(name));
       expect(annotations.destructiveHint, name).toBe(!readPrefix.test(name));
@@ -1359,6 +1365,7 @@ describe('createEvidenceTools', () => {
       | 'getAppState'
       | 'getDomainModel'
       | 'getModelHistory'
+      | 'getModelOperation'
       | 'getScreenshot'
       | 'commitOperator'
       | 'readModelDiagnostics'
@@ -1875,6 +1882,7 @@ describe('createEvidenceTools', () => {
       const diagnostics = vi.mocked(client.readModelDiagnostics);
       diagnostics.mockResolvedValueOnce({
         value: {
+          documentRevision: 8,
           issues: [
             { severity: 'warn', code: 'WARN', message: '提示' },
             ...blockers.map((issue) => ({ severity: 'block', ...issue })),
@@ -1908,6 +1916,7 @@ describe('createEvidenceTools', () => {
     expect(JSON.parse(result.text)).toMatchObject({
       success: true,
       revision: 8,
+      check: { reasonCode: 'check-error', retryable: true },
       sensorBlockers: { unavailable: true },
     });
   });
@@ -1927,6 +1936,7 @@ describe('createEvidenceTools', () => {
     });
     vi.mocked(client.readModelDiagnostics).mockResolvedValueOnce({
       value: {
+        documentRevision: 8,
         issues: [
           { severity: 'block', code: 'MISSING_SOURCE', message: '缺少来源' },
           { severity: 'warn', code: 'WARN', message: '提示' },

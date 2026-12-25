@@ -5,9 +5,12 @@ import {
 } from '@evidence/schema';
 import type { BoundStoryFlow, BoundStoryStep } from '@evidence/api/delivery';
 import {
+  indexStoryBindings,
   matchesRuleBinding,
+  RuleBindingError,
   type DomainGraph,
   type FlowPrefixProgress,
+  type StoryBindingDiagnostic,
   type StoryStateChangeObservation,
 } from '@evidence/model-core';
 import {
@@ -54,6 +57,7 @@ export interface StoryReadinessGap {
   readonly category: StoryGapCategory;
   readonly message: string;
   readonly ruleFailure?: AcceptanceRuleFailure;
+  readonly bindingDiagnostic?: StoryBindingDiagnostic;
 }
 
 export interface StoryStepReadiness {
@@ -88,32 +92,6 @@ export function toFlowPrefixProgress(
     frontierStepSequence: report.frontierStepSequence,
     frontierCategory: report.frontierCategory,
     modelingReadyPrefixLength: report.modelingReadyPrefixLength,
-  };
-}
-
-/** The shape of the causal facts is known before their example values are. */
-function causalEntityRefsOf(story: BoundStoryFlow) {
-  const refs = new Map(
-    [...story.fixtures, ...story.steps.map(({ source }) => source)].map(
-      (item) => [item.ref, item],
-    ),
-  );
-  return (step: (typeof story.steps)[number]['source']) => {
-    const visited = new Set(acceptanceDependenciesOf(step));
-    const entityRefs = [step.workObjectRef];
-    for (const ref of visited) {
-      const prior = refs.get(ref);
-      if (!prior) {
-        const input = story.inputEntities?.get(ref);
-        if (input && input !== step.workObjectRef) entityRefs.push(input);
-        continue;
-      }
-      for (const parent of acceptanceDependenciesOf(prior)) visited.add(parent);
-      // The compiler uses the current receipt instead of earlier instances of its type.
-      if (prior.workObjectRef !== step.workObjectRef)
-        entityRefs.push(prior.workObjectRef);
-    }
-    return entityRefs;
   };
 }
 
@@ -162,19 +140,38 @@ export function compileStoryPrefix(
   graph: DomainGraph,
   validatePrefixStep?: ReturnType<typeof prefixValidation>,
 ) {
-  const causalEntityRefs = causalEntityRefsOf(story);
+  const bindings = indexStoryBindings(graph, {
+    flowId: story.storyId,
+    journey: story.journey,
+    fixtures: story.fixtures,
+    steps: story.steps.map(({ source }) => source),
+    inputEntities: story.inputEntities,
+  });
   const gaps = story.steps.map((step) => {
     const { workObjectRef: entityId, route, source } = step;
     const ownGaps: StoryReadinessGap[] = [];
+    const causal = [{ stepRef: source.ref, entityRef: entityId }];
+    for (const stepRef of bindings.causalRefs(source)) {
+      const entityRef = bindings.entityOf(stepRef);
+      // The compiler evaluates the current receipt, not earlier receipts of its type.
+      if (entityRef && entityRef !== entityId)
+        causal.push({ stepRef, entityRef });
+    }
+    const causalEntities = causal.map(({ entityRef }) => entityRef);
     const add = (
       kind: StoryReadinessGapKind,
       message: string,
       fieldName?: string,
-    ) => ownGaps.push(gapOf(story.storyId, step, kind, message, fieldName));
+      bindingDiagnostic?: StoryBindingDiagnostic,
+    ) =>
+      ownGaps.push({
+        ...gapOf(story.storyId, step, kind, message, fieldName),
+        ...(bindingDiagnostic && { bindingDiagnostic }),
+      });
     if (validatePrefixStep) {
       for (const issue of validatePrefixStep(
         step,
-        causalEntityRefs(source),
+        causalEntities,
         story.storyId,
       ))
         add('invalid_model_dependency', issue.message);
@@ -183,10 +180,17 @@ export function compileStoryPrefix(
       const message =
         step.bindingError ?? 'No delivery route for this receipt.';
       add(
-        message.startsWith('requires preceding')
+        step.referenceIssues?.[0]?.code === 'invalid_reference' ||
+          message.startsWith('requires preceding')
           ? 'missing_causal_dependency'
           : 'unbound_route',
         message,
+        step.referenceIssues?.[0]?.parameter,
+        step.referenceIssues &&
+          bindings.diagnose(source, {
+            route: step.candidateRoute,
+            issues: step.referenceIssues,
+          }),
       );
     } else if (route) {
       if (!route.responses.some(({ status }) => status === step.expectedStatus))
@@ -196,7 +200,6 @@ export function compileStoryPrefix(
         );
       if (step.expectedStatus === 202 && !hasDetailRoute(entityId))
         add('unbound_route', 'accepted request needs a detail route');
-      const causalEntities = causalEntityRefs(source);
       if (route.method === 'POST') {
         for (const field of route.serviceValues) {
           if (!field.required || field.capability) continue;
@@ -228,15 +231,27 @@ export function compileStoryPrefix(
           }
           for (const [alias, binding] of Object.entries(rule.bindings)) {
             if (!('ref' in binding) || binding.cardinality === 'many') continue;
-            const count = causalEntities.filter((ref) =>
-              matchesRuleBinding(graph, ref, binding.ref),
-            ).length;
-            if (count !== 1)
+            const candidates = causal.filter(({ entityRef }) =>
+              matchesRuleBinding(graph, entityRef, binding.ref),
+            );
+            if (candidates.length !== 1) {
+              const error = new RuleBindingError(
+                rule.id,
+                alias,
+                binding.ref,
+                candidates,
+              );
+              const { ruleRef, entityRef, candidates: facts } = error;
               add(
                 'unresolvable_derivation',
-                `${rule.id}: binding '${alias}' requires one '${binding.ref}' example, found ${count}.`,
+                error.message,
                 field.name,
+                bindings.diagnose(source, {
+                  route,
+                  binding: { ruleRef, alias, entityRef, candidates: facts },
+                }),
               );
+            }
           }
         }
       }
@@ -294,6 +309,9 @@ export function compileStoryPrefix(
           story.steps.find(({ ref }) => ref === error.ref)?.callStack,
       ),
       ...(error.ruleFailure && { ruleFailure: error.ruleFailure }),
+      ...(error.bindingDiagnostic && {
+        bindingDiagnostic: error.bindingDiagnostic,
+      }),
     });
   }
   const steps = story.steps.map((step, index): StoryStepReadiness => {

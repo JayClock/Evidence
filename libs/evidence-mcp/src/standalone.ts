@@ -5,7 +5,7 @@ export async function runWorkspaceStdio(
   handle: Parameters<typeof createMcpRequestClient>[0],
 ) {
   const server = createEvidenceMcpServer({
-    appClient: createMcpRequestClient(handle),
+    appClient: createMcpRequestClient(handle, true),
   });
   const transport = new StdioServerTransport();
   let finish = () => undefined as void;

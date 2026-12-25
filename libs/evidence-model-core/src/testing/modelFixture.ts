@@ -1,7 +1,9 @@
 import {
   createEmptyDomainModel,
+  isEvidenceEntity,
   type AttributeAST,
   type DomainModelDocument,
+  type DomainStoryAST,
   type EntityAST,
   type RelationshipAST,
   type RuleAST,
@@ -403,7 +405,7 @@ export function createProcurementModel(): DomainModelDocument {
   };
 }
 
-export function createPaymentStory(): import('@evidence/schema').DomainStoryAST {
+export function createPaymentStory(): DomainStoryAST {
   const asOf = '2026-01-01T00:00:00Z';
   return {
     type: 'story',
@@ -483,6 +485,276 @@ export function createRehearsablePaymentModel(): DomainModelDocument {
     step.values.id = id;
   }
   return model;
+}
+
+/** One order; duplicated references and independent originals are tested separately. */
+export function createFinanceReplayFixture(
+  mode: 'shared' | 'independent' | 'installments',
+) {
+  const model = createProcurementModel();
+  const payment = createPaymentStory();
+  const sign = payment.steps[0]!;
+  const request = payment.steps[1]!;
+  const confirmation = payment.steps[2]!;
+  for (const entity of model.entities)
+    if (isEvidenceEntity(entity))
+      entity.attributes?.unshift({
+        name: 'id',
+        label: '凭证标识',
+        meaning: '出具后用于回放定位的凭证实例标识',
+        valueType: 'id',
+        required: true,
+      });
+  sign.values.id = 'order-one';
+  request.values.id = 'payment-one';
+  confirmation.values.id = 'receipt-one';
+  const payments = model.relationships.find(
+    ({ id }) => id === 'relation.confirmation-references-request',
+  )!;
+  payments.sourceCardinality = { min: 0, max: 'many' };
+  const { primaryContextRef: contextRef } = payment;
+  const financeRef = '557832f5-76c5-5789-b91a-bf1c2604c524';
+  const forwardRef = '0b938ad8-45d9-508f-be66-a938d17d20cd';
+  const slotRef = 'f4363dda-b027-5c45-aaac-398dc48a3352';
+  const callerContext = '2da449be-a588-5bae-a003-e992e75c00de';
+  const financeRule = 'rule.recognized-payment';
+  const evidence = model.entities.filter(isEvidenceEntity);
+  const financeEntity = evidence.find(
+    ({ id }) => id === request.workObjectRef,
+  )!;
+  const forwardEntity = evidence.find(
+    ({ id }) => id === confirmation.workObjectRef,
+  )!;
+  model.entities.push(
+    {
+      ...financeEntity,
+      id: financeRef,
+      key: 'request.finance-handoff',
+      name: 'Finance Handoff',
+      label: '财务交接',
+      attributes: [
+        ...financeEntity.attributes!.filter(
+          ({ name }) => name !== 'requested_minor_units',
+        ),
+        {
+          name: 'recognized_minor_units',
+          label: '本次确认收入',
+          meaning: '财务交接确认的已到账金额',
+          valueType: 'int',
+          required: true,
+          keyData: true,
+          derivedByRuleRef: financeRule,
+        },
+      ],
+    },
+    {
+      ...forwardEntity,
+      id: forwardRef,
+      key: 'confirmation.forwarded-receipt',
+      name: 'Receipt Forward',
+      label: '验收原件转交',
+      attributes: forwardEntity.attributes!.filter(
+        ({ name }) => name !== 'paid_minor_units',
+      ),
+    },
+    fixtureEntity({
+      id: slotRef,
+      key: 'role.finance-handoff',
+      name: 'Finance Handoff Role',
+      label: '财务交接凭证',
+      category: 'role',
+      kind: 'evidence',
+      contextRef: callerContext,
+    }),
+  );
+  model.relationships.push(
+    fixtureRelationship({
+      id: 'relation.finance-handoff-order',
+      kind: 'references',
+      sourceRef: financeRef,
+      targetRef: sign.workObjectRef,
+      label: '财务交接引用业务订单',
+      sourceCardinality: { min: 1, max: 1 },
+      targetCardinality: { min: 1, max: 1 },
+    }),
+    fixtureRelationship({
+      ...payments,
+      id: 'relation.forwarded-receipt-request',
+      sourceRef: forwardRef,
+    }),
+    fixtureRelationship({
+      id: 'relation.handoff-role',
+      kind: 'plays_role',
+      sourceRef: forwardRef,
+      targetRef: slotRef,
+      label: '财务交接返回凭证',
+    }),
+  );
+  model.rules.push(
+    fixtureRule({
+      id: financeRule,
+      kind: 'derivation',
+      label: '确认到账收入',
+      description: '按到账原件计算交接金额',
+      contextRef,
+      resultType: 'int',
+      bindings: {
+        receipts: {
+          ref: confirmation.workObjectRef,
+          ...(mode === 'installments' && { cardinality: 'many' }),
+        },
+      },
+      expression:
+        mode === 'installments'
+          ? 'receipts.map(r, r.paid_minor_units).sum()'
+          : 'receipts.paid_minor_units',
+      target: { entityRef: financeRef, attribute: 'recognized_minor_units' },
+    }),
+  );
+  const handoff = {
+    ...request,
+    id: 'handoff',
+    sequence: 1,
+    activity: '交接',
+    workObjectRef: financeRef,
+    asOf: '2026-01-01T00:50:00Z',
+    values: { expired_at: '2026-01-01T03:00:00Z' },
+  };
+  model.stories.push(payment);
+  if (mode === 'installments') {
+    const completion = model.rules.find(
+      ({ id }) => id === 'rule.payment-completed',
+    )!;
+    completion.expression =
+      'confirmations.filter(c, c.confirmed_at >= request.started_at && c.confirmed_at <= request.expired_at).map(c, c.paid_minor_units).sum() == request.requested_minor_units';
+    payment.steps.push({ ...handoff, sequence: 4, basedOn: [confirmation.id] });
+    const branch: DomainStoryAST = {
+      ...payment,
+      id: 'remainder',
+      title: '部分回款和余款补收',
+      kind: 'breach_branch',
+      forkedFrom: { storyId: payment.id, stepId: request.id },
+      steps: [
+        {
+          ...confirmation,
+          id: 'partial',
+          sequence: 1,
+          basedOn: ['payment#request'],
+          values: { id: 'receipt-partial', paid_minor_units: 40 },
+        },
+        {
+          ...confirmation,
+          id: 'remainder',
+          sequence: 2,
+          asOf: '2026-01-01T00:45:00Z',
+          basedOn: ['payment#request', 'partial'],
+          values: { id: 'receipt-remainder', paid_minor_units: 160 },
+        },
+        { ...handoff, sequence: 3, basedOn: ['remainder'] },
+      ],
+    };
+    model.stories.push(branch);
+    return {
+      model,
+      payment,
+      handoff,
+      financeRef,
+      financeRule,
+      confirmationRef: confirmation.workObjectRef,
+      requestRef: request.workObjectRef,
+    };
+  }
+  confirmation.values.paid_minor_units = 40;
+  if (mode === 'independent')
+    payment.steps.push({
+      ...confirmation,
+      id: 'second',
+      sequence: 4,
+      values: { ...confirmation.values, id: 'receipt-two' },
+    });
+  for (const [id, fact] of [
+    ['left', 'confirm'],
+    ['right', mode === 'independent' ? 'second' : 'confirm'],
+  ] as const) {
+    model.stories.push({
+      ...payment,
+      id,
+      title: id,
+      prerequisites: [{ storyId: payment.id, stepId: fact }],
+      steps: [
+        {
+          ...confirmation,
+          id: 'forward',
+          sequence: 1,
+          activity: '转交',
+          workObjectRef: forwardRef,
+          basedOn: [`payment#${fact}`],
+          values: {},
+        },
+      ],
+    });
+  }
+  handoff.basedOn = ['left#forward', 'right#forward'];
+  model.stories.push(
+    {
+      ...payment,
+      id: 'finance',
+      title: '财务交接',
+      prerequisites: [{ storyId: 'left' }, { storyId: 'right' }],
+      steps: [
+        handoff,
+        {
+          ...confirmation,
+          id: 'return',
+          sequence: 2,
+          workObjectRef: forwardRef,
+          asOf: handoff.asOf,
+          basedOn: ['handoff'],
+          values: {},
+        },
+      ],
+    },
+    {
+      ...payment,
+      id: 'caller',
+      title: '核算全程',
+      primaryContextRef: callerContext,
+      steps: [
+        {
+          ...handoff,
+          id: 'finance-slot',
+          workObjectRef: slotRef,
+          basedOn: [],
+          values: {},
+        },
+      ],
+    },
+  );
+  model.journeys.push({
+    type: 'journey',
+    id: 'accounting',
+    title: '核算全程',
+    rootStoryId: 'caller',
+    prerequisiteBindings: [],
+    roleBindings: [
+      {
+        alias: 'accounting-call',
+        slotStepRef: 'finance-slot',
+        inputBindings: {},
+        providerStoryId: 'finance',
+        returnStepId: 'return',
+      },
+    ],
+  });
+  return {
+    model,
+    payment,
+    handoff,
+    financeRef,
+    financeRule,
+    confirmationRef: confirmation.workObjectRef,
+    requestRef: request.workObjectRef,
+  };
 }
 
 /** A contract whose quantity and assessment reference come from one pricing call. */

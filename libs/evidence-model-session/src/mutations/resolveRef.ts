@@ -27,7 +27,11 @@ export function resolveEntityInDraft(
   expectedKind?: EntityKind | readonly EntityKind[],
 ): EntityAST {
   const entity = findEntityByRef(model, ref);
-  if (!entity) return fail('entity.notFound', `找不到业务对象 ${ref}。`);
+  if (!entity)
+    return fail('entity.notFound', `找不到业务对象 ${ref}。`, [], {
+      kind: 'entity',
+      reference: ref,
+    });
   if (
     expectedKind &&
     !(

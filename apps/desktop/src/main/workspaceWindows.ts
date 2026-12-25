@@ -730,9 +730,16 @@ export function createWorkspaceWindows(
           })
         : (await request(b, 'workspace.settings')).data;
     },
-    async mcpWrite(sender: WebContents, patch: McpPatchInput) {
+    async mcpWrite(
+      sender: WebContents,
+      patch: McpPatchInput,
+      mcpOperationId?: string,
+      trackOperation?: true,
+    ) {
       return (await mutate(owner(sender), 'mcp.write', {
         request: patch,
+        ...(mcpOperationId && { mcpOperationId }),
+        ...(trackOperation && { trackOperation }),
       })) as McpPatchResult;
     },
     async mcpRead(sender: WebContents, message: EvidenceMcpAppRequest) {

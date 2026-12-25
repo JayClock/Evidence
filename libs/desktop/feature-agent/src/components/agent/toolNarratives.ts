@@ -113,6 +113,7 @@ const narratives = {
   ),
   get_domain_model: read('通读业务模型', '正在通读当前业务模型…'),
   get_model_history: read('回看建模变更记录', '正在回看本轮建模记录…'),
+  get_model_operation: read('核对中断的模型写入', '正在核对模型写入证据…'),
   get_canvas_screenshot: read(
     '查看画布布局',
     '正在查看当前画布排版…',
@@ -136,6 +137,17 @@ const narratives = {
     '正在检索相关业务概念…',
     '已查询',
     searchSummary,
+  ),
+  search_model_flows: read(
+    '检索故事与旅程',
+    '正在检索故事与旅程…',
+    '已查询',
+    (_args, result) => {
+      const status = field(result, 'status');
+      if (status === 'ambiguous') return '存在同名候选，需确认';
+      if (status === 'suggestions') return '找到相近候选，需确认';
+      return searchSummary(_args, result);
+    },
   ),
   get_aggregate_tree: read('查看领域聚合结构', '正在查看领域聚合结构…'),
   list_domain_stories: read(
@@ -162,6 +174,12 @@ const narratives = {
     running: '正在排查权责与口径缺口…',
     done: '未发现缺口',
   },
+  preflight_model_operator: {
+    category: 'check',
+    title: '预检批量模型变更',
+    running: '正在预检拟议变更…',
+    done: '预检完成，未保存',
+  },
   run_sensors: {
     category: 'check',
     title: '业务一致性检查',
@@ -178,6 +196,11 @@ const narratives = {
     '查询角色业务入口',
     '正在查询角色业务入口…',
     '已查询',
+  ),
+  preview_flow_rename: read(
+    '预览故事或旅程重命名',
+    '正在核对重命名影响…',
+    '已预览',
   ),
   preview_openapi_contract: delivery(
     '预览 OpenAPI 契约',
