@@ -57,6 +57,14 @@ covers:
 | `preflight_model_operator`    | 在当前模型上预检 `operator` 和正式提交所用的 `input`。返回首个阻断项及可用的字段路径、候选或审核要求。预检不写入、不授权；提交仍会校验。                                                                     |
 | `preview_openapi_contract`    | 在内存中投影并返回 OpenAPI 3.1 契约，不写入交付文件。                                                                                                                                                        |
 
+#### 在原故事中补记履约
+
+选中凭证后，`get_focus_context` 的 `storyCandidates` 列出引用它的故事和步骤。按候选的 `read.arguments` 调用 `inspect_story`。同一凭证可能用于多笔业务，请核对具体步骤和当事方后再修改。修改已有对象时，向 `upsert_entities` 的 `entities[].ref` 传原业务键或 UUID。
+
+补录历史事件时，可向 `inspect_story` 传 `{"type":"story","storyId":"payment","reviewFrom":"2026-05-01T00:00:00+08:00"}`。`timeReview.atOrAfter` 列出从该时刻起的本地步骤，`undatedStepIds` 列出时间未定的步骤。结果供核对，工具保留完整故事。材料只给出月份时，可用月初筛查，实际日期仍待确认。
+
+`grow_fulfillment` 回执中的 `storyFollowUp` 提醒哪些新凭证还没进入已有故事。业务方要求补记且履约依据齐备时，用 `upsert_stories` 的 `storyId` 和 `steps.upsert` 更新原故事，按该次回执核对回放结果。普通旁证只用于追溯。模型检查通过不能证明新增业务已经演练。
+
 #### 从业务名称找到故事或旅程
 
 - 只知道中文名称：调用 `search_model_flows`，例如 `{"query":"财务核算全程","type":"journey"}`。不确定类型就省略 `type`。可按 `contextRef`（上下文 key 或 UUID）缩小范围，旅程按根故事的上下文筛选。

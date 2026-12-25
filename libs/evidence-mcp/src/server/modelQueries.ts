@@ -96,11 +96,31 @@ export const storyInspectionParameters = z
     type: flowTypeSchema.optional(),
     includeResolvedSteps: z.boolean().optional(),
     includeDrift: z.boolean().optional(),
+    reviewFrom: TimestampSchema.optional().describe(
+      '补录历史事件时传入已知的带时区时点。仅用于 type=story，列出该时点起及时间未定的本地步骤供核对，不裁剪故事。',
+    ),
   })
   .refine(({ storyId, type }) => storyId !== undefined || type === undefined, {
     message:
       '指定 type 时必须同时传 storyId。仅按类型列目录请用 search_model_flows。',
+  })
+  .refine(({ type, reviewFrom }) => !reviewFrom || type === 'story', {
+    message: 'reviewFrom 需要指定 type=story 和履约故事的 storyId。',
   });
+
+function reviewStoryTime(
+  story: DomainModelDocument['stories'][number],
+  reviewFrom: string,
+) {
+  const boundary = Date.parse(reviewFrom);
+  const atOrAfter: { stepId: string; asOf: string }[] = [];
+  const undatedStepIds: string[] = [];
+  for (const { id, asOf } of story.steps) {
+    if (!asOf) undatedStepIds.push(id);
+    else if (Date.parse(asOf) >= boundary) atOrAfter.push({ stepId: id, asOf });
+  }
+  return { reviewFrom, atOrAfter, undatedStepIds };
+}
 
 export function inspectStory(
   document: DomainModelDocument,
@@ -109,6 +129,7 @@ export function inspectStory(
     type,
     includeResolvedSteps = true,
     includeDrift = true,
+    reviewFrom,
   }: z.infer<typeof storyInspectionParameters>,
 ) {
   const lookupHint =
@@ -180,6 +201,7 @@ export function inspectStory(
     return {
       story,
       ...resolution,
+      ...(reviewFrom && { timeReview: reviewStoryTime(story, reviewFrom) }),
       ...(includeDrift && {
         drift: drift.filter(({ storyId }) => storyId === story.id),
         derivationDiagnostics: derivation.flatMap(

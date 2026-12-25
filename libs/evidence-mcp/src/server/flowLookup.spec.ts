@@ -4,7 +4,7 @@ import {
   createProcurementModel,
 } from '@evidence/model-core/testing';
 import type { DomainModelDocument } from '@evidence/schema';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import type { FlowSearchInput, FlowSearchResult } from './flowLookup.js';
 import { createModelTools, MODEL_TOOL_NAMES as names } from './modelTools.js';
 
@@ -291,6 +291,48 @@ describe('deterministic model flow search', () => {
         [type]: record,
       });
     }
+  });
+
+  it('flags local steps to revisit when an earlier event is supplied without changing history', async () => {
+    const { inspect, original, commitOperator } = fixture();
+    const [sign, request, confirmation] = original.steps;
+    assert(sign && request && confirmation);
+    sign.asOf = '2026-04-30T23:59:59+08:00';
+    request.asOf = '2026-04-30T16:00:00Z';
+    confirmation.asOf = '2026-05-03T10:00:00+08:00';
+    const input = {
+      type: 'story',
+      storyId: original.id,
+      includeResolvedSteps: false,
+      includeDrift: false,
+      reviewFrom: '2026-05-01T00:00:00+08:00',
+    };
+    const before = structuredClone(original);
+    expect((await inspect.run(input)).value).toEqual({
+      story: before,
+      timeReview: {
+        reviewFrom: input.reviewFrom,
+        atOrAfter: [
+          { stepId: request.id, asOf: request.asOf },
+          { stepId: confirmation.id, asOf: confirmation.asOf },
+        ],
+        undatedStepIds: [],
+      },
+    });
+    delete request.asOf;
+    expect((await inspect.run(input)).value).toMatchObject({
+      timeReview: {
+        atOrAfter: [{ stepId: confirmation.id }],
+        undatedStepIds: [request.id],
+      },
+    });
+    await expect(inspect.run({ ...input, type: 'journey' })).rejects.toThrow(
+      'reviewFrom',
+    );
+    await expect(
+      inspect.run({ ...input, reviewFrom: '2026-05-01' }),
+    ).rejects.toThrow('reviewFrom');
+    expect(commitOperator).not.toHaveBeenCalled();
   });
 
   it('keeps colliding IDs distinct until the caller provides a type', async () => {

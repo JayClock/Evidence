@@ -9,7 +9,7 @@ import {
   type SensorOutcome,
   type SensorsEngine,
 } from '@evidence/sensors';
-import { expect, it, vi } from 'vitest';
+import { assert, expect, it, vi } from 'vitest';
 import { createEvidenceTools, TOOL_NAMES } from '../server/toolset.js';
 import { createInProcessMcpSession } from './inProcessMcpSession.js';
 
@@ -50,6 +50,58 @@ it('uses native offline execution evidence and never certifies a no-op as a writ
   });
   expect(unchanged.value).not.toHaveProperty('rehearsals');
   expect(unchanged.value).not.toHaveProperty('receiptId');
+});
+
+it('extends the focused signing story and certifies only the committed chronological replay', async () => {
+  const document = createAcceptanceModel();
+  const story = document.stories[0];
+  assert(story);
+  const [request, confirmation] = story.steps.splice(1);
+  document.readStories = [];
+  const sign = story.steps[0];
+  assert(sign && request && confirmation?.asOf);
+  const session = createInProcessMcpSession({
+    rootPath: '/repo',
+    modelRoot: '/repo/.evidence/model',
+    initial: { revision: 1, document },
+    selection: () => ({
+      kind: 'entities',
+      primaryId: sign.workObjectRef,
+      nodeIds: [sign.workObjectRef],
+      attributeName: null,
+    }),
+  });
+  const tools = createEvidenceTools(session.client);
+  const tool = (name: string) => {
+    const item = tools.find((tool) => tool.name === name);
+    assert(item);
+    return item;
+  };
+  const focus = await tool(TOOL_NAMES.focusContext).run({});
+  const [candidate] = JSON.parse(focus.text).storyCandidates;
+  const inspect = () => tool(candidate.read.tool).run(candidate.read.arguments);
+  const extend = (asOf: string) =>
+    tool(TOOL_NAMES.upsert_stories).run({
+      stories: [
+        {
+          kind: 'fulfillment',
+          storyId: candidate.storyId,
+          steps: { upsert: [request, { ...confirmation, asOf }] },
+        },
+      ],
+    });
+  const rejected = await extend('2026-03-30T10:00:00Z');
+  expect(rejected.isError).toBe(true);
+  expect((await inspect()).value).toMatchObject({ story });
+  const saved = await extend(confirmation.asOf);
+  expect(saved.value).toMatchObject({
+    saveStatus: 'saved',
+    submittedRevision: 2,
+    rehearsals: [{ storyId: story.id, totalSteps: 3, documentRevision: 2 }],
+  });
+  expect((await inspect()).value).toMatchObject({
+    story: { id: story.id, steps: [sign, request, confirmation] },
+  });
 });
 
 it('checks the saved flow after description edits and ID migration, not the retired ID', async () => {
