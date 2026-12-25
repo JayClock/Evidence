@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 const { ARM, SCENARIO, RUNNER_TEMP, GITHUB_STEP_SUMMARY } = process.env;
 const nx = 'node_modules/.bin/nx';
@@ -78,7 +78,12 @@ function measure(dir, pass, args, workers) {
     ['-o', usage, '-f', '%U %S %M', 'timeout', '60m', nx, ...args],
     {
       stdio: 'inherit',
-      env: { ...process.env, NX_PROFILE: profile, VITEST_MAX_WORKERS: workers },
+      // Nx 23 joins this path to cwd, while Nx 24 resolves it against cwd.
+      env: {
+        ...process.env,
+        NX_PROFILE: relative(process.cwd(), profile),
+        VITEST_MAX_WORKERS: workers,
+      },
     },
   );
   const elapsed = (performance.now() - start) / 1000;
