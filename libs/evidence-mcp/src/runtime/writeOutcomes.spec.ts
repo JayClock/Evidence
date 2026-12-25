@@ -195,7 +195,7 @@ it('does not promote a local session receipt when durable operation evidence is 
     saveStatus: 'unknown',
     checkStatus: 'unavailable',
     replay: { status: 'unverified' },
-    agentConclusion: expect.stringContaining('未确认写入结果'),
+    agentConclusion: expect.stringContaining('本次写入结果尚未确认。'),
   });
   expect(result.text).not.toContain('"saved"');
   expect(sensors).not.toHaveBeenCalled();
@@ -326,7 +326,7 @@ it('rechecks through a fresh registry without writing or accepting fabricated, s
       },
     ],
     agentConclusion: expect.stringMatching(
-      /已保存.*检查发现阻断.*均已完成离线回放.*不代表真实 HTTP 验收通过/,
+      /改动已保存.*检查发现阻断.*1 个目标故事已完成离线回放/,
     ),
   });
   expect(await run(TOOL_NAMES.runSensors, { receiptId })).toEqual(recovered);

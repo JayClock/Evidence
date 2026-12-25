@@ -294,8 +294,7 @@ function stepRequirementsFor(
   };
 }
 
-const storyFollowUpHint =
-  '列出的新凭证尚未纳入履约故事演练，原故事需要另行更新。用 inspect_story 按候选故事 ID 核对业务路径。确有需要时，经确认再定向补充可演练的步骤并重新回放。';
+const storyFollowUpConclusion = '原故事尚未演练这些新凭证。';
 
 const storyFollowUpActions = {
   story_step:
@@ -355,7 +354,7 @@ function storyFollowUpFor(
   return {
     candidateStoryIds: candidateStoryIds.sort(),
     unrehearsedEvidence,
-    hint: `模型已保存。${storyFollowUpHint}`,
+    hint: `${storyFollowUpConclusion}需要补演练时，用 inspect_story 核对候选故事，按各凭证的 nextStep 处理。`,
   };
 }
 
@@ -656,7 +655,7 @@ export const createModelTools = (
             ...commit,
             ...outcome,
             ...(rehearsalDetails?.storyFollowUp && {
-              agentConclusion: `${outcome.agentConclusion}${storyFollowUpHint}`,
+              agentConclusion: `${outcome.agentConclusion}${storyFollowUpConclusion}`,
             }),
             ...(def.name === 'grow_contract' && {
               fulfillmentHint:

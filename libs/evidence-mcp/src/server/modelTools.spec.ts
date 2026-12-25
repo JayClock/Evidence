@@ -168,21 +168,21 @@ describe('shared model tool registry', () => {
       checkStatus: 'no-blockers',
       reasonCode: undefined,
       replay: 'unverified',
-      verdict: '检查未发现阻断。没有本次目标完整离线回放的凭证。',
+      verdict: '目标故事的完整回放尚未核实。',
     },
     {
       state: 'partial',
       checkStatus: 'no-blockers',
       reasonCode: undefined,
       replay: 'partial',
-      verdict: '不能认定全部通过。',
+      verdict: '目标故事回放不完整（0/1 个完成）。',
     },
     {
       state: 'passed',
       checkStatus: 'no-blockers',
       reasonCode: undefined,
       replay: 'passed',
-      verdict: '均已完成离线回放，不代表真实 HTTP 验收通过。',
+      verdict: '1 个目标故事已完成离线回放。',
     },
   ])(
     'reports the actual status of a $state story write',
@@ -248,9 +248,14 @@ describe('shared model tool registry', () => {
           status: replay,
           targets: [{ storyId: story.id, status: replay }],
         },
-        agentConclusion: expect.stringMatching(/^已保存/),
       });
-      expect(JSON.parse(result.text).agentConclusion).toContain(verdict);
+      const { agentConclusion } = JSON.parse(result.text);
+      if (checkStatus === 'no-blockers') {
+        expect(agentConclusion).toBe(verdict);
+      } else {
+        expect(agentConclusion).toContain('改动已保存。');
+        expect(agentConclusion).toContain(verdict);
+      }
       expect(result.text).not.toContain('/private/story.yml');
       if (state === 'passed')
         expect(result.value).toMatchObject({
@@ -310,9 +315,7 @@ describe('shared model tool registry', () => {
           kind: 'offline-replay',
         },
       ],
-      agentConclusion: expect.stringContaining(
-        '仅 1 个完成离线回放，不能认定全部通过',
-      ),
+      agentConclusion: '目标故事回放不完整（1/2 个完成）。',
     });
   });
 
@@ -427,12 +430,11 @@ describe('shared model tool registry', () => {
       saveStatus: 'saved',
       targetStoryIds: [],
       replay: { status: 'not-applicable' },
-      agentConclusion: expect.stringContaining('原故事需要另行更新'),
+      agentConclusion:
+        '改动已保存。没有收到检查报告。原故事尚未演练这些新凭证。',
       storyFollowUp: {
         candidateStoryIds: [alternate.id, primary.id],
-        hint: expect.stringMatching(
-          /模型已保存.*尚未纳入履约故事演练.*原故事需要另行更新.*inspect_story/,
-        ),
+        hint: expect.stringMatching(/需要补演练时.*inspect_story.*nextStep/),
         unrehearsedEvidence: expect.arrayContaining([
           expect.objectContaining({
             evidenceKey: 'request.shipment',

@@ -1639,9 +1639,12 @@ describe('createEvidenceTools', () => {
     );
     expect(SERVER_INSTRUCTIONS).toContain('make at most one batch of fixes');
     expect(SERVER_INSTRUCTIONS).toMatch(
-      /summarize the business result concisely[^\n]+effectiveness conditions and gates[^\n]+actual amount paid[^\n]+assumptions still awaiting a decision[^\n]+offline replay only for a story listed in rehearsals[^\n]+two or three actionable business suggestions/,
+      /first draft may summarize the mainline[^\n]+For revisions, state what changed and its business impact[^\n]+effectiveness conditions and gates[^\n]+actual amount paid/,
     );
-    expect(SERVER_INSTRUCTIONS).not.toContain('in two or three sentences');
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /offline replay only for a story listed in rehearsals[^.]+current revision/,
+    );
+    expect(SERVER_INSTRUCTIONS).not.toContain('story-suggestions');
   });
 
   it('answers local selection questions without reading the full model', () => {
@@ -1706,10 +1709,11 @@ describe('createEvidenceTools', () => {
     expect(SERVER_INSTRUCTIONS).toMatch(
       /recommendedOperator[^.]+spawn_variation_story[^.]+upsert_stories/,
     );
-    expect(SERVER_INSTRUCTIONS).toMatch(/verbatim using sourceStoryTitle/);
-    expect(SERVER_INSTRUCTIONS).toMatch(/pendingReview[^.]+review desk/);
     expect(SERVER_INSTRUCTIONS).toMatch(
-      /daily deductions[^.]+only unspecified details as undecided/,
+      /pendingReview[^.]+high-impact choices[^.]+\. State the working choice, viable alternatives and their consequences, and ask the user to decide the specific point/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /daily deductions[^.]+\. Mark only unspecified details as undecided/,
     );
     expect(SERVER_INSTRUCTIONS).toContain(
       'agreed trigger event, the calculation basis used and open implementation choices',
@@ -1815,18 +1819,18 @@ describe('createEvidenceTools', () => {
     );
   });
 
-  it('requires replies to cover the receipt issuer, dispute evidence and independent review', () => {
+  it('keeps evidence and variation claims specific', () => {
     expect(SERVER_INSTRUCTIONS).toMatch(
       /name the claimant[^.]+actual rehearsal receipt and field values[^.]+rate or deduction rule/,
     );
     expect(SERVER_INSTRUCTIONS).toMatch(
-      /original mainline[^.]+sourceStoryTitle[^.]+replayed[^.]+contract fulfillment reviewed independently/,
+      /original mainline[^.]+sourceStoryTitle[^.]+preservation or impact/,
     );
     expect(SERVER_INSTRUCTIONS).toContain(
       'A variation ending at a proposal shows no signing in that example',
     );
     expect(SERVER_INSTRUCTIONS).toContain(
-      'each branch and the original story require their own entry',
+      'Each branch and the original story require their own entry',
     );
   });
 

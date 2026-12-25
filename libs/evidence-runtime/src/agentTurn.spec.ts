@@ -53,6 +53,7 @@ it('rejects a late stop while an already completed turn is flushing', async () =
 async function setup(
   supportsMcpPassthrough = false,
   document?: DomainModelDocument,
+  hasSystemPrompt = true,
 ) {
   const root = mkdtempSync(join(tmpdir(), 'agent-turn-'));
   const notify = vi.fn<Parameters<typeof createRuntimeHost>[0]>();
@@ -83,7 +84,7 @@ async function setup(
           start: async () => undefined,
           getSessionId: () => 'session',
           getConfigOptions: () => [],
-          hasSystemPrompt: () => true,
+          hasSystemPrompt: () => hasSystemPrompt,
           setConfigOption: configure,
           subscribeConfigOptions: () => () => undefined,
           subscribe(receive) {
@@ -179,6 +180,24 @@ async function setup(
     },
   };
 }
+
+it('gives external sessions without a system prompt the business reply guidance', async () => {
+  const t = await setup(false, undefined, false);
+  const taskId = randomUUID();
+  await t.start(taskId, { prompt: '把交付期限改为签约后五天。' });
+  await vi.waitFor(() =>
+    expect(t.prompt).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /修订只说本轮改动及影响[^\n]+只有需要业务方决定时才问具体选择/,
+      ),
+      undefined,
+    ),
+  );
+  expect(t.prompt).not.toHaveBeenCalledWith(
+    expect.stringContaining('完成后引导用户在剧情面板审阅'),
+    undefined,
+  );
+});
 
 it('keeps a burst of buffered assistant snapshots replayable across a tool receipt and settlement', async () => {
   const t = await setup();

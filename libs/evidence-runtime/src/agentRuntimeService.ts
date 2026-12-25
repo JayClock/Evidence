@@ -184,7 +184,7 @@ export class AgentTurnCancelledError extends Error {
 
 // MCP supplies the modeling rules to ACP agents without a custom system prompt.
 const modelingFallback =
-  '用现有材料起草可审阅的主线故事，按需要串联旅程；每步补齐模拟演练数据与中文旁白。改动自动生效，可通过 Checkpoint 回退。完成后引导用户在剧情面板审阅';
+  '用现有材料起草可审阅的主线故事，按需串联旅程，每步补齐模拟演练数据与中文旁白。用简洁的中文说明业务结果。首稿可概括主线和关键条件，修订只说本轮改动及影响。说明重要缺口或未核实的结果，只有需要业务方决定时才问具体选择。按用户要求报告保存、检查或交付状态，无需例行面板邀请或通用追问。';
 
 /** One ACP conversation and one live model mirror per editor. */
 export const createAgentRuntime = ({
@@ -810,7 +810,7 @@ export const createAgentRuntime = ({
           : turn.review
             ? '本轮任务：执行在审核台点选的业务请求。用 无参工具 get_focus_context 读取 reviewRequest 与对应记录。选择替代口径时先更新受影响的事实，再记录决议；补证或新增第二例子时只处理所选目标。'
             : turn.storyReviewFocus
-              ? '本轮任务：批量修订故事。先调用 无参工具 get_focus_context 读取 storyReviewFocus.comments，一次协调全部批注和关联步骤，完成后用 run_sensors 核对。'
+              ? '本轮任务：批量修订故事。先调用无参工具 get_focus_context 读取 storyReviewFocus.comments，一次协调全部批注和关联步骤，按写入回执核对受影响的步骤和规则。'
               : rehearsalSteps
                 ? '本轮任务：拟定模拟演练样本。仅对所选范围内有演练缺口的已有步骤暂存 asOf、values 和必要旁白，不修改模型规范。'
                 : whatIf

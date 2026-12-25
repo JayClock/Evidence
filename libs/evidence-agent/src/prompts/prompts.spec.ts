@@ -371,11 +371,14 @@ describe('evidence modeling instructions', () => {
     );
   });
 
-  it('summarizes saved stories in chat and directs the user to the story panel for details', () => {
+  it('summarizes the mainline on first draft and keeps revisions focused on the change', () => {
     expect(WORKFLOW_PROMPT).toMatch(
-      /保存故事后[^。]+故事名称或简短的路径描述[^。]+请用户到剧情面板审阅/,
+      /首稿[^。]+主线及关键条件，修订只交代本轮改动和业务影响/,
     );
-    expect(WORKFLOW_PROMPT).toContain('日常演练的时点和业务数据在面板查看');
+    expect(WORKFLOW_PROMPT).toMatch(
+      /日常演练的时点和数据留在故事里[^。]+用户要求、业务影响或举证需要/,
+    );
+    expect(WORKFLOW_PROMPT).not.toMatch(/请用户到剧情面板|再另请用户到审核台/);
   });
 
   it('keeps responsibility and completion clear when summarizing handoffs', () => {
@@ -389,7 +392,7 @@ describe('evidence modeling instructions', () => {
 
   it('explains the boundary with contract obligations when internal operations are ambiguous', () => {
     expect(WORKFLOW_PROMPT).toMatch(
-      /已明确内部业务边界[^。]+业务语言[^。]+操作、有哪些限制及检查结果/,
+      /已明确内部业务边界[^。]+业务语言[^。]+操作由谁执行、受哪些限制/,
     );
     expect(WORKFLOW_PROMPT).toMatch(
       /内部操作可能与合同履约混淆[^。]+内部记录[^。]+交付、验收等权责/,
@@ -398,9 +401,8 @@ describe('evidence modeling instructions', () => {
 
   it('asks for a choice on high-impact assumptions while letting drafting continue', () => {
     expect(WORKFLOW_PROMPT).toMatch(
-      /金额、权责或履约结果的高影响待定事项[^。]+替代方案及各自后果[^。]+请业务方在审核台选择/,
+      /金额、权责或履约结果的高影响待定事项[^。]+替代方案及各自后果[^。]+请业务方确认具体选择/,
     );
-    expect(WORKFLOW_PROMPT).toContain('低影响细节登记并告知即可');
     expect(WORKFLOW_PROMPT).toContain(
       '已授权的起草可继续，未获确认的选择保持待定',
     );
@@ -414,9 +416,8 @@ describe('evidence modeling instructions', () => {
       /适用版本和有无另约[^。]+分别关联签约和受影响的步骤/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /pendingReview 的 topic 和 currentChoice[^。]+样本假设[^。]+。适用版本和有无另约需分别说明/,
+      /pendingReview 的 topic 和 currentChoice[^。]+样本假设[^。]+。适用版本和有无另约需分别核对/,
     );
-    expect(L1_STORY_DRAFTING_PROMPT).toMatch(/pendingReview[^。]+留在审核台/);
     expect(L1_STORY_DRAFTING_PROMPT).not.toMatch(/39 元|60 天|48 小时/);
   });
 
@@ -470,7 +471,7 @@ describe('evidence modeling instructions', () => {
   it('distinguishes an unsigned proposal and independent review from an actual replay', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toContain('recommendedOperator');
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /sourceStoryTitle 点名原主线[^。]+新增凭证和动作[^。]+原主线能否独立回放、合同履约能否独立审阅/,
+      /新增的凭证和动作[^。]+合同是否成立。原主线的保留或受影响情况[^。]+sourceStoryTitle/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /止于提案或报价[^。]+尚未接受[^。]+尚未签约。[^。]+不能证明本轮已复跑/,
@@ -542,15 +543,12 @@ describe('evidence modeling instructions', () => {
     );
   });
 
-  it('reports signing conditions, calculation lineage and distinct review actions', () => {
+  it('reports signing conditions and calculation lineage when relevant', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /材料要求签约才生效[^。]+仅确认报价还不生效/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /解释换算[^。]+来源字段、本单引用字段和本地派生结果[^。]+单位与算法/,
-    );
-    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /请用户到剧情面板审阅[^。]+。有待决事项再另请用户到审核台拍板/,
     );
   });
 
@@ -581,38 +579,35 @@ describe('evidence modeling instructions', () => {
       /报价何时生效[^。]+。[^。]+本单哪张回执[^。]+截图只供核对/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /代收授权不明时，先核实授权。若仍无法核实且影响履约结果，同批登记处理选项及后果，请业务方在审核台选择能否认定交付完成及由谁跟进/,
+      /代收授权不明时，先核实授权。若仍无法核实且影响履约结果，同批登记处理选项及后果，请业务方确认能否认定交付完成及由谁跟进/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toContain(
       '变化、风险或无法核实时须说明受影响范围',
     );
   });
 
-  it('reports the gates, unresolved assumptions and replay status in the business summary', () => {
+  it('retains business gates and bases replay claims on the current receipt', () => {
     expect(WORKFLOW_PROMPT).toContain(L1_STORY_DRAFTING_PROMPT);
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /概括业务结果[^\n]+生效前提、放行门禁和实付金额依据[^\n]+拍板的假设/,
+      /本轮业务结果[^\n]+相关的生效前提、放行门禁和实付金额依据/,
     );
     expect(WORKFLOW_PROMPT).toMatch(
-      /saveStatus=saved[^\n]+仅当同一修订的 rehearsals 列出指定故事[^。]+完成离线回放/,
+      /以当前回执的 saveStatus[^\n]+仅当同一修订的 rehearsals 列出指定故事[^。]+完成离线回放/,
     );
     expect(WORKFLOW_PROMPT).toMatch(
-      /仅列主线时不能声称分支已演练[^。]+不可沿用旧回执。检查无阻断不等于故事已回放/,
+      /主线和分支各自需要回放凭证[^。]+不可沿用旧回执/,
     );
     expect(WORKFLOW_PROMPT).toMatch(
       /按 8 轮内倒排[^\n]+一次保存主线、假设和争议[^\n]+不为复述再调用传感器或试算/,
     );
   });
 
-  it('reports missing approval evidence and the non-blocking assumption gate', () => {
+  it('reports missing approval evidence and scopes delivery guidance to technical requests', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /只定位缺口时[^。]+多少金额无据。口头批准不算举证。用户要求处理建议或继续扣款时[^。]+核验本笔批准凭证/,
     );
-    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /待拍板口径不阻断 OpenAPI 和 Bruno 产出，只有严格检查或发版卡口要求全部确认/,
-    );
-    expect(WORKFLOW_PROMPT).toContain(
-      '离线回放或生成验收用例都不能证明真实 HTTP 验收通过',
+    expect(WORKFLOW_PROMPT).toMatch(
+      /用户要求 API 检查、验收或交付时[^\n]+待拍板口径不阻断 OpenAPI 和 Bruno 产出[^\n]+离线回放或生成验收用例都不能证明真实 HTTP 验收通过/,
     );
   });
 

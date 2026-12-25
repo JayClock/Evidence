@@ -189,21 +189,21 @@ export function projectWriteOutcome(
           : 'unverified';
   const saveText =
     receipt?.saveStatus === 'saved'
-      ? submittedRevision === null
-        ? '已保存。'
-        : `已保存（修订 ${submittedRevision}）。`
+      ? reason
+        ? '改动已保存。'
+        : ''
       : receipt?.saveStatus === 'unchanged'
         ? '没有模型变更。'
         : receipt?.saveStatus === 'staged'
-          ? '该写入仅返回暂存回执，未确认保存。'
-          : '本次未确认写入结果，不改变已有保存结论。';
+          ? '改动已暂存，尚未确认保存。'
+          : '本次写入结果尚未确认。';
   const replayText =
     replayStatus === 'passed'
-      ? `本次目标的 ${targets.length} 个故事均已完成离线回放，不代表真实 HTTP 验收通过。`
+      ? `${targets.length} 个目标故事已完成离线回放。`
       : replayStatus === 'partial'
-        ? `本次目标的 ${targets.length} 个故事中，仅 ${rehearsals.length} 个完成离线回放，不能认定全部通过。`
-        : replayStatus === 'unverified'
-          ? '没有本次目标完整离线回放的凭证。'
+        ? `目标故事回放不完整（${rehearsals.length}/${targets.length} 个完成）。`
+        : targets.length
+          ? '目标故事的完整回放尚未核实。'
           : '';
   return {
     ...receipt,
@@ -223,7 +223,6 @@ export function projectWriteOutcome(
       : { unavailable: true },
     replay: { status: replayStatus, targets },
     ...(rehearsals.length > 0 && { rehearsals }),
-    agentConclusion:
-      saveText + (reason?.message ?? '检查未发现阻断。') + replayText,
+    agentConclusion: saveText + (reason?.message ?? '') + replayText,
   };
 }
