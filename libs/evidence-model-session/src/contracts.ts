@@ -83,7 +83,7 @@ export const operatorContracts = {
     name: 'upsert_stories',
     label: modelOperatorLabel('upsert_stories'),
     description:
-      '批量保存故事、旅程、假设和争议举证。履约故事整份用 story，局部用 storyId 和 steps.upsert，二选一。仅发送允许变化的字段。journeys[].prerequisites 只填领域故事 ID，履约前置写在 story.prerequisites。basedOn 唯一匹配上游返回 id 时省略 pathParameters，有歧义时显式绑定。steps.upsert 的 values 按顶层合并，仅在明确要求删除或重建时用 removeValues 或 replaceValues。',
+      '批量保存故事、旅程、假设和争议举证。仅修改说明时使用 descriptions（类型、已有 ID、新说明），不提交整条记录。履约故事整份用 story，局部用 storyId 和 steps.upsert，二选一。仅发送允许变化的字段。journeys[].prerequisites 只填领域故事 ID，履约前置写在 story.prerequisites。basedOn 唯一匹配上游返回 id 时省略 pathParameters，有歧义时显式绑定。steps.upsert 的 values 按顶层合并，仅在明确要求删除或重建时用 removeValues 或 replaceValues。',
     inputSchema: UpsertStoriesInputSchema,
   },
   delete_stories: {

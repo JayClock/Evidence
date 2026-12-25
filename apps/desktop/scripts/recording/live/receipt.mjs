@@ -14,6 +14,7 @@ const reads = new Set([
   'inspect_context_map',
   'inspect_fulfillment_request',
   'search_model_entities',
+  'search_model_flows',
   'get_aggregate_tree',
   'list_domain_stories',
   'inspect_story',

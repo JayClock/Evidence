@@ -28,6 +28,11 @@ import {
   type StoryStepObservation,
 } from '@evidence/schema';
 import { z } from 'zod';
+import {
+  flowRecordsByType,
+  flowTypeSchema,
+  type FlowRecord,
+} from './flowLookup.js';
 
 export const entitySearchParameters = z.strictObject({
   query: z.string().trim().min(1).optional(),
@@ -84,22 +89,53 @@ export function searchModelEntities(
   };
 }
 
-export const storyInspectionParameters = z.strictObject({
-  storyId: DomainIdSchema.optional(),
-  includeResolvedSteps: z.boolean().optional(),
-  includeDrift: z.boolean().optional(),
-});
+export const storyInspectionParameters = z
+  .strictObject({
+    storyId: DomainIdSchema.optional(),
+    type: flowTypeSchema.optional(),
+    includeResolvedSteps: z.boolean().optional(),
+    includeDrift: z.boolean().optional(),
+  })
+  .refine(({ storyId, type }) => storyId !== undefined || type === undefined, {
+    message:
+      '指定 type 时必须同时传 storyId。仅按类型列目录请用 search_model_flows。',
+  });
 
 export function inspectStory(
   document: DomainModelDocument,
   {
     storyId,
+    type,
     includeResolvedSteps = true,
     includeDrift = true,
   }: z.infer<typeof storyInspectionParameters>,
 ) {
-  const story = document.stories.find(({ id }) => id === storyId);
-  const journey = document.journeys.find(({ id }) => id === storyId);
+  const lookupHint =
+    '使用 search_model_flows 按业务标题检索，或省略 query 和 id 查看目录；不要猜测其他 ID。';
+  const notFound = `没有找到${type ? `类型 ${type} 的记录` : '故事或旅程'} ${storyId}。${lookupHint}`;
+  let story: DomainModelDocument['stories'][number] | undefined;
+  let journey: DomainModelDocument['journeys'][number] | undefined;
+  if (type !== undefined) {
+    let record: FlowRecord | undefined;
+    for (const flow of flowRecordsByType(document)[type]) {
+      if (flow.id !== storyId) continue;
+      if (record)
+        throw new Error(`类型 ${type} 的 ID ${storyId} 不唯一。${lookupHint}`);
+      record = flow;
+    }
+    if (!record) throw new Error(notFound);
+    if (record.type === 'domain_story') return { domainStory: record };
+    if (record.type === 'read_story') return { readStory: record };
+    if (record.type === 'story') story = record;
+    else journey = record;
+  } else if (storyId !== undefined) {
+    story = document.stories.find(({ id }) => id === storyId);
+    journey = document.journeys.find(({ id }) => id === storyId);
+    if (story && journey)
+      throw new Error(
+        `ID ${storyId} 对应多个类型，请传 type 区分。${lookupHint}`,
+      );
+  }
   if (journey) {
     if (!includeResolvedSteps) return { journey };
     try {
@@ -111,8 +147,7 @@ export function inspectStory(
       };
     }
   }
-  if (storyId !== undefined && story === undefined)
-    throw new Error(`没有找到故事或旅程 ${storyId}。`);
+  if (storyId !== undefined && story === undefined) throw new Error(notFound);
 
   // With no historical snapshot at the document port, report present-day
   // story issues rather than claiming they were introduced by a recent edit.

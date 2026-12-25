@@ -1196,6 +1196,7 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.searchModelEntities,
       TOOL_NAMES.getAggregateTree,
       TOOL_NAMES.listDomainStories,
+      TOOL_NAMES.searchModelFlows,
       TOOL_NAMES.inspectStory,
       TOOL_NAMES.evaluateRuleOrScenario,
       ...MCP_MODEL_OPERATOR_NAMES,
