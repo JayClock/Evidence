@@ -344,7 +344,22 @@ export function projectModelingProgress(
       fields(part.result).isError === true ||
       result.success === false ||
       Boolean(result.error || result.resolutionError);
-    const saved = write && !failed && result.saveStatus === 'saved';
+    // External ACP clients can forward just the operation journal entry.
+    // Only a matching persisted commit identifies a saved model revision.
+    const operation = fields(result.operation);
+    const committedRevision =
+      write &&
+      result.saveStatus === undefined &&
+      operation.operator === name &&
+      operation.status === 'committed' &&
+      text(operation.operationId) &&
+      text(operation.sourceDigest)
+        ? count(operation.revision)
+        : undefined;
+    const saved =
+      write &&
+      !failed &&
+      (result.saveStatus === 'saved' || committedRevision !== undefined);
     const pending = part.result === undefined && !failed;
     const sensorOutcome =
       !failed && !pending && (sensorCall || (saved && result.checkStatus))
@@ -357,7 +372,9 @@ export function projectModelingProgress(
     const receiptRevision =
       sensorOutcome?.revision ??
       (write
-        ? (count(result.submittedRevision) ?? count(result.revision))
+        ? (committedRevision ??
+          count(result.submittedRevision) ??
+          count(result.revision))
         : !recheck
           ? count(result.documentRevision)
           : undefined);

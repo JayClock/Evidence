@@ -624,6 +624,47 @@ describe('projectModelingProgress', () => {
     ).toMatchObject({ pending: 0, review: [] });
   });
 
+  it('recognizes a persisted ACP operation only for its tool and current revision', () => {
+    const operation = {
+      operator: 'upsert_entities',
+      operationId: 'update-order',
+      status: 'committed',
+      sourceDigest: 'sha256:' + 'a'.repeat(64),
+      revision: 7,
+    };
+    const progress = (fields: Record<string, unknown>) =>
+      projectModelingProgress(
+        message([
+          tool(
+            'write',
+            'upsert_entities',
+            { entities: [{ label: '订阅合同' }] },
+            { structuredContent: { operation: { ...operation, ...fields } } },
+          ),
+        ]),
+        7,
+      );
+    expect(progress({})).toMatchObject({
+      saved: true,
+      summary: '保存业务对象「订阅合同」 · 已保存',
+      replayedStories: 0,
+    });
+    expect(progress({ revision: 6 })).toMatchObject({
+      saved: false,
+      current: { status: 'stale' },
+    });
+    for (const change of [
+      { operator: 'grow_contract' },
+      { status: 'unknown' },
+      { sourceDigest: undefined },
+    ]) {
+      expect(progress(change)).toMatchObject({
+        saved: false,
+        current: { status: 'attention' },
+      });
+    }
+  });
+
   it('keeps saved, unavailable, and no-change outcomes separate', () => {
     const progress = projectModelingProgress(
       message([
