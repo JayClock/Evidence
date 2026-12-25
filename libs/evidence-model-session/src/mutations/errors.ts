@@ -1,4 +1,8 @@
-import type { EntityPlacementIssue, RelationshipAST } from '@evidence/schema';
+import type {
+  EntityPlacementIssue,
+  RelationshipAST,
+  ToolFailureTarget,
+} from '@evidence/schema';
 
 export type MutationIssueLocation = {
   objectRef: string;
@@ -15,6 +19,7 @@ export type MutationErrorCode =
   | 'transaction.invalidSource'
   | 'transaction.stale'
   | 'operator.rejected'
+  | 'input.required'
   | 'id.invalid'
   | 'id.duplicate'
   | 'key.duplicate'
@@ -51,6 +56,9 @@ export type MutationErrorCode =
   | 'relationship.references.endpoints'
   | 'relationship.flowKind'
   | 'relationship.self'
+  | 'story.notFound'
+  | 'journey.notFound'
+  | 'flow.notFound'
   | 'rule.notFound'
   | 'rule.duplicate'
   | 'rule.referenced'
@@ -62,16 +70,22 @@ export type MutationErrorCode =
 export class ModelMutationError extends Error {
   readonly code: MutationErrorCode;
   readonly details: readonly string[];
+  readonly location?: MutationIssueLocation;
+  readonly target?: ToolFailureTarget;
 
   constructor(
     code: MutationErrorCode,
     message: string,
     details: readonly string[] = [],
-    readonly location?: MutationIssueLocation,
+    subject?: MutationIssueLocation | ToolFailureTarget,
   ) {
     super(message);
     this.name = 'ModelMutationError';
     this.code = code;
     this.details = details;
+    if (subject) {
+      if ('kind' in subject) this.target = subject;
+      else this.location = subject;
+    }
   }
 }

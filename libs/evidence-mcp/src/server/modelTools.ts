@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  DomainModelValidationError,
+  type ToolFailure,
   deriveStoryStepInputs,
   isChannelEvidence,
   isContractContext,
@@ -14,7 +14,6 @@ import {
   EntityRefSchema,
   findEntityByRef,
   operatorContracts,
-  ModelMutationError,
   type ModelOperatorName,
   type ModelPatchRequest,
   type ModelPatchResult,
@@ -36,6 +35,8 @@ import {
   searchModelEntities,
   storyInspectionParameters,
 } from './modelQueries.js';
+import { caughtToolFailure, toolFailure } from './toolRecovery.js';
+import { flowSearchTool, searchModelFlows } from './flowLookup.js';
 export type {
   ModelPatchRequest,
   ModelPatchResult,
@@ -63,6 +64,7 @@ export const MODEL_TOOL_NAMES = {
   searchModelEntities: 'search_model_entities',
   getAggregateTree: 'get_aggregate_tree',
   listDomainStories: 'list_domain_stories',
+  searchModelFlows: flowSearchTool.name,
   inspectStory: 'inspect_story',
   evaluateRuleOrScenario: 'evaluate_rule_or_scenario',
   ...(Object.fromEntries(
@@ -324,6 +326,7 @@ export interface ModelToolResult {
   text: string;
   value: unknown;
   isError?: boolean;
+  failure?: ToolFailure;
 }
 export interface ModelTool {
   name: (typeof MODEL_TOOL_NAMES)[keyof typeof MODEL_TOOL_NAMES];
@@ -411,6 +414,7 @@ function fulfillmentRepairHint(
 }
 
 function queryDomainContexts(
+  operation: string,
   document: DomainModelDocument,
   ref: string | undefined,
   select: (id?: string) => unknown,
@@ -428,7 +432,16 @@ function queryDomainContexts(
       )
       .map(({ id, key, label }) => ({ id, key, label }));
     const value = { error, availableDomainContexts };
-    return { text: JSON.stringify(value, null, 2), value, isError: true };
+    return {
+      text: JSON.stringify(value, null, 2),
+      value,
+      isError: true,
+      failure: toolFailure(operation, {
+        error,
+        code: 'context.notFound',
+        target: { kind: 'context', reference: ref, path: ['contextRef'] },
+      }),
+    };
   }
   const value = select(context?.id);
   return { text: JSON.stringify(value, null, 2), value };
@@ -469,6 +482,7 @@ export const createModelTools = (
                 (repairHint ? '\n' + repairHint : ''),
               value: repairHint ? { ...result, repairHint } : result,
               isError: true,
+              failure: toolFailure(def.name, result),
             };
           }
           const { operatorResult, ...commit } = result;
@@ -580,21 +594,12 @@ export const createModelTools = (
           };
           return { text: JSON.stringify(value, null, 2), value };
         } catch (error) {
-          const message = error instanceof Error ? error.message : '未知原因';
-          const issue =
-            error instanceof z.ZodError ? error.issues[0] : undefined;
-          const code =
-            error instanceof ModelMutationError
-              ? error.code
-              : error instanceof DomainModelValidationError
-                ? error.issues[0]?.code
-                : issue?.code === 'custom'
-                  ? (issue.params?.['validationCode'] ?? issue.code)
-                  : issue?.code;
+          const failure = caughtToolFailure(def.name, error);
           return {
-            text: `算子未执行：${message}`,
-            value: { error: message, code },
+            text: `未取得算子结果：${failure.message}`,
+            value: { error: failure.message, code: failure.code },
             isError: true,
+            failure,
           };
         }
       },
@@ -642,7 +647,16 @@ export const createModelTools = (
         const pair = graph.fulfillmentPair(requestRef);
         if (pair === undefined) {
           const error = '没有找到该履约请求。';
-          return { text: error, value: { error }, isError: true };
+          return {
+            text: error,
+            value: { error },
+            isError: true,
+            failure: toolFailure(MODEL_TOOL_NAMES.inspectFulfillmentRequest, {
+              error,
+              code: 'entity.notFound',
+              target: { kind: 'entity', reference: ref, path: ['requestRef'] },
+            }),
+          };
         }
         const deadline = timeAttributeOf(pair.request, 'deadline');
         const value = {
@@ -746,9 +760,12 @@ export const createModelTools = (
       readOnly: true,
       run: async ({ contextRef }) => {
         const document = await ports.loadDocument();
-        return queryDomainContexts(document, contextRef, (id) => [
-          ...aggregateTree(document, id).values(),
-        ]);
+        return queryDomainContexts(
+          MODEL_TOOL_NAMES.getAggregateTree,
+          document,
+          contextRef,
+          (id) => [...aggregateTree(document, id).values()],
+        );
       },
     }),
     define({
@@ -759,18 +776,27 @@ export const createModelTools = (
       readOnly: true,
       run: async ({ contextRef }) => {
         const document = await ports.loadDocument();
-        return queryDomainContexts(document, contextRef, (id) =>
-          (document.domainStories ?? []).filter(
-            (story) => !id || story.contextRef === id,
-          ),
+        return queryDomainContexts(
+          MODEL_TOOL_NAMES.listDomainStories,
+          document,
+          contextRef,
+          (id) =>
+            (document.domainStories ?? []).filter(
+              (story) => !id || story.contextRef === id,
+            ),
         );
       },
     }),
     define({
+      ...flowSearchTool,
+      run: async (input) =>
+        json(searchModelFlows(await ports.loadDocument(), input)),
+    }),
+    define({
       name: MODEL_TOOL_NAMES.inspectStory,
-      label: '查看领域故事',
+      label: '查看故事或旅程',
       description:
-        '省略 storyId 时返回故事摘要、分叉树和当前问题计数；指定时返回原始故事、解析后的步骤和前提数据、结构和派生诊断。可关闭解析或诊断。',
+        '用 storyId 和 type 精确读取；领域故事和查阅故事返回原始记录。兼容仅用 storyId 查看履约故事或旅程，以及省略 storyId 返回原目录、分叉树和当前问题计数。可关闭解析或诊断。只有名称或 ID 未命中时，改用 search_model_flows 按业务标题检索或列目录，不猜 ID。',
       parameters: storyInspectionParameters,
       readOnly: true,
       run: async (input) =>

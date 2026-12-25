@@ -33,6 +33,7 @@ import {
 } from '@evidence/api';
 import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
 import { toMcpSensorsSummary } from '../browser.js';
+import { caughtToolFailure } from '../server/toolRecovery.js';
 import {
   toMcpOpenApiContract,
   toMcpStageGateResult,
@@ -115,19 +116,22 @@ export function createInProcessMcpSession(options: SessionOptions) {
   };
   const rejected = (
     error: string,
+    code?: string,
     diagnostic?: OperatorDiagnostic,
+    target?: Extract<McpPatchResult, { success: false }>['target'],
   ): McpSessionCommit => ({
     result: {
       success: false,
       error,
-      code: diagnostic?.code,
+      ...(code && { code }),
       ...(diagnostic && { diagnostic }),
+      ...(target && { target }),
       revision: snapshot?.revision ?? 0,
       undoable: false,
       diagnostics: [
         {
           severity: 'block',
-          code: diagnostic?.code ?? 'PATCH_REJECTED',
+          code: code ?? 'PATCH_REJECTED',
           message: error,
         },
       ],
@@ -138,9 +142,13 @@ export function createInProcessMcpSession(options: SessionOptions) {
     expectedRevision: number,
     source: 'agent' | 'mcp' = 'mcp',
     validateOnly = false,
+    validateChanges?: (
+      before: DomainModelDocument,
+      after: DomainModelDocument,
+    ) => { error: string; code: string } | undefined,
   ): McpSessionCommit {
     if (!snapshot || snapshot.revision !== expectedRevision)
-      return rejected('画布修订版本已变化，请重试。', {
+      return rejected('画布修订版本已变化，请重试。', 'transaction.stale', {
         code: 'transaction.stale',
       });
     try {
@@ -151,6 +159,8 @@ export function createInProcessMcpSession(options: SessionOptions) {
         options.maintainReads,
       );
       const { transaction, document, operatorResult } = prepared;
+      const rejection = validateChanges?.(snapshot.document, document);
+      if (rejection) return rejected(rejection.error, rejection.code);
       if (validateOnly)
         return {
           result: {
@@ -200,13 +210,18 @@ export function createInProcessMcpSession(options: SessionOptions) {
         },
       };
     } catch (error) {
+      const { message, code, target } = caughtToolFailure(
+        request.operator,
+        error,
+      );
       const diagnostic = operatorDiagnosticOf(error);
-      // A field diagnostic can cross the MCP boundary without the raw values.
-      if (source === 'mcp' && error instanceof DomainModelValidationError)
-        return rejected('OPERATION_FAILED', diagnostic);
+      const redact =
+        source === 'mcp' && error instanceof DomainModelValidationError;
       return rejected(
-        error instanceof Error ? error.message : '模型补丁提交失败。',
+        redact ? 'OPERATION_FAILED' : message,
+        diagnostic?.code ?? code,
         diagnostic,
+        target,
       );
     }
   }

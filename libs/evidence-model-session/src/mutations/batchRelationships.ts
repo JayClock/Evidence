@@ -52,34 +52,53 @@ export function upsertRelationships(
   { relationships }: z.output<typeof UpsertRelationshipsInputSchema>,
 ) {
   const createdIds: string[] = [];
-  for (const {
-    relationshipId,
-    sourceRef,
-    targetRef,
-    kind,
-    label,
-    flowKind,
-    terminalRemedyKind,
-    breachRuleRef,
-    notes,
-    sourceCardinality,
-    targetCardinality,
-  } of relationships) {
+  for (const [
+    index,
+    {
+      relationshipId,
+      sourceRef,
+      targetRef,
+      kind,
+      label,
+      flowKind,
+      terminalRemedyKind,
+      breachRuleRef,
+      notes,
+      sourceCardinality,
+      targetCardinality,
+    },
+  ] of relationships.entries()) {
+    const existing =
+      relationshipId === undefined
+        ? undefined
+        : draft.relationships.find(({ id }) => id === relationshipId);
+    const relationshipTarget = {
+      kind: 'relationship' as const,
+      reference: relationshipId,
+      path: ['relationships', index, 'relationshipId'],
+    };
+    if (relationshipId !== undefined && !existing)
+      fail(
+        'relationship.notFound',
+        `找不到关系 ${relationshipId}。`,
+        [],
+        relationshipTarget,
+      );
     const source =
       sourceRef === undefined ? undefined : entityIdOf(draft, sourceRef);
     const target =
       targetRef === undefined ? undefined : entityIdOf(draft, targetRef);
-    const edge = relationshipId
-      ? draft.relationships.find(({ id }) => id === relationshipId)
-      : draft.relationships.find(
-          (item) =>
-            item.sourceRef === source &&
-            item.targetRef === target &&
-            item.kind === kind,
-        );
+    const edge =
+      existing ??
+      draft.relationships.find(
+        (item) =>
+          item.sourceRef === source &&
+          item.targetRef === target &&
+          item.kind === kind,
+      );
     if (!edge) {
-      if (relationshipId || !source || !target || !kind)
-        fail('relationship.notFound', `找不到关系 ${relationshipId}。`);
+      if (!source || !target || !kind)
+        fail('relationship.shape', '新建关系须指定两端对象和关系类型。');
       createdIds.push(
         ...createTypedRelationshipMutator(draft, {
           sourceRef: source,
@@ -101,7 +120,12 @@ export function upsertRelationships(
       (target && target !== edge.targetRef) ||
       (kind && kind !== edge.kind)
     )
-      fail('relationship.shape', `关系 ${edge.id} 的类型和两端对象不能更改。`);
+      fail(
+        'relationship.shape',
+        `关系 ${edge.id} 的类型和两端对象不能更改。`,
+        [],
+        { ...relationshipTarget, reference: edge.id },
+      );
     if (breachRuleRef === null) delete edge.breachRuleRef;
     else if (breachRuleRef !== undefined) edge.breachRuleRef = breachRuleRef;
     if (flowKind !== undefined || terminalRemedyKind !== undefined)

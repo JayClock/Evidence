@@ -3,6 +3,7 @@ import {
   createProcurementModel,
 } from '@evidence/model-core/testing';
 import { executeOperator } from '../operators/execute.js';
+import { applyModelPatches } from './jsonPatches.js';
 import type { OperatorCommand } from '../operators/registry.js';
 import { runMutation } from '../testing/runMutation.js';
 import { removeAttributeMutator } from '../mutations/attributeMutations.js';
@@ -43,6 +44,42 @@ function paymentSession() {
     });
   return { session, request, edit };
 }
+
+it('clears only the requested description and keeps derived read records intact on undo', () => {
+  const document = createProcurementModel();
+  const story = { ...createPaymentStory(), description: '原说明' };
+  const [step] = story.steps;
+  document.stories.push(story);
+  document.readStories.push({
+    type: 'read_story',
+    id: 'payment-read',
+    title: '付款查阅',
+    origin: 'ai_derived',
+    primaryContextRef: story.primaryContextRef,
+    steps: [
+      {
+        id: 'read',
+        sequence: 1,
+        readKind: 'canonical_detail',
+        actorRef: step.actorRef,
+        targetEntityRef: step.workObjectRef,
+      },
+    ],
+  });
+  const { document: changed, inversePatches } = executeOperator(
+    document,
+    {
+      operator: 'upsert_stories',
+      input: {
+        descriptions: [{ type: story.type, id: story.id, description: null }],
+      },
+    },
+    () => [],
+  );
+  expect(changed.stories[0]).toEqual(createPaymentStory());
+  expect(changed.readStories).toEqual(document.readStories);
+  expect(applyModelPatches(changed, inversePatches)).toEqual(document);
+});
 
 it('merges local sample fields and makes explicit deletion and replacement reversible', () => {
   const { session, request, edit } = paymentSession();

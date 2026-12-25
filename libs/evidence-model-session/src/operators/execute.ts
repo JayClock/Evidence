@@ -72,7 +72,15 @@ export function executeOperator(
     (draft) => {
       try {
         // Generated reads can refer to an edited prefix. Refresh them from the final story draft.
-        const sync = maintainReads && operator !== 'delete_stories';
+        const descriptionOnly =
+          command.operator === 'upsert_stories' &&
+          !!command.input.descriptions?.length &&
+          !command.input.journeys?.length &&
+          !command.input.stories?.length &&
+          !command.input.assumptions?.length &&
+          !command.input.disputePlaybacks?.length;
+        const sync =
+          maintainReads && operator !== 'delete_stories' && !descriptionOnly;
         const editing =
           sync &&
           command.operator === 'upsert_stories' &&

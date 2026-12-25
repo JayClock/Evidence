@@ -149,6 +149,75 @@ const obligation = z.strictObject({
 const count = z.int().nonnegative();
 const sequence = z.int().positive();
 const gapCategory = z.enum(['modeling', 'example']);
+const evidenceLocation = z.strictObject({
+  storyId: name,
+  stepId: name,
+  stepRef: name,
+  entityRef: name,
+  prerequisiteAlias: name.optional(),
+  callStack: z.array(callFrame).optional(),
+});
+const evidenceEdge = z.strictObject({
+  fromStepRef: name,
+  toStepRef: name,
+  reference: name,
+});
+const bindingDiagnostic = z.strictObject({
+  flowId: name,
+  journeyId: name.optional(),
+  location: evidenceLocation,
+  routeId: name.optional(),
+  issues: z.array(
+    z.strictObject({
+      code: z.enum([
+        'unknown_path_parameter',
+        'invalid_reference',
+        'unavailable_reference',
+        'wrong_path_source',
+        'invalid_path_capture',
+      ]),
+      message: name,
+      field: z.enum(['basedOn', 'pathParameters']),
+      reference: name,
+      parameter: name.optional(),
+    }),
+  ),
+  binding: z
+    .strictObject({
+      ruleRef: name,
+      alias: name,
+      entityRef: name,
+      matchedCount: count,
+    })
+    .optional(),
+  unboundPathParameter: name.optional(),
+  allowedBasedOn: z.array(name),
+  allowedPathParameters: z.array(
+    z.strictObject({
+      name,
+      entityRef: name,
+      sources: z.array(z.strictObject({ stepRef: name, jsonpath: name })),
+    }),
+  ),
+  candidates: z.array(
+    z.strictObject({
+      entityRef: name,
+      instanceId: name.optional(),
+      occurrences: z.array(evidenceLocation),
+      references: z.array(name),
+      paths: z.array(
+        z.discriminatedUnion('field', [
+          evidenceEdge.extend({ field: z.enum(['basedOn', 'dependsOn']) }),
+          evidenceEdge.extend({
+            field: z.literal('pathParameters'),
+            parameter: name,
+            jsonpath: name,
+          }),
+        ]),
+      ),
+    }),
+  ),
+});
 const gap = z.strictObject({
   storyId: name,
   stepId: name,
@@ -169,6 +238,7 @@ const gap = z.strictObject({
   ]),
   category: gapCategory,
   message: name,
+  bindingDiagnostic: bindingDiagnostic.optional(),
   ruleFailure: z
     .strictObject({
       ruleId: name,

@@ -54,6 +54,10 @@ import { parseLiveDeliveryInput } from './liveInput.js';
 import type { ReviewWrite } from './reviewTurn.js';
 import { readDelivery } from './readDelivery.js';
 import { storyReadinessFor } from './storyService.js';
+import {
+  validateTurnWriteScope,
+  type TurnWriteScope,
+} from './turnWriteScope.js';
 
 export const isMcpModelWrite = (name: string) =>
   Object.hasOwn(MODEL_OPERATORS, name);
@@ -158,6 +162,7 @@ type ActiveTurn = {
   canvas: CanvasContext;
   focusNodeId: string | null;
   readOnly: boolean;
+  writeScope?: TurnWriteScope;
   rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
   storyReviewFocus?: StoryReviewFocus;
@@ -219,14 +224,17 @@ export function createRuntimeMcpSession({
   ) => {
     const turn = getTurn();
     const review = turn?.review;
-    const reject = (error: string, requiredAction?: string) => {
+    const reject = (
+      error: string,
+      requiredAction?: string,
+      code = 'review.required',
+    ) => {
       if (review && !validateOnly) review.rejected = true;
       return {
         result: session.rejected(
           error,
-          requiredAction
-            ? { code: 'review.required', requiredAction }
-            : undefined,
+          code,
+          requiredAction ? { code, requiredAction } : undefined,
         ).result,
         transaction: undefined,
       };
@@ -238,19 +246,36 @@ export function createRuntimeMcpSession({
         turn.controller.signal.aborted)
     )
       return {
-        result: session.rejected('ACP 访谈已结束或取消，未提交模型变更。')
-          .result,
+        result: session.rejected(
+          'ACP 访谈已结束或取消，未提交模型变更。',
+          'request.cancelled',
+        ).result,
         transaction: undefined,
       };
     if (turn && sessionToken === undefined)
       return {
-        result: session.rejected('AI 正在编辑模型，请等待本轮结束。').result,
+        result: session.rejected(
+          'AI 正在编辑模型，请等待本轮结束。',
+          'service.busy',
+        ).result,
         transaction: undefined,
       };
     if (turn?.readOnly)
       return reject(
         '本轮探问只读，未提交模型变更。',
         '请用户开启可编辑轮次并确认实际变更。',
+        'WRITE_SCOPE_READ_ONLY',
+      );
+    const scope = turn?.writeScope;
+    if (
+      scope &&
+      (expectedRevision !== scope.revision ||
+        session.snapshot()?.revision !== scope.revision)
+    )
+      return reject(
+        '本轮授权的模型修订已变化，请核对当前版本后发起新请求。',
+        undefined,
+        'WRITE_SCOPE_STALE',
       );
     try {
       const command = request.command;
@@ -437,12 +462,18 @@ export function createRuntimeMcpSession({
       if (turn?.rehearsalSteps) {
         if (command.operator !== 'upsert_stories')
           return reject('拟样轮次只能修改已有步骤的演练数据。');
-        const { stories, journeys, assumptions, disputePlaybacks } =
-          command.input;
+        const {
+          stories,
+          journeys,
+          descriptions,
+          assumptions,
+          disputePlaybacks,
+        } = command.input;
         const document = session.snapshot()?.document;
         if (
           !stories?.length ||
           journeys?.length ||
+          descriptions?.length ||
           assumptions?.length ||
           disputePlaybacks?.length
         )
@@ -520,6 +551,8 @@ export function createRuntimeMcpSession({
         expectedRevision,
         turn ? 'agent' : 'mcp',
         validateOnly,
+        scope &&
+          ((before, after) => validateTurnWriteScope(scope, before, after)),
       );
       if (validateOnly) return { result, transaction: undefined };
       if (!result.success && review) review.rejected = true;
@@ -592,6 +625,7 @@ export function createRuntimeMcpSession({
     } catch (error) {
       return reject(
         error instanceof Error ? error.message : '模型补丁提交失败。',
+        'operator.unknownFailure',
       );
     }
   };
@@ -678,7 +712,11 @@ export function createRuntimeMcpSession({
         (approve || turn.review)
       ) {
         if (turn.review) turn.review.rejected = true;
-        return { success: false, error: '写入未获授权。' };
+        return {
+          success: false,
+          error: '写入未获授权。',
+          code: 'review.required',
+        };
       }
       const { result, transaction } = commit(patch, expectedRevision, context);
       if (!result.success)
@@ -686,6 +724,7 @@ export function createRuntimeMcpSession({
           success: false as const,
           error: result.error,
           code: result.code,
+          ...(result.target && { target: result.target }),
         };
       const { appliedCommands, createdIds, createdEntities, operatorResult } =
         result;
@@ -714,15 +753,20 @@ export function createRuntimeMcpSession({
         return commit(patch, revision, { sessionToken }).result;
       if (requestSignal?.aborted) {
         if (turn.review) turn.review.rejected = true;
-        return session.rejected('写入请求已取消。').result;
+        return session.rejected('写入请求已取消。', 'request.cancelled').result;
       }
+      if (turn.writeScope && revision !== turn.writeScope.revision)
+        return commit(patch, revision, { sessionToken }).result;
       if (turn.review?.rejected)
-        return session.rejected('本轮审阅已失效，请重新核对。').result;
+        return session.rejected(
+          '本轮审阅已失效，请重新核对。',
+          'review.required',
+        ).result;
       if (!approve) {
         if (!turn.review)
           return commit(patch, revision, { sessionToken }).result;
         turn.review.rejected = true;
-        return session.rejected('写入未获授权。').result;
+        return session.rejected('写入未获授权。', 'review.required').result;
       }
       const action = structuredClone(patch);
       const signal = requestSignal
@@ -750,9 +794,12 @@ export function createRuntimeMcpSession({
       }
       if (!allow || signal.aborted) {
         if (turn.review) turn.review.rejected = true;
-        return session.rejected('写入未获授权。').result;
+        return signal.aborted
+          ? session.rejected('写入请求已取消。', 'request.cancelled').result
+          : session.rejected('写入未获授权。', 'review.required').result;
       }
-      if (getTurn() !== turn) return session.rejected('本轮已结束。').result;
+      if (getTurn() !== turn)
+        return session.rejected('本轮已结束。', 'request.cancelled').result;
       return commit(action, revision, { sessionToken }).result;
     },
     async handleMcpRead(
@@ -785,10 +832,14 @@ export function createRuntimeMcpSession({
           return {
             value:
               result.success && turn && (approve || turn.review)
-                ? session.rejected('写入前须取得用户授权。', {
-                    code: 'review.required',
-                    requiredAction: '请用户审核并授权本次变更。',
-                  }).result
+                ? session.rejected(
+                    '写入前须取得用户授权。',
+                    'review.required',
+                    {
+                      code: 'review.required',
+                      requiredAction: '请用户审核并授权本次变更。',
+                    },
+                  ).result
                 : result,
           };
         }

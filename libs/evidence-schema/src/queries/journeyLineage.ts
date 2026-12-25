@@ -227,7 +227,7 @@ export function expandJourney(
       ...(stack.length && {
         origin: 'delegated' as const,
         callStack: stack,
-        prerequisiteAlias: scope,
+        prerequisiteAlias: fact.prerequisiteAlias ?? scope,
       }),
       resolveRef: (ref: string) => {
         const qualified = qualify(fact.resolveRef(ref));

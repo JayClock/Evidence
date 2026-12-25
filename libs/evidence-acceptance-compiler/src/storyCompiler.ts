@@ -17,7 +17,13 @@ import {
   type FulfillmentRuntime,
   type RequestTransition,
 } from '@evidence/fulfillment';
-import { storyStepInstanceId, type DomainGraph } from '@evidence/model-core';
+import {
+  indexStoryBindings,
+  storyStepInstanceId,
+  type DomainGraph,
+  type RuleExecutionOutcome,
+  type StoryBindingDiagnostic,
+} from '@evidence/model-core';
 import {
   bindRuntimeHypermedia,
   type BoundStoryFlow,
@@ -37,6 +43,7 @@ import type {
 } from './types.js';
 
 interface CausalFact {
+  instanceId: string;
   entityRef: string;
   parentRefs: readonly string[];
   values: Record<string, unknown>;
@@ -87,6 +94,7 @@ export class AcceptanceCompileError extends Error {
     readonly fieldName?: string,
     readonly callStack?: readonly StoryCallFrame[],
     readonly ruleFailure?: AcceptanceRuleFailure,
+    readonly bindingDiagnostic?: StoryBindingDiagnostic,
   ) {
     const calls = callStack
       ?.map(({ parentStoryId, slotStepId }) => `${parentStoryId}#${slotStepId}`)
@@ -174,6 +182,7 @@ export function projectStory(...args: Parameters<typeof projectStoryInternal>) {
           error.fieldName,
           calls,
           error.ruleFailure,
+          error.bindingDiagnostic,
         );
     }
     throw error;
@@ -274,6 +283,24 @@ function projectStoryInternal(
     return variable;
   };
   const emitted = new Map<string, string>();
+  const diagnose = (
+    ref: string,
+    route: DeliveryRoute,
+    options: {
+      binding?: RuleExecutionOutcome['bindingError'];
+      currentInstanceId?: string;
+      unboundPathParameter?: string;
+    },
+  ) => {
+    if (!options.binding && !options.unboundPathParameter) return;
+    const source = story.steps.find((step) => step.ref === ref)!.source;
+    return indexStoryBindings(graph, {
+      flowId: story.storyId,
+      journey: story.journey,
+      fixtures: story.fixtures,
+      steps: story.steps.map(({ source }) => source),
+    }).diagnose(source, { route, instances: emitted, ...options });
+  };
   for (const source of story.fixtures) {
     const { ref, workObjectRef: entityRef, values } = source;
     if (seeds.has(ref) || cases.has(ref))
@@ -316,6 +343,7 @@ function projectStoryInternal(
       runtime.seedDomainFact({ instanceId, entityRef, parentRefs, values });
       emitted.set(ref, instanceId);
       facts.set(instanceId, {
+        instanceId,
         entityRef,
         parentRefs,
         values,
@@ -534,15 +562,25 @@ function projectStoryInternal(
     const error = deriveExampleValues(
       graph,
       { entityRef: route.entityRef, emittedAt: test.asOf },
-      [...derivationFacts, { entityRef: route.entityRef, values }],
+      [
+        ...derivationFacts,
+        { instanceId: instanceIdForWrite, entityRef: route.entityRef, values },
+      ],
       values,
       [],
     );
     if (error)
-      compilerFail(
+      throw new AcceptanceCompileError(
         ref,
         `cannot evaluate derivations: ${error.error}`,
         'unresolvable_derivation',
+        undefined,
+        undefined,
+        undefined,
+        diagnose(ref, route, {
+          binding: error.bindingError,
+          currentInstanceId: instanceIdForWrite,
+        }),
       );
     const inputs =
       route.method === 'GET'
@@ -690,6 +728,12 @@ function projectStoryInternal(
             undefined,
             undefined,
             { ruleId },
+            diagnose(ref, route, {
+              binding: call.ruleOutcomes.find(
+                ({ bindingError }) => bindingError,
+              )?.bindingError,
+              currentInstanceId: instanceIdForWrite,
+            }),
           );
         return compilerFail(ref, message);
       }
@@ -854,11 +898,14 @@ function projectStoryInternal(
     if (step.navigation.kind === 'entry') {
       const unbound = names.find((name) => !sources.has(name));
       if (unbound)
-        compilerFail(
+        throw new AcceptanceCompileError(
           ref,
           `path parameter '${unbound}' needs an explicit stepRef/jsonpath source`,
           'missing_causal_dependency',
           unbound,
+          undefined,
+          undefined,
+          diagnose(ref, route, { unboundPathParameter: unbound }),
         );
     }
     const representation = instanceId ? runtime.get(instanceId) : undefined;
@@ -874,6 +921,7 @@ function projectStoryInternal(
       );
     if (representation && route.method === 'POST')
       facts.set(representation.instanceId, {
+        instanceId: representation.instanceId,
         entityRef: representation.entityRef,
         parentRefs: representation.parentRefs,
         values: merged,

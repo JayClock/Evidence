@@ -10,6 +10,7 @@ import {
   isDomainId,
   isPartyRole,
   type RoleEntityAST,
+  type ToolFailureTarget,
 } from '@evidence/schema';
 
 import {
@@ -22,7 +23,7 @@ export function fail(
   code: MutationErrorCode,
   message: string,
   details: readonly string[] = [],
-  location?: MutationIssueLocation,
+  location?: MutationIssueLocation | ToolFailureTarget,
 ): never {
   throw new ModelMutationError(code, message, details, location);
 }
@@ -69,7 +70,13 @@ export const requireEntity = (
 ): EntityAST => {
   const entity = document.entities.find((item) => item.id === entityId);
 
-  return entity ?? fail('entity.notFound', `unknown entity '${entityId}'.`);
+  return (
+    entity ??
+    fail('entity.notFound', `unknown entity '${entityId}'.`, [], {
+      kind: 'entity',
+      reference: entityId,
+    })
+  );
 };
 
 export const requireContext = (

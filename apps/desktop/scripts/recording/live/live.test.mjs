@@ -47,7 +47,11 @@ test('failed writes and unknown calls remain disqualifying even if the source ha
     assert.equal(summarize(messages(name)).readOnly, false);
 });
 test('report failed reads independently from write attempts and omit response content', () => {
-  for (const name of ['inspect_story', 'preflight_model_operator']) {
+  for (const name of [
+    'inspect_story',
+    'search_model_flows',
+    'preflight_model_operator',
+  ]) {
     const receipt = summarize(messages(name));
     assert.equal(receipt.readOnly, true);
     assert.equal(receipt.failedReads, 1);

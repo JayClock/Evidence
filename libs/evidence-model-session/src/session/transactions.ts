@@ -4,6 +4,7 @@ import {
   isDomainModelDocumentShape,
   type DomainModelDocument,
   type JsonPatchOperation,
+  type ToolFailureTarget,
 } from '@evidence/schema';
 import {
   MODEL_OPERATOR_NAMES,
@@ -58,6 +59,7 @@ export type ModelPatchResult =
       error: string;
       code?: string;
       diagnostic?: OperatorDiagnostic;
+      target?: ToolFailureTarget;
     };
 
 const OperatorNameSchema = z.enum(MODEL_OPERATOR_NAMES, {

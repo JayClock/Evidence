@@ -51,6 +51,16 @@ Read the procurement model’s rule to check the binding, expression and target.
 - `expression` evaluates exact integer minor-unit arithmetic (`order.quantity * order.unit_price_minor`).
 - `target` writes the derived result back to `total_amount_minor`.
 
+### Add installments through the deadline
+
+When one request allows installments, no single receipt needs to cover the full amount. In the `grow_fulfillment` completion rule, use integer minor units in one currency. Include receipts confirmed exactly at the deadline:
+
+```cel
+confirmations.filter(c, c.confirmed_at <= request.expired_at).map(c, c.paid_minor_units).sum() >= request.requested_minor_units
+```
+
+For a request of 100, an initial 40 plus 60 at the deadline settles the balance. If the second receipt arrives one second later, only 40 counts. `sum()` accepts a list of CEL `int` values and returns 0 for an empty list. A non-integer element or a total outside the signed 64-bit range is an evaluation error, not proof of a shortfall.
+
 ## Step 3: Verify OpenAPI Stripping & Derived HTTP 422 Checks
 
 Once exported, `total_amount_minor` appears in response payloads and story expectations, never as an accepted request input. To verify that the backend actively rejects tampering without authoring redundant negative steps inside stories, the acceptance compiler automatically derives `input.forbidden_field` flows from positive steps.
