@@ -1,5 +1,6 @@
 import {
   EntityRefSchema,
+  ModelMutationError,
   resolveEntityInDraft,
 } from '@evidence/model-session/contracts';
 import {
@@ -112,7 +113,13 @@ export function inspectStory(
 ) {
   const lookupHint =
     '使用 search_model_flows 按业务标题检索，或省略 query 和 id 查看目录；不要猜测其他 ID。';
-  const notFound = `没有找到${type ? `类型 ${type} 的记录` : '故事或旅程'} ${storyId}。${lookupHint}`;
+  const notFound = () =>
+    new ModelMutationError(
+      'flow.notFound',
+      `没有找到${type ? `类型 ${type} 的记录` : '故事或旅程'} ${storyId}。${lookupHint}`,
+      [],
+      { kind: 'flow', reference: storyId, path: ['storyId'] },
+    );
   let story: DomainModelDocument['stories'][number] | undefined;
   let journey: DomainModelDocument['journeys'][number] | undefined;
   if (type !== undefined) {
@@ -123,7 +130,7 @@ export function inspectStory(
         throw new Error(`类型 ${type} 的 ID ${storyId} 不唯一。${lookupHint}`);
       record = flow;
     }
-    if (!record) throw new Error(notFound);
+    if (!record) throw notFound();
     if (record.type === 'domain_story') return { domainStory: record };
     if (record.type === 'read_story') return { readStory: record };
     if (record.type === 'story') story = record;
@@ -147,7 +154,7 @@ export function inspectStory(
       };
     }
   }
-  if (storyId !== undefined && story === undefined) throw new Error(notFound);
+  if (storyId !== undefined && story === undefined) throw notFound();
 
   // With no historical snapshot at the document port, report present-day
   // story issues rather than claiming they were introduced by a recent edit.
@@ -291,7 +298,13 @@ export function evaluateRuleOrScenario(
     const story = [...document.stories, ...document.journeys].find(
       ({ id }) => id === storyId,
     );
-    if (!story) throw new Error(`没有找到故事 ${storyId}。`);
+    if (!story)
+      throw new ModelMutationError(
+        'flow.notFound',
+        `没有找到故事 ${storyId}。`,
+        [],
+        { kind: 'flow', reference: storyId, path: ['storyId'] },
+      );
     return {
       mode,
       storyId: story.id,
@@ -300,7 +313,13 @@ export function evaluateRuleOrScenario(
   }
 
   const rule = document.rules.find(({ id }) => id === ruleId);
-  if (!rule) throw new Error(`没有找到规则 ${ruleId}。`);
+  if (!rule)
+    throw new ModelMutationError(
+      'rule.notFound',
+      `没有找到规则 ${ruleId}。`,
+      [],
+      { kind: 'rule', reference: ruleId, path: ['ruleId'] },
+    );
   const { accesses, errors } = extractRuleAttributeAccesses(rule);
   return {
     mode,
@@ -316,7 +335,12 @@ export function evaluateRuleOrScenario(
             binding.type === 'timestamp',
         );
         if (clockBinding && asOf === undefined)
-          throw new Error('请在试算中通过 asOf 指定业务时点。');
+          throw new ModelMutationError(
+            'input.required',
+            '请在试算中通过 asOf 指定业务时点。',
+            [],
+            { kind: 'argument', path: ['asOf'] },
+          );
         // This placeholder is not exposed to rules without a clock binding.
         return { bindings: inputs, asOf: asOf ?? '1970-01-01T00:00:00Z' };
       }),

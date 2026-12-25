@@ -15,6 +15,10 @@ covers:
 
 When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and external MCP clients (Cursor, Claude Desktop) share the exact same MCP tool surface. Call `tools/list` to inspect live schemas, call `get_app_state` only when you need to confirm the workspace. Read the selection directly with `get_focus_context`.
 
+## Recovering from rejected calls
+
+When `isError` is `true`, read the `code`, `reason`, optional `target`, and suggested `actions` in `structuredContent.error`. For a missing relationship, look up the actual ID rather than changing an update into a create. Ask the user for required approvals and reconcile uncertain writes before retrying. The built-in assistant blocks a third equivalent failed attempt in the same turn. Obtain new evidence or correct the arguments before proceeding.
+
 ## Tool Catalog
 
 ### 1. Canvas, Model & Session (Read-Only)

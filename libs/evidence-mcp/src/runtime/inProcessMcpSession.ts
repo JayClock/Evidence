@@ -1,6 +1,5 @@
 import {
   applyModelPatches,
-  ModelMutationError,
   prepareCommittedTransaction,
   type CommittedOperatorTransaction,
   type ModelSelection,
@@ -13,6 +12,7 @@ import {
   type SensorReport,
 } from '@evidence/model-core';
 import {
+  DomainModelValidationError,
   JsonPatchSchema,
   strictValidateDomainModel,
   type DomainModelDocument,
@@ -31,6 +31,7 @@ import {
 } from '@evidence/api';
 import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
 import { toMcpSensorsSummary } from '../browser.js';
+import { caughtToolFailure } from '../server/toolRecovery.js';
 import {
   toMcpOpenApiContract,
   toMcpStageGateResult,
@@ -111,11 +112,16 @@ export function createInProcessMcpSession(options: SessionOptions) {
       throw new EvidenceMcpError('NO_ACTIVE_PROJECT', '当前画布尚未同步。');
     return snapshot;
   };
-  const rejected = (error: string, code?: string): McpSessionCommit => ({
+  const rejected = (
+    error: string,
+    code?: string,
+    target?: Extract<McpPatchResult, { success: false }>['target'],
+  ): McpSessionCommit => ({
     result: {
       success: false,
       error,
       code,
+      ...(target && { target }),
       revision: snapshot?.revision ?? 0,
       undoable: false,
       diagnostics: [
@@ -133,7 +139,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
     ) => { error: string; code: string } | undefined,
   ): McpSessionCommit {
     if (!snapshot || snapshot.revision !== expectedRevision)
-      return rejected('画布修订版本已变化，请重试。');
+      return rejected('画布修订版本已变化，请重试。', 'transaction.stale');
     try {
       const prepared = prepareCommittedTransaction(
         snapshot.document,
@@ -181,10 +187,14 @@ export function createInProcessMcpSession(options: SessionOptions) {
         },
       };
     } catch (error) {
-      return rejected(
-        error instanceof Error ? error.message : '模型补丁提交失败。',
-        error instanceof ModelMutationError ? error.code : undefined,
+      const { message, code, target } = caughtToolFailure(
+        request.operator,
+        error,
       );
+      // Publish the stable location and recovery action, not raw model values.
+      if (source === 'mcp' && error instanceof DomainModelValidationError)
+        return rejected(`OPERATION_FAILED [${code}]`, code, target);
+      return rejected(message, code, target);
     }
   }
   function getBaselineDiff({ document, baseDocument }: McpSessionSnapshot) {

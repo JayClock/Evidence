@@ -1,8 +1,12 @@
-import { createPaymentStory } from '@evidence/model-core/testing';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { createInProcessMcpSession } from '../runtime/inProcessMcpSession.js';
 import type { EvidenceMcpAppClient } from '../types.js';
 import { createEvidenceMcpServer } from './mcpServer.js';
 import { TOOL_NAMES } from './toolset.js';
@@ -125,6 +129,219 @@ describe('createEvidenceMcpServer', () => {
     ).toHaveProperty('properties.rules');
   });
 
+  it('exposes a correctable field without forwarding raw story validation errors', async () => {
+    const session = createInProcessMcpSession({
+      rootPath: '/repo',
+      modelRoot: '/repo/.evidence/model',
+      initial: { document: createProcurementModel(), revision: 3 },
+    });
+    const server = createEvidenceMcpServer({ appClient: session.client });
+    const [local, remote] = InMemoryTransport.createLinkedPair();
+    await server.connect(remote);
+    const mcp = new Client({ name: 'test', version: '0.0.1' });
+    connected = mcp;
+    await mcp.connect(local);
+    for (const field of ['id', 'signed_at']) {
+      const story = createPaymentStory();
+      story.steps[0]!.values = { quantity: 1, [field]: 'private-value' };
+      const result = await mcp.callTool({
+        name: 'upsert_stories',
+        arguments: { stories: [{ kind: 'fulfillment', story }] },
+      });
+      expect(result).toMatchObject({
+        isError: true,
+        content: [{ text: expect.stringContaining('OPERATION_FAILED') }],
+        structuredContent: {
+          error: {
+            code: 'story.value',
+            target: { path: ['stories', 0, 'steps', 0, 'values', field] },
+            actions: [{ kind: 'correct_arguments' }],
+          },
+        },
+      });
+      expect(JSON.stringify(result)).not.toMatch(
+        /private-value|domain model issue/,
+      );
+    }
+    expect(session.getSnapshot()).toMatchObject({ revision: 3, history: [] });
+  });
+
+  it('reports model failures with executable recovery without converting a missing update into a create', async () => {
+    const model = createProcurementModel();
+    const existing = model.relationships[0]!;
+    const session = createInProcessMcpSession({
+      rootPath: '/repo',
+      modelRoot: '/repo/.evidence/model',
+      initial: { document: model, revision: 3 },
+    });
+    const commitOperator = vi.fn(session.client.commitOperator);
+    const server = createEvidenceMcpServer({
+      appClient: { ...session.client, commitOperator },
+    });
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const mcp = new Client({ name: 'test', version: '0.0.1' });
+    connected = mcp;
+    await mcp.connect(clientTransport);
+    const update = (args: Record<string, unknown>) =>
+      mcp.callTool({
+        name: TOOL_NAMES.upsert_relationships,
+        arguments: { relationships: [args] },
+      });
+    const { sourceRef, targetRef, kind } = existing;
+    const endpoints = { sourceRef, targetRef, kind };
+    const missing = await update({ ...endpoints, relationshipId: 'auto' });
+    expect(missing).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'relationship.notFound',
+          reason: 'not_found',
+          operation: TOOL_NAMES.upsert_relationships,
+          target: { kind: 'relationship', reference: 'auto' },
+          actions: [
+            { kind: 'lookup', tool: TOOL_NAMES.domainModel },
+            { kind: 'correct_arguments' },
+          ],
+        },
+      },
+    });
+    expect(session.snapshot()?.document.relationships).toEqual(
+      model.relationships,
+    );
+    const lookup = missing.structuredContent as {
+      error: {
+        actions: { tool: string; arguments: Record<string, unknown> }[];
+      };
+    };
+    const action = lookup.error.actions[0]!;
+    const verified = await mcp.callTool({
+      name: action.tool,
+      arguments: action.arguments,
+    });
+    expect(verified).not.toHaveProperty('structuredContent');
+    expect(verified.content).toEqual([
+      { type: 'text', text: expect.stringContaining(existing.id) },
+    ]);
+
+    const conflict = await update({
+      relationshipId: existing.id,
+      sourceRef: targetRef,
+    });
+    expect(conflict).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'relationship.shape',
+          reason: 'invalid_endpoint',
+          target: { reference: existing.id },
+          actions: [{ kind: 'lookup' }, { kind: 'correct_arguments' }],
+        },
+      },
+    });
+    await expect(
+      update({ ...endpoints, targetRef: sourceRef }),
+    ).resolves.toMatchObject({
+      isError: true,
+      structuredContent: { error: { reason: 'invalid_endpoint' } },
+    });
+    const absentStory = await mcp.callTool({
+      name: TOOL_NAMES.inspectStory,
+      arguments: { storyId: 'unknown-story' },
+    });
+    expect(absentStory).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          reason: 'not_found',
+          target: { kind: 'flow', reference: 'unknown-story' },
+          actions: [{ kind: 'lookup', tool: TOOL_NAMES.inspectStory }],
+        },
+      },
+    });
+    await expect(
+      mcp.callTool({
+        name: TOOL_NAMES.delete_stories,
+        arguments: { storyIds: ['unknown-story'] },
+      }),
+    ).resolves.toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'story.notFound',
+          reason: 'not_found',
+          target: { kind: 'story', reference: 'unknown-story' },
+        },
+      },
+    });
+    expect(session.snapshot()?.revision).toBe(3);
+
+    const corrected = await update({
+      relationshipId: existing.id,
+      label: '核对后修改关系',
+    });
+    expect(corrected).not.toHaveProperty('isError');
+    expect(session.snapshot()?.document.relationships[0]).toMatchObject({
+      ...endpoints,
+      id: existing.id,
+      label: '核对后修改关系',
+    });
+    expect(session.snapshot()?.revision).toBe(4);
+
+    // An explicitly requested new edge uses endpoints alone. Remove the
+    // existing edge in a new snapshot so the call must actually create it.
+    const newModel = {
+      ...model,
+      relationships: model.relationships.filter(
+        (edge) => edge.id !== existing.id,
+      ),
+    };
+    session.replace({ document: newModel, revision: 5 });
+    const created = await update(endpoints);
+    expect(created).not.toHaveProperty('isError');
+    expect(created).not.toHaveProperty('structuredContent');
+    expect(session.snapshot()?.revision).toBe(6);
+    expect(session.snapshot()?.document.relationships).toContainEqual(
+      expect.objectContaining(endpoints),
+    );
+    expect(commitOperator).toHaveBeenCalledTimes(6);
+  });
+
+  it('directs a rejected operator back to review without reporting a write', async () => {
+    const appClient = client();
+    vi.mocked(appClient.commitOperator).mockResolvedValueOnce({
+      success: false,
+      code: 'review.required',
+      error: 'approval denied',
+      revision: 3,
+      undoable: false,
+      diagnostics: [],
+    });
+    const server = createEvidenceMcpServer({ appClient });
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const mcp = new Client({ name: 'test', version: '0.0.1' });
+    connected = mcp;
+    await mcp.connect(clientTransport);
+    const rejected = await mcp.callTool({
+      name: TOOL_NAMES.update_model_manifest,
+      arguments: { name: 'change without approval' },
+    });
+    expect(rejected).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'review.required',
+          reason: 'review_required',
+          actions: [{ kind: 'request_review' }],
+        },
+      },
+    });
+    expect(appClient.commitOperator).toHaveBeenCalledOnce();
+  });
+
   it('lets an agent recover a missing ID through the catalog and continue with an exact typed read', async () => {
     const appClient = client();
     const { document, summary } = await appClient.getDomainModel({});
@@ -177,6 +394,12 @@ describe('createEvidenceMcpServer', () => {
     });
     expect(missing).toMatchObject({
       isError: true,
+      structuredContent: {
+        error: {
+          code: 'flow.notFound',
+          target: { kind: 'flow', reference: 'guessed-flow' },
+        },
+      },
       content: [{ text: expect.stringContaining('search_model_flows') }],
     });
     const catalog = await mcp.callTool({
@@ -242,7 +465,16 @@ describe('createEvidenceMcpServer', () => {
         name: 'upsert_entities',
         arguments: input,
       });
-      expect(result.isError).toBe(true);
+      expect(result).toMatchObject({
+        isError: true,
+        structuredContent: {
+          error: {
+            operation: 'upsert_entities',
+            reason: 'invalid_arguments',
+            actions: [{ kind: 'correct_arguments' }],
+          },
+        },
+      });
     }
     expect(appClient.getDomainModel).not.toHaveBeenCalled();
     expect(appClient.commitOperator).not.toHaveBeenCalled();

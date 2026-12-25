@@ -15,6 +15,10 @@ covers:
 
 当桌面工作台打开某项目时，内置 Pi、ACP CLI 以及通过 MCP 连接的外部客户端（Cursor、Claude Desktop）共用同一套 MCP 工具表面。连接后应先执行 `tools/list` 核对当前版本的工具 Schema，仅在要确认当前工作区时调用 `get_app_state`，读取当前选区直接用 `get_focus_context`。
 
+## 处理工具拒绝
+
+当 `isError` 为 `true` 时，先读 `structuredContent.error` 中的错误码 `code`、原因 `reason`、可选目标 `target` 和建议动作 `actions`。例如，更新的关系不存在时，先查询并核实关系 ID；不要自动改为新建。需要审核时请用户确认，提交结果未知时先核对保存状态。内置助手会阻止同一回合内第三次等价的失败尝试；取得新依据或修正参数后再操作。
+
 ## 工具分类清单
 
 ### 1. 画布、模型与会话（只读）

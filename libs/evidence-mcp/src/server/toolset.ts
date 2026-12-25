@@ -10,6 +10,7 @@ import {
   JsonPatchSchema,
   implementationQuerySchema,
   type DomainModelDocument,
+  type ToolFailure,
 } from '@evidence/schema';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -31,6 +32,7 @@ export interface EvidenceToolResult {
   /** Optional image attachment (base64 PNG). */
   image?: { data: string; mimeType: 'image/png' };
   isError?: boolean;
+  failure?: ToolFailure;
   /** Structured value kept for tests and in-process callers. */
   value: unknown;
 }
@@ -484,6 +486,7 @@ export const createEvidenceTools = (
           value: result.value,
           text: result.isError ? result.text : JSON.stringify(result.value),
           ...(result.isError ? { isError: true } : {}),
+          ...(result.failure && { failure: result.failure }),
         };
       },
     }),

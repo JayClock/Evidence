@@ -319,7 +319,18 @@ it('expires a tool approval when its cancellation arrives on a separate MCP conn
         allow: true,
       }),
     ).rejects.toThrow('APPROVAL_EXPIRED');
-    expect(await (await response).text()).toContain('写入未获授权');
+    expect(await (await response).json()).toMatchObject({
+      result: {
+        isError: true,
+        structuredContent: {
+          error: {
+            code: 'request.cancelled',
+            reason: 'cancelled',
+            actions: [{ kind: 'stop' }],
+          },
+        },
+      },
+    });
     finish.resolve();
     await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
     await expect(
