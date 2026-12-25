@@ -451,10 +451,7 @@ export async function checkDirectOrder(editor, context, temp) {
       referenceColumns(width),
     );
     const graph = page.locator('#workbench-canvas');
-    await graph
-      .getByRole('combobox', { name: '伴随图范围' })
-      .getByText('当前步骤')
-      .waitFor();
+    await graph.getByRole('radio', { name: '当前步骤' }).click();
     const neighbor = graph.getByRole('button', { name: /^定位第 3 步/ });
     await neighbor.waitFor();
     const initial = await lensGeometry(review);

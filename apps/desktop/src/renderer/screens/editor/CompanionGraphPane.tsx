@@ -1,12 +1,12 @@
 import type { ReactNode, RefObject } from 'react';
-import { BookOpen, Network, X } from 'lucide-react';
+import { BookOpen, Crosshair, Network, ScanSearch, X } from 'lucide-react';
 import {
   ariaShortcuts,
   commandKeys,
   Button,
   CATEGORY_TOKENS,
-  SelectField,
-  SelectItem,
+  ToggleGroup,
+  ToggleGroupItem,
 } from '@evidence/desktop-ui-kit';
 
 const LEGEND = ['context', 'participant', 'role', 'evidence'] as const;
@@ -20,6 +20,10 @@ export function CompanionGraphPane({
   closeOverlay,
   range,
   onRangeChange,
+  following,
+  onFollowChange,
+  changeLabel,
+  onLocateChanges,
   stepIndex,
   stepCount,
   onClose,
@@ -33,6 +37,10 @@ export function CompanionGraphPane({
   closeOverlay?: ReactNode;
   range: CompanionGraphRange;
   onRangeChange?: (range: CompanionGraphRange) => void;
+  following: boolean;
+  onFollowChange: (following: boolean) => void;
+  changeLabel?: string;
+  onLocateChanges?: () => void;
   stepIndex?: number;
   stepCount: number;
   onClose: () => void;
@@ -95,27 +103,57 @@ export function CompanionGraphPane({
           </div>
         </div>
         <div className="relative flex min-h-0 flex-1 flex-col bg-background">
-          {onRangeChange && (
-            <div className="flex shrink-0 items-center justify-between gap-2 bg-[radial-gradient(circle,var(--color-border-strong)_0.75px,transparent_0.95px)] bg-size-[16px_16px] px-[18px] pb-1 pt-4">
-              <SelectField
-                aria-label="伴随图范围"
-                value={range}
-                onValueChange={(value) => {
-                  if (value === 'step' || value === 'story')
-                    onRangeChange(value);
-                }}
-                className="h-[30px] rounded-md shadow-xs"
-              >
-                <SelectItem value="step" disabled={stepIndex === undefined}>
-                  当前步骤
-                </SelectItem>
-                <SelectItem value="story">整个故事</SelectItem>
-              </SelectField>
-              <span className="text-xs tabular-nums text-muted-foreground">
-                {range === 'step' && stepIndex !== undefined
-                  ? `第 ${stepIndex} / ${stepCount} 步`
-                  : `共 ${stepCount} 步`}
-              </span>
+          {(onRangeChange || changeLabel || !following) && (
+            <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
+              {onRangeChange && (
+                <ToggleGroup
+                  type="single"
+                  segmented
+                  aria-label="伴随图范围"
+                  value={range}
+                  onValueChange={(value) => {
+                    if (value === 'step' || value === 'story')
+                      onRangeChange(value);
+                  }}
+                >
+                  <ToggleGroupItem
+                    value="step"
+                    disabled={stepIndex === undefined}
+                  >
+                    当前步骤
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="story">整个故事</ToggleGroupItem>
+                </ToggleGroup>
+              )}
+              {onRangeChange && (
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {range === 'step' && stepIndex !== undefined
+                    ? `第 ${stepIndex} / ${stepCount} 步`
+                    : `共 ${stepCount} 步`}
+                </span>
+              )}
+              <div className="ms-auto flex flex-wrap items-center gap-1">
+                {changeLabel && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="text-primary"
+                    onClick={onLocateChanges}
+                  >
+                    <ScanSearch aria-hidden data-icon="inline-start" />
+                    {changeLabel}
+                  </Button>
+                )}
+                <Button
+                  size="xs"
+                  variant={following ? 'ghost' : 'outline'}
+                  title={following ? '暂停自动跟随' : '恢复自动跟随'}
+                  onClick={() => onFollowChange(!following)}
+                >
+                  <Crosshair aria-hidden data-icon="inline-start" />
+                  {following ? '自动跟随' : '重新跟随'}
+                </Button>
+              </div>
             </div>
           )}
           <div className="relative min-h-0 flex-1">{children}</div>

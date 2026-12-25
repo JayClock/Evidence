@@ -10,6 +10,8 @@ it('opens the glossary from the companion graph and provides a focus return targ
       open
       overlay={false}
       range="story"
+      following
+      onFollowChange={vi.fn()}
       stepCount={0}
       onClose={vi.fn()}
       contentRef={createRef<HTMLDivElement>()}

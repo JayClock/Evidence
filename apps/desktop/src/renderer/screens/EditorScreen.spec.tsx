@@ -188,8 +188,10 @@ describe('EditorScreen', () => {
     const api = readyProject(doc);
     const { container } = render(<EditorScreen rootPath="/models/flow" />);
     await readyCanvas();
-    const range = await screen.findByRole('combobox', { name: '伴随图范围' });
-    chooseOption(range, '整个故事');
+    const range = await screen.findByRole('radio', {
+      name: '整个故事',
+      checked: true,
+    });
     const scope = screen.getByLabelText('业务边界');
     chooseOption(scope, /商品目录/);
     const drawer = within(
@@ -211,7 +213,7 @@ describe('EditorScreen', () => {
     ).toBeVisible();
     chooseOption(scope, /商品采购/);
     fireEvent.click(drawer.getByRole('treeitem', { name: /逾期交付/ }));
-    expect(range).toHaveTextContent('整个故事');
+    expect(range).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByLabelText('业务边界')).toHaveTextContent(/商品采购/);
     expect(line()).toHaveAttribute('data-flow-role', 'breach');
     expect(
@@ -643,10 +645,6 @@ describe('EditorScreen', () => {
     const api = readyProject(createDesktopStoryFixture());
     render(<EditorScreen rootPath="/models/workspace" />);
     await readyCanvas();
-    chooseOption(
-      await screen.findByRole('combobox', { name: '伴随图范围' }),
-      '整个故事',
-    );
     const selected = screen.getByRole('button', {
       name: '交付请求（履约请求）',
     });

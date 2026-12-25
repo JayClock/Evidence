@@ -46,10 +46,7 @@ async function showEntireStory() {
   const graph = within(
     screen.getByRole('complementary', { name: '伴随四色图' }),
   );
-  chooseOption(
-    await graph.findByRole('combobox', { name: '伴随图范围' }),
-    '整个故事',
-  );
+  await graph.findByRole('radio', { name: '整个故事', checked: true });
 }
 
 async function locateCanvasRequest(
@@ -1054,6 +1051,7 @@ describe('Editor playback', () => {
     expect(
       await sandbox.findByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('第 3 步 · 交付确认');
+    fireEvent.click(screen.getByRole('radio', { name: '当前步骤' }));
     expect(
       screen.getByRole('button', { name: '定位第 3 步：交付确认' }),
     ).toBeDisabled();

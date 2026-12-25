@@ -116,11 +116,7 @@ export const useCanvasNavigation = (
     simulation,
   });
   const storyRange =
-    rangeChoice?.flowId === selectedFlowId
-      ? rangeChoice.range
-      : !selectedScope && flowHighlight && flowHighlight.source !== 'structural'
-        ? 'step'
-        : 'story';
+    rangeChoice?.flowId === selectedFlowId ? rangeChoice.range : 'story';
   const [focusRequest, setFocusRequest] = useState<CanvasFocusRequest | null>(
     null,
   );
@@ -229,6 +225,7 @@ export const useCanvasNavigation = (
         focusNode(nodeIds[0], true);
         return;
       }
+      setStoryRange('story');
       const session = state.session;
       session.selectNodes(nodeIds);
       if (scope && outsideScope(session.getSelection(), scope))
@@ -240,6 +237,7 @@ export const useCanvasNavigation = (
     [
       focusEdge,
       focusNode,
+      setStoryRange,
       state.graph,
       state.session,
       scope,
@@ -333,6 +331,12 @@ export const useCanvasNavigation = (
     changeStoryRange: (range: CompanionGraphRange) => {
       setStoryRange(range);
       setSelectedScope(null);
+    },
+    locateChanges: (nodeIds: readonly string[]) => {
+      setStoryRange('story');
+      setSelectedScope(null);
+      nodeIds.forEach(revealOwners);
+      setFocusRequest({ nodeIds, token: ++tokenRef.current });
     },
     changeScope,
     focusedContractId,

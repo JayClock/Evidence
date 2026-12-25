@@ -265,13 +265,18 @@ export const convertLayoutToReactFlow = ({
               )
             : [],
         stepMuted:
+          !overlay?.marks.has(node.nodeId) &&
           !!flowOverlay &&
           !flowOverlay.participantRole &&
           (flowOverlay.progressState
             ? flowOverlay.progressState !== 'active'
             : activeFlowStep !== null &&
               !flowOverlay.sequences.includes(activeFlowStep)),
-        dimmed: dimUnrelated && !highlighted && !selectedNodes.has(node.nodeId),
+        dimmed:
+          dimUnrelated &&
+          !highlighted &&
+          !selectedNodes.has(node.nodeId) &&
+          !overlay?.marks.has(node.nodeId),
         outOfScope,
       },
     });
@@ -337,6 +342,7 @@ export const convertLayoutToReactFlow = ({
         flowOverlay,
         activeVisit,
         stepMuted:
+          !reviewChange &&
           !!flowOverlay &&
           !flowOverlay.participantLink &&
           (flowOverlay.progressState
@@ -363,7 +369,7 @@ export const convertLayoutToReactFlow = ({
           (!flowHighlight ||
             !!hiddenLabels?.get(edge.relationshipId)?.length) &&
           hoveredEdgeId === edge.relationshipId,
-        dimmed: dimUnrelated && !highlighted,
+        dimmed: dimUnrelated && !highlighted && !reviewChange,
         outOfScope: scope !== null && !scope.edgeIds.has(edge.relationshipId),
         diagnosticSeverity: severity,
         reviewChange,

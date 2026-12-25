@@ -74,7 +74,7 @@ export const EditorCanvasStage = ({
     foldContext,
     focusedContractId,
   } = navigation;
-  const { dock, clearFrame, dispatchIntent, modelActionsBlocked } = modeling;
+  const { graphChanges, dispatchIntent, modelActionsBlocked } = modeling;
   const receipt = readingScene?.documentCard;
   const submitted = receipt?.submittedFields.filter(
     (field) =>
@@ -192,8 +192,12 @@ export const EditorCanvasStage = ({
           focusRequest={focusRequest}
           zoomCommand={zoomCommand}
           viewportMemory={canvasMemory}
-          frameRequest={dock.frameAddedIds}
-          onFrameComplete={clearFrame}
+          overlay={
+            !domainFocus && navigation.storyRange === 'story' && !scope
+              ? graphChanges?.overlay
+              : undefined
+          }
+          frameRequest={graphChanges}
           routeLabels={canvasLens === 'engineering' ? routeLabels : undefined}
           hud={(controls) => (
             <div className="flex min-w-0 flex-col items-center gap-2">

@@ -31,6 +31,7 @@ import {
   useReactFlow,
   useStore,
   type EdgeTypes,
+  type Viewport,
 } from '@xyflow/react';
 
 import {
@@ -152,9 +153,13 @@ interface CanvasViewportProps {
   readingSummary?: string;
   readingRouteLabel?: string;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
-  /** Newly grown evidence to frame once the next layout is ready. */
-  frameRequest?: readonly string[] | null;
-  onFrameComplete?: () => void;
+  /** One camera target per completed agent turn, independent of selection. */
+  frameRequest?: {
+    turnId: string;
+    nodeIds: readonly string[];
+    initial: boolean;
+    skip?: boolean;
+  };
   onScopeChange?: (contextId: string | null) => void;
   onSelectNode: CanvasInteraction['onSelectNode'];
   onSelectEdge: CanvasInteraction['onSelectEdge'];
@@ -313,7 +318,6 @@ const CanvasSurface = ({
   readingSummary,
   readingRouteLabel,
   frameRequest,
-  onFrameComplete,
   onSelectNode,
   onSelectEdge,
   onClearSelection,
@@ -358,8 +362,13 @@ const CanvasSurface = ({
   const scope = reading ? null : (stepScope ?? contextScope);
   const cameraMode = playback?.cameraMode ?? 'auto';
   const canvasVisible = visible && !domainFocus;
+  const previousCameraMode = useRef(cameraMode);
   const takeOverCamera = useCallback(() => {
-    if (companionFlowControls) playback?.onCameraModeChange('manual');
+    // Direct zoom commands and gestures already replace the current transition.
+    if (companionFlowControls) {
+      previousCameraMode.current = 'manual';
+      playback?.onCameraModeChange('manual');
+    }
   }, [companionFlowControls, playback?.onCameraModeChange]);
   const { overlay: chainOverlay } = useCanvasChainPresentation();
   const {
@@ -629,7 +638,18 @@ const CanvasSurface = ({
     board: string;
   } | null>(null);
   const board = reading ? 'reading' : stepScope ? 'detail' : 'model';
-  const manualViews = useRef(new Map<string, ReturnType<typeof getViewport>>());
+  const boardViews = useRef(new Map<string, Viewport>());
+  const framedTurn = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    // A toolbar pause has no pointer gesture to interrupt React Flow's transition.
+    if (
+      previousCameraMode.current === 'auto' &&
+      cameraMode === 'manual' &&
+      viewportInitialized
+    )
+      void setViewport(getViewport());
+    previousCameraMode.current = cameraMode;
+  }, [cameraMode, getViewport, setViewport, viewportInitialized]);
   useLayoutEffect(() => {
     if (
       !canvasVisible ||
@@ -655,16 +675,14 @@ const CanvasSurface = ({
     };
     if (companionFlowControls) {
       if (previous) {
+        if (previous.key !== key) boardViews.current.clear();
         if (previous.board !== board) {
-          if (cameraMode === 'manual') {
-            manualViews.current.set(previous.board, getViewport());
-            const saved = manualViews.current.get(board);
-            if (saved) {
-              void setViewport(saved);
-              return;
-            }
-          } else {
-            manualViews.current.clear();
+          if (previous.key === key)
+            boardViews.current.set(previous.board, getViewport());
+          const saved = boardViews.current.get(board);
+          if (saved && (cameraMode === 'manual' || board === 'model')) {
+            void setViewport(saved);
+            return;
           }
           fitContentBounds(0);
           return;
@@ -786,9 +804,11 @@ const CanvasSurface = ({
   // A visibility change alone isn't a camera command. Coalesce hidden changes
   // and use the latest geometry, not React Flow's pre-resize measurement.
   const pendingFollow = useRef(false);
-  const lastFollowTarget = useRef<{ key: string; layout: DomainGraphLayout }>(
-    null,
-  );
+  const lastFollowTarget = useRef<{
+    key: string;
+    layout: DomainGraphLayout;
+    placed: boolean;
+  }>(null);
   const followTarget = JSON.stringify([
     flowId,
     activeFlowStep,
@@ -859,15 +879,16 @@ const CanvasSurface = ({
     if (
       !companionFlowControls ||
       previous?.key !== followTarget ||
-      previous.layout !== layout
-    ) {
-      lastFollowTarget.current = { key: followTarget, layout };
+      (previous.layout !== layout && board !== 'model') ||
+      (!previous.placed && stepBox)
+    )
       pendingFollow.current = true;
-    }
+    lastFollowTarget.current = { key: followTarget, layout, placed: !!stepBox };
     if (pendingFollow.current) followStep();
   }, [
     companionFlowControls,
     followTarget,
+    board,
     layout,
     stepBox,
     viewportInitialized,
@@ -1041,35 +1062,57 @@ const CanvasSurface = ({
   ]);
 
   useEffect(() => {
+    if (!frameRequest || framedTurn.current === frameRequest.turnId) return;
     if (
-      !canvasVisible ||
-      !frameRequest?.length ||
-      !viewportInitialized ||
-      !viewportSized
-    )
+      frameRequest.skip ||
+      cameraMode === 'manual' ||
+      storyRange === 'step' ||
+      contextScope ||
+      domainFocus
+    ) {
+      framedTurn.current = frameRequest.turnId;
       return;
-    const boxes = frameRequest.map((id) => layout.nodeById.get(id)?.worldBox);
+    }
+    if (!canvasVisible || !viewportInitialized || !viewportSized) return;
+    const boxes = frameRequest.nodeIds.map((id) => nodeBox(layout, id));
     if (!boxes.every((box) => box !== undefined)) return;
     const bounds = boundsOfRects(boxes);
-    if (bounds === null) return;
-    void setViewport(
-      getViewportForBounds(
-        bounds,
-        viewportWidth,
-        getVisibleHeight(),
-        MIN_ZOOM,
-        MAX_ZOOM,
-        0.22,
-      ),
-      { duration: reducedMotion() ? 0 : 250 },
+    if (!bounds) return;
+    framedTurn.current = frameRequest.turnId;
+    const camera = getViewport();
+    const height = getVisibleHeight();
+    const margin = 32;
+    if (
+      !frameRequest.initial &&
+      bounds.x * camera.zoom + camera.x >= margin &&
+      bounds.y * camera.zoom + camera.y >= 64 &&
+      (bounds.x + bounds.width) * camera.zoom + camera.x <=
+        viewportWidth - margin &&
+      (bounds.y + bounds.height) * camera.zoom + camera.y <= height - 80
+    )
+      return;
+    const target = getViewportForBounds(
+      bounds,
+      viewportWidth,
+      Math.max(1, height - 144),
+      MIN_ZOOM,
+      frameRequest.initial ? 1 : camera.zoom,
+      0.22,
     );
-    onFrameComplete?.();
+    void setViewport(
+      { ...target, y: target.y + 64 },
+      { duration: reducedMotion() ? 0 : 280 },
+    );
   }, [
     frameRequest,
+    cameraMode,
+    storyRange,
+    contextScope,
+    domainFocus,
     canvasVisible,
     getVisibleHeight,
+    getViewport,
     layout,
-    onFrameComplete,
     setViewport,
     viewportInitialized,
     viewportSized,
@@ -1226,10 +1269,9 @@ const CanvasSurface = ({
             zoomOnDoubleClick={false}
             preventScrolling
             onMoveStart={(event) => {
-              if (
-                event !== null &&
-                (companionFlowControls || activeFlowStep !== null)
-              )
+              if (event === null) return;
+              if (companionFlowControls) takeOverCamera();
+              else if (activeFlowStep !== null)
                 playback?.onCameraModeChange('manual');
             }}
             onPaneClick={onClearSelection}
@@ -1362,28 +1404,6 @@ const CanvasSurface = ({
       </div>
       {domainFocus}
 
-      {!domainFocus &&
-        flowHighlight &&
-        companionFlowControls &&
-        playback?.cameraMode === 'manual' && (
-          <div
-            className={cn(
-              'pointer-events-none absolute inset-x-2 z-30',
-              reading ? 'top-1 text-right' : 'top-24 text-center',
-            )}
-          >
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              data-canvas-control=""
-              className="pointer-events-auto"
-              onClick={() => playback.onCameraModeChange('auto')}
-            >
-              重新跟随
-            </Button>
-          </div>
-        )}
       {flowHighlight && !companionFlowControls && (
         <div className="pointer-events-none absolute inset-x-2 top-24 z-30">
           <FlowActiveBanner

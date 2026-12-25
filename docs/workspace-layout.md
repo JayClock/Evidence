@@ -278,9 +278,19 @@ changed, missing or untracked schemas. Each affected project runs the shared gen
 `apps/desktop/src/renderer/screens/editor` coordinates the flow navigator,
 central story stage, and companion graph. The stage shows the selected story,
 a support domain's aggregate lifecycle, or two aligned examples. The navigator
-and companion graph have independent widths and collapse controls. The navigator
-starts closed below 1180 px and closes when the chain drawer opens below 1360 px;
-users can reopen it at either width. The navigator owns the cross-story pending
+and companion graph have independent widths and collapse controls. At 1440 px the
+initial widths are 274 px for navigation, 606 px for the story and 560 px for the
+graph. Double-click a divider or press Home on it to restore its default. Below
+1180 px the graph opens as an overlay. Navigation uses an overlay below 920 px
+and closes when the chain drawer opens below 1360 px. Users can reopen it.
+
+The graph starts on **整个故事**. Selecting a step highlights it without switching
+ranges. **当前步骤** isolates one interaction. With **自动跟随** on, the whole-story
+graph frames new objects and links together after an AI turn. Pan or zoom to pause
+following. **本轮新增** or **本轮修改** locates the changes without resuming automatic
+movement. **重新跟随** resumes it.
+
+The navigator owns the cross-story pending
 review inbox, and the central story links directly to its next pending card.
 The top-right controls are Delivery, Companion Graph, Search, and Settings.
 

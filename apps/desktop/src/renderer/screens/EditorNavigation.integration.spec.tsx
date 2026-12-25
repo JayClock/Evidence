@@ -8,7 +8,6 @@ import {
 } from '@testing-library/react';
 import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
 import { previewDelivery as livePreviewOf } from '@evidence/runtime';
-import { chooseOption } from '@evidence/desktop-testing/select';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 import { EditorScreen } from './EditorScreen';
 import { loadStoryLensScenario } from '../../../tests/fixtures/storyLensCutover';
@@ -1614,8 +1613,11 @@ describe('EditorScreen stage navigation', () => {
     await waitFor(() =>
       expect(readingStep()).toHaveAttribute('data-story-step', '1'),
     );
-    const range = await graph.findByRole('combobox', { name: '伴随图范围' });
-    expect(range).toHaveTextContent('当前步骤');
+    const entire = await graph.findByRole('radio', {
+      name: '整个故事',
+      checked: true,
+    });
+    fireEvent.click(graph.getByRole('radio', { name: '当前步骤' }));
     const next = await graph.findByRole('button', {
       name: /定位第 2 步：交付请求/,
     });
@@ -1636,7 +1638,7 @@ describe('EditorScreen stage navigation', () => {
       expect(readingStep()).toHaveAttribute('data-story-step', '1'),
     );
 
-    chooseOption(range, '整个故事');
+    fireEvent.click(entire);
     const request = graph.getByRole('button', { name: /^交付请求（/ });
     fireEvent.keyDown(request, { key: 'Enter' });
     expect(request).toHaveAttribute('aria-pressed', 'true');

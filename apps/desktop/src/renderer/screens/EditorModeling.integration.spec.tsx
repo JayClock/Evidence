@@ -722,7 +722,15 @@ describe('Editor modeling and patch review', () => {
       const revert = await screen.findByRole('button', { name: '撤回本轮' });
       await waitFor(() => expect(revert).toBeEnabled());
       expect(api.calls.persistence).toHaveLength(1);
-      if (decision === 'revert') fireEvent.click(revert);
+      const graph = within(
+        screen.getByRole('complementary', { name: '伴随四色图' }),
+      );
+      const changes = await graph.findByRole('button', { name: /^本轮新增 / });
+      expect(await graph.findByLabelText(/新增 云服务合同凭证/)).toBeVisible();
+      if (decision === 'revert') {
+        fireEvent.click(revert);
+        await waitFor(() => expect(changes).not.toBeInTheDocument());
+      }
       await act(async () => undefined);
       const saved = api.calls.persistence.at(-1)?.document;
       if (decision === 'keep') {
@@ -2790,13 +2798,33 @@ describe('Editor modeling and patch review', () => {
         await screen.findByRole('region', { name: '画布 AI 对话' }),
       );
     };
+    const graph = within(
+      screen.getByRole('complementary', { name: '伴随四色图' }),
+    );
     const thread = await send('修订两个对象');
     expect(await thread.findByText('回复：修订两个对象')).toBeVisible();
     expect(api.calls.persistence).toHaveLength(2);
+    expect(
+      await graph.findByRole('button', { name: '本轮修改 2' }),
+    ).toBeVisible();
+    fireEvent.click(graph.getByRole('button', { name: '自动跟随' }));
+    const viewport = container.querySelector(
+      '[data-region="canvas-viewport"]',
+    )!;
+    const world = viewport.querySelector<HTMLElement>('.react-flow__viewport')!;
+    const before = world.style.transform;
     await send('修订连线');
     expect(await thread.findByText('回复：修订连线')).toBeVisible();
     expect(api.calls.persistence).toHaveLength(3);
+    const locate = await graph.findByRole('button', { name: '本轮修改 1' });
+    expect(world.style.transform).toBe(before);
+    expect(
+      viewport.querySelector(`[data-overlay-edge-id="${edgeId}"]`),
+    ).toHaveAttribute('data-overlay-change', 'modified');
+    fireEvent.click(locate);
+    expect(viewport).toHaveAttribute('data-camera-mode', 'manual');
     await send('核对无误');
+    await waitFor(() => expect(locate).not.toBeInTheDocument());
 
     const message = async (text: string) => {
       const reply = await thread.findByText(`回复：${text}`);

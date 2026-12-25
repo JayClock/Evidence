@@ -270,10 +270,6 @@ describe('direct manipulation in the desktop editor', () => {
     await selectCanvasFlow();
     await screen.findByRole('article', { name: '业务单据' });
     fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
-    chooseOption(
-      await screen.findByRole('combobox', { name: '伴随图范围' }),
-      '整个故事',
-    );
     fireEvent.click(
       screen.getByRole('button', { name: /^交付请求（履约请求）/ }),
     );

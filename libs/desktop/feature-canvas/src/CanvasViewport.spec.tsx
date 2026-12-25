@@ -1773,7 +1773,6 @@ describe('CanvasViewport', () => {
 
   it('waits for all grown evidence to be laid out before framing the batch', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const onFrameComplete = vi.fn();
     const props = {
       document,
       graph,
@@ -1785,22 +1784,34 @@ describe('CanvasViewport', () => {
       onSelectNode: vi.fn(),
       onSelectEdge: vi.fn(),
       onClearSelection: vi.fn(),
-      frameRequest: [
-        '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-        '6f95bdde-3c9e-530c-a110-0eb3b699638a',
-      ],
-      onFrameComplete,
+      frameRequest: {
+        turnId: 'draft',
+        initial: true,
+        nodeIds: [
+          '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+        ],
+      },
     };
     const nodeById = new Map(layout.nodeById);
     nodeById.delete('6f95bdde-3c9e-530c-a110-0eb3b699638a');
     const { container, rerender } = render(
       <CanvasViewport {...props} layout={{ ...layout, nodeById }} />,
     );
-    expect(onFrameComplete).not.toHaveBeenCalled();
     const before = viewportTransform(container);
     rerender(<CanvasViewport {...props} />);
     await waitFor(() => expect(viewportTransform(container)).not.toBe(before));
-    expect(onFrameComplete).toHaveBeenCalledOnce();
+    const framed = viewportTransform(container);
+    rerender(
+      <CanvasViewport
+        {...props}
+        frameRequest={{
+          ...props.frameRequest,
+          nodeIds: props.frameRequest.nodeIds.slice(0, 1),
+        }}
+      />,
+    );
+    expect(viewportTransform(container)).toBe(framed);
   });
 
   it.each([

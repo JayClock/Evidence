@@ -2739,6 +2739,23 @@ ${intent.prompt}`,
               ?.focus({ preventScroll: true });
           }}
           range={graphStepIndex < 0 ? 'story' : navigation.storyRange}
+          following={surfaces.cameraFollowMode === 'auto'}
+          onFollowChange={(follow) => {
+            surfaces.setCameraFollowMode(follow ? 'auto' : 'manual');
+            if (
+              follow &&
+              modeling.graphChanges &&
+              navigation.storyRange === 'story' &&
+              !domain
+            ) {
+              navigation.locateChanges(modeling.graphChanges.nodeIds);
+            }
+          }}
+          changeLabel={domain ? undefined : modeling.graphChanges?.label}
+          onLocateChanges={() => {
+            if (modeling.graphChanges)
+              navigation.locateChanges(modeling.graphChanges.nodeIds);
+          }}
           onRangeChange={
             navigation.flowHighlight && !domain
               ? navigation.changeStoryRange

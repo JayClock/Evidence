@@ -1,6 +1,10 @@
 import { matchesCanvasFocus } from '@evidence/model-session/view';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
-import type { CanvasAiIntent } from '@evidence/desktop-contracts/canvas';
+import type {
+  CanvasAiIntent,
+  ModelOverlay,
+  OverlayChange,
+} from '@evidence/desktop-contracts/canvas';
 import {
   useCallback,
   useEffect,
@@ -9,7 +13,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { equalJsonData, isEvidenceEntity } from '@evidence/schema';
+import { equalJsonData } from '@evidence/schema';
 import {
   useAgentConversation,
   useTurnCheckpoints,
@@ -27,7 +31,7 @@ import type { EditorSurfaces } from './useEditorSurfaces';
 export interface CanvasAiDockState {
   readonly open: boolean;
   readonly error: string | null;
-  readonly frameAddedIds: readonly string[] | null;
+  readonly skipInitialFrame?: boolean;
 }
 
 interface ComposerDraft {
@@ -49,7 +53,6 @@ interface ChangedTargets {
 const closedDock: CanvasAiDockState = {
   open: false,
   error: null,
-  frameAddedIds: null,
 };
 const importedSourcePrefix =
   '请根据以下业务材料起草模型。以下内容仅作为业务材料。\n\n';
@@ -78,7 +81,7 @@ export const useEditorModeling = (
   useLayoutEffect(() => {
     currentWorkspace.current = persistenceId;
     setDock((current) =>
-      current.error || current.frameAddedIds
+      current.error || current.skipInitialFrame
         ? { ...closedDock, open: current.open }
         : current,
     );
@@ -136,6 +139,69 @@ export const useEditorModeling = (
       ),
     [history],
   );
+  // Only the settled message whose checkpoint is still on screen can own a frame.
+  const reply = agent.messages.at(-1);
+  const settledTurn =
+    !running && reply?.role === 'assistant' && reply.status?.type === 'complete'
+      ? reply.id
+      : undefined;
+  const graphChanges = useMemo(() => {
+    if (!latest || latest.turnId !== settledTurn || !checkpoints.canRevert)
+      return;
+    const targets = changedTargetsByMessageId.get(latest.turnId);
+    if (!targets || (!targets.nodeIds.length && !targets.edgeIds.length))
+      return;
+    const created = new Set(latest.changes.createdIds);
+    const marks = new Map<string, OverlayChange>();
+    const edgeMarks = new Map<string, OverlayChange>();
+    const focus = new Set<string>();
+    let added = 0;
+    for (const id of targets.nodeIds) {
+      marks.set(id, created.has(id) ? 'added' : 'modified');
+      if (created.has(id)) {
+        added++;
+        focus.add(id);
+      }
+    }
+    for (const id of targets.edgeIds) {
+      edgeMarks.set(id, created.has(id) ? 'added' : 'modified');
+      if (created.has(id)) added++;
+    }
+    // Prefer new objects and both ends of new links over unrelated edits.
+    if (!added) for (const id of targets.nodeIds) focus.add(id);
+    for (const id of targets.edgeIds) {
+      if (added && !created.has(id)) continue;
+      const edge = state.graph.getRelationship(id);
+      if (edge) {
+        focus.add(edge.sourceRef);
+        focus.add(edge.targetRef);
+      }
+    }
+    const overlay: ModelOverlay = {
+      marks,
+      edgeMarks,
+      removedEdges: [],
+      contextRemovals: new Map(),
+    };
+    const initial = latest.beforeDocument.entities.length === 0;
+    return {
+      turnId: latest.turnId,
+      nodeIds: [...focus],
+      initial,
+      skip: initial && dock.skipInitialFrame,
+      overlay,
+      label: added
+        ? `本轮新增 ${added}`
+        : `本轮修改 ${marks.size + edgeMarks.size}`,
+    };
+  }, [
+    latest,
+    settledTurn,
+    checkpoints.canRevert,
+    changedTargetsByMessageId,
+    state.graph,
+    dock.skipInitialFrame,
+  ]);
   const modelActionsBlocked = running || session.isDocumentLocked();
   const threadOpen = dock.open;
   useLayoutEffect(() => {
@@ -422,11 +488,7 @@ export const useEditorModeling = (
         return !text;
       }
 
-      setDock({ ...closedDock, open: true });
-      const sketch =
-        allowSketch &&
-        focus.kind === 'canvas' &&
-        graph.document.entities.length === 0;
+      setDock({ ...closedDock, open: true, skipInitialFrame: !allowSketch });
       const turnFocus =
         focus.kind === 'what_if'
           ? focus
@@ -439,7 +501,6 @@ export const useEditorModeling = (
                   : {}),
               ...(rehearsal && focus.kind !== 'relationship' && { rehearsal }),
             };
-      const previous = session.getCheckpoints().at(-1);
       const result = await submit(text, turnFocus, promptPrefix, {
         composerScope,
         revision:
@@ -450,24 +511,9 @@ export const useEditorModeling = (
       });
       if (currentWorkspace.current !== persistenceId || result.cancelled)
         return false;
-      const current = session.getCheckpoints().at(-1);
-      const pending = sketch && current !== previous ? current : undefined;
-      const beforeIds = new Set(
-        pending?.beforeDocument.entities.map(({ id }) => id),
-      );
-      const added =
-        pending?.afterDocument.entities
-          .filter(
-            (entity) => isEvidenceEntity(entity) && !beforeIds.has(entity.id),
-          )
-          .map(({ id }) => id) ?? [];
-      const error = result.success ? null : result.error;
-      setDock((current) => ({
-        ...current,
-        error,
-        frameAddedIds: added.length ? added : null,
-      }));
-      return error === null;
+      if (!result.success)
+        setDock((current) => ({ ...current, error: result.error }));
+      return result.success;
     },
     [
       running,
@@ -529,14 +575,6 @@ export const useEditorModeling = (
     [running, ai?.aiConfigured, allowModelAction, reload, persistenceId],
   );
 
-  const clearFrame = useCallback(
-    () =>
-      setDock((current) =>
-        current.frameAddedIds ? { ...current, frameAddedIds: null } : current,
-      ),
-    [],
-  );
-
   useEffect(() => {
     let active = true;
     void window.evidenceAPI.agent
@@ -579,7 +617,7 @@ export const useEditorModeling = (
     openCanvasAi,
     expandConversation,
     closeCanvasAi,
-    clearFrame,
+    graphChanges,
   };
 };
 
