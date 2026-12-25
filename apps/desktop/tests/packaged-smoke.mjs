@@ -48,6 +48,7 @@ const {
     'motion-only': motionOnly,
     'questions-only': questionsOnly,
     'paired-workspace': pairedWorkspace,
+    'installed-dir': installedDir,
   },
 } = parseArgs({
   options: {
@@ -57,6 +58,7 @@ const {
     'motion-only': { type: 'boolean' },
     'questions-only': { type: 'boolean' },
     'paired-workspace': { type: 'string' },
+    'installed-dir': { type: 'string' },
   },
 });
 const { platform } = process;
@@ -67,7 +69,8 @@ const temp = await realpath(
   await mkdtemp(path.join(tmpdir(), 'desktop-smoke-')),
 );
 const source = path.join(out, `${pkg.productName}-${platform}-${arch}`);
-const bundle = runtimeOnly ? source : path.join(temp, 'installed');
+const bundle =
+  installedDir ?? (runtimeOnly ? source : path.join(temp, 'installed'));
 const mac = platform === 'darwin';
 const contents = path.join(bundle, pkg.productName + '.app', 'Contents');
 const resources = mac
@@ -506,6 +509,17 @@ async function run() {
   const templates = dashboard.getByRole('region', { name: '从起点模板创建' });
   await templates.getByRole('button', { name: /服务蓝图起点/ }).waitFor();
   assert.equal(await templates.getByRole('listitem').count(), 4);
+  if (installedDir) {
+    checkpoint(
+      `installed ${pkg.version} dashboard and templates loaded from ${exe}`,
+    );
+    assert.deepEqual(errors, []);
+    const cdp = await browser.newBrowserCDPSession();
+    await cdp.send('Browser.close').catch(() => undefined);
+    const [exitCode] = await until(children.get(gui), 10000, 'GUI shutdown');
+    assert.equal(exitCode, 0);
+    return;
+  }
   if (questionsOnly)
     await dashboard.evaluate(
       ({ command, args }) =>
@@ -1238,7 +1252,7 @@ async function run() {
 
 try {
   // Copying the installed tree on Windows can consume most of the UI test budget.
-  if (!runtimeOnly)
+  if (!runtimeOnly && !installedDir)
     await cp(source, bundle, {
       recursive: true,
       verbatimSymlinks: true,

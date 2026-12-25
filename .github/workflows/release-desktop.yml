@@ -171,7 +171,7 @@ jobs:
           RELEASE_VERSION: ${{ needs.verify.outputs.version }}
         run: node .github/scripts/release/desktop-release.mjs preview-version
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y rpm fakeroot dpkg xvfb xdotool
+        run: sudo apt-get update && sudo apt-get install -y rpm fakeroot dpkg xvfb
 
       - name: Import Windows signing certificate
         if: runner.os == 'Windows'
@@ -191,6 +191,9 @@ jobs:
         run: pnpm nx run desktop:package -- --arch=${{ matrix.arch }}
       - name: Smoke test packaged binary
         shell: bash
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: |
           prefix=()
           if [[ "$RUNNER_OS" == Linux ]]; then prefix=(xvfb-run -a); fi
@@ -212,37 +215,21 @@ jobs:
         timeout-minutes: 5
         shell: pwsh
         env:
-          EVIDENCE_DISABLE_AUTO_UPDATE: '1'
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: |
           $setup = Get-Item 'apps/desktop/out/release/win32-x64/*.exe'
           $install = Start-Process $setup.FullName -ArgumentList '-s' -PassThru -Wait
           if ($install.ExitCode -ne 0) { throw "Setup exited with $($install.ExitCode)" }
           $exe = Get-Item "$env:LOCALAPPDATA\evidence_modeling\app-*\evidence-modeling.exe"
-          $app = Start-Process $exe.FullName -PassThru
-          try {
-            $deadline = (Get-Date).AddSeconds(60)
-            while (!$app.HasExited -and $app.MainWindowHandle -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline) {
-              Start-Sleep -Milliseconds 500
-              $app.Refresh()
-            }
-            if ($app.HasExited -or $app.MainWindowHandle -eq [IntPtr]::Zero -or !$app.Responding) { throw 'No responsive installed window' }
-            Write-Host $exe.FullName $app.MainWindowTitle
-          } finally {
-            if (!$app.HasExited) { $app.Kill($true) }
-          }
+          node apps/desktop/tests/packaged-smoke.mjs --installed-dir $exe.DirectoryName
       - name: Install Debian package and open the application
         if: runner.os == 'Linux'
         timeout-minutes: 5
-        env:
-          EVIDENCE_DISABLE_AUTO_UPDATE: '1'
         run: |
           sudo apt-get install -y ./apps/desktop/out/release/linux-x64/*.deb
-          xvfb-run -a bash -euc '
-            /usr/bin/evidence-modeling &
-            pid=$!
-            trap "kill $pid" EXIT
-            timeout 60 xdotool search --sync --onlyvisible --pid "$pid" getwindowname
-          '
+          installed=$(dirname "$(realpath /usr/bin/evidence-modeling)")
+          xvfb-run -a node apps/desktop/tests/packaged-smoke.mjs --installed-dir "$installed"
           rpm -qp --info apps/desktop/out/release/linux-x64/*.rpm
       - uses: actions/upload-artifact@v4
         with:
