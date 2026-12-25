@@ -17,8 +17,10 @@ env:
   HUSKY: '0'
 
 jobs:
-  desktop-build:
+  package-checks:
     runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - &checkout
         uses: actions/checkout@v4
@@ -32,12 +34,37 @@ jobs:
       - &install
         name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - &desktop
-        name: Build the desktop app
-        run: pnpm nx build desktop
-      - &cli
-        name: Build the CLI
-        run: pnpm nx build cli
+      - name: Build the unsigned app, CLI and installable tarball
+        run: pnpm nx run-many -t build stage-packages -p desktop cli --parallel=2
+      - name: Preserve executable modes and symlinks for the Linux checks
+        run: |
+          tar -cf "$RUNNER_TEMP/desktop-checks.tar" \
+            apps/desktop/out/check apps/cli/dist libs/evidence-*/dist dist/cli-host dist/npm-release/tarballs
+      - id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-checks-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/desktop-checks.tar
+          retention-days: 7
+          compression-level: 1
+
+  desktop-build:
+    needs: package-checks
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - &download
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.package-checks.outputs.artifact }}
+          path: ${{ runner.temp }}/desktop-checks
+          merge-multiple: true
+      - &extract
+        name: Restore the checked application and CLI
+        run: tar -xf "$RUNNER_TEMP/desktop-checks/desktop-checks.tar"
       - name: Compare CLI and stdio workspaces and interrupt writes
         run: |
           node apps/desktop/tests/parity/faults.mjs
@@ -64,45 +91,21 @@ jobs:
             dist/desktop-parity/*/*/faults.json
             dist/desktop-parity/*/*/cli-samples.json
 
-  scope:
-    runs-on: ubuntu-latest
-    outputs:
-      docs_only: ${{ steps.changes.outputs.docs_only }}
-    steps:
-      - uses: actions/checkout@v4
-        if: github.event_name == 'pull_request'
-        with:
-          # The PR merge commit and both parents include the base for this run.
-          fetch-depth: 2
-      - id: changes
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          # Only a successful comparison can skip integration. Include deleted paths.
-          if [[ "$GITHUB_EVENT_NAME" == 'pull_request' ]] &&
-            git diff --quiet --no-renames "$PR_BASE_SHA" HEAD -- . \
-            ':(exclude,glob)*.md' ':(exclude)apps/docs/' ':(exclude)docs/' ':(exclude)openwiki/'; then
-            echo 'docs_only=true' >> "$GITHUB_OUTPUT"
-          fi
-
   desktop-integration:
-    needs: scope
-    if: needs.scope.outputs.docs_only != 'true'
+    needs: package-checks
     runs-on: ubuntu-latest
     steps:
       - *checkout
       - *pnpm
       - *node
       - *install
-      - *desktop
-      - *cli
+      - *download
+      - *extract
       - name: Exercise the installed CLI and packaged editor in both directions
         env:
           EVIDENCE_VERIFY_DESKTOP: '1'
           EVIDENCE_DEFAULT_DELIVERY_REPORT: ${{ github.workspace }}/dist/desktop-parity/default-delivery.json
-        run: |
-          pnpm nx run cli:stage-packages
-          xvfb-run -a pnpm nx run cli:smoke-tarball
+        run: xvfb-run -a pnpm nx run cli:smoke-tarball
       - name: Keep installed CLI reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -114,6 +117,7 @@ jobs:
             dist/desktop-parity/default-delivery.json
 
   performance:
+    needs: package-checks
     if: ${{ !inputs.functional_only }}
     runs-on: ubuntu-latest
     strategy:
@@ -125,7 +129,8 @@ jobs:
       - *pnpm
       - *node
       - *install
-      - *desktop
+      - *download
+      - *extract
       - name: Measure editor performance after warmup
         run: xvfb-run -a node apps/desktop/tests/parity/performance.mjs 30 "${{ matrix.mode }}"
       - name: Keep editor performance samples
