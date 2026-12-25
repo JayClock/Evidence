@@ -10,9 +10,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 import {
+  affectedEngineeringTests,
   approvedConfig,
   baselineTrials,
   baselineRound,
@@ -650,6 +651,54 @@ for (const fault of [false, true])
       fault ? 'invalid' : 'completed',
     );
   });
+
+test('PR engineering selection retains eval tests and falls back on unverified coverage', (t) => {
+  const { git, root, revision: base } = setup(t, 'local');
+  const repository = git('rev-parse', '--show-toplevel');
+  const bin = join(dirname(root), 'bin');
+  mkdirSync(bin);
+  writeFileSync(
+    join(bin, 'pnpm'),
+    '#!/usr/bin/env node\nprocess.stdout.write(process.env.NX_SELECTION);\n',
+    { mode: 0o700 },
+  );
+
+  const merge = (file) => {
+    const path = join(repository, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, 'candidate');
+    git('add', file);
+    const tree = git('write-tree');
+    const head = git('commit-tree', tree, '-p', base, '-m', 'head');
+    return git('commit-tree', tree, '-p', base, '-p', head, '-m', 'merge');
+  };
+  const select = (revision, comparisonBase, output) =>
+    affectedEngineeringTests(root, revision, comparisonBase, {
+      PATH: `${bin}:${process.env.PATH}`,
+      NX_SELECTION: output,
+    });
+
+  const candidate = merge('libs/evidence-agent/src/agent.ts');
+  const affected = '["desktop","evidence-agent","cli"]';
+  assert.deepEqual(select(candidate, base, affected), [
+    'evidence-agent',
+    'evidence-evals',
+    'cli',
+  ]);
+  assert.equal(select(candidate, candidate, affected), null);
+  assert.equal(select(base, base, affected), null);
+  assert.equal(select(candidate, base, '["cli"]'), null);
+  assert.equal(select(candidate, base, 'invalid Nx output'), null);
+  assert.equal(
+    select(
+      merge('libs/evidence-model-core/tests/fixtures/example.json'),
+      base,
+      '["evidence-agent","evidence-model-core"]',
+    ),
+    null,
+  );
+  assert.equal(select(merge('nx.json'), base, affected), null);
+});
 
 test('binds every internal model fixture and material by relative path and bytes', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'gate-digest-'));

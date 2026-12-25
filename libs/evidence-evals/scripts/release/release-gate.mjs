@@ -60,8 +60,22 @@ import {
   collectBlindReview,
 } from './blind-review.mjs';
 import { judgeAttempts, judgeReliability } from './judge-attempts.mjs';
-const projects =
-  'evidence-schema,evidence-cel,evidence-model-core,evidence-model-session,evidence-fulfillment,evidence-api,evidence-acceptance-compiler,evidence-sensors,evidence-mcp,evidence-agent,evidence-evals,evidence-delivery-pipeline,cli';
+const engineeringProjects = [
+  'evidence-schema',
+  'evidence-cel',
+  'evidence-model-core',
+  'evidence-model-session',
+  'evidence-fulfillment',
+  'evidence-api',
+  'evidence-acceptance-compiler',
+  'evidence-sensors',
+  'evidence-mcp',
+  'evidence-agent',
+  'evidence-evals',
+  'evidence-delivery-pipeline',
+  'cli',
+];
+const projectRoot = (name) => (name === 'cli' ? 'apps/cli' : `libs/${name}`);
 const evaluation = 'libs/evidence-evals';
 const fixtureIds = [
   'agreement',
@@ -126,11 +140,7 @@ export function fixtureDigest(root) {
 }
 export function snapshot(root, revision, extra = []) {
   checkRevision(root, revision);
-  const builds = projects
-    .split(',')
-    .map((name) =>
-      name === 'cli' ? 'apps/cli/dist' : 'libs/' + name + '/dist',
-    );
+  const builds = engineeringProjects.map((name) => `${projectRoot(name)}/dist`);
   return {
     lock: sha256(readFileSync(join(root, 'pnpm-lock.yaml'))),
     promptfoo: digestTree(root, ['libs/evidence-evals/promptfoo']),
@@ -139,6 +149,63 @@ export function snapshot(root, revision, extra = []) {
     external: extra.map((path) => sha256(readFileSync(path))),
   };
 }
+export function affectedEngineeringTests(root, revision, base, env) {
+  if (!/^[0-9a-f]{40}$/.test(base)) return null;
+  try {
+    const parents = git(root, 'rev-list', '--parents', '-n', '1', revision)
+      .split(' ')
+      .slice(1);
+    if (parents.length !== 2 || parents[0] !== base) return null;
+
+    // Shared inputs and changes outside these project roots require the full run.
+    const changed = execFileSync(
+      'git',
+      ['diff', '--name-only', '--no-renames', '-z', base, revision],
+      { cwd: root, encoding: 'utf8' },
+    )
+      .split('\0')
+      .filter(Boolean);
+    const owners = new Set();
+    for (const file of changed) {
+      const owner = engineeringProjects.find((name) =>
+        file.startsWith(`${projectRoot(name)}/`),
+      );
+      if (!owner || file.startsWith('libs/evidence-model-core/tests/fixtures/'))
+        return null;
+      owners.add(owner);
+    }
+
+    const affected = JSON.parse(
+      execFileSync(
+        'pnpm',
+        [
+          'nx',
+          'show',
+          'projects',
+          '--affected',
+          '--withTarget=test',
+          `--base=${base}`,
+          `--head=${revision}`,
+          '--json',
+        ],
+        { cwd: root, encoding: 'utf8', env, timeout: 60_000 },
+      ),
+    );
+    if (
+      !Array.isArray(affected) ||
+      affected.some((name) => typeof name !== 'string') ||
+      [...owners].some((name) => !affected.includes(name))
+    )
+      return null;
+    return engineeringProjects.filter(
+      (name) => name === 'evidence-evals' || affected.includes(name),
+    );
+  } catch {
+    // An unavailable Git comparison or Nx scope leaves the full gate in place.
+    return null;
+  }
+}
+
 export function isolated(root, revision, worktree) {
   if (!/^[0-9a-f]{40}$/.test(revision))
     throw new Invalid('Supply a full revision SHA');
@@ -973,24 +1040,45 @@ export async function main(options, signal) {
     )
       throw new Invalid('Unexpected evaluation dependencies');
     status.versions = versions;
-    await batch(
-      'projects',
-      root,
-      [
-        'pnpm',
-        'nx',
-        'run-many',
-        '-t',
-        'build,test',
-        '-p',
-        projects,
-        '--parallel=1',
-        '--skipNxCache',
-        '--output-style=static',
-      ],
-      { ...env, VITEST_MAX_WORKERS: '2' },
-      check,
-    );
+    const pullRequest =
+      stage === 'local' &&
+      checkout &&
+      process.env.GITHUB_EVENT_NAME === 'pull_request';
+    const base = process.env.PR_BASE_SHA;
+    const affectedTests =
+      pullRequest && affectedEngineeringTests(root, revision, base, env);
+    const nxProjects = (name, targets, projects, parallel) =>
+      batch(
+        name,
+        root,
+        [
+          'pnpm',
+          'nx',
+          'run-many',
+          '-t',
+          targets,
+          '-p',
+          projects.join(','),
+          `--parallel=${parallel}`,
+          '--skipNxCache',
+          '--output-style=static',
+        ],
+        { ...env, VITEST_MAX_WORKERS: '2' },
+        check,
+      );
+    if (affectedTests) {
+      status.engineeringScope = {
+        mode: 'affected-tests',
+        base,
+        selectedTests: affectedTests,
+      };
+      // The input snapshot still covers every engineering build.
+      await nxProjects('projects', 'build', engineeringProjects, 2);
+      await nxProjects('project-tests', 'test', affectedTests, 1);
+    } else {
+      if (pullRequest) status.engineeringScope = { mode: 'full' };
+      await nxProjects('projects', 'build,test', engineeringProjects, 1);
+    }
     const blindDirectory =
       options.blindReview && join(resolve(options.reviewRun), 'blind-review');
     const extra = [
@@ -1186,7 +1274,7 @@ export async function main(options, signal) {
         checkInputs,
       );
     }
-    status.engineering = true;
+    if (!affectedTests) status.engineering = true;
     if (stage === 'local') return 'completed';
     if (options.reviewRun) {
       const review = inspectReviewedRun(
