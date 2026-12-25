@@ -22,7 +22,8 @@ jobs:
   static-quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - &checkout
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - &pnpm
@@ -44,7 +45,7 @@ jobs:
         run: pnpm exec nx sync:check
       - name: Check generated JSON schemas
         run: |
-          pnpm schemas:generate
+          pnpm exec nx affected -t generate-schemas
           changes=$(git status --porcelain --untracked-files=all -- ':(glob)libs/*/schemas/**')
           if [ -n "$changes" ]; then
             echo "$changes"
@@ -61,15 +62,13 @@ jobs:
         run: pnpm exec commitlint --from "$PR_BASE_SHA" --to "$PR_HEAD_SHA" --verbose
       - name: Lint and typecheck affected projects
         run: pnpm exec nx affected -t lint,typecheck
-      - name: Build affected projects (the Docs workflow builds the site)
-        run: pnpm exec nx affected -t build --exclude=docs
+      - name: Build affected projects (Desktop and Docs have dedicated builds)
+        run: pnpm exec nx affected -t build --exclude=docs,desktop
 
   unit-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - *checkout
       - *pnpm
       - *node
       - *install
@@ -78,9 +77,20 @@ jobs:
         run: pnpm exec nx affected -t recording-check
       - name: Run affected workspace tests
         env:
-          # Acceptance tests also start Playwright API workers in child processes.
-          VITEST_MAX_WORKERS: '2'
-        run: pnpm exec nx affected -t test --parallel=1
+          # Keep two Vitest workers in total. Acceptance also spawns API workers.
+          VITEST_MAX_WORKERS: '1'
+          NX_PROFILE: dist/ci/test-profile.json
+        run: pnpm exec nx affected -t test --parallel=2
+      - name: Report Nx task timings and cache hits
+        if: always()
+        run: |
+          if [[ -f dist/ci/test-profile.json ]]; then
+            jq -r '
+              [.[] | select(.ph == "X")] | sort_by(-.dur) |
+              ["| Task | Seconds | Result |", "|---|---:|---|",
+               (.[] | "| `\(.name)` | \(.dur / 1000000) | \(.args.status) |")]
+              | .[]' dist/ci/test-profile.json >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Check affected replay and release isolation on loopback
         run: pnpm exec nx affected -t replay-check
@@ -89,7 +99,51 @@ jobs:
       - name: Smoke test affected CLI builds
         run: pnpm exec nx affected -t smoke
 
+  desktop-scope:
+    runs-on: ubuntu-latest
+    outputs:
+      required: ${{ steps.scope.outputs.required }}
+    steps:
+      - *checkout
+      - *shas
+      - id: paths
+        name: Classify changes outside the Nx graph
+        run: |
+          # A failed comparison or an unowned build input requires the full checks.
+          if git diff --quiet --no-renames "$NX_BASE" "$NX_HEAD" -- . \
+            ':(exclude,glob)*.md' ':(exclude)apps/docs/' ':(exclude)docs/' ':(exclude)openwiki/'; then
+            echo 'kind=docs' >> "$GITHUB_OUTPUT"
+          elif git diff --quiet --no-renames "$NX_BASE" "$NX_HEAD" -- . \
+            ':(exclude)apps/' ':(exclude)libs/'; then
+            echo 'kind=projects' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@v4
+        if: steps.paths.outputs.kind == 'projects'
+      - uses: actions/setup-node@v4
+        if: steps.paths.outputs.kind == 'projects'
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        if: steps.paths.outputs.kind == 'projects'
+        run: pnpm install --frozen-lockfile
+      - id: scope
+        env:
+          KIND: ${{ steps.paths.outputs.kind }}
+        run: |
+          required=true
+          if [[ "$KIND" == docs ]]; then
+            required=false
+          elif [[ "$KIND" == projects ]] &&
+            pnpm exec nx show projects --affected --json > "$RUNNER_TEMP/affected.json" &&
+            jq -e 'type == "array" and length > 0 and (index("desktop") == null)' "$RUNNER_TEMP/affected.json"; then
+            required=false
+          fi
+          echo "required=$required" >> "$GITHUB_OUTPUT"
+
   desktop-build:
+    needs: desktop-scope
+    if: needs.desktop-scope.outputs.required == 'true'
     uses: ./.github/workflows/desktop.yml
     with:
       functional_only: true
