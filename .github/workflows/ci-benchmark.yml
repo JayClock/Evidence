@@ -1,0 +1,110 @@
+name: CI benchmark
+run-name: CI benchmark · ${{ inputs.scenario }} · ${{ inputs.candidate }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Scope compares task graphs only. Cache repeats the same library tests.
+        type: choice
+        options:
+          [
+            scope,
+            full,
+            desktop,
+            acceptance,
+            cli,
+            model-core,
+            feature,
+            docs,
+            cache,
+          ]
+        default: scope
+      candidate:
+        description: Compare the pre-optimization baseline with this revision
+        type: choice
+        options: [current, optimized]
+        default: current
+  workflow_call:
+    inputs:
+      scenario:
+        type: string
+        required: true
+      candidate:
+        type: string
+        default: optimized
+
+permissions:
+  contents: read
+
+env:
+  NX_DAEMON: 'false'
+  HUSKY: '0'
+  NX_NO_CLOUD: 'true'
+  SCENARIO: ${{ inputs.scenario }}
+
+jobs:
+  measure:
+    name: ${{ inputs.scenario }} · ${{ matrix.arm }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: ${{ fromJSON(contains(fromJSON('["scope","docs","cache"]'), inputs.scenario) && '["before-1x2","after-1x2"]' || '["before-1x2","after-1x2","after-2x1","after-2x2","after-3x1","after-4x1"]') }}
+    steps:
+      # The harness comes from this workflow revision, even for the old workspace.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+          path: harness
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ startsWith(matrix.arm, 'before-') && 'bdfd4791a5078e866aeca27db7657b234a801d9e' || inputs.candidate == 'optimized' && '64851ec8111082dc489a91a3d701f074d80299b7' || github.sha }}
+          path: workspace
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: workspace/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: workspace/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: workspace
+      - name: Measure workspace tasks
+        working-directory: workspace
+        env:
+          ARM: ${{ matrix.arm }}
+        run: node ../harness/.github/scripts/ci-benchmark.mjs measure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-${{ inputs.scenario }}-${{ matrix.arm }}
+          path: ${{ runner.temp }}/benchmark
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+  report:
+    needs: measure
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: benchmark-${{ inputs.scenario }}-*
+          path: results
+      - name: Summarize timings and coverage
+        env:
+          MATRIX_RESULT: ${{ needs.measure.result }}
+        run: node .github/scripts/ci-benchmark.mjs report
