@@ -3,7 +3,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { assert, expect, it } from 'vitest';
 import { readModelDirectory } from '@evidence/model-io';
-import { parseRequest, state, type Method } from '@evidence/protocol';
+import {
+  parseRequest,
+  parseResult,
+  state,
+  type Method,
+} from '@evidence/protocol';
 import type { RuleAST } from '@evidence/schema';
 import {
   listBusinessCounterexamples,
@@ -24,8 +29,10 @@ const ruleId = 'rule.request.annual-target-completed';
 it('loads saved cases from a project copy and rejects a stale replay revision', async () => {
   const root = await mkdtemp(join(tmpdir(), 'business-regression-rpc-'));
   const host = createRuntimeHost(() => undefined);
-  const call = (method: Method, params: unknown) =>
-    host.handle(parseRequest(method, params));
+  const call = async (method: Method, params: unknown) => {
+    const request = parseRequest(method, params);
+    return parseResult(await host.handle(request), request);
+  };
   try {
     const source = join(root, 'source');
     const destination = join(root, 'copy');
@@ -38,6 +45,9 @@ it('loads saved cases from a project copy and rejects a stale replay revision', 
     const { sessionId, revision } = state.parse(
       await call('workspace.open', { root: source }),
     );
+    expect(
+      await call('story.counterexamples', { sessionId, revision }),
+    ).toMatchObject({ data: { cases: [] } });
     const stepRef = `${flowId}#step-2`;
     const reader = new StoryReader(document);
     const trigger = reader
@@ -66,10 +76,10 @@ it('loads saved cases from a project copy and rejects a stale replay revision', 
     );
     const query = { sessionId: copy.sessionId, revision: copy.revision };
     expect(await call('story.counterexamples', query)).toMatchObject({
-      data: [{ expected }],
+      data: { cases: [{ expected }] },
     });
     expect(await call('story.runCounterexamples', query)).toMatchObject({
-      data: [{ verdict: 'matched', actual: expected }],
+      data: { results: [{ verdict: 'matched', actual: expected }] },
     });
     await expect(
       call('story.runCounterexamples', {

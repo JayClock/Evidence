@@ -4,6 +4,10 @@ import type {
 } from '@evidence/desktop-contracts/chainDebug';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import type { EvidenceDesktopApi } from '@evidence/desktop-contracts/ipc';
+import type {
+  BusinessCounterexample,
+  BusinessRegressionResult,
+} from '@evidence/desktop-contracts/story';
 import type { RuntimeEvent } from '../main/cliHost';
 import type { agentClient } from './agent';
 import type { workspaceBridge } from '../workspaceBridge';
@@ -39,7 +43,12 @@ export function workspaceQueries(
         revision,
       ),
     counterexamples: ({ rootPath, revision }) =>
-      query(rootPath, 'story.counterexamples', { revision }, revision),
+      query<{ cases: BusinessCounterexample[] }>(
+        rootPath,
+        'story.counterexamples',
+        { revision },
+        revision,
+      ).then(({ cases }) => cases),
     saveCounterexample: ({
       rootPath,
       revision,
@@ -56,7 +65,12 @@ export function workspaceQueries(
         revision,
       ),
     runCounterexamples: ({ rootPath, revision, id }) =>
-      query(rootPath, 'story.runCounterexamples', { revision, id }, revision),
+      query<{ results: BusinessRegressionResult[] }>(
+        rootPath,
+        'story.runCounterexamples',
+        { revision, id },
+        revision,
+      ).then(({ results }) => results),
     read: ({ rootPath, revision, flowId }) =>
       query(rootPath, 'story.read', { revision, flowId }, revision),
   };

@@ -777,16 +777,20 @@ export function createRuntimeHost(
         return view(simulateStory(root, document, flowId, stepRef, triggerId));
       }
       case 'story.counterexamples':
-        return view(listBusinessCounterexamples(root));
+        return view({ cases: listBusinessCounterexamples(root) });
       case 'story.saveCounterexample':
         if (readOnly) throw Error('READ_ONLY');
         return view(
           await saveBusinessCounterexample(root, stories(), request.params),
         );
       case 'story.runCounterexamples':
-        return view(
-          runBusinessCounterexamples(root, stories(), request.params.id),
-        );
+        return view({
+          results: runBusinessCounterexamples(
+            root,
+            stories(),
+            request.params.id,
+          ),
+        });
       case 'journey.run':
         return view(runJourney(root, document, request.params.flowId));
       case 'delivery.preview': {

@@ -531,7 +531,7 @@ it('lets independent story reads complete out of order within one bound revision
 });
 
 it('keeps counterexample persistence and replay on the selected workspace revision', async () => {
-  const invoke = vi.fn().mockResolvedValue({ revision: 7, data: [] });
+  const invoke = vi.fn().mockResolvedValue({ revision: 7, data: {} });
   const bridge = workspaceBridge(invoke, () => vi.fn());
   const agent = agentClient(bridge);
   const rootPath = '/fixture';
@@ -547,8 +547,15 @@ it('keeps counterexample persistence and replay on the selected workspace revisi
   };
   const extra = { input: { values: { amount: 999 } }, handle: 'foreign' };
   await story.saveCounterexample({ ...scope, ...example, ...extra });
-  await story.counterexamples(scope);
-  await story.runCounterexamples(scope);
+  invoke.mockResolvedValueOnce({ revision: 7, data: { cases: [example] } });
+  await expect(story.counterexamples(scope)).resolves.toEqual([example]);
+  const result = {
+    id: 'overdue',
+    verdict: 'matched',
+    actual: example.expected,
+  };
+  invoke.mockResolvedValueOnce({ revision: 7, data: { results: [result] } });
+  await expect(story.runCounterexamples(scope)).resolves.toEqual([result]);
   expect(invoke.mock.calls.slice(1)).toEqual([
     [
       'workspace:invoke',
