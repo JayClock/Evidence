@@ -1,6 +1,6 @@
 import type { Dirent } from 'node:fs';
 import { lstat, readdir, readFile, rm } from 'node:fs/promises';
-import { writeFileAtomically } from './atomicIo.js';
+import { withStagedOutputs, writeFileAtomically } from './atomicIo.js';
 import { modelDigestOf } from './modelRoot.js';
 import path from 'node:path';
 
@@ -120,13 +120,17 @@ export function resolveModelDirectorySnapshot(
   document: DomainModelDocument,
   sourcePaths: ReadonlyMap<string, string>,
 ): ModelSourceParseResult {
-  const trees: readonly string[] = MODEL_SOURCE_TREES;
-  const ordered = serializeDomainModel(document, { sourcePaths }).map(
-    (file) => {
-      const segments = file.path.split('/');
-      return { file, segments, tree: trees.indexOf(segments[0]!) };
-    },
+  return parseOrderedModelFiles(
+    serializeDomainModel(document, { sourcePaths }),
   );
+}
+
+function parseOrderedModelFiles(files: readonly ModelSourceFile[]) {
+  const trees: readonly string[] = MODEL_SOURCE_TREES;
+  const ordered = files.map((file) => {
+    const segments = file.path.split('/');
+    return { file, segments, tree: trees.indexOf(segments[0]!) };
+  });
   ordered.sort(
     (
       { segments: left, tree: leftTree },
@@ -286,7 +290,7 @@ async function writeModelFiles(
   return { written, unchanged, removed };
 }
 
-/** Compare the saved snapshot, guard each replacement, and verify the final tree. */
+/** Stage and verify one guarded publication for all changed model sources. */
 export async function commitModelDirectory(
   modelDirectory: string,
   document: DomainModelDocument,
@@ -314,24 +318,73 @@ export async function commitModelDirectory(
       'WORKSPACE_CHANGED: 磁盘上的模型已变更，请先从磁盘重新加载。',
     );
   }
+  const previous = new Map(
+    current.files.map((file) => [file.path, file.content]),
+  );
+  const baselineDigest = expectedDigest ?? modelDigestOf(current.files);
   const desired = serializeDomainModel(document, { sourcePaths });
-  const result = await writeModelFiles(modelDirectory, desired, current.files);
-  // Unedited domain stories keep their original formatting and key order.
-  // Verify those bytes against the pre-write snapshot, including whitespace.
-  const unchanged = new Set(result.unchanged);
-  const sourceDigest = modelDigestOf([
-    ...current.files.filter((file) => unchanged.has(file.path)),
-    ...desired.filter((file) => !unchanged.has(file.path)),
-  ]);
-  const saved = await readModelDirectory(modelDirectory);
-  if (saved.issues.length || modelDigestOf(saved.files) !== sourceDigest) {
-    throw new ModelSourceChangedError(
-      'WORKSPACE_CHANGED: 写入期间磁盘上的模型已变更，请检查文件后重新加载。',
+  const written: string[] = [];
+  const unchanged: string[] = [];
+  const staged: { file: string; content: string | null }[] = [];
+  for (const file of desired) {
+    const content = previous.get(file.path);
+    previous.delete(file.path);
+    if (
+      content === file.content ||
+      sameDomainStory(file.path, content, file.content)
+    ) {
+      // Unedited domain stories retain their existing on-disk formatting.
+      file.content = content!;
+      unchanged.push(file.path);
+    } else {
+      written.push(file.path);
+      staged.push({
+        file: path.join(modelDirectory, file.path),
+        content: file.content,
+      });
+    }
+  }
+  const removed = [...previous.keys()];
+  for (const relative of removed)
+    staged.push({ file: path.join(modelDirectory, relative), content: null });
+
+  const saved = parseOrderedModelFiles(desired);
+  if (saved.issues.length)
+    throw new Error(
+      saved.issues.map(({ path, message }) => `${path}: ${message}`).join('\n'),
     );
+  const changedPaths = [...written, ...removed];
+  if (staged.length) {
+    for (const relative of changedPaths)
+      await assertSourceFile(modelDirectory, relative);
+    const beforePublish = async () => {
+      const disk = await readModelDirectory(modelDirectory);
+      if (disk.issues.length || modelDigestOf(disk.files) !== baselineDigest)
+        throw new ModelSourceChangedError(
+          'WORKSPACE_CHANGED: 写入期间磁盘上的模型已变更，请检查文件后重新加载。',
+        );
+      for (const relative of changedPaths)
+        await assertSourceFile(modelDirectory, relative);
+    };
+    const first = staged[0]!;
+    if (staged.length === 1 && first.content !== null) {
+      // A single replacement needs no backup gap between two renames.
+      await writeFileAtomically(first.file, first.content, {
+        beforeRename: beforePublish,
+      });
+    } else {
+      await withStagedOutputs({ files: staged }, async (swap) => {
+        await beforePublish();
+        swap();
+        return true;
+      });
+    }
   }
   return {
-    ...result,
-    sourceDigest,
+    written,
+    unchanged,
+    removed,
+    sourceDigest: modelDigestOf(desired),
     savedDocument: saved.document,
     sourcePaths: saved.sourcePaths,
   };

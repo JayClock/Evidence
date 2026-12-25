@@ -80,7 +80,10 @@ export function executeOperator(
           !command.input.assumptions?.length &&
           !command.input.disputePlaybacks?.length;
         const sync =
-          maintainReads && operator !== 'delete_stories' && !descriptionOnly;
+          maintainReads &&
+          operator !== 'delete_stories' &&
+          operator !== 'rename_flow' &&
+          !descriptionOnly;
         const editing =
           sync &&
           command.operator === 'upsert_stories' &&
@@ -111,7 +114,8 @@ export function executeOperator(
           const reads = maintainReads(document, sources);
           if (reads !== after.readStories) draft.readStories = reads;
         }
-        reopenChangedEvidence(document, draft);
+        // Renaming moves evidence pointers, not the reviewed proof.
+        if (operator !== 'rename_flow') reopenChangedEvidence(document, draft);
         DomainModelDocumentSchema.parse(draft);
       } catch (error) {
         captureOperatorDiagnostic(error, input, document, draft);
@@ -137,5 +141,6 @@ export function executeOperator(
     patches: toJsonPatches(patches),
     inversePatches: toJsonPatches(inversePatches),
     ...documentChanges(document, next),
+    ...(operator === 'rename_flow' && { createdIds: [] }),
   };
 }

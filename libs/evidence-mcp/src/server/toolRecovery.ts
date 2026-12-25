@@ -14,7 +14,10 @@ function reasonFor(
   if (code === 'request.cancelled') return 'cancelled';
   if (code.startsWith('review.') || code === 'PATCH_REJECTED')
     return 'review_required';
-  if (/\.(?:notFound|unknownRef)$/u.test(code) || code === 'NODE_NOT_FOUND')
+  if (
+    /\.(?:notFound|sourceNotFound|unknownRef)$/u.test(code) ||
+    code === 'NODE_NOT_FOUND'
+  )
     return 'not_found';
   if (code.endsWith('.ambiguous')) return 'ambiguous';
   if (

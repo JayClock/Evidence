@@ -1,3 +1,4 @@
+import * as fs from 'node:fs';
 import {
   mkdir,
   mkdtemp,
@@ -9,7 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { serializeDomainModel } from '@evidence/model-core';
 import {
@@ -25,6 +26,11 @@ import {
   readModelDirectory,
   writeModelDirectory,
 } from '../index.js';
+
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof fs>();
+  return { ...actual, renameSync: vi.fn(actual.renameSync) };
+});
 
 const canonical = (document: ReturnType<typeof createProcurementModel>) => ({
   ...document,
@@ -79,6 +85,49 @@ describe('writeModelDirectory', () => {
     ).rejects.toBeInstanceOf(ModelSourceChangedError);
     expect((await readModelDirectory(root)).document.manifest.name).toBe(
       'Updated',
+    );
+  });
+
+  it('restores the original story and its dependents when multi-file publication is interrupted', async () => {
+    const original = createProcurementModel();
+    const story = createPaymentStory();
+    original.stories = [story];
+    original.journeys = [
+      {
+        type: 'journey',
+        id: 'finance',
+        title: '财务演练',
+        rootStoryId: story.id,
+        prerequisiteBindings: [],
+        roleBindings: [],
+      },
+    ];
+    await writeModelDirectory(root, original);
+    const before = await readModelDirectory(root);
+    const next = structuredClone(original);
+    next.stories[0]!.id = 'revised-payment';
+    next.journeys[0]!.rootStoryId = 'revised-payment';
+    const journeyFile = join(root, before.sourcePaths.get('finance')!);
+    const interrupted = vi.mocked(fs.renameSync);
+    const rename = interrupted.getMockImplementation()!;
+    interrupted.mockImplementation((source, target) => {
+      if (target === journeyFile && String(source).endsWith('/content'))
+        throw Error('interrupted at journey publication');
+      rename(source, target);
+    });
+    try {
+      await expect(
+        commitModelDirectory(root, next, {
+          expectedDigest: modelDigestOf(before.files),
+          sourcePaths: before.sourcePaths,
+        }),
+      ).rejects.toThrow('interrupted at journey publication');
+    } finally {
+      interrupted.mockReset();
+    }
+    expect((await readModelDirectory(root)).files).toEqual(before.files);
+    expect((await readAll(root)).some((file) => file.includes('.stage-'))).toBe(
+      false,
     );
   });
 

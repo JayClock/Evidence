@@ -329,6 +329,7 @@ const operatorDomain = {
   delete_relationships: 'relationship',
   upsert_stories: 'story',
   delete_stories: 'story',
+  rename_flow: 'story',
   mutate_rules: 'rule',
   update_model_manifest: 'model',
 
@@ -1200,6 +1201,7 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.searchModelFlows,
       TOOL_NAMES.inspectStory,
       TOOL_NAMES.evaluateRuleOrScenario,
+      TOOL_NAMES.previewFlowRename,
       ...MCP_MODEL_OPERATOR_NAMES,
       TOOL_NAMES.apiTopology,
       TOOL_NAMES.apiNetworkNextHops,

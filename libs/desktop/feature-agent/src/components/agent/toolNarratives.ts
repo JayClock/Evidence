@@ -196,6 +196,11 @@ const narratives = {
     '正在查询角色业务入口…',
     '已查询',
   ),
+  preview_flow_rename: read(
+    '预览故事或旅程重命名',
+    '正在核对重命名影响…',
+    '已预览',
+  ),
   preview_openapi_contract: delivery(
     '预览 OpenAPI 契约',
     '正在生成 OpenAPI 契约预览…',

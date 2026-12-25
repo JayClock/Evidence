@@ -52,6 +52,7 @@ covers:
 | `get_api_diff`                | 比对当前画布与会话基线的 API 增量，可传 `proposedPatches` 试算，或设 `refreshSensors: true` 先刷新传感器。不会写入模型或确认基线。                                                                           |
 | `get_api_topology`            | 返回已选 API 的上下文归属、业务路径和跨上下文依赖；不同于业务上下文地图。                                                                                                                                    |
 | `get_api_network_next_hops`   | 按 `roleRef` 查已选 API 的入口，或再传 `routeId` 查询读取链接与动作元数据。                                                                                                                                  |
+| `preview_flow_rename`         | 按明确的来源类型和 ID 预览标题或技术 ID 的变更，返回字段路径及 `previewRevision`。                                                                                                                           |
 | `preflight_model_operator`    | 在当前模型上预检 `operator` 和正式提交所用的 `input`。返回首个阻断项及可用的字段路径、候选或审核要求。预检不写入、不授权；提交仍会校验。                                                                     |
 | `preview_openapi_contract`    | 在内存中投影并返回 OpenAPI 3.1 契约，不写入交付文件。                                                                                                                                                        |
 
@@ -71,7 +72,7 @@ covers:
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | 模型生长     | `grow_domain`、`grow_contract`、`grow_fulfillment`、`trace_evidence`                                                              |
 | 对象与关系   | `upsert_entities`、`delete_entities`、`upsert_relationships`、`delete_relationships`                                              |
-| 故事与规则   | `upsert_stories`、`delete_stories`、`mutate_rules`                                                                                |
+| 故事与规则   | `upsert_stories`、`delete_stories`、`rename_flow`、`mutate_rules`                                                                 |
 | 模型资料     | `update_model_manifest`                                                                                                           |
 | 审阅与变化点 | `record_assumptions`、`resolve_assumptions`、`upsert_dispute_playbacks`、`spawn_variation_story`、`roleify_and_invert_dependency` |
 
@@ -82,6 +83,8 @@ covers:
 用 `trace_evidence` 从现有凭证追溯请求、前序确认、支撑凭证、边界能力与字段来源。`supportingEvidences[].anchorRef` 可在同一批中覆盖默认锚点，`completionRules` 可为请求绑定完成判断。已经显式连线的支撑凭证不再自动挂到锚点；如果两条边都需要，记得在锚点的 `tracesTo` 中也声明引用。
 
 自研聚合使用 `grow_domain`。用 `upsert_stories` 一次提交故事、演练数据、旅程、假设与争议举证。首条故事如用到合同或渠道的领域标的，在 `fixtures` 中预置，并让相关步骤在 `basedOn` 引用该 fixture 的 ID。这五个写工具返回 `sensorBlockers` 摘要。
+
+修改显示标题时，用 `preview_flow_rename` 的 `{ "rename": { "source": { "kind": "journey", "id": "finance" }, "mode": "title", "newTitle": "财务全程" } }`，不会改变 ID。只有确实要迁移技术 ID 时才用 `mode: "id"` 和 `newId`。核对影响并确认后，把预览返回的 `rename` 和 `previewRevision` 原样提交给 `rename_flow`；模型有变化时重新预览。一次撤销可恢复本次模型变更。外部链接、脚本、集成和历史产物不迁移，请另行核对。
 
 通用编辑使用数组。以下 `upsert_entities` 入参在一次事务内修改单张报价单的名称和备注。
 

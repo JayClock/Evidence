@@ -17,6 +17,11 @@ export type MutationErrorCode =
   | EntityPlacementIssue['code']
   | 'operator.unknown'
   | 'transaction.invalidSource'
+  | 'flowRename.sourceNotFound'
+  | 'flowRename.generatedSource'
+  | 'flowRename.unchanged'
+  | 'flowRename.idTaken'
+  | 'flowRename.stalePreview'
   | 'transaction.stale'
   | 'operator.rejected'
   | 'input.required'

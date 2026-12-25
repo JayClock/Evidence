@@ -32,6 +32,7 @@ import {
 } from '../mutations/storyReviewMutations.js';
 import { traceEvidence } from '../mutations/traceEvidence.js';
 import { renameUbiquitousTerm } from './renameUbiquitousTerm.js';
+import { renameFlow } from './renameFlow.js';
 import { operatorContracts } from '../contracts.js';
 export interface ModelOperatorDefinition<
   TName extends string = string,
@@ -156,6 +157,12 @@ const definitions = [
       return noCreatedIds;
     },
     summarize: ({ previousLabel, label }) => `${previousLabel} → ${label}`,
+  }),
+  defineModelOperator({
+    ...operatorContracts.rename_flow,
+    apply: renameFlow,
+    summarize: ({ rename }) =>
+      `${rename.source.id} → ${rename.mode === 'id' ? rename.newId : rename.newTitle}`,
   }),
 
   defineModelOperator({
