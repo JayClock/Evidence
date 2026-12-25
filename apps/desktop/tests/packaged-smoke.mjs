@@ -449,6 +449,9 @@ async function run() {
   );
   console.log('Packaged Pi ACP handshake passed');
 
+  // Windows expands the Documents known folder relative to our temporary USERPROFILE.
+  if (platform === 'win32')
+    await mkdir(path.join(temp, 'Documents'), { recursive: true });
   // Keep the packaged registry lookup offline in the isolated user profile.
   const agentDir = path.join(temp, 'profile', 'pi-agent');
   await mkdir(agentDir, { recursive: true });
