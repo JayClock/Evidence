@@ -11,6 +11,21 @@ function resize(width: number) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('useWorkspaceLayoutState', () => {
+  it.each([
+    [1180, 542, 384],
+    [1280, 560, 466],
+    [1440, 606, 560],
+    [1600, 676, 624],
+    [1920, 760, 860],
+  ])(
+    'keeps a readable story and a usable graph at %ipx',
+    (width, story, graph) => {
+      resize(width);
+      const { result } = renderHook(() => useWorkspaceLayoutState());
+      expect(result.current.companionWidth).toBe(graph);
+      expect(width - result.current.navigatorWidth - graph).toBe(story);
+    },
+  );
   it('releases the companion graph before navigation and restores pinned widths', () => {
     resize(1180);
     const { result } = renderHook(() => useWorkspaceLayoutState());

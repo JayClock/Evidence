@@ -2311,19 +2311,19 @@ describe('EditorScreen', () => {
     const left = screen.getByRole('separator', { name: '调整流程导航宽度' });
     const right = screen.getByRole('separator', { name: '调整伴随图宽度' });
     expect(left).toHaveAttribute('aria-valuenow', '274');
-    expect(right).toHaveAttribute('aria-valuenow', '389');
+    expect(right).toHaveAttribute('aria-valuenow', '560');
     fireEvent.keyDown(left, { key: 'ArrowLeft' });
     expect(left).toHaveAttribute('aria-valuenow', '262');
     fireEvent.keyDown(right, { key: 'ArrowRight' });
-    expect(right).toHaveAttribute('aria-valuenow', '377');
+    expect(right).toHaveAttribute('aria-valuenow', '548');
     vi.stubGlobal('innerWidth', 1180);
     fireEvent.resize(window);
     expect(left).toHaveAttribute('aria-valuenow', '262');
-    expect(right).toHaveAttribute('aria-valuenow', '377');
+    expect(right).toHaveAttribute('aria-valuenow', '548');
     fireEvent.doubleClick(left);
     fireEvent.keyDown(right, { key: 'Home' });
     expect(left).toHaveAttribute('aria-valuenow', '254');
-    expect(right).toHaveAttribute('aria-valuenow', '330');
+    expect(right).toHaveAttribute('aria-valuenow', '384');
   });
 
   it('preserves a collapsed companion graph when switching both lenses', async () => {

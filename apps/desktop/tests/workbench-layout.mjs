@@ -295,13 +295,13 @@ async function checkGlossaryGeometry(page, glossary, width, height) {
 function referenceColumns(width) {
   switch (width) {
     case 1180:
-      return [254, 596, 330];
+      return [254, 542, 384];
     case 1279:
-      return [254, 680, 345];
+      return [254, 560, 465];
     case 1280:
-      return [254, 680, 346];
+      return [254, 560, 466];
     case 1440:
-      return [274, 777, 389];
+      return [274, 606, 560];
     default:
       throw new Error(`Missing reference dimensions at ${width}px`);
   }
