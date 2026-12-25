@@ -94,6 +94,8 @@ type Session = {
   writeTools: Set<string>;
   workspaceExample?: string;
   closeTools: () => Promise<void>;
+  recoverWrites: (signal?: AbortSignal) => Promise<string | undefined>;
+  acknowledgeWrites: (signal?: AbortSignal) => Promise<void>;
   toolGuard: ToolErrorGuard;
   turn?: { cancelled: boolean; done?: Promise<unknown> };
 };
@@ -228,6 +230,8 @@ export const createPiAcpHarnessAgent = ({
         runtime,
         systemPrompt,
         closeTools: mcp.close,
+        recoverWrites: mcp.recover,
+        acknowledgeWrites: mcp.acknowledge,
         toolGuard: mcp.guard,
         workspaceExample:
           telemetry === noopTelemetry ? undefined : await workspaceExample(cwd),
@@ -366,12 +370,13 @@ export const createPiAcpHarnessAgent = ({
           session.setActiveToolsByName(previousTools);
           previousTools = undefined;
         };
-        const publishUpdate = projectPiUpdates((update) => {
+        const notifyUpdate = (update: SessionUpdate) => {
           publishQueue = publishQueue.then(() =>
             client.notify('session/update', { sessionId, update }),
           );
           void publishQueue.catch(cancelTurn);
-        }, span);
+        };
+        const publishUpdate = projectPiUpdates(notifyUpdate, span);
         const unsubscribe = session.subscribe((event) => {
           if (
             event.type === 'message_end' &&
@@ -463,6 +468,34 @@ export const createPiAcpHarnessAgent = ({
         }
         try {
           signal.throwIfAborted();
+          const recovery = await entry.recoverWrites(signal);
+          if (turn.cancelled) return { stopReason: 'cancelled' };
+          if (recovery) {
+            const toolCallId = randomUUID();
+            notifyUpdate({
+              sessionUpdate: 'tool_call',
+              toolCallId,
+              name: 'get_model_operation',
+              title: '核对中断的模型写入',
+              status: 'in_progress',
+            });
+            notifyUpdate({
+              sessionUpdate: 'tool_call_update',
+              toolCallId,
+              name: 'get_model_operation',
+              status: 'completed',
+              rawOutput: recovery,
+            });
+          }
+          if (recovery)
+            await session.sendCustomMessage(
+              {
+                customType: 'evidence-operation-recovery',
+                content: `运行时写入核对（不是会话摘要）：${recovery}\n未知不代表成功或失败，不要自动重放。`,
+                display: false,
+              },
+              { deliverAs: 'nextTurn' },
+            );
           await session.prompt(text, { expandPromptTemplates: false });
           await publishQueue;
           if (turn.cancelled) return { stopReason: 'cancelled' };
@@ -472,7 +505,10 @@ export const createPiAcpHarnessAgent = ({
             .reverse()
             .find((message) => message.role === 'assistant');
           if (last?.stopReason === 'error')
-            throw new Error('模型请求失败，请检查模型连接。');
+            throw new RequestError(
+              -32603,
+              modelFailureMessage(last.errorMessage),
+            );
           const stopReason: StopReason =
             last?.stopReason === 'length'
               ? 'max_tokens'
@@ -500,12 +536,14 @@ export const createPiAcpHarnessAgent = ({
               },
             });
           }
-          return { stopReason };
+          if (stopReason === 'end_turn' && !turn.cancelled)
+            await entry.acknowledgeWrites(signal);
+          return turn.cancelled ? { stopReason: 'cancelled' } : { stopReason };
         } catch (error) {
           if (turn.cancelled) return { stopReason: 'cancelled' };
           if (budgetError) throw budgetError;
           if (error instanceof RequestError) throw error;
-          throw new RequestError(-32603, '模型请求失败，请检查模型连接。');
+          throw new RequestError(-32603, modelFailureMessage(error));
         } finally {
           if (span || maxGenerationsPerPrompt !== undefined)
             session.agent.streamFunction = stream;
@@ -552,6 +590,27 @@ const errorCodeOf = (error: unknown) => {
     ? String(code)
     : undefined;
 };
+
+function modelFailureMessage(error: unknown) {
+  const message =
+    typeof error === 'string'
+      ? error
+      : error instanceof Error
+        ? error.message
+        : '';
+  const code = errorCodeOf(error);
+  if (
+    code === '529' ||
+    /\b(?:overloaded_error|model (?:is )?overloaded|529)\b/iu.test(message)
+  )
+    return '模型服务过载，请稍后重试；如已发起写入，先核对操作结果。';
+  if (
+    code === '429' ||
+    /\b(?:rate_limit_error|rate_limit_exceeded|429)\b/iu.test(message)
+  )
+    return '模型服务请求受限，请稍后重试；如已发起写入，先核对操作结果。';
+  return '模型请求失败，请检查模型连接。';
+}
 
 function generationErrorInfo(
   error: unknown,

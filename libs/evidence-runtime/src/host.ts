@@ -851,6 +851,8 @@ export function createRuntimeHost(
             data = await mcp().handle(sessionId, {
               method: 'commit_model_operator',
               request: request.params.request as unknown as McpPatchInput,
+              operationId: request.params.mcpOperationId,
+              trackOperation: request.params.trackOperation,
             });
           else {
             if (request.method === 'workspace.configure') {

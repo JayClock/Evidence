@@ -49,6 +49,7 @@ const client = (): EvidenceMcpAppClient => ({
     },
     summary: { contracts: 1, fulfillments: 1, entities: 0, rules: 0 },
   })),
+  getModelOperation: vi.fn(async () => ({ operations: [] })),
   getScreenshot: vi.fn(async () => ({
     nodeId: null,
     width: 10,
@@ -159,6 +160,9 @@ describe('createEvidenceMcpServer', () => {
     expect(tools.map(({ name }) => name).sort()).toEqual(
       Object.values(TOOL_NAMES).sort(),
     );
+    expect(
+      tools.find(({ name }) => name === TOOL_NAMES.modelOperation)?.annotations,
+    ).toMatchObject({ readOnlyHint: true });
     expect(
       tools.find(({ name }) => name === TOOL_NAMES.inspectContextMap)
         ?.annotations,

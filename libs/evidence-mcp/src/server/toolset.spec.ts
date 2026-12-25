@@ -94,6 +94,7 @@ const createClient = (
     },
     summary: { contracts: 1, fulfillments: 1, entities: 0, rules: 0 },
   })),
+  getModelOperation: vi.fn(async () => ({ operations: [] })),
   getScreenshot: vi.fn(async () => ({
     nodeId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     width: 320,
@@ -1184,6 +1185,7 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.appState,
       TOOL_NAMES.domainModel,
       TOOL_NAMES.modelHistory,
+      TOOL_NAMES.modelOperation,
       TOOL_NAMES.batchPreflight,
       TOOL_NAMES.screenshot,
       TOOL_NAMES.stageGate,
@@ -1363,6 +1365,7 @@ describe('createEvidenceTools', () => {
       | 'getAppState'
       | 'getDomainModel'
       | 'getModelHistory'
+      | 'getModelOperation'
       | 'getScreenshot'
       | 'commitOperator'
       | 'readModelDiagnostics'

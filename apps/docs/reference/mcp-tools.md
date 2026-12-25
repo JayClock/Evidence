@@ -32,6 +32,7 @@ covers:
 | `search_model_entities`          | 用 `query` 模糊匹配 key、英文 name 或中文 label，按 `category`、`kind`、`contextRef` 筛选。返回简要对象及 UUID，`total` 是截断前的匹配数，`limit` 默认 20、最大 100。                          |
 | `get_domain_model`               | 返回实体、关系、规则和故事。指定 `contextRef` 时只保留以该上下文为主或步骤引用该上下文实体的故事，保留这些故事的完整定义。可用 `includeRules: false` 或 `includeStories: false` 省略对应集合。 |
 | `get_model_history`              | 返回当前会话的算子事务摘要，最新优先，`limit` 默认 20、最大 100。可设 `includeBaselineDiff: true` 查看模型差异；没有会话基线时差异为 `null`，不读取 Git 历史。                                 |
+| `get_model_operation`            | 核对工作区 MCP 写入结果。传 `operationId` 核对指定操作，省略则列出待核对的近期操作。已提交有持久证据；未知不表示成功或失败，不应重放。记录保留 24 小时。                                       |
 
 ### 2. 模型诊断与 API 预览（只读）
 

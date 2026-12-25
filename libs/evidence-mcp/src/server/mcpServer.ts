@@ -18,6 +18,13 @@ import {
 } from './toolset.js';
 import { caughtToolFailure, toolFailure } from './toolRecovery.js';
 
+import {
+  operationMetadata,
+  operationMetadataSchema,
+  MODEL_OPERATION_TOOL,
+  type OperationMetadata,
+} from './operationRecovery.js';
+
 const toCallToolResult = (
   operation: string,
   result: EvidenceToolResult,
@@ -83,12 +90,32 @@ export const createEvidenceMcpServer = (
         inputSchema: z.looseObject({}),
         annotations: tool.annotations,
       },
-      async (input: Record<string, unknown>) => {
+      async (input: Record<string, unknown>, extra) => {
         try {
-          return toCallToolResult(
-            tool.name,
-            await tool.run(tool.inputSchema.parse(input)),
-          );
+          const args = tool.inputSchema.parse(input);
+          if (
+            tool.annotations.readOnlyHint &&
+            tool.name !== MODEL_OPERATION_TOOL
+          )
+            return toCallToolResult(tool.name, await tool.run(args));
+          const context: OperationMetadata = {
+            input: operationMetadataSchema.parse(
+              extra._meta?.['evidence/modelOperation'],
+            ),
+            signal: extra.signal,
+          };
+          return await operationMetadata.run(context, async () => {
+            const result = await tool.run(args);
+            const reply = toCallToolResult(tool.name, result);
+            if (tool.name === MODEL_OPERATION_TOOL)
+              reply.structuredContent = result.value as Record<string, unknown>;
+            else if (context.evidence)
+              reply.structuredContent = {
+                ...reply.structuredContent,
+                operation: context.evidence,
+              };
+            return reply;
+          });
         } catch (error) {
           return errorResult(tool.name, error);
         }

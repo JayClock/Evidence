@@ -323,6 +323,7 @@ it('expires a tool approval when its cancellation arrives on a separate MCP conn
       result: {
         isError: true,
         structuredContent: {
+          operation: { status: 'cancelled', reason: 'CANCELLED' },
           error: {
             code: 'request.cancelled',
             reason: 'cancelled',

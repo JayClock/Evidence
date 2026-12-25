@@ -35,6 +35,8 @@ import {
   searchModelEntities,
   storyInspectionParameters,
 } from './modelQueries.js';
+import type { McpOperationEvidence } from '../types.js';
+import { McpWriteOutcomeUnknownError } from './operationRecovery.js';
 import {
   projectWriteOutcome,
   writtenStoryIds,
@@ -106,6 +108,7 @@ export interface ModelToolPorts {
   commitOperator: (request: ModelPatchRequest) => Promise<
     ModelPatchResult & {
       revision?: number;
+      operation?: McpOperationEvidence;
       receipt?: ModelWriteReceipt;
     }
   >;
@@ -454,6 +457,19 @@ export const createModelTools = (
             baseline: document,
           });
           if (!result.success) {
+            if (result.operation && result.operation.status !== 'rejected')
+              return {
+                text: `${result.error}\n${JSON.stringify(result.operation)}`,
+                value: result,
+                isError: true,
+                failure: toolFailure(def.name, {
+                  ...result,
+                  code:
+                    result.operation.status === 'cancelled'
+                      ? 'request.cancelled'
+                      : result.code,
+                }),
+              };
             const repairHint =
               command.operator === 'grow_fulfillment'
                 ? fulfillmentRepairHint(document, result)
@@ -469,6 +485,24 @@ export const createModelTools = (
               isError: true,
               failure: toolFailure(def.name, result),
             };
+          }
+          if (result.operation?.status === 'unknown') {
+            // A local session receipt is not proof of a durable write.
+            const { operatorResult, receipt, ...pending } = result;
+            const staged = result.operation.reason === 'STAGED';
+            const value = {
+              ...operatorResult,
+              ...pending,
+              ...projectWriteOutcome(
+                staged && receipt
+                  ? { ...receipt, saveStatus: 'staged' }
+                  : undefined,
+                'post-save',
+                undefined,
+              ),
+              saveStatus: staged ? 'staged' : 'unknown',
+            };
+            return { text: JSON.stringify(value), value };
           }
           const { operatorResult, receipt, ...commit } = result;
           const changed = commit.appliedCommands.length > 0;
@@ -546,6 +580,10 @@ export const createModelTools = (
           };
           return { text: JSON.stringify(value, null, 2), value };
         } catch (error) {
+          if (error instanceof McpWriteOutcomeUnknownError) {
+            const value = { error: error.message, operationStatus: 'unknown' };
+            return { text: JSON.stringify(value), value, isError: true };
+          }
           const failure = caughtToolFailure(def.name, error);
           return {
             text: `未取得算子结果：${failure.message}`,

@@ -23,7 +23,9 @@ export async function startEvidenceMcpHttp({
   handleRequest,
   ownsSessionToken,
   onConnectionChange,
+  recovery = false,
 }: {
+  recovery?: boolean;
   handleRequest: (
     request: EvidenceMcpAppRequest,
     context: McpBridgeContext,
@@ -74,14 +76,19 @@ export async function startEvidenceMcpHttp({
       enableJsonResponse: true,
     });
     const mcp = createEvidenceMcpServer({
-      appClient: createMcpRequestClient((request) =>
-        global
-          ? handleRequest(request, context)
-          : handleRequest(request, context, currentCall.getStore()),
+      appClient: createMcpRequestClient(
+        global && !recovery
+          ? (request) => handleRequest(request, context)
+          : (request, signal) =>
+              handleRequest(request, context, currentCall.getStore() ?? signal),
+        recovery,
       ),
     });
     const owned = new Set<string>();
+    const globalCalls = new Set<AbortController>();
     const close = () => {
+      for (const controller of globalCalls) controller.abort();
+      globalCalls.clear();
       for (const key of owned) {
         calls.get(key)?.abort();
         calls.delete(key);
@@ -93,21 +100,25 @@ export async function startEvidenceMcpHttp({
     void (async () => {
       try {
         await mcp.connect(transport);
-        if (!global) {
+        if (!global || recovery) {
           const dispatch = transport.onmessage!;
           const keyFor = (id: RequestId) => `${bearer}:${typeof id}:${id}`;
           transport.onmessage = (message, extra) => {
             if (isJSONRPCRequest(message) && message.method === 'tools/call') {
               const key = keyFor(message.id);
-              if (calls.has(key))
+              if (!global && calls.has(key))
                 throw Error('Duplicate active MCP request ID');
               const controller = new AbortController();
-              calls.set(key, controller);
-              owned.add(key);
+              if (global) globalCalls.add(controller);
+              else {
+                calls.set(key, controller);
+                owned.add(key);
+              }
               currentCall.run(controller.signal, dispatch, message, extra);
               return;
             }
             if (
+              !global &&
               isJSONRPCNotification(message) &&
               message.method === 'notifications/cancelled'
             ) {

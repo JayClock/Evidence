@@ -122,6 +122,33 @@ const setup = () => {
   return { sensors, session, client, run, full, story };
 };
 
+it('does not promote a local session receipt when durable operation evidence is unknown', async () => {
+  const { session, client, run, story, sensors } = setup();
+  client.commitOperator.mockImplementationOnce(async (request) => {
+    const { result } = session.commitPatch(request, 5, 'agent');
+    expect(result.receipt?.saveStatus).toBe('saved');
+    return {
+      ...result,
+      operation: {
+        operationId: 'in-flight',
+        status: 'unknown',
+        reason: 'COMMIT_EVIDENCE_MISSING',
+      },
+    };
+  });
+  const result = await run(TOOL_NAMES.upsert_stories, {
+    stories: [{ kind: 'fulfillment', story }],
+  });
+  expect(result.value).toMatchObject({
+    saveStatus: 'unknown',
+    checkStatus: 'unavailable',
+    replay: { status: 'unverified' },
+    agentConclusion: expect.stringContaining('未确认写入结果'),
+  });
+  expect(result.text).not.toContain('"saved"');
+  expect(sensors).not.toHaveBeenCalled();
+});
+
 it('rechecks through a fresh registry without writing or accepting fabricated, stale or unrelated evidence', async () => {
   const { sensors, run, full, story, client } = setup();
   const report = buildSensorReport({});
