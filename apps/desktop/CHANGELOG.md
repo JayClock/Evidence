@@ -1,3 +1,21 @@
+## 0.1.0-rc.5 (2026-12-25)
+
+### 安装
+
+- 桌面版内置 `@evidence-modeling/cli@0.1.0-rc.3`，无需克隆仓库或另装 CLI。下载后可用 `SHA256SUMS.txt` 校验文件。
+- macOS 仅支持 Apple Silicon。打开 DMG，将 Evidence Modeling 拖入“应用程序”。本版使用临时签名，未经 Apple 公证，首次打开时系统可能阻止启动。
+- Windows x64 请运行 `Setup.exe`。安装包未使用发布者证书签名，SmartScreen 可能提示未知发布者。
+- Linux x64 请按发行版选择 DEB 或 RPM。
+
+### 建模与回放
+
+- 按业务名称定位故事和旅程。重命名前可预览受影响的引用，确认后一次更新。
+- 通过 MCP 批量建模时，可先执行只读检查。回放时可追踪旅程中断的位置和由此产生的履约缺口。
+
+### 协议变更
+
+- 自行集成应用服务的客户端需升级到协议 3.0。请用 `story.read` 替代 `story.project`，从 `workspace.snapshot` 读取流程列表，从 `delivery.preview` 获取交付就绪状态。
+
 ## 0.1.0-rc.4 (2026-12-25)
 
 ### 🚀 Features
