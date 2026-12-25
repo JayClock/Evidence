@@ -239,8 +239,8 @@ the cached VitePress build; `DOCS_BASE` is part of its cache key. Run `pnpm knip
 for an optional unused-code report.
 
 `nx.json` holds common cache and dependency defaults. CI runs `nx sync:check`
-for TypeScript references, then runs `pnpm schemas:generate` and checks for
-changed, missing or untracked schemas. Each project runs the shared generator in `libs/evidence-schema/scripts/` against its own compiled artifacts.
+for TypeScript references, then runs `nx affected -t generate-schemas` and checks for
+changed, missing or untracked schemas. Each affected project runs the shared generator in `libs/evidence-schema/scripts/` against its own compiled artifacts.
 
 ## Story-first desktop workbench
 
