@@ -105,7 +105,12 @@ export const deleteRelationshipMutator = (
     (relationship) => relationship.id === relationshipId,
   );
   if (index === -1)
-    fail('relationship.notFound', `unknown relationship '${relationshipId}'.`);
+    fail(
+      'relationship.notFound',
+      `unknown relationship '${relationshipId}'.`,
+      [],
+      { kind: 'relationship', reference: relationshipId },
+    );
   draft.relationships.splice(index, 1);
   return true;
 };

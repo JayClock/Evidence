@@ -210,6 +210,80 @@ describe('ACP editor runtime', () => {
       }
     },
   );
+  it('rejects direct scoped commits based on their actual changes and pinned revision', async () => {
+    const initial = createDesktopStoryFixture();
+    const [story] = initial.stories;
+    const journey = {
+      type: 'journey' as const,
+      id: 'delivery-journey',
+      title: story.title,
+      rootStoryId: story.id,
+      prerequisiteBindings: [],
+      roleBindings: [],
+    };
+    initial.journeys.push(journey);
+    const { runtime, fake, token, patches } = setup(
+      {},
+      { document: initial, revision: 4 },
+    );
+    try {
+      fake.prompt.mockImplementationOnce(async () => {
+        const context = { sessionToken: token() };
+        const description = '已核对交付。';
+        const propose = (
+          command: Parameters<typeof executeOperator>[1],
+          revision = 4,
+        ) =>
+          runtime.commitMcpPatch(
+            {
+              ...commandPatch(initial, command),
+              rationale: `只改旅程 ${journey.id} 的说明`,
+            },
+            revision,
+            context,
+          );
+        expect(
+          propose({
+            operator: 'upsert_stories',
+            input: {
+              descriptions: [{ type: story.type, id: story.id, description }],
+            },
+          }),
+        ).toMatchObject({ success: false, code: 'WRITE_SCOPE_VIOLATION' });
+        expect(
+          propose({
+            operator: 'upsert_stories',
+            input: { journeys: [{ ...journey, description, tags: ['越权'] }] },
+          }),
+        ).toMatchObject({ success: false, code: 'WRITE_SCOPE_VIOLATION' });
+        expect(
+          propose(
+            {
+              operator: 'upsert_stories',
+              input: {
+                descriptions: [
+                  { type: journey.type, id: journey.id, description },
+                ],
+              },
+            },
+            3,
+          ),
+        ).toMatchObject({ success: false, code: 'WRITE_SCOPE_STALE' });
+        expect(
+          await runtime.handleMcpRead({ method: 'get_model_history' }, context),
+        ).toMatchObject({ revision: 4, transactions: [] });
+      });
+      await runtime.prompt(
+        `请修改旅程 ${journey.id} 的说明：已核对交付。`,
+        { kind: 'canvas' },
+        4,
+      );
+      expect(patches).toEqual([]);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
   it('includes the committed display names in the result of each modeling tool', async () => {
     const { runtime, fake, token, patches } = setup();
     fake.prompt.mockImplementation(async () => {
@@ -383,7 +457,7 @@ describe('ACP editor runtime', () => {
       fake.prompt.mockRejectedValueOnce(new Error('网络错误'));
       await expect(runtime.prompt('起草故事')).rejects.toThrow('网络错误');
       await runtime.prompt('重试起草');
-      await runtime.prompt('补充故事');
+      await runtime.prompt('起草另一篇故事');
       const [readOnly, attempted, first, next] = fake.prompt.mock.calls.map(
         ([sent]) => sent,
       );
@@ -636,7 +710,7 @@ describe('ACP editor runtime', () => {
       });
     });
     await runtime.prompt(
-      '改名称',
+      '修改名称',
       { kind: 'entities', nodeIds: [document.entities[0].id] },
       1,
       committed,
@@ -1964,7 +2038,7 @@ describe('ACP editor runtime', () => {
     });
     try {
       const first = expect(
-        runtime.prompt('停止', undefined, 1, committed, 'first'),
+        runtime.prompt('更新模型名称', undefined, 1, committed, 'first'),
       ).rejects.toBeInstanceOf(AgentTurnCancelledError);
       await firstStarted.promise;
       const oldToken = token();
@@ -1984,7 +2058,13 @@ describe('ACP editor runtime', () => {
       expect(committed.map(({ revision }) => revision)).toEqual([2]);
       expect(approve.mock.calls[1][0].signal.aborted).toBe(true);
 
-      const second = runtime.prompt('继续', undefined, 2, [], 'second');
+      const second = runtime.prompt(
+        '继续更新模型名称',
+        undefined,
+        2,
+        [],
+        'second',
+      );
       oldAbort.resolve();
       await nextStarted.promise;
       expect(fake.dispose.mock.invocationCallOrder[0]).toBeLessThan(
@@ -2050,7 +2130,13 @@ describe('ACP editor runtime', () => {
         await release.promise;
       });
       try {
-        const pending = runtime.prompt('核对', undefined, 1, [], 'settled');
+        const pending = runtime.prompt(
+          '更新模型名称',
+          undefined,
+          1,
+          [],
+          'settled',
+        );
         const result =
           outcome === 'completed'
             ? expect(pending).resolves.toBeUndefined()

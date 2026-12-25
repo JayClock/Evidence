@@ -168,15 +168,17 @@ describe('phase 3 control loop', () => {
     await runtime.warm();
     await runtime.prompt('初始化');
 
-    const options = captured as AcpAgentSessionOptions | null;
-
-    expect(options).not.toBeNull();
-
-    const token = options?.mcpServers
-      .flatMap((server) => ('env' in server ? server.env : []))
-      .find(({ name }) => name === MCP_BEARER_TOKEN_ENV)?.value;
-    if (!token) throw new Error('Expected a session token');
+    const currentToken = () => {
+      const token = captured?.mcpServers
+        .flatMap((server) => ('env' in server ? server.env : []))
+        .find(({ name }) => name === MCP_BEARER_TOKEN_ENV)?.value;
+      if (!token) throw new Error('Expected a session token');
+      return token;
+    };
+    const readToken = currentToken();
     agentSession.prompt = async () => {
+      // Switching from inspection to writing starts a new MCP session.
+      expect(runtime.ownsToken(readToken)).toBe(false);
       const appliedResult = await runtime.requestSessionPatch(
         {
           operator: 'upsert_entities',
@@ -198,7 +200,7 @@ describe('phase 3 control loop', () => {
           },
           baseline: before,
         },
-        token,
+        currentToken(),
       );
       expect(appliedResult.success).toBe(true);
     };
@@ -218,7 +220,7 @@ describe('phase 3 control loop', () => {
 
     const sensorResult = await runtime.handleMcpRead(
       { method: 'run_sensors' },
-      { sessionToken: token },
+      { sessionToken: currentToken() },
     );
 
     expect(sensorResult).toMatchObject({

@@ -15,6 +15,10 @@ covers:
 
 当桌面工作台打开某项目时，内置 Pi、ACP CLI 以及通过 MCP 连接的外部客户端（Cursor、Claude Desktop）共用同一套 MCP 工具表面。连接后应先执行 `tools/list` 核对当前版本的工具 Schema，仅在要确认当前工作区时调用 `get_app_state`，读取当前选区直接用 `get_focus_context`。
 
+## 处理工具拒绝
+
+当 `isError` 为 `true` 时，先读 `structuredContent.error` 中的错误码 `code`、原因 `reason`、可选目标 `target` 和建议动作 `actions`。例如，更新的关系不存在时，先查询并核实关系 ID；不要自动改为新建。需要审核时请用户确认，提交结果未知时先核对保存状态。内置助手会阻止同一回合内第三次等价的失败尝试；取得新依据或修正参数后再操作。
+
 ## 工具分类清单
 
 ### 1. 画布、模型与会话（只读）
@@ -40,15 +44,28 @@ covers:
 | `list_domain_stories`         | 查看领域生命周期和操作步骤，可按 `contextRef` 筛选。                                                                                                                                                         |
 | `get_implementation_context`  | 按切片键、操作、流程与调用实例或义务查阅能力和任务。`frontend` 查字段责任、角色可读结果与后续操作，`backend` 查服务规则，`testing` 查 HTTP 义务，`full` 查完整卡。                                           |
 | `match_business_archetype`    | 根据业务材料给出内置业务范式、履约模式、命中依据与待确认问题。                                                                                                                                               |
-| `inspect_story`               | 不传 `storyId` 时列出故事摘要、分叉树和问题计数；传入时返回原始故事、解析后的步骤和前提数据以及诊断。可用 `includeResolvedSteps: false` 或 `includeDrift: false` 跳过对应计算。                              |
+| `search_model_flows`          | 按标题、稳定 ID、关键词、所属上下文或关联故事检索履约故事、分叉、旅程、领域故事和查阅故事。返回有界候选，不回放或编译交付产物。                                                                              |
+| `inspect_story`               | 用 `storyId` 和 `type` 精确读取候选。领域故事、查阅故事返回原始记录；履约故事和旅程可读取解析步骤。兼容只传 ID 或省略 ID 的原有目录行为。                                                                    |
 | `evaluate_rule_or_scenario`   | `mode: 'rule'` 通过 `ruleId` 查看规则 AST 和输入引用，也可传以规则绑定为键的 `inputs` 试算；规则绑定业务时钟时需提供 `asOf`。`mode: 'scenario'` 只接收 `storyId`，在内存中试跑故事并返回各步的规则结果和值。 |
 | `scan_model_health`           | 检查权责、异常处置、标的物与跨合同协作，发现项不阻塞保存或交付。                                                                                                                                             |
-| `run_sensors`                 | 运行一致性和关键数据传感器。全图检查省略 `scope` 或传 `null`；指定范围时传独立上下文的业务键或 UUID。`includeKeyDataDetails: true` 附带同一轮检查的待决项和派生明细。                                        |
+| `run_sensors`                 | 运行一致性和关键数据传感器。全图检查省略 `scope` 或传 `null`；指定范围时传独立上下文的业务键或 UUID。`includeKeyDataDetails: true` 附带待决项和派生明细。也可只传当前写入的 `receiptId` 重查，不再次写入。   |
 | `run_stage_gate`              | 判定已保存模型是否满足 `api` 阶段门禁。                                                                                                                                                                      |
 | `get_api_diff`                | 比对当前画布与会话基线的 API 增量，可传 `proposedPatches` 试算，或设 `refreshSensors: true` 先刷新传感器。不会写入模型或确认基线。                                                                           |
 | `get_api_topology`            | 返回已选 API 的上下文归属、业务路径和跨上下文依赖；不同于业务上下文地图。                                                                                                                                    |
 | `get_api_network_next_hops`   | 按 `roleRef` 查已选 API 的入口，或再传 `routeId` 查询读取链接与动作元数据。                                                                                                                                  |
+| `preview_flow_rename`         | 按明确的来源类型和 ID 预览标题或技术 ID 的变更，返回字段路径及 `previewRevision`。                                                                                                                           |
+| `preflight_model_operator`    | 在当前模型上预检 `operator` 和正式提交所用的 `input`。返回首个阻断项及可用的字段路径、候选或审核要求。预检不写入、不授权；提交仍会校验。                                                                     |
 | `preview_openapi_contract`    | 在内存中投影并返回 OpenAPI 3.1 契约，不写入交付文件。                                                                                                                                                        |
+
+#### 从业务名称找到故事或旅程
+
+- 只知道中文名称：调用 `search_model_flows`，例如 `{"query":"财务核算全程","type":"journey"}`。不确定类型就省略 `type`。可按 `contextRef`（上下文 key 或 UUID）缩小范围，旅程按根故事的上下文筛选。
+- 知道稳定 ID：用 `{"type":"journey","id":"finance-flow"}` 精确查找。`id` 不与 `query` 同传；ID 不存在时不会改用近似记录。用 `{"relatedStoryId":"payment","limit":10}` 查看关联分叉、下游故事和旅程，不必展开回放。
+- `status` 为 `exact` 表示唯一精确命中，`ambiguous` 表示多个精确命中；没有精确命中时，`suggestions` 按命中字段和原因列出关键词或近似候选。省略 `query` 和 `id` 得到 `directory`。未命中时核对范围；若有 `next`，可按其参数查看目录或上下文地图。
+- 结果包含 `total`、`truncated` 和 `candidates`。每页默认 20 条，最多 100 条；有截断时可缩小范围或按 `next` 查看下一页。模型修订或查询条件变更后从首页开始，不把第一页或第一条当作唯一对象。分叉来源和关联旅程来自模型声明，不代表已通过回放。
+- 候选的 `read` 给出精确读取参数，例如 `inspect_story` 的 `{"type":"journey","storyId":"finance-flow","includeResolvedSteps":false,"includeDrift":false}`。`type` 可为 `story`、`journey`、`domainStory` 或 `readStory`。履约故事和旅程需展开时可启用 `includeResolvedSteps`；履约故事需查看诊断时可启用 `includeDrift`。检索只用于定位，不授权改写。
+
+内置助手定向修改时，请在当前指令中写明类型、完整名称或 ID，以及要改的字段。目标不明确时先确认，不按当前选区或最近一次查询决定。仅更新说明时向 `upsert_stories` 传 `{"descriptions":[{"type":"journey","id":"finance-flow","description":"复核不重复确认收入。"}]}`。这里使用模型记录自身的 `type`；`description: null` 清空说明。提交时再次检查修订和实际差异，多目标修改须明确列出并一次提交。
 
 ### 3. 对象、关系与履约组织算子（写入）
 
@@ -56,7 +73,7 @@ covers:
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | 模型生长     | `grow_domain`、`grow_contract`、`grow_fulfillment`、`trace_evidence`                                                              |
 | 对象与关系   | `upsert_entities`、`delete_entities`、`upsert_relationships`、`delete_relationships`                                              |
-| 故事与规则   | `upsert_stories`、`delete_stories`、`mutate_rules`                                                                                |
+| 故事与规则   | `upsert_stories`、`delete_stories`、`rename_flow`、`mutate_rules`                                                                 |
 | 模型资料     | `update_model_manifest`                                                                                                           |
 | 审阅与变化点 | `record_assumptions`、`resolve_assumptions`、`upsert_dispute_playbacks`、`spawn_variation_story`、`roleify_and_invert_dependency` |
 
@@ -67,6 +84,8 @@ covers:
 用 `trace_evidence` 从现有凭证追溯请求、前序确认、支撑凭证、边界能力与字段来源。`supportingEvidences[].anchorRef` 可在同一批中覆盖默认锚点，`completionRules` 可为请求绑定完成判断。已经显式连线的支撑凭证不再自动挂到锚点；如果两条边都需要，记得在锚点的 `tracesTo` 中也声明引用。
 
 自研聚合使用 `grow_domain`。用 `upsert_stories` 一次提交故事、演练数据、旅程、假设与争议举证。首条故事如用到合同或渠道的领域标的，在 `fixtures` 中预置，并让相关步骤在 `basedOn` 引用该 fixture 的 ID。这五个写工具返回 `sensorBlockers` 摘要。
+
+修改显示标题时，用 `preview_flow_rename` 的 `{ "rename": { "source": { "kind": "journey", "id": "finance" }, "mode": "title", "newTitle": "财务全程" } }`，不会改变 ID。只有确实要迁移技术 ID 时才用 `mode: "id"` 和 `newId`。核对影响并确认后，把预览返回的 `rename` 和 `previewRevision` 原样提交给 `rename_flow`；模型有变化时重新预览。一次撤销可恢复本次模型变更。外部链接、脚本、集成和历史产物不迁移，请另行核对。
 
 通用编辑使用数组。以下 `upsert_entities` 入参在一次事务内修改单张报价单的名称和备注。
 

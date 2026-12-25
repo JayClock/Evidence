@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import {
   applyModelPatches,
-  ModelMutationError,
+  operatorDiagnosticOf,
   prepareCommittedTransaction,
+  type OperatorDiagnostic,
   type CommittedOperatorTransaction,
   type ModelSelection,
 } from '@evidence/model-session';
@@ -32,6 +34,7 @@ import {
 } from '@evidence/api';
 import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
 import { toMcpSensorsSummary } from '../browser.js';
+import { caughtToolFailure } from '../server/toolRecovery.js';
 import {
   toMcpOpenApiContract,
   toMcpStageGateResult,
@@ -45,6 +48,7 @@ import {
   type McpPatchInput,
   type McpPatchResult,
 } from '../types.js';
+import { writtenStoryIds, type ModelWriteReceipt } from '../writeOutcomes.js';
 
 export interface McpSessionSnapshot {
   readonly document: DomainModelDocument;
@@ -107,20 +111,35 @@ export function createInProcessMcpSession(options: SessionOptions) {
   let batching = false;
   let closed = false;
   const history: CommittedOperatorTransaction[] = [];
+  // Revision numbers can be reused after a review rollback. The receipt ID
+  // identifies the exact snapshot without retaining historical documents.
+  const receipts = new Map<string, ModelWriteReceipt>();
+  let currentReceiptId: string | undefined;
   const requireSnapshot = () => {
     if (!snapshot)
       throw new EvidenceMcpError('NO_ACTIVE_PROJECT', '当前画布尚未同步。');
     return snapshot;
   };
-  const rejected = (error: string, code?: string): McpSessionCommit => ({
+  const rejected = (
+    error: string,
+    code?: string,
+    diagnostic?: OperatorDiagnostic,
+    target?: Extract<McpPatchResult, { success: false }>['target'],
+  ): McpSessionCommit => ({
     result: {
       success: false,
       error,
       ...(code && { code }),
+      ...(diagnostic && { diagnostic }),
+      ...(target && { target }),
       revision: snapshot?.revision ?? 0,
       undoable: false,
       diagnostics: [
-        { severity: 'block', code: code ?? 'PATCH_REJECTED', message: error },
+        {
+          severity: 'block',
+          code: code ?? 'PATCH_REJECTED',
+          message: error,
+        },
       ],
     },
   });
@@ -128,9 +147,16 @@ export function createInProcessMcpSession(options: SessionOptions) {
     request: McpPatchInput,
     expectedRevision: number,
     source: 'agent' | 'mcp' = 'mcp',
+    validateOnly = false,
+    validateChanges?: (
+      before: DomainModelDocument,
+      after: DomainModelDocument,
+    ) => { error: string; code: string } | undefined,
   ): McpSessionCommit {
     if (!snapshot || snapshot.revision !== expectedRevision)
-      return rejected('画布修订版本已变化，请重试。');
+      return rejected('画布修订版本已变化，请重试。', 'transaction.stale', {
+        code: 'transaction.stale',
+      });
     try {
       const prepared = prepareCommittedTransaction(
         snapshot.document,
@@ -139,6 +165,20 @@ export function createInProcessMcpSession(options: SessionOptions) {
         options.maintainReads,
       );
       const { transaction, document, operatorResult } = prepared;
+      const rejection = validateChanges?.(snapshot.document, document);
+      if (rejection) return rejected(rejection.error, rejection.code);
+      if (validateOnly)
+        return {
+          result: {
+            success: true,
+            revision: snapshot.revision,
+            undoable: false,
+            diagnostics: [],
+            appliedCommands: [],
+            createdIds: [],
+            createdEntities: [],
+          },
+        };
       const diagnostics = strictValidateDomainModel(document).issues.map(
         (issue) => ({
           severity: 'block' as const,
@@ -147,6 +187,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
         }),
       );
       const changes: NonNullable<McpPatchResult['changes']>[number][] = [];
+      let receipt: ModelWriteReceipt | undefined;
       if (transaction) {
         const diff = diffDomainModels(snapshot.document, document);
         for (const [kind, items] of [
@@ -160,12 +201,25 @@ export function createInProcessMcpSession(options: SessionOptions) {
         snapshot = { ...snapshot, document, revision: snapshot.revision + 1 };
         history.push(transaction);
         report = undefined;
+        const receiptId = randomUUID();
+        currentReceiptId = receiptId;
+        receipt = Object.freeze({
+          receiptId,
+          modelId: document.manifest.id,
+          operator: request.operator,
+          submittedRevision: snapshot.revision,
+          targetStoryIds: Object.freeze(writtenStoryIds(request.command)),
+          saveStatus: batching && source === 'agent' ? 'staged' : 'saved',
+        });
+        receipts.set(receiptId, receipt);
+        if (receipts.size > 128) receipts.delete(receipts.keys().next().value!);
       }
       return {
         transaction: transaction ?? undefined,
         result: {
           success: true,
           revision: snapshot.revision,
+          ...(receipt && { receipt }),
           undoable: !!transaction,
           diagnostics,
           appliedCommands: transaction ? [transaction.operator] : [],
@@ -176,11 +230,18 @@ export function createInProcessMcpSession(options: SessionOptions) {
         },
       };
     } catch (error) {
-      if (source === 'mcp' && error instanceof DomainModelValidationError)
-        return rejected('OPERATION_FAILED', 'OPERATION_FAILED');
+      const { message, code, target } = caughtToolFailure(
+        request.operator,
+        error,
+      );
+      const diagnostic = operatorDiagnosticOf(error);
+      const redact =
+        source === 'mcp' && error instanceof DomainModelValidationError;
       return rejected(
-        error instanceof Error ? error.message : '模型补丁提交失败。',
-        error instanceof ModelMutationError ? error.code : undefined,
+        redact ? 'OPERATION_FAILED' : message,
+        diagnostic?.code ?? code,
+        diagnostic,
+        target,
       );
     }
   }
@@ -213,13 +274,18 @@ export function createInProcessMcpSession(options: SessionOptions) {
       signal,
     });
     const checked = captured
-      ? { ...outcome.report, documentRevision: captured.revision }
+      ? {
+          ...outcome.report,
+          documentRevision:
+            outcome.report.documentRevision ?? captured.revision,
+        }
       : outcome.report;
     if (
       !closed &&
       !signal?.aborted &&
       sequence === runSequence &&
-      snapshot === captured
+      snapshot === captured &&
+      (!captured || checked.documentRevision === captured.revision)
     ) {
       report = checked;
       if (!batching) options.publishReport?.(checked);
@@ -299,6 +365,15 @@ export function createInProcessMcpSession(options: SessionOptions) {
       signal?: AbortSignal,
     ): Promise<McpDiagnosticResult> {
       signal?.throwIfAborted();
+      if (request.method === 'preflight_model_operator')
+        return {
+          value: commitPatch(
+            request.request,
+            requireSnapshot().revision,
+            'mcp',
+            true,
+          ).result,
+        };
       if (request.method === 'get_implementation_context') {
         const { document, revision } = requireSnapshot();
         const resolved = options.implementationSnapshot?.(document, revision);
@@ -313,6 +388,38 @@ export function createInProcessMcpSession(options: SessionOptions) {
         );
         signal?.throwIfAborted();
         return { value };
+      }
+      if (request.method === 'run_sensors' && request.receiptId !== undefined) {
+        const { receiptId } = request;
+        const receipt = receipts.get(receiptId);
+        if (!receipt)
+          return { value: null, receiptUnavailable: 'receipt-not-found' };
+        if (receiptId !== currentReceiptId)
+          return {
+            value: null,
+            receipt,
+            receiptUnavailable: 'receipt-superseded',
+          };
+        const captured = snapshot;
+        try {
+          const { report: checked } = await runSensors(undefined, signal);
+          signal?.throwIfAborted();
+          return {
+            value: checked,
+            receipt,
+            ...(captured !== snapshot && {
+              receiptUnavailable: 'receipt-superseded',
+            }),
+          };
+        } catch {
+          signal?.throwIfAborted();
+          return {
+            value: null,
+            receipt,
+            receiptUnavailable:
+              captured === snapshot ? 'check-error' : 'receipt-superseded',
+          };
+        }
       }
       if (request.method === 'run_sensors') {
         const outcome = await runSensors(
@@ -403,6 +510,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
     beginBatch() {
       if (batching) throw new Error('已有正在写入的审阅轮次。');
       const previous = requireSnapshot();
+      const previousReceiptId = currentReceiptId;
       const previousReport = report;
       const previousLength = history.length;
       batching = true;
@@ -410,6 +518,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
         batching = false;
         if (!accepted && !closed) {
           snapshot = previous;
+          currentReceiptId = previousReceiptId;
           history.length = previousLength;
           report = previousReport;
           runSequence++;
@@ -424,6 +533,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
         ...next,
         baseDocument: snapshot?.baseDocument ?? next.baseDocument,
       });
+      currentReceiptId = undefined;
       history.length = 0;
       report = undefined;
     },
@@ -432,6 +542,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
       snapshot = undefined;
       report = undefined;
       history.length = 0;
+      receipts.clear();
     },
   };
 }

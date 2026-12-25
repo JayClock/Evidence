@@ -18,6 +18,7 @@ import type {
   ImplementationQuery,
   JsonPatchOperation,
 } from '@evidence/schema';
+import type { CheckFailure, ModelWriteReceipt } from './writeOutcomes.js';
 
 /** Stable failure reasons a bridge call can report. */
 export type EvidenceMcpErrorCode =
@@ -99,6 +100,7 @@ export interface McpScreenshot {
 export type McpPatchInput = ModelPatchRequest;
 
 export type McpPatchResult = ModelPatchResult & {
+  receipt?: ModelWriteReceipt;
   revision: number;
   undoable: boolean;
   diagnostics: readonly McpSensorIssue[];
@@ -203,10 +205,12 @@ export type EvidenceMcpAppRequest =
 
 export type McpDiagnosticRequest =
   | ({ method: 'get_implementation_context' } & ImplementationQuery)
+  | { method: 'preflight_model_operator'; request: McpPatchInput }
   | {
       method: 'run_sensors';
       scope?: string;
       includeKeyDataDetails?: boolean;
+      receiptId?: string;
     }
   | {
       method: 'get_api_diff';
@@ -216,6 +220,8 @@ export type McpDiagnosticRequest =
 
 export interface McpDiagnosticResult {
   value: unknown;
+  receipt?: ModelWriteReceipt;
+  receiptUnavailable?: CheckFailure;
 }
 
 export type EvidenceMcpAppResult =

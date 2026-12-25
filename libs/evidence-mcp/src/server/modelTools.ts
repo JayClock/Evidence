@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  DomainModelValidationError,
+  type ToolFailure,
   deriveStoryStepInputs,
   isChannelEvidence,
   isContractContext,
@@ -14,7 +14,6 @@ import {
   EntityRefSchema,
   findEntityByRef,
   operatorContracts,
-  ModelMutationError,
   type ModelOperatorName,
   type ModelPatchRequest,
   type ModelPatchResult,
@@ -38,6 +37,18 @@ import {
 } from './modelQueries.js';
 import type { McpOperationEvidence } from '../types.js';
 import { McpWriteOutcomeUnknownError } from './operationRecovery.js';
+import {
+  projectWriteOutcome,
+  writtenStoryIds,
+  type ModelWriteReceipt,
+  type ReceiptSensorResult,
+} from '../writeOutcomes.js';
+import {
+  flowRenamePreviewTool,
+  previewFlowRenameToolName,
+} from './flowRenameTool.js';
+import { caughtToolFailure, toolFailure } from './toolRecovery.js';
+import { flowSearchTool, searchModelFlows } from './flowLookup.js';
 export type {
   ModelPatchRequest,
   ModelPatchResult,
@@ -65,8 +76,10 @@ export const MODEL_TOOL_NAMES = {
   searchModelEntities: 'search_model_entities',
   getAggregateTree: 'get_aggregate_tree',
   listDomainStories: 'list_domain_stories',
+  searchModelFlows: flowSearchTool.name,
   inspectStory: 'inspect_story',
   evaluateRuleOrScenario: 'evaluate_rule_or_scenario',
+  previewFlowRename: previewFlowRenameToolName,
   ...(Object.fromEntries(
     operatorDefinitions.map(({ name }) => [name, name]),
   ) as {
@@ -91,21 +104,13 @@ const MODEL_READ_ANNOTATIONS = {
 
 export interface ModelToolPorts {
   loadDocument: () => Promise<DomainModelDocument>;
-  readSensorBlockers?: () => Promise<{
-    blockCount: number;
-    issues: readonly unknown[];
-    unavailable?: boolean;
-    documentRevision?: number;
-    storyRehearsals?: readonly {
-      storyId: string;
-      compiledPrefixLength: number;
-      totalSteps: number;
-    }[];
-  }>;
-  commitOperator: (
-    request: ModelPatchRequest,
-  ) => Promise<
-    ModelPatchResult & { revision?: number; operation?: McpOperationEvidence }
+  readSensorBlockers?: (receiptId?: string) => Promise<ReceiptSensorResult>;
+  commitOperator: (request: ModelPatchRequest) => Promise<
+    ModelPatchResult & {
+      revision?: number;
+      operation?: McpOperationEvidence;
+      receipt?: ModelWriteReceipt;
+    }
   >;
 }
 const frontierIssue = z.object({
@@ -289,25 +294,6 @@ function stepRequirementsFor(
   };
 }
 
-function writtenStoryIds(command: OperatorCommand): Set<string> {
-  if (command.operator === 'spawn_variation_story')
-    return new Set([
-      command.input.story.id,
-      ...(command.input.journey ? [command.input.journey.id] : []),
-    ]);
-  if (command.operator !== 'upsert_stories') return new Set();
-  return new Set([
-    ...(command.input.stories ?? []).flatMap((item) =>
-      item.kind === 'fulfillment'
-        ? [item.story?.id ?? item.storyId].filter(
-            (id): id is string => id !== undefined,
-          )
-        : [],
-    ),
-    ...(command.input.journeys ?? []).map(({ id }) => id),
-  ]);
-}
-
 function pendingReviewFor(document: DomainModelDocument) {
   const assumptions = (document.assumptions ?? [])
     .filter(({ status }) => status === 'ai_assumed')
@@ -328,6 +314,7 @@ export interface ModelToolResult {
   text: string;
   value: unknown;
   isError?: boolean;
+  failure?: ToolFailure;
 }
 export interface ModelTool {
   name: (typeof MODEL_TOOL_NAMES)[keyof typeof MODEL_TOOL_NAMES];
@@ -415,6 +402,7 @@ function fulfillmentRepairHint(
 }
 
 function queryDomainContexts(
+  operation: string,
   document: DomainModelDocument,
   ref: string | undefined,
   select: (id?: string) => unknown,
@@ -432,7 +420,16 @@ function queryDomainContexts(
       )
       .map(({ id, key, label }) => ({ id, key, label }));
     const value = { error, availableDomainContexts };
-    return { text: JSON.stringify(value, null, 2), value, isError: true };
+    return {
+      text: JSON.stringify(value, null, 2),
+      value,
+      isError: true,
+      failure: toolFailure(operation, {
+        error,
+        code: 'context.notFound',
+        target: { kind: 'context', reference: ref, path: ['contextRef'] },
+      }),
+    };
   }
   const value = select(context?.id);
   return { text: JSON.stringify(value, null, 2), value };
@@ -465,6 +462,13 @@ export const createModelTools = (
                 text: `${result.error}\n${JSON.stringify(result.operation)}`,
                 value: result,
                 isError: true,
+                failure: toolFailure(def.name, {
+                  ...result,
+                  code:
+                    result.operation.status === 'cancelled'
+                      ? 'request.cancelled'
+                      : result.code,
+                }),
               };
             const repairHint =
               command.operator === 'grow_fulfillment'
@@ -473,23 +477,46 @@ export const createModelTools = (
             return {
               text:
                 `算子提交被拒绝：${result.error}` +
+                (result.diagnostic
+                  ? '\n' + JSON.stringify(result.diagnostic)
+                  : '') +
                 (repairHint ? '\n' + repairHint : ''),
               value: repairHint ? { ...result, repairHint } : result,
               isError: true,
+              failure: toolFailure(def.name, result),
             };
           }
           if (result.operation?.status === 'unknown') {
-            const { operatorResult, ...staged } = result;
+            // A local session receipt is not proof of a durable write.
+            const { operatorResult, receipt, ...pending } = result;
+            const staged = result.operation.reason === 'STAGED';
             const value = {
               ...operatorResult,
-              ...staged,
-              saveStatus:
-                result.operation.reason === 'STAGED' ? 'staged' : 'unknown',
-              checkStatus: 'unavailable',
+              ...pending,
+              ...projectWriteOutcome(
+                staged && receipt
+                  ? { ...receipt, saveStatus: 'staged' }
+                  : undefined,
+                'post-save',
+                undefined,
+              ),
+              saveStatus: staged ? 'staged' : 'unknown',
             };
             return { text: JSON.stringify(value), value };
           }
-          const { operatorResult, ...commit } = result;
+          const { operatorResult, receipt, ...commit } = result;
+          const changed = commit.appliedCommands.length > 0;
+          const save: ModelWriteReceipt = {
+            ...(receipt ?? {
+              modelId: document.manifest.id,
+              operator: command.operator,
+              submittedRevision: commit.revision ?? null,
+              targetStoryIds: changed ? writtenStoryIds(command) : [],
+            }),
+            saveStatus: changed
+              ? (receipt?.saveStatus ?? 'saved')
+              : 'unchanged',
+          };
           const growth =
             def.name === 'grow_contract' || def.name === 'grow_fulfillment';
           const anchor =
@@ -499,14 +526,19 @@ export const createModelTools = (
           const storyWrite =
             def.name === 'upsert_stories' ||
             def.name === 'spawn_variation_story';
+          const check = async (): Promise<ReceiptSensorResult | undefined> => {
+            try {
+              const report = await ports.readSensorBlockers?.(save.receiptId);
+              return storyWrite && report && 'issues' in report
+                ? withRehearsalHints(report, document)
+                : report;
+            } catch {
+              return { unavailableReason: 'check-error' };
+            }
+          };
           const [sensorBlockers, stepRequirements, pendingReview] =
             await Promise.all([
-              ports
-                .readSensorBlockers?.()
-                .then((report) =>
-                  storyWrite ? withRehearsalHints(report, document) : report,
-                )
-                .catch(() => ({ unavailable: true })),
+              check(),
               anchor || (growth && commit.createdIds.length)
                 ? ports
                     .loadDocument()
@@ -525,60 +557,10 @@ export const createModelTools = (
                     .catch(() => undefined)
                 : undefined,
             ]);
-          const report =
-            sensorBlockers && 'blockCount' in sensorBlockers
-              ? sensorBlockers
-              : undefined;
-          const stale =
-            report?.documentRevision !== undefined &&
-            report.documentRevision !== commit.revision;
-          const checkStatus =
-            stale || !report
-              ? 'unavailable'
-              : report.blockCount > 0
-                ? 'blocked'
-                : report.unavailable
-                  ? 'unavailable'
-                  : 'no-blockers';
-          const ids = writtenStoryIds(command);
-          const rehearsals =
-            commit.revision === undefined ||
-            report?.documentRevision !== commit.revision ||
-            report.unavailable ||
-            checkStatus !== 'no-blockers'
-              ? []
-              : (report.storyRehearsals ?? []).flatMap(
-                  ({ storyId, compiledPrefixLength, totalSteps }) =>
-                    ids.has(storyId) &&
-                    totalSteps > 0 &&
-                    compiledPrefixLength === totalSteps
-                      ? [
-                          {
-                            storyId,
-                            totalSteps,
-                            documentRevision: commit.revision,
-                            kind: 'offline-replay',
-                          },
-                        ]
-                      : [],
-                );
           const value = {
             ...operatorResult,
             ...commit,
-            saveStatus: 'saved',
-            checkStatus,
-            ...(sensorBlockers && {
-              sensorBlockers: stale
-                ? { unavailable: true }
-                : report
-                  ? {
-                      blockCount: report.blockCount,
-                      issues: report.issues,
-                      ...(report.unavailable && { unavailable: true }),
-                    }
-                  : sensorBlockers,
-            }),
-            ...(rehearsals.length && { rehearsals }),
+            ...projectWriteOutcome(save, 'post-save', sensorBlockers),
             ...(def.name === 'grow_contract' && {
               fulfillmentHint:
                 '从 fulfillmentRefs 选取同组 partyRoleRefs，按 contractContextRef 分组，每组一次 grow_fulfillment。独立请求放入 fulfillmentPairs，违约处置放入同级 breachOutcomes。请求与确认由双方分别负责。fulfillmentAction 仅填请求，callbackRoleRefs 仅供第三方回调。completionRule 默认绑定 request 和集合 confirmations。使用单条确认别名时声明完整 bindings，ref 指向确认 key。确认之间的 tracesTo 会形成确认链，独立义务的前置核验用规则绑定同笔上游凭证。' +
@@ -598,25 +580,16 @@ export const createModelTools = (
           };
           return { text: JSON.stringify(value, null, 2), value };
         } catch (error) {
-          const message = error instanceof Error ? error.message : '未知原因';
           if (error instanceof McpWriteOutcomeUnknownError) {
-            const value = { error: message, operationStatus: 'unknown' };
+            const value = { error: error.message, operationStatus: 'unknown' };
             return { text: JSON.stringify(value), value, isError: true };
           }
-          const issue =
-            error instanceof z.ZodError ? error.issues[0] : undefined;
-          const code =
-            error instanceof ModelMutationError
-              ? error.code
-              : error instanceof DomainModelValidationError
-                ? error.issues[0]?.code
-                : issue?.code === 'custom'
-                  ? (issue.params?.['validationCode'] ?? issue.code)
-                  : issue?.code;
+          const failure = caughtToolFailure(def.name, error);
           return {
-            text: `算子未执行：${message}`,
-            value: { error: message, code },
+            text: `未取得算子结果：${failure.message}`,
+            value: { error: failure.message, code: failure.code },
             isError: true,
+            failure,
           };
         }
       },
@@ -664,7 +637,16 @@ export const createModelTools = (
         const pair = graph.fulfillmentPair(requestRef);
         if (pair === undefined) {
           const error = '没有找到该履约请求。';
-          return { text: error, value: { error }, isError: true };
+          return {
+            text: error,
+            value: { error },
+            isError: true,
+            failure: toolFailure(MODEL_TOOL_NAMES.inspectFulfillmentRequest, {
+              error,
+              code: 'entity.notFound',
+              target: { kind: 'entity', reference: ref, path: ['requestRef'] },
+            }),
+          };
         }
         const deadline = timeAttributeOf(pair.request, 'deadline');
         const value = {
@@ -768,9 +750,12 @@ export const createModelTools = (
       readOnly: true,
       run: async ({ contextRef }) => {
         const document = await ports.loadDocument();
-        return queryDomainContexts(document, contextRef, (id) => [
-          ...aggregateTree(document, id).values(),
-        ]);
+        return queryDomainContexts(
+          MODEL_TOOL_NAMES.getAggregateTree,
+          document,
+          contextRef,
+          (id) => [...aggregateTree(document, id).values()],
+        );
       },
     }),
     define({
@@ -781,18 +766,27 @@ export const createModelTools = (
       readOnly: true,
       run: async ({ contextRef }) => {
         const document = await ports.loadDocument();
-        return queryDomainContexts(document, contextRef, (id) =>
-          (document.domainStories ?? []).filter(
-            (story) => !id || story.contextRef === id,
-          ),
+        return queryDomainContexts(
+          MODEL_TOOL_NAMES.listDomainStories,
+          document,
+          contextRef,
+          (id) =>
+            (document.domainStories ?? []).filter(
+              (story) => !id || story.contextRef === id,
+            ),
         );
       },
     }),
     define({
+      ...flowSearchTool,
+      run: async (input) =>
+        json(searchModelFlows(await ports.loadDocument(), input)),
+    }),
+    define({
       name: MODEL_TOOL_NAMES.inspectStory,
-      label: '查看领域故事',
+      label: '查看故事或旅程',
       description:
-        '省略 storyId 时返回故事摘要、分叉树和当前问题计数；指定时返回原始故事、解析后的步骤和前提数据、结构和派生诊断。可关闭解析或诊断。',
+        '用 storyId 和 type 精确读取；领域故事和查阅故事返回原始记录。兼容仅用 storyId 查看履约故事或旅程，以及省略 storyId 返回原目录、分叉树和当前问题计数。可关闭解析或诊断。只有名称或 ID 未命中时，改用 search_model_flows 按业务标题检索或列目录，不猜 ID。',
       parameters: storyInspectionParameters,
       readOnly: true,
       run: async (input) =>
@@ -808,6 +802,7 @@ export const createModelTools = (
       run: async (input) =>
         json(evaluateRuleOrScenario(await ports.loadDocument(), input)),
     }),
+    define(flowRenamePreviewTool(ports)),
     ...operatorTools,
   ];
 };

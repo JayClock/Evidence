@@ -376,6 +376,7 @@ it('retains received commits across an explicit turn retry, and rejects a concur
       expect(await stale).toMatchObject({
         isError: true,
         structuredContent: {
+          error: { operation: operator, code: expect.any(String) },
           operation: { operationId: concurrent, status: 'rejected' },
         },
       });

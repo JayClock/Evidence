@@ -53,6 +53,13 @@ export {
   type JsonPatchOperation,
 } from './primitives/jsonPatch.js';
 
+export {
+  FlowRenameCommitSchema,
+  FlowRenameRequestSchema,
+  type FlowRenameCommit,
+  type FlowRenameRequest,
+} from './contracts/flowRename.js';
+
 // L1 Model AST
 export * from './model/readStory.js';
 export {
@@ -273,4 +280,9 @@ export {
 export * from './contracts/workspacePolicy.js';
 export * from './contracts/implementationQuery.js';
 export * from './protocol/problem.js';
+export {
+  ToolFailureSchema,
+  type ToolFailure,
+  type ToolFailureTarget,
+} from './protocol/toolRecovery.js';
 export { deliveryAssetPathSchema } from './contracts/deliveryAssetPath.js';

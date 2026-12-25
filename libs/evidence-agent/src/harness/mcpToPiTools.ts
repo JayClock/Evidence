@@ -168,47 +168,53 @@ export async function connectMcpTools({
                 );
               },
               execute(toolCallId, input, toolSignal) {
-                return guard.run(localName, input, toolSignal, async () => {
-                  if (!isReadOnly && recovery)
-                    return toPiResult(
-                      await recovery.write(
-                        remoteName,
-                        toolCallId,
-                        input,
-                        writeTimeout,
-                        toolSignal,
-                      ),
-                    );
-                  try {
-                    const result = await mcp.callTool(
-                      { name: remoteName, arguments: input },
-                      undefined,
-                      {
-                        signal: toolSignal,
-                        timeout: isReadOnly ? undefined : writeTimeout,
-                      },
-                    );
-                    toolSignal?.throwIfAborted();
-                    if (
-                      !('content' in result) ||
-                      !Array.isArray(result.content)
-                    )
-                      throw new Error('MCP returned no tool content.');
-                    return toPiResult(result as CallToolResult);
-                  } catch (error) {
-                    toolSignal?.throwIfAborted();
-                    if (
-                      isReadOnly &&
-                      error instanceof McpError &&
-                      error.code === ErrorCode.RequestTimeout
-                    )
-                      throw new Error(
-                        'MCP 只读查询超时；请缩小查询范围后重试。',
-                        { cause: error },
+                return guard.run(
+                  localName,
+                  input,
+                  toolSignal,
+                  async () => {
+                    if (!isReadOnly && recovery)
+                      return toPiResult(
+                        await recovery.write(
+                          remoteName,
+                          toolCallId,
+                          input,
+                          writeTimeout,
+                          toolSignal,
+                        ),
                       );
-                    throw error;
-                  }
-                });
+                    try {
+                      const result = await mcp.callTool(
+                        { name: remoteName, arguments: input },
+                        undefined,
+                        {
+                          signal: toolSignal,
+                          timeout: isReadOnly ? undefined : writeTimeout,
+                        },
+                      );
+                      toolSignal?.throwIfAborted();
+                      if (
+                        !('content' in result) ||
+                        !Array.isArray(result.content)
+                      )
+                        throw new Error('MCP returned no tool content.');
+                      return toPiResult(result as CallToolResult);
+                    } catch (error) {
+                      toolSignal?.throwIfAborted();
+                      if (
+                        isReadOnly &&
+                        error instanceof McpError &&
+                        error.code === ErrorCode.RequestTimeout
+                      )
+                        throw new Error(
+                          'MCP 只读查询超时；请缩小查询范围后重试。',
+                          { cause: error },
+                        );
+                      throw error;
+                    }
+                  },
+                  { server: name, operation: remoteName, readOnly: isReadOnly },
+                );
               },
             });
           }

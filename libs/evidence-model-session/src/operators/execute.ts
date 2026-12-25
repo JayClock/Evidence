@@ -20,6 +20,7 @@ import {
   type OperatorCommand,
   type OperatorResultFor,
 } from './registry.js';
+import { captureOperatorDiagnostic } from './operatorDiagnostics.js';
 
 export type MaintainReads = (
   before: DomainModelDocument,
@@ -59,14 +60,30 @@ export function executeOperator(
   // The parser, apply callback and summarizer are selected together.
   const def = MODEL_OPERATORS[operator] as ModelOperatorDefinition;
 
-  const input = def.inputSchema.parse(command.input);
+  const parsed = def.inputSchema.safeParse(command.input);
+  if (!parsed.success) {
+    captureOperatorDiagnostic(parsed.error, command.input, document);
+    throw parsed.error;
+  }
+  const input = parsed.data;
   let result!: OperatorResult;
   const [next, patches, inversePatches] = produceWithPatches(
     document,
     (draft) => {
       try {
         // Generated reads can refer to an edited prefix. Refresh them from the final story draft.
-        const sync = maintainReads && operator !== 'delete_stories';
+        const descriptionOnly =
+          command.operator === 'upsert_stories' &&
+          !!command.input.descriptions?.length &&
+          !command.input.journeys?.length &&
+          !command.input.stories?.length &&
+          !command.input.assumptions?.length &&
+          !command.input.disputePlaybacks?.length;
+        const sync =
+          maintainReads &&
+          operator !== 'delete_stories' &&
+          operator !== 'rename_flow' &&
+          !descriptionOnly;
         const editing =
           sync &&
           command.operator === 'upsert_stories' &&
@@ -97,7 +114,11 @@ export function executeOperator(
           const reads = maintainReads(document, sources);
           if (reads !== after.readStories) draft.readStories = reads;
         }
+        // Renaming moves evidence pointers, not the reviewed proof.
+        if (operator !== 'rename_flow') reopenChangedEvidence(document, draft);
+        DomainModelDocumentSchema.parse(draft);
       } catch (error) {
+        captureOperatorDiagnostic(error, input, document, draft);
         if (
           error instanceof ModelMutationError ||
           error instanceof DomainModelValidationError ||
@@ -109,8 +130,6 @@ export function executeOperator(
           error instanceof Error ? error.message : '模型算子被拒绝。',
         );
       }
-      reopenChangedEvidence(document, draft);
-      DomainModelDocumentSchema.parse(draft);
     },
   );
 
@@ -122,5 +141,6 @@ export function executeOperator(
     patches: toJsonPatches(patches),
     inversePatches: toJsonPatches(inversePatches),
     ...documentChanges(document, next),
+    ...(operator === 'rename_flow' && { createdIds: [] }),
   };
 }

@@ -10,16 +10,22 @@ import {
   isDomainId,
   isPartyRole,
   type RoleEntityAST,
+  type ToolFailureTarget,
 } from '@evidence/schema';
 
-import { MutationErrorCode, ModelMutationError } from './errors.js';
+import {
+  ModelMutationError,
+  type MutationErrorCode,
+  type MutationIssueLocation,
+} from './errors.js';
 
 export function fail(
   code: MutationErrorCode,
   message: string,
   details: readonly string[] = [],
+  location?: MutationIssueLocation | ToolFailureTarget,
 ): never {
-  throw new ModelMutationError(code, message, details);
+  throw new ModelMutationError(code, message, details, location);
 }
 
 export const assertId = (id: string): void => {
@@ -64,7 +70,13 @@ export const requireEntity = (
 ): EntityAST => {
   const entity = document.entities.find((item) => item.id === entityId);
 
-  return entity ?? fail('entity.notFound', `unknown entity '${entityId}'.`);
+  return (
+    entity ??
+    fail('entity.notFound', `unknown entity '${entityId}'.`, [], {
+      kind: 'entity',
+      reference: entityId,
+    })
+  );
 };
 
 export const requireContext = (
@@ -136,5 +148,25 @@ export const assertEntityPlacement = (
   entity: EntityAST,
 ): void => {
   const [issue] = entityPlacementIssues(document, entity);
-  if (issue) fail(issue.code, issue.message);
+  if (!issue) return;
+  const candidates =
+    entity.category === 'evidence' && issue.path[0] === 'responsibleRoleRef'
+      ? document.entities
+          .filter(
+            (role) =>
+              isPartyRole(role) &&
+              role.contextRef === entity.contextRef &&
+              !entityPlacementIssues(document, {
+                ...entity,
+                responsibleRoleRef: role.id,
+              }).some(({ path }) => path[0] === 'responsibleRoleRef'),
+          )
+          .map(({ key }) => key)
+      : undefined;
+  fail(issue.code, issue.message, [], {
+    objectRef: entity.key,
+    contextRef: 'contextRef' in entity ? entity.contextRef : undefined,
+    field: issue.path,
+    candidates,
+  });
 };

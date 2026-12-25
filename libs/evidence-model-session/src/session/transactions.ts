@@ -4,6 +4,7 @@ import {
   isDomainModelDocumentShape,
   type DomainModelDocument,
   type JsonPatchOperation,
+  type ToolFailureTarget,
 } from '@evidence/schema';
 import {
   MODEL_OPERATOR_NAMES,
@@ -13,6 +14,8 @@ import {
 import type { EntityIdentity } from '../mutations/entityMutations.js';
 import type { OperatorResult } from '../mutations/operators.js';
 import { executeOperator } from '../operators/execute.js';
+import { ModelMutationError } from '../mutations/errors.js';
+import type { OperatorDiagnostic } from '../operators/operatorDiagnostics.js';
 
 /** Records where a transaction originated, independently of operator execution. */
 export type OperatorSource = 'ui' | 'agent' | 'mcp';
@@ -51,7 +54,13 @@ export type ModelPatchResult =
       createdEntities: readonly EntityIdentity[];
       operatorResult?: OperatorResult;
     }
-  | { success: false; error: string; code?: string };
+  | {
+      success: false;
+      error: string;
+      code?: string;
+      diagnostic?: OperatorDiagnostic;
+      target?: ToolFailureTarget;
+    };
 
 const OperatorNameSchema = z.enum(MODEL_OPERATOR_NAMES, {
   error: '未知的模型算子。',
@@ -79,7 +88,10 @@ export function prepareCommittedTransaction(
   if (command.operator !== operator)
     throw new Error('提交的算子名称与命令不一致。');
   if (!equalJsonData(document, baseline))
-    throw new Error('模型算子的基线已过期，请重新读取模型后重试。');
+    throw new ModelMutationError(
+      'transaction.stale',
+      '模型算子的基线已过期，请重新读取模型后重试。',
+    );
 
   // Select the strict input schema on the host. Only the host produces patches.
   const executed = executeOperator(

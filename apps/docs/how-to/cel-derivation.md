@@ -51,6 +51,16 @@ covers:
 - `expression` 使用高精度整数运算（分单位 `int`）计算 `order.quantity * order.unit_price_minor`；
 - `target` 指明将结果写回订单的 `total_amount_minor` 属性。
 
+### 分次回款：按截止时刻累计
+
+如果同一请款允许分次支付，单笔确认不必等于应收总额。在 `grow_fulfillment` 的完成规则中，将同币种金额表示为最小货币单位的整数，筛选截至约定时刻（含）已到账的确认，再判断合计是否足额：
+
+```cel
+confirmations.filter(c, c.confirmed_at <= request.expired_at).map(c, c.paid_minor_units).sum() >= request.requested_minor_units
+```
+
+应收 100 时，先收 40、截止时再收 60 即足额；第二笔晚一秒则只计 40。`sum()` 只接受 CEL `int` 列表，空列表合计为 0。非整数或总额超出有符号 64 位范围会使求值失败，不等同于欠款。
+
 ## 第三步：核对 OpenAPI 投影与 HTTP 422 派生负向校验
 
 导出契约后，`total_amount_minor` 仅出现在查询与响应体中，不会出现在签约请求的合法入参里。为了防止后端实现「允许请求体顺带传一个 `total_amount_minor` 并直接落库」，验收编译器会从故事中的成功步骤自动派生 `input.forbidden_field` 负向用例（无需手写拒收步骤）。
