@@ -1886,7 +1886,9 @@ describe('Editor modeling and patch review', () => {
     expect(
       await rail.findByRole('heading', { name: '采购付款旅程' }),
     ).toBeVisible();
-    expect(rail.getAllByRole('article', { name: '业务单据' })).toHaveLength(1);
+    expect(
+      await rail.findAllByRole('article', { name: '业务单据' }),
+    ).toHaveLength(1);
     expect(
       rail
         .getAllByRole('button', { expanded: false })

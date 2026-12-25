@@ -57,6 +57,7 @@ beforeEach(() => {
   vi.stubEnv('LANGFUSE_PUBLIC_KEY', undefined);
   vi.stubEnv('LANGFUSE_SECRET_KEY', undefined);
   vi.stubEnv('LANGFUSE_TRACING_ENVIRONMENT', undefined);
+  vi.stubEnv('EVIDENCE_OTEL_CAPTURE_CONTENT', undefined);
   create.mockReset().mockResolvedValue({});
   getExperimentUrl
     .mockReset()
@@ -94,8 +95,24 @@ it('does nothing without both keys', async () => {
   expect(log).not.toHaveBeenCalled();
 });
 
+it('keeps assertion reasons local by default and tolerates offline reporting', async () => {
+  configureLangfuse();
+  create.mockRejectedValueOnce(new Error('offline'));
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  await afterAll(context);
+  expect(create.mock.calls[0][0]).toEqual([
+    expect.objectContaining({ value: 1 }),
+    expect.objectContaining({ value: 0 }),
+  ]);
+  expect(JSON.stringify(create.mock.calls)).not.toMatch(
+    /checks passed|missing confirmation/,
+  );
+  expect(warn).toHaveBeenCalledOnce();
+});
+
 it('uploads both assertion scores, including failures, to the experiment observation', async () => {
   configureLangfuse();
+  vi.stubEnv('EVIDENCE_OTEL_CAPTURE_CONTENT', '1');
   const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
   await afterAll(context);
   expect(create).toHaveBeenCalledWith(

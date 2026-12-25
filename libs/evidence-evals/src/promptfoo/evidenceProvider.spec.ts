@@ -136,9 +136,11 @@ it('R11 preserves the selected fact and checks story readiness separately from p
   );
 });
 
-it.each([false, true])(
-  'keeps every turn for grading, preserves single replies and reports the transcript (Langfuse=%s)',
-  async (langfuse) => {
+it.each(['offline', 'metadata', 'content'])(
+  'keeps every turn for grading and respects experiment content settings (%s)',
+  async (mode) => {
+    const langfuse = mode !== 'offline';
+    const capture = mode === 'content';
     const dir = await mkdtemp(path.join(tmpdir(), 'evidence-provider-test-'));
     const fixture = 'catalog';
     const initial = (await createInMemoryMcpClient({ fixture })).getSnapshot()
@@ -276,7 +278,7 @@ it.each([false, true])(
       vi.stubEnv('LANGFUSE_PUBLIC_KEY', langfuse ? 'test-public' : undefined);
       vi.stubEnv('LANGFUSE_SECRET_KEY', langfuse ? 'test-secret' : undefined);
       vi.stubEnv('LANGFUSE_BASE_URL', `http://127.0.0.1:${port}`);
-      vi.stubEnv('EVIDENCE_OTEL_CAPTURE_CONTENT', undefined);
+      vi.stubEnv('EVIDENCE_OTEL_CAPTURE_CONTENT', capture ? '1' : undefined);
       vi.stubEnv('EVIDENCE_PI_AGENT_DIR', dir);
       vi.stubEnv('EVIDENCE_EVAL_PROVIDER', 'other-provider');
       vi.stubEnv('EVIDENCE_EVAL_MODEL', 'other-model');
@@ -327,15 +329,32 @@ it.each([false, true])(
               key: 'langfuse.experiment.id',
               value: { stringValue: metadata.draftMetrics?.runId },
             },
-            {
-              key: 'langfuse.observation.input',
-              value: { stringValue: expect.stringContaining('退货可能入库') },
-            },
-            {
-              key: 'langfuse.observation.output',
-              value: { stringValue: expectedOutput },
-            },
+            ...(capture
+              ? [
+                  {
+                    key: 'langfuse.observation.input',
+                    value: {
+                      stringValue: expect.stringContaining('退货可能入库'),
+                    },
+                  },
+                  {
+                    key: 'langfuse.observation.output',
+                    value: { stringValue: expectedOutput },
+                  },
+                ]
+              : []),
           ]),
+        });
+        const taskIds = spans.map(
+          ({ attributes }) =>
+            attributes.find(({ key }) => key === 'evidence.task.id')?.value
+              .stringValue,
+        );
+        expect(taskIds[0]).toEqual(expect.any(String));
+        expect(new Set(taskIds).size).toBe(1);
+        expect(root?.attributes).toContainEqual({
+          key: 'session.id',
+          value: { stringValue: taskIds[0] },
         });
         expect(new Set(spans.map(({ traceId }) => traceId))).toEqual(
           new Set([root?.traceId]),
@@ -350,11 +369,24 @@ it.each([false, true])(
           expect.objectContaining({
             name: 'execute_tool grow_fulfillment',
             attributes: expect.arrayContaining([
-              expect.objectContaining({ key: 'langfuse.observation.input' }),
-              expect.objectContaining({ key: 'langfuse.observation.output' }),
+              expect.objectContaining({ key: 'evidence.tool.result_kind' }),
+              ...(capture
+                ? [
+                    expect.objectContaining({
+                      key: 'langfuse.observation.input',
+                    }),
+                    expect.objectContaining({
+                      key: 'langfuse.observation.output',
+                    }),
+                  ]
+                : []),
             ]),
           }),
         );
+        if (!capture)
+          expect(JSON.stringify(spans)).not.toMatch(
+            /退货可能入库|确认登记。|langfuse\.observation\.(input|output)"/,
+          );
       } else {
         expect(spans).toEqual([]);
         expect(metadata.draftMetrics?.traceId).toBeUndefined();

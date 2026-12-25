@@ -320,6 +320,8 @@ export const createPiAcpHarnessAgent = ({
         typeof meta?.['evidence/turnId'] === 'string'
           ? meta['evidence/turnId']
           : undefined;
+      const taskId = meta?.['evidence/taskId'];
+      const requestAttempt = meta?.['evidence/requestAttempt'];
       const offset = meta?.['evidence/userTextOffset'];
       const emptyModel = meta?.['evidence/emptyModel'] === true;
       const run = async (
@@ -555,7 +557,14 @@ export const createPiAcpHarnessAgent = ({
         const done = telemetry.withTurnSpan(
           {
             sessionId,
-            turnId,
+            turnId: turnId ?? randomUUID(),
+            taskId: typeof taskId === 'string' ? taskId : turnId,
+            requestAttempt:
+              typeof requestAttempt === 'number' &&
+              Number.isSafeInteger(requestAttempt) &&
+              requestAttempt > 0
+                ? requestAttempt
+                : 1,
             modelId: session.model?.id,
             writeTools: entry.writeTools,
             workspaceExample: entry.workspaceExample,
@@ -693,6 +702,9 @@ function projectPiUpdates(
         }
         break;
       }
+      case 'auto_retry_start':
+        span?.recordRequestRetry?.();
+        break;
       case 'tool_execution_start':
         span?.startTool(event.toolName, event.toolCallId, event.args);
         tools.add(event.toolCallId);
@@ -716,7 +728,13 @@ function projectPiUpdates(
       case 'tool_execution_end': {
         const isError = event.isError || event.result?.isError === true;
         const output = safeToolOutput(event.result);
-        span?.endTool(event.toolName, event.toolCallId, isError, output);
+        span?.endTool(
+          event.toolName,
+          event.toolCallId,
+          isError,
+          output,
+          event.result?.details,
+        );
         publish({
           sessionUpdate: 'tool_call_update',
           toolCallId: event.toolCallId,

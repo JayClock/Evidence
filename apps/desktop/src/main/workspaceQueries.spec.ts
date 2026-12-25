@@ -604,7 +604,7 @@ it('forwards only story locators and discards a receipt from a different revisio
   agent.bind(rootPath, 'new-handle', 7);
   invoke.mockResolvedValueOnce({
     revision: 7,
-    data: { revision: 7, modelDigest: 'new' },
+    data: { revision: 7, modelDigest: 'new', storyReadiness: [] },
   });
   await expect(preview(input)).resolves.toMatchObject({
     success: true,
@@ -671,9 +671,10 @@ it('rejects explicit sensor checks for an old revision or reopened handle before
 });
 
 it('maps delivery preview results and retains the requested revision on failure', async () => {
-  const invoke = vi
-    .fn()
-    .mockResolvedValue({ revision: 7, data: { revision: 7 } });
+  const invoke = vi.fn().mockResolvedValue({
+    revision: 7,
+    data: { revision: 7, storyReadiness: [] },
+  });
   const bridge = workspaceBridge(invoke, () => vi.fn());
   const agent = agentClient(bridge);
   agent.bind('/draft', 'owner', 7);
@@ -687,7 +688,7 @@ it('maps delivery preview results and retains the requested revision on failure'
   };
   expect(await preview(input)).toEqual({
     success: true,
-    analysis: { revision: 7 },
+    analysis: { revision: 7, storyReadiness: [] },
   });
   expect(invoke).toHaveBeenLastCalledWith(
     'workspace:invoke',

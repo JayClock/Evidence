@@ -56,6 +56,12 @@ cp .env.example .env.local
 
 同一轮每种信号只记一次。可用本地 collector 验证：在桌面请求一次明确写入，点击「保留修改」，在画布按 Cmd+Z（Windows/Linux 为 Ctrl+Z）。工具和 `undo_ai_write` 应与原轮具有相同的 trace ID 和父 span ID。
 
+## 追踪一次建模任务
+
+按 `evidence.task.id` 关联原轮次和重新提交的轮次。每个轮次有独立的 `evidence.turn.id`。`evidence.request.attempt` 从 1 开始，`evidence.request.retries` 单独统计模型请求的自动重试。桌面端使用最近 100 个已采集轮次关联重试，找不到更早的记录时从直接重试的轮次开始关联。
+
+工具节点记录操作标识摘要 `evidence.operation.id`、工具调用 ID、同轮同操作同工具的尝试序号 `evidence.tool.attempt`，以及工具实际返回的目标类型、修订、错误分类、纠正动作和保存、检查、回放状态。没有操作编号时，仅在该轮的调用范围内关联。按执行节点统计，避免把后续模型输入中重复出现的历史结果算作新调用。中断后可按操作摘要关联单笔查证结果。工具执行完成仍需核对实际变更、业务事实和回放证据。
+
 ## 自动失败信号
 
 内置 Pi 根据 MCP 的 `readOnlyHint` 识别写工具。直连 Langfuse 时，下列信号在根 observation 上附加 `eval-candidate`，并按 `traceId` 和信号名写入幂等的数值 0 分。导出到自定义 OTLP collector 时可以读取 `evidence.auto_failures`。
@@ -77,6 +83,6 @@ cp .env.example .env.local
 
 ## 查看和比较评测运行
 
-在评测终端设置与上述相同的项目密钥和地址，用 `--no-cache` 运行套件。每条新 trial 对应一条 Langfuse trace；多轮建模时，各轮与其模型生成、MCP 调用都在同一条 trace 下。Promptfoo 按套件、用例、变体和重试序号关联实验项，上传断言分数及脱敏后的原因，并打印可在 [Experiments](https://langfuse.com/docs/evaluation/experiments/compare-experiments) 对比的运行链接。Promptfoo 的 YAML 仍是这些套件的用例来源，候选数据集不会自动加入门禁。
+在评测终端设置与上述相同的项目密钥和地址，用 `--no-cache` 运行套件。每条新 trial 对应一条 Langfuse trace，包含各轮模型请求和 MCP 调用。Promptfoo 按套件、用例、变体和重试序号关联实验项，并打印可在 [Experiments](https://langfuse.com/docs/evaluation/experiments/compare-experiments) 对比的运行链接。候选数据集不会自动加入门禁。
 
-对评测而言，配置两项密钥即启用 Langfuse 上报并默认采集脱敏后的试验内容；如只需轨迹元数据，设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=0`。这不影响分数及脱敏原因的上报，也不改变桌面遥测默认值。没有密钥时，Promptfoo 仍在本地运行并输出原生摘要；用 `pnpm evals:view` 查看详情。评测配置及 CI 门禁见[建模 Agent 评测说明](../libs/evidence-evals/README.md)。
+默认仅上报元数据和断言分数。设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=1` 后才附带脱敏的试验内容和断言原因。没有密钥时可用 `pnpm evals:view` 查看本地结果。用 `pnpm nx run evidence-evals:eval-modeling-local` 可在离线环境重放八组结构化操作。自然语言理解能力需单独评测。详见[建模 Agent 评测说明](../libs/evidence-evals/README.md)。

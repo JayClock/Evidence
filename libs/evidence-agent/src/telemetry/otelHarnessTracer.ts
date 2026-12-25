@@ -20,6 +20,8 @@ export type AutoFailureKind =
 export interface TurnIdentity {
   sessionId: string;
   turnId?: string;
+  taskId?: string;
+  requestAttempt?: number;
 }
 export interface TurnTrace extends TurnIdentity {
   parent: SpanContext;
@@ -48,7 +50,9 @@ export interface TurnSpan {
     callId: string,
     isError: boolean,
     output?: string,
+    details?: unknown,
   ): void;
+  recordRequestRetry?: () => void;
   recordResponse?: (text: string) => void;
 }
 export interface HarnessTelemetry {

@@ -1069,12 +1069,21 @@ async function run() {
           true,
           'Unexpectedly accepted values.' + field,
         );
-        const diagnostic = rejected.content[0].text;
+        const { error } = rejected.structuredContent;
+        assert.equal(error.code, 'story.value');
+        assert.deepEqual(error.target.path, [
+          'stories',
+          0,
+          'steps',
+          0,
+          'values',
+          field,
+        ]);
+        assert.match(rejected.content[0].text, /\bOPERATION_FAILED\b/);
         assert(
-          diagnostic.includes(`values.${field}: [story.value]`),
-          diagnostic,
+          !JSON.stringify(rejected).includes(value),
+          'Rejected value echoed to MCP',
         );
-        assert(!diagnostic.includes(value), 'Rejected value echoed to MCP');
         assert.deepEqual(
           await readStories(),
           initialStories,

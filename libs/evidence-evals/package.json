@@ -41,6 +41,13 @@
           "cwd": "."
         }
       },
+      "eval-modeling-local": {
+        "command": "node libs/evidence-evals/scripts/modeling-regression.mjs",
+        "cache": false,
+        "dependsOn": [
+          "build"
+        ]
+      },
       "eval-regression": {
         "command": "promptfoo eval -c libs/evidence-evals/promptfoo/regression.yaml -o dist/evals/regression.json",
         "dependsOn": [

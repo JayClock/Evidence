@@ -287,6 +287,113 @@ it.each([false, true])(
   },
 );
 
+it('correlates retries, recovery and receipts without exporting arguments or private tool details', async () => {
+  const exporter = new InMemorySpanExporter();
+  const processor = new SimpleSpanProcessor({ exporter });
+  const telemetry = await createHarnessTelemetry({}, processor);
+  try {
+    await telemetry.withTurnSpan(
+      {
+        ...turn,
+        taskId: 'task-1',
+        requestAttempt: 2,
+        writeTools: new Set(['upsert_stories']),
+      },
+      async (span) => {
+        assert(span);
+        span.recordRequestRetry?.();
+        const operationId = 'private-operation';
+        const write = (id: string) =>
+          span.startTool('upsert_stories', id, {
+            descriptions: [{ type: 'journey', id: 'private-name' }],
+          });
+        write('failed-call');
+        span.endTool('upsert_stories', 'failed-call', true, 'private-error', {
+          error: {
+            operation: 'upsert_stories',
+            code: 'review.required',
+            reason: 'review_required',
+            message: 'private-error',
+            actions: [
+              { kind: 'request_review', instruction: 'private-action' },
+            ],
+          },
+          operation: { operationId, status: 'rejected' },
+        });
+        write('saved-call');
+        span.endTool(
+          'upsert_stories',
+          'saved-call',
+          false,
+          JSON.stringify({
+            saveStatus: 'saved',
+            checkStatus: 'no-blockers',
+            submittedRevision: 8,
+            replay: { status: 'passed' },
+            value: 'private-value',
+          }),
+          { operation: { operationId, status: 'committed', revision: 8 } },
+        );
+        write('lost');
+        span.endTool('upsert_stories', 'lost', false, undefined, {
+          operation: { operationId: 'private-lost', status: 'unknown' },
+        });
+        write('stopped');
+        span.endTool('upsert_stories', 'stopped', true, undefined, {
+          operation: { operationId: 'private-abort', status: 'cancelled' },
+        });
+        span.startTool('get_model_operation', 'lookup', {});
+        span.endTool('get_model_operation', 'lookup', false, undefined, {
+          operations: [
+            { operationId: 'private-lost', status: 'committed', revision: 9 },
+          ],
+        });
+        return { stopReason: 'end_turn' };
+      },
+    );
+    await processor.forceFlush();
+    const [failed, saved, lost, stopped, lookup, root] =
+      exporter.getFinishedSpans();
+    expect(failed.attributes).toMatchObject({
+      'evidence.task.id': 'task-1',
+      'evidence.request.attempt': 2,
+      'evidence.tool.attempt': 1,
+      'evidence.tool.target': 'journey',
+      'evidence.tool.result_kind': 'business_rejected',
+      'evidence.tool.result_code': 'review.required',
+      'evidence.tool.recovery': ['request_review'],
+    });
+    expect(saved.attributes).toMatchObject({
+      'evidence.operation.id': failed.attributes['evidence.operation.id'],
+      'evidence.tool.attempt': 2,
+      'evidence.tool.revision': 8,
+      'evidence.tool.result_kind': 'completed',
+      'evidence.tool.save_status': 'saved',
+      'evidence.tool.check_status': 'no-blockers',
+      'evidence.tool.replay_status': 'passed',
+    });
+    expect(lost.attributes['evidence.tool.result_kind']).toBe('unknown');
+    expect(stopped.attributes['evidence.tool.result_kind']).toBe('cancelled');
+    expect(lookup.attributes).toMatchObject({
+      'evidence.operation.id': lost.attributes['evidence.operation.id'],
+      'evidence.operation.status': 'committed',
+      'evidence.tool.attempt': 1,
+    });
+    expect(root.attributes).toMatchObject({
+      'evidence.request.retries': 1,
+      'evidence.task.tool_calls': 5,
+      'evidence.task.rejected_calls': 1,
+      'evidence.task.cancelled_calls': 1,
+      'evidence.task.unknown_calls': 1,
+    });
+    expect(
+      JSON.stringify(exporter.getFinishedSpans().map((s) => s.attributes)),
+    ).not.toContain('private-');
+  } finally {
+    await telemetry.shutdown();
+  }
+});
+
 it('finishes failed and interrupted spans without exporting exception messages or mixing sensor runs', async () => {
   const exporter = new InMemorySpanExporter();
   const processor = new SimpleSpanProcessor({ exporter });

@@ -65,6 +65,7 @@ export interface AcpAgentSession {
     text: string,
     correlation?: {
       turnId: string;
+      retry?: { taskId: string; requestAttempt: number };
       userTextOffset: number;
       emptyModel?: boolean;
     },
@@ -399,6 +400,10 @@ export function createAcpAgentSession(
               ...(correlation && {
                 _meta: {
                   'evidence/turnId': correlation.turnId,
+                  ...(correlation.retry && {
+                    'evidence/taskId': correlation.retry.taskId,
+                    'evidence/requestAttempt': correlation.retry.requestAttempt,
+                  }),
                   'evidence/userTextOffset': correlation.userTextOffset,
                   ...(correlation.emptyModel && {
                     'evidence/emptyModel': true,
