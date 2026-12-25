@@ -52,6 +52,46 @@ it('uses native offline execution evidence and never certifies a no-op as a writ
   expect(unchanged.value).not.toHaveProperty('receiptId');
 });
 
+it('checks the saved flow after description edits and ID migration, not the retired ID', async () => {
+  const document = createAcceptanceModel();
+  const story = document.stories[0]!;
+  const session = createInProcessMcpSession({
+    rootPath: '/repo',
+    modelRoot: '/repo/.evidence/model',
+    initial: { revision: 1, document },
+    sensors: createSensorsEngine({ now: () => new Date(0) }),
+  });
+  const tools = createEvidenceTools(session.client);
+  const tool = (name: string) => tools.find((item) => item.name === name)!;
+  const description = {
+    type: story.type,
+    id: story.id,
+    description: '核对付款凭证',
+  };
+  const edit = await tool(TOOL_NAMES.upsert_stories).run({
+    descriptions: [description],
+  });
+  expect(edit.value).toMatchObject({
+    submittedRevision: 2,
+    replay: { targets: [{ storyId: story.id, status: 'passed' }] },
+  });
+  const rename = {
+    source: { kind: story.type, id: story.id },
+    mode: 'id',
+    newId: 'revised-payment',
+  };
+  const preview = await tool(TOOL_NAMES.previewFlowRename).run({ rename });
+  const { previewRevision } = JSON.parse(preview.text);
+  const migrated = await tool(TOOL_NAMES.rename_flow).run({
+    rename,
+    previewRevision,
+  });
+  expect(migrated.value).toMatchObject({
+    submittedRevision: 3,
+    replay: { targets: [{ storyId: rename.newId, status: 'passed' }] },
+  });
+});
+
 const setup = () => {
   const sensors = vi.fn<SensorsEngine['runFullSensors']>();
   const session = createInProcessMcpSession({

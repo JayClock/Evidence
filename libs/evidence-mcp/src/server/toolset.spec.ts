@@ -329,6 +329,7 @@ const operatorDomain = {
   delete_relationships: 'relationship',
   upsert_stories: 'story',
   delete_stories: 'story',
+  rename_flow: 'story',
   mutate_rules: 'rule',
   update_model_manifest: 'model',
 
@@ -1183,6 +1184,7 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.appState,
       TOOL_NAMES.domainModel,
       TOOL_NAMES.modelHistory,
+      TOOL_NAMES.batchPreflight,
       TOOL_NAMES.screenshot,
       TOOL_NAMES.stageGate,
       TOOL_NAMES.runSensors,
@@ -1196,8 +1198,10 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.searchModelEntities,
       TOOL_NAMES.getAggregateTree,
       TOOL_NAMES.listDomainStories,
+      TOOL_NAMES.searchModelFlows,
       TOOL_NAMES.inspectStory,
       TOOL_NAMES.evaluateRuleOrScenario,
+      TOOL_NAMES.previewFlowRename,
       ...MCP_MODEL_OPERATOR_NAMES,
       TOOL_NAMES.apiTopology,
       TOOL_NAMES.apiNetworkNextHops,
@@ -1347,7 +1351,7 @@ describe('createEvidenceTools', () => {
 
     expect(writers.map((tool) => tool.name)).toEqual(MCP_MODEL_OPERATOR_NAMES);
     const readPrefix =
-      /^(list|get|search|inspect|scan|run|evaluate|preview|parse|annotate|match)_/;
+      /^(list|get|search|inspect|scan|run|evaluate|preview|preflight|parse|annotate|match)_/;
     for (const { name, annotations } of tools) {
       expect(annotations.readOnlyHint, name).toBe(readPrefix.test(name));
       expect(annotations.destructiveHint, name).toBe(!readPrefix.test(name));

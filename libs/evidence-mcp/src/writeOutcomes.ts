@@ -70,6 +70,10 @@ export function writtenStoryIds(command: OperatorCommand): readonly string[] {
       command.input.story.id,
       ...(command.input.journey ? [command.input.journey.id] : []),
     ];
+  if (command.operator === 'rename_flow') {
+    const { rename } = command.input;
+    return [rename.mode === 'id' ? rename.newId : rename.source.id];
+  }
   if (command.operator !== 'upsert_stories') return [];
   const ids = new Set<string>();
   for (const item of command.input.stories ?? []) {
@@ -79,6 +83,7 @@ export function writtenStoryIds(command: OperatorCommand): readonly string[] {
     if (id !== undefined) ids.add(id);
   }
   for (const { id } of command.input.journeys ?? []) ids.add(id);
+  for (const { id } of command.input.descriptions ?? []) ids.add(id);
   return [...ids];
 }
 

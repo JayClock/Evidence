@@ -108,11 +108,16 @@ try {
   // preserving the interrupted staging files for inspection.
   writeFileSync(
     join(run, hookName),
-    `import fs from 'node:fs';import {syncBuiltinESMExports} from 'node:module';
+    `import fs from 'node:fs';import path from 'node:path';import {syncBuiltinESMExports} from 'node:module';
 function stop(phase){if(process.env.EVIDENCE_FAULT_PHASE!==phase)return;fs.writeFileSync('stopped',phase);process.kill(process.pid,'SIGKILL');}
 const rename=fs.promises.rename,move=fs.renameSync;
 fs.promises.rename=async(a,b)=>{if(String(b).endsWith('model.json'))stop('saving');return rename(a,b);};
-fs.renameSync=(a,b)=>{if(String(b).endsWith('.backup')||String(a).includes('.stage-'))stop('delivery');return move(a,b);};
+const modelRoot=path.resolve('.evidence','model')+path.sep;
+fs.renameSync=(a,b)=>{
+  if(String(b).endsWith('.backup')||String(a).includes('.stage-'))
+    stop(path.resolve(b).startsWith(modelRoot)?'saving':'delivery');
+  return move(a,b);
+};
 syncBuiltinESMExports();`,
   );
   for (const phase of ['applied', 'saving', 'delivery']) {

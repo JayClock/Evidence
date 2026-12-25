@@ -66,6 +66,23 @@ export function bindWorkspaceMcp(
         throw error;
       }
     }
+    if (
+      request.method === 'preflight_model_operator' &&
+      (readOnly || options.canWrite?.() === false)
+    ) {
+      return {
+        value: {
+          success: false,
+          revision,
+          error: 'READ_ONLY',
+          code: 'review.required',
+          diagnostic: {
+            code: 'review.required',
+            requiredAction: '先取得当前工作区的写入权限。',
+          },
+        },
+      };
+    }
     if (request.method === 'run_stage_gate') {
       const saved = await editor.flush();
       if (

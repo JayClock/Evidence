@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import {
   applyModelPatches,
-  ModelMutationError,
+  operatorDiagnosticOf,
   prepareCommittedTransaction,
+  type OperatorDiagnostic,
   type CommittedOperatorTransaction,
   type ModelSelection,
 } from '@evidence/model-session';
@@ -14,6 +15,7 @@ import {
   type SensorReport,
 } from '@evidence/model-core';
 import {
+  DomainModelValidationError,
   JsonPatchSchema,
   strictValidateDomainModel,
   type DomainModelDocument,
@@ -32,6 +34,7 @@ import {
 } from '@evidence/api';
 import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
 import { toMcpSensorsSummary } from '../browser.js';
+import { caughtToolFailure } from '../server/toolRecovery.js';
 import {
   toMcpOpenApiContract,
   toMcpStageGateResult,
@@ -117,15 +120,26 @@ export function createInProcessMcpSession(options: SessionOptions) {
       throw new EvidenceMcpError('NO_ACTIVE_PROJECT', '当前画布尚未同步。');
     return snapshot;
   };
-  const rejected = (error: string, code?: string): McpSessionCommit => ({
+  const rejected = (
+    error: string,
+    code?: string,
+    diagnostic?: OperatorDiagnostic,
+    target?: Extract<McpPatchResult, { success: false }>['target'],
+  ): McpSessionCommit => ({
     result: {
       success: false,
       error,
-      code,
+      ...(code && { code }),
+      ...(diagnostic && { diagnostic }),
+      ...(target && { target }),
       revision: snapshot?.revision ?? 0,
       undoable: false,
       diagnostics: [
-        { severity: 'block', code: code ?? 'PATCH_REJECTED', message: error },
+        {
+          severity: 'block',
+          code: code ?? 'PATCH_REJECTED',
+          message: error,
+        },
       ],
     },
   });
@@ -133,9 +147,16 @@ export function createInProcessMcpSession(options: SessionOptions) {
     request: McpPatchInput,
     expectedRevision: number,
     source: 'agent' | 'mcp' = 'mcp',
+    validateOnly = false,
+    validateChanges?: (
+      before: DomainModelDocument,
+      after: DomainModelDocument,
+    ) => { error: string; code: string } | undefined,
   ): McpSessionCommit {
     if (!snapshot || snapshot.revision !== expectedRevision)
-      return rejected('画布修订版本已变化，请重试。');
+      return rejected('画布修订版本已变化，请重试。', 'transaction.stale', {
+        code: 'transaction.stale',
+      });
     try {
       const prepared = prepareCommittedTransaction(
         snapshot.document,
@@ -144,6 +165,20 @@ export function createInProcessMcpSession(options: SessionOptions) {
         options.maintainReads,
       );
       const { transaction, document, operatorResult } = prepared;
+      const rejection = validateChanges?.(snapshot.document, document);
+      if (rejection) return rejected(rejection.error, rejection.code);
+      if (validateOnly)
+        return {
+          result: {
+            success: true,
+            revision: snapshot.revision,
+            undoable: false,
+            diagnostics: [],
+            appliedCommands: [],
+            createdIds: [],
+            createdEntities: [],
+          },
+        };
       const diagnostics = strictValidateDomainModel(document).issues.map(
         (issue) => ({
           severity: 'block' as const,
@@ -195,9 +230,18 @@ export function createInProcessMcpSession(options: SessionOptions) {
         },
       };
     } catch (error) {
+      const { message, code, target } = caughtToolFailure(
+        request.operator,
+        error,
+      );
+      const diagnostic = operatorDiagnosticOf(error);
+      const redact =
+        source === 'mcp' && error instanceof DomainModelValidationError;
       return rejected(
-        error instanceof Error ? error.message : '模型补丁提交失败。',
-        error instanceof ModelMutationError ? error.code : undefined,
+        redact ? 'OPERATION_FAILED' : message,
+        diagnostic?.code ?? code,
+        diagnostic,
+        target,
       );
     }
   }
@@ -321,6 +365,15 @@ export function createInProcessMcpSession(options: SessionOptions) {
       signal?: AbortSignal,
     ): Promise<McpDiagnosticResult> {
       signal?.throwIfAborted();
+      if (request.method === 'preflight_model_operator')
+        return {
+          value: commitPatch(
+            request.request,
+            requireSnapshot().revision,
+            'mcp',
+            true,
+          ).result,
+        };
       if (request.method === 'get_implementation_context') {
         const { document, revision } = requireSnapshot();
         const resolved = options.implementationSnapshot?.(document, revision);

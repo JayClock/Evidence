@@ -3,10 +3,20 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
+import { z } from 'zod';
 import type { AgentStreamEvent } from '@evidence/agent';
 import { parseRequest, replay, state, type Method } from '@evidence/protocol';
 import { MCP_BEARER_TOKEN_ENV, MCP_HTTP_URL_ENV } from '@evidence/mcp';
+import {
+  createCatalogModel,
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
+import { readModelDirectory, workspacePaths } from '@evidence/model-io';
+import type { TurnCheckpoint } from '@evidence/model-session';
+import type { DomainModelDocument } from '@evidence/schema';
 import { createRuntimeHost } from './host.js';
+import { createWorkspace } from './workspaces.js';
 import * as editors from './editor.js';
 
 it('rejects a late stop while an already completed turn is flushing', async () => {
@@ -40,7 +50,10 @@ it('rejects a late stop while an already completed turn is flushing', async () =
   }
   await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
 });
-async function setup(supportsMcpPassthrough = false) {
+async function setup(
+  supportsMcpPassthrough = false,
+  document?: DomainModelDocument,
+) {
   const root = mkdtempSync(join(tmpdir(), 'agent-turn-'));
   const notify = vi.fn<Parameters<typeof createRuntimeHost>[0]>();
   const prompt = vi.fn(async () => undefined as void);
@@ -51,6 +64,7 @@ async function setup(supportsMcpPassthrough = false) {
   let listener: (event: AgentStreamEvent) => void;
   const host = createRuntimeHost(notify, {
     agent: {
+      writePolicy: document ? 'session-authorized' : 'approve-each-write',
       resolveLaunchSpec: async () => ({
         agentId: 'external',
         launch: { command: 'fixture' },
@@ -92,9 +106,37 @@ async function setup(supportsMcpPassthrough = false) {
   });
   const call = (method: Method, params: unknown) =>
     host.handle(parseRequest(method, params));
+  if (document) await createWorkspace(root, document);
   const { sessionId } = state.parse(
-    await call('workspace.create', { root, name: 'orders' }),
+    document
+      ? await call('workspace.open', { root })
+      : await call('workspace.create', { root, name: 'orders' }),
   );
+  const toolReply = z.object({
+    result: z.object({
+      isError: z.boolean().optional(),
+      content: z.array(z.object({ type: z.literal('text'), text: z.string() })),
+    }),
+  });
+  let toolId = 0;
+  const tool = async (name: string, args: unknown) => {
+    const response = await fetch(environment[MCP_HTTP_URL_ENV], {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${environment[MCP_BEARER_TOKEN_ENV]}`,
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: ++toolId,
+        method: 'tools/call',
+        params: { name, arguments: args },
+      }),
+    });
+    expect(response.status).toBe(200);
+    return toolReply.parse(await response.json());
+  };
   const start = (taskId: string, params: object = {}) =>
     call('agent.start', {
       sessionId,
@@ -114,6 +156,15 @@ async function setup(supportsMcpPassthrough = false) {
   return {
     call,
     start,
+    tool,
+    snapshot: async () =>
+      (await call('workspace.snapshot', { sessionId })) as {
+        revision: number;
+        data: editors.EditorState & {
+          document: DomainModelDocument;
+          checkpoints: readonly TurnCheckpoint[];
+        };
+      },
     sessionId,
     root,
     terminals,
@@ -225,7 +276,7 @@ it('expires a tool approval when its cancellation arrives on a separate MCP conn
     started.resolve();
     return finish.promise;
   });
-  await t.start(taskId);
+  await t.start(taskId, { prompt: 'Rename the model to cancelled change' });
   await started.promise;
   const post = (message: object) =>
     fetch(t.environment[MCP_HTTP_URL_ENV], {
@@ -268,7 +319,18 @@ it('expires a tool approval when its cancellation arrives on a separate MCP conn
         allow: true,
       }),
     ).rejects.toThrow('APPROVAL_EXPIRED');
-    expect(await (await response).text()).toContain('写入未获授权');
+    expect(await (await response).json()).toMatchObject({
+      result: {
+        isError: true,
+        structuredContent: {
+          error: {
+            code: 'request.cancelled',
+            reason: 'cancelled',
+            actions: [{ kind: 'stop' }],
+          },
+        },
+      },
+    });
     finish.resolve();
     await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
     await expect(
@@ -294,7 +356,7 @@ it('replays an approval receipt without authorizing another write', async () => 
     started.resolve();
     return finish.promise;
   });
-  await t.start(taskId);
+  await t.start(taskId, { prompt: 'Rename the model to approved order model' });
   await started.promise;
   try {
     const pending = fetch(t.environment[MCP_HTTP_URL_ENV], {
@@ -376,11 +438,208 @@ it('replays an approval receipt without authorizing another write', async () => 
   }
 });
 
+function accountingModel() {
+  const model = createProcurementModel();
+  const catalog = createCatalogModel();
+  const story = { ...createPaymentStory(), title: '财务核算' };
+  model.entities.push(...catalog.entities);
+  model.relationships.push(...catalog.relationships);
+  model.rules.push(...catalog.rules);
+  model.manifest.entryContextRefs.push(...catalog.manifest.entryContextRefs);
+  model.stories.push(story);
+  model.domainStories = [{ ...catalog.domainStories![0], title: story.title }];
+  model.journeys.push({
+    type: 'journey',
+    id: 'accounting-journey',
+    title: '财务核算全程',
+    description: '先核对原记录。',
+    rootStoryId: story.id,
+    roleBindings: [],
+    prerequisiteBindings: [],
+  });
+  return model;
+}
+
+it('rejects a local Agent insisting on the wrong type or field after lookup, then saves only the authorized description', async () => {
+  const t = await setup(true, accountingModel());
+  const taskId = randomUUID();
+  const before = await t.snapshot();
+  const disk = async () =>
+    (await readModelDirectory(workspacePaths(t.root).model)).document;
+  const { document } = before.data;
+  const [journey] = document.journeys;
+  const [story] = document.stories;
+  const [domain] = document.domainStories!;
+  const sentence = '复核不再确认收入，也不再结转成本。';
+  const description = `${journey.description}${sentence}`;
+  const update = { type: journey.type, id: journey.id, description };
+  const actions = vi.fn(async () => {
+    const missing = await t.tool('inspect_story', {
+      type: 'journey',
+      storyId: 'missing-journey',
+    });
+    expect(JSON.stringify(missing)).toContain('没有找到');
+    const similar = await t.tool('inspect_story', {
+      type: 'domainStory',
+      storyId: domain.id,
+    });
+    expect(JSON.stringify(similar)).toContain(domain.title);
+    const rejected = [
+      await t.tool('upsert_stories', {
+        stories: [{ kind: 'domain', story: { ...domain, description } }],
+      }),
+      await t.tool('upsert_stories', {
+        descriptions: [{ ...update, id: 'missing-journey' }],
+      }),
+      await t.tool('upsert_stories', {
+        descriptions: [update, { type: story.type, id: story.id, description }],
+      }),
+      await t.tool('upsert_stories', {
+        descriptions: [update],
+        stories: [
+          {
+            kind: 'fulfillment',
+            storyId: story.id,
+            steps: {
+              upsert: [
+                {
+                  id: story.steps[1].id,
+                  values: { requested_minor_units: 400 },
+                },
+              ],
+            },
+          },
+        ],
+      }),
+      await t.tool('upsert_stories', {
+        descriptions: [update],
+        rules: [{ ...document.rules[0], expression: 'false' }],
+      }),
+      await t.tool('mutate_rules', {
+        upsert: [
+          { ruleId: document.rules[0].id, patch: { label: '越权规则标题' } },
+        ],
+      }),
+    ];
+    for (const result of rejected)
+      expect(result).toMatchObject({ result: { isError: true } });
+    for (const index of [0, 2, 3, 5])
+      expect(JSON.stringify(rejected[index])).toContain('本轮只允许修改');
+    expect(JSON.stringify(rejected[0])).toContain(`${domain.id}.description`);
+    expect(JSON.stringify(rejected[3])).toContain(`${story.id}.steps`);
+    expect(JSON.stringify(rejected[5])).toContain('rules');
+    const unchanged = await t.snapshot();
+    expect(unchanged.data.document).toEqual(before.data.document);
+    expect(unchanged.data.checkpoints).toEqual(before.data.checkpoints);
+    expect(unchanged.revision).toBe(before.revision);
+    expect(await disk()).toEqual(document);
+    expect(
+      t.notify.mock.calls.filter(([{ params }]) => params.type === 'applied'),
+    ).toHaveLength(0);
+    const saved = await t.tool('upsert_stories', { descriptions: [update] });
+    expect(saved.result.isError).not.toBe(true);
+    expect(JSON.parse(saved.result.content[0].text)).toMatchObject({
+      success: true,
+      undoable: true,
+      revision: before.revision + 1,
+    });
+    const replayed = await t.tool('upsert_stories', {
+      descriptions: [{ ...update, description: description + sentence }],
+    });
+    expect(JSON.stringify(replayed)).toContain('本轮授权的模型修订已变化');
+  });
+  t.prompt.mockImplementationOnce(actions);
+  await t.start(taskId, {
+    prompt: `仅在旅程《财务核算全程》的说明末尾加一句“${sentence}”，其他内容不变。`,
+  });
+  await vi.waitFor(() => expect(actions).toHaveBeenCalledOnce());
+  await actions.mock.results[0].value;
+  await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+  const after = await t.snapshot();
+  const expected = { ...document, journeys: [{ ...journey, description }] };
+  expect(after.data.document).toEqual(expected);
+  expect(await disk()).toEqual(expected);
+  expect(after.revision).toBe(before.revision + 1);
+  expect(after.data.checkpoints).toEqual([
+    expect.objectContaining({ turnId: taskId }),
+  ]);
+  expect(
+    t.notify.mock.calls.filter(([{ params }]) => params.type === 'applied'),
+  ).toHaveLength(1);
+});
+
+it('requires disambiguation, denies writes to a read-only inquiry, and permits an explicit two-object batch', async () => {
+  const t = await setup(true, accountingModel());
+  const ambiguous = randomUUID();
+  await t.start(ambiguous, {
+    prompt: '把故事《财务核算》的说明改为“新口径”。',
+  });
+  await vi.waitFor(() => expect(t.terminals(ambiguous)).toEqual(['failed']));
+  expect(t.prompt).not.toHaveBeenCalled();
+  expect(JSON.stringify(t.notify.mock.calls)).toMatch(
+    /有多个匹配.*履约故事.*领域故事/,
+  );
+
+  const read = randomUUID();
+  const before = await t.snapshot();
+  const [journey] = before.data.document.journeys;
+  const [story] = before.data.document.stories;
+  const descriptions = [
+    { type: journey.type, id: journey.id, description: '新旅程说明' },
+    { type: story.type, id: story.id, description: '新履约说明' },
+  ];
+  t.prompt.mockImplementationOnce(async () => {
+    const answer = await t.tool('inspect_story', {
+      type: 'journey',
+      storyId: journey.id,
+      includeResolvedSteps: false,
+    });
+    expect(JSON.stringify(answer)).toContain(journey.description);
+    const attempted = await t.tool('upsert_stories', { descriptions });
+    expect(JSON.stringify(attempted)).toContain('本轮探问只读');
+  });
+  await t.start(read, { prompt: '解释如何修改旅程财务核算全程的说明。' });
+  await vi.waitFor(() => expect(t.terminals(read)).toEqual(['completed']));
+  const unchanged = await t.snapshot();
+  expect(unchanged.revision).toBe(before.revision);
+  expect(unchanged.data.document).toEqual(before.data.document);
+  expect(unchanged.data.checkpoints).toEqual(before.data.checkpoints);
+
+  const batch = randomUUID();
+  t.prompt.mockImplementationOnce(async () => {
+    const incomplete = await t.tool('upsert_stories', {
+      descriptions: descriptions.slice(0, 1),
+    });
+    expect(incomplete.result.isError).toBe(true);
+    expect(JSON.stringify(incomplete)).toContain('没有修改每个已授权目标');
+    expect((await t.snapshot()).revision).toBe(before.revision);
+    const saved = await t.tool('upsert_stories', { descriptions });
+    expect(saved.result.isError).not.toBe(true);
+  });
+  await t.start(batch, {
+    prompt: '同时更新旅程财务核算全程和履约故事财务核算的说明。',
+  });
+  await vi.waitFor(() => expect(t.terminals(batch)).toEqual(['completed']));
+  const after = await t.snapshot();
+  expect(after.revision).toBe(before.revision + 1);
+  expect(after.data.document).toEqual({
+    ...before.data.document,
+    journeys: [{ ...journey, description: descriptions[0].description }],
+    stories: [{ ...story, description: descriptions[1].description }],
+  });
+  expect(after.data.checkpoints).toEqual([
+    expect.objectContaining({ turnId: batch }),
+  ]);
+});
+
 it('refuses a writable retry of a read-only or unknown turn while allowing an ordinary retry', async () => {
   const t = await setup();
   const read = randomUUID();
   await t.start(read, { focus: { kind: 'canvas', readOnly: true } });
   await vi.waitFor(() => expect(t.terminals(read)).toEqual(['completed']));
+  await expect(
+    t.start(randomUUID(), { retryOfTurnId: read, prompt: 'Update the model' }),
+  ).rejects.toThrow('INVALID_AGENT_RETRY');
   for (const retryOfTurnId of [read, randomUUID()]) {
     await expect(t.start(randomUUID(), { retryOfTurnId })).rejects.toThrow(
       'INVALID_AGENT_RETRY',

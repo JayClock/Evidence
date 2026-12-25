@@ -10,6 +10,7 @@ import {
   isContractEntity,
   isChannelEvidence,
   isNegotiationReference,
+  ownerContextOf,
 } from '@evidence/schema';
 import { assertEntityPlacement, fail, requireEntity } from './guards.js';
 
@@ -74,7 +75,12 @@ export const assertRelationshipValid = (
       `'${source.id}' cannot reference '${target.id}'.`,
     );
   for (const issue of referenceConstraintIssues(edge, source, target, resolve))
-    fail(issue.code, issue.message);
+    fail(issue.code, issue.message, [], {
+      objectRef: source.key,
+      field: ['targetRef'],
+      contextRef: ownerContextOf(source),
+      relationship: edge,
+    });
   if (isChannelEvidence(source) && source.entryPlacement !== undefined)
     assertEntityPlacement(
       { ...document, relationships: [...edges, edge] },

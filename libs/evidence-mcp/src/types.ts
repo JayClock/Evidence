@@ -171,6 +171,7 @@ export type EvidenceMcpAppRequest =
 
 export type McpDiagnosticRequest =
   | ({ method: 'get_implementation_context' } & ImplementationQuery)
+  | { method: 'preflight_model_operator'; request: McpPatchInput }
   | {
       method: 'run_sensors';
       scope?: string;

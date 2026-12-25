@@ -72,6 +72,8 @@ External MCP clients can inspect the open canvas selection, capture screenshots,
 2. **Verify Tools**: Reload MCP or restart the client, confirm `evidence-desktop` appears, and call `get_focus_context` for the canvas selection. Use `get_app_state` only to confirm an uncertain workspace, `search_model_entities` to find UUIDs, and `inspect_story` or `evaluate_rule_or_scenario` for story inspection or rehearsal.
 3. Cursor uses Streamable HTTP with bearer authorization. Claude Desktop runs the bundled CLI in Electron Node mode with `mcp --stdio --bridge`. A custom client can run `evidence mcp --stdio --bridge` with `EVIDENCE_MCP_HTTP_URL` and `EVIDENCE_MCP_BEARER_TOKEN` from the authorized registration. Each desktop launch rotates the port and token. Register again and reload the client. Keep client files and private backups under `userData/mcp-backups` out of source control, logs and screenshots.
 
+If a rehearsal cannot bind a rule to one record, inspect `bindingDiagnostic` on the failed step. Check the alias in `binding`, then compare instance IDs, source steps and paths in `candidates`. Two paths to one receipt still identify one record. Two receipts with the same amount and time remain distinct. Choose the intended references from `allowedBasedOn` and `allowedPathParameters`, then rerun the rehearsal.
+
 ### Upgrading a client
 
 The former `headless.js --mcp-stdio` and `--acp-builtin` launchers are gone. Migrate custom commands manually to `evidence mcp --stdio --bridge` or `evidence acp --stdio`. The registration menu previews MCP file changes before each confirmation. If a file changed, review the difference before retrying. Roll back the desktop and its CLI together.

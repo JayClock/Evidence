@@ -70,6 +70,7 @@ describe('evidence modeling instructions', () => {
       'get_focus_context',
       'inspect_context_map',
       'search_model_entities',
+      'search_model_flows',
       'inspect_story',
       'evaluate_rule_or_scenario',
     ])
@@ -79,6 +80,15 @@ describe('evidence modeling instructions', () => {
     );
     expect(WORKFLOW_PROMPT).toMatch(
       /跨合同或全局核对时，先用 search_model_entities 定位；只有定向读取仍不足时才用 get_domain_model/,
+    );
+  });
+
+  it('switches from a missing story ID to discovery without treating candidates as write permission', () => {
+    expect(WORKFLOW_PROMPT).toMatch(
+      /精确读取首次未命中，改按业务标题检索；没有名称时省略 query 和 id 查目录/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /若只有近似建议或依然不唯一[^。]+请用户确认，不修改模型/,
     );
   });
 
