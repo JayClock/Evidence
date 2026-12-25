@@ -242,6 +242,10 @@ Choose **关于 Evidence Modeling** from the macOS application menu or press
 protocol and host build ID. Copy these details when reporting a difference with CI. The
 terminal CLI is installed separately; updating it does not update the desktop.
 
+Use `feat(desktop)` or `fix(desktop)` for desktop-only changelog entries.
+See the [changelog rules](../../.github/cli-release.md#coordinating-a-desktop-release)
+for shared changes and commits without a product scope.
+
 Desktop `v…` and CLI `cli-v…` tags advance independently. A UI-only release can
 reuse the same CLI. For a change to the shared engine or its resources, publish
 the CLI first. Public desktop releases verify the exact version in

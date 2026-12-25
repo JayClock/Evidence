@@ -74,6 +74,13 @@ It does not replace desktop as the repository's GitHub “Latest” release.
 
 ## Coordinating a desktop release
 
+Nx generates a separate changelog for each product. Use `fix(cli)` or
+`feat(desktop)` to address one audience, or `fix(cli,desktop)` for both.
+An explicit product scope takes precedence over file paths. For other scopes
+and unscoped commits, Nx includes changes to each product's app and libraries.
+Shared engine changes, starter models and the delivery resource manifest reach
+both products. Root files, docs and evaluation tooling alone add no entries.
+
 Publish an engine change under its own `cli-v…` tag before pushing the desktop
 `v…` tag. Desktop-only fixes do not need a new CLI release. Both RCs are
 prereleases, not `latest`. To rehearse the public binding after the CLI is

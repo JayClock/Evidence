@@ -91,10 +91,6 @@
           "conventionalCommits": true,
           "fallbackCurrentVersionResolver": "disk",
           "updateDependents": "never"
-        },
-        "changelog": {
-          "file": "{projectRoot}/CHANGELOG.md",
-          "createRelease": false
         }
       },
       "desktop": {
@@ -106,15 +102,16 @@
           "conventionalCommits": true,
           "fallbackCurrentVersionResolver": "disk",
           "updateDependents": "never"
-        },
-        "changelog": {
-          "file": "{projectRoot}/CHANGELOG.md",
-          "createRelease": false
         }
       }
     },
     "changelog": {
-      "workspaceChangelog": false
+      "workspaceChangelog": false,
+      "projectChangelogs": {
+        "file": "{projectRoot}/CHANGELOG.md",
+        "createRelease": false,
+        "renderer": "{workspaceRoot}/.github/scripts/release/changelog-renderer.mjs"
+      }
     },
     "git": {
       "commit": true,
