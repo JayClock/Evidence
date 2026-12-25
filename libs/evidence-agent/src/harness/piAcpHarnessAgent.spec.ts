@@ -341,6 +341,13 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
       'generate-model-response',
     ]);
     expect(attr(children[1], 'langfuse.observation.type')).toBe('tool');
+    const taskId = attr(root, 'evidence.task.id');
+    expect(taskId).toEqual(expect.any(String));
+    expect(attr(children[1], 'evidence.task.id')).toBe(taskId);
+    expect(attr(children[1], 'evidence.operation.id')).toEqual(
+      expect.any(String),
+    );
+    expect(attr(cancelled, 'evidence.task.id')).not.toBe(taskId);
     for (const child of children) {
       expect(child.traceId).toBe(root.traceId);
       expect(attr(child, 'session.id')).toBe(sessionId);

@@ -19,8 +19,6 @@ export function evalTraceEnv(): NodeJS.ProcessEnv {
     ? {
         ...process.env,
         EVIDENCE_OTEL_ENDPOINT: undefined,
-        EVIDENCE_OTEL_CAPTURE_CONTENT:
-          process.env.EVIDENCE_OTEL_CAPTURE_CONTENT ?? '1',
         LANGFUSE_TRACING_ENVIRONMENT: environment(),
       }
     : process.env;
@@ -102,7 +100,9 @@ export async function afterAll({
                   assertion?.metric ?? assertion?.type ?? 'Promptfoo result',
                 value: score,
                 dataType: 'NUMERIC' as const,
-                comment: redactTraceText(reason),
+                ...(process.env.EVIDENCE_OTEL_CAPTURE_CONTENT === '1' && {
+                  comment: redactTraceText(reason),
+                }),
                 environment: environment(),
               },
             ]

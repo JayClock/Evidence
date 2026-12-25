@@ -325,6 +325,7 @@ export default class EvidenceProvider implements ApiProvider {
             prompt: [{ type: 'text', text }],
             _meta: {
               'evidence/turnId': turnId,
+              'evidence/taskId': sessionId,
               ...(turnEnds.length === 0 &&
                 beforeDocument.entities.length === 0 && {
                   'evidence/emptyModel': true,

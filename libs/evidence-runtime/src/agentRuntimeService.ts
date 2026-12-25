@@ -150,6 +150,7 @@ type Opening = {
 };
 type Turn = {
   id: string;
+  retry?: { taskId: string; requestAttempt: number };
   canvas: CanvasContext;
   focusNodeId: string | null;
   readOnly: boolean;
@@ -373,7 +374,7 @@ export const createAgentRuntime = ({
         )
           return;
         traces.set(turn.id, {
-          trace,
+          trace: turn.retry ? { ...trace, ...turn.retry } : trace,
           writtenAt: turn.lastWriteAt,
           sent: new Set(),
         });
@@ -734,8 +735,17 @@ export const createAgentRuntime = ({
         readOnly || rehearsalSteps || review || storyReviewFocus
           ? undefined
           : resolveTurnWriteAccess(text, before);
+      const priorTrace = retryOfTurnId
+        ? traces.get(retryOfTurnId)?.trace
+        : undefined;
       const turn: Turn = {
         id: turnId,
+        retry: retryOfTurnId
+          ? {
+              taskId: priorTrace?.taskId ?? retryOfTurnId,
+              requestAttempt: (priorTrace?.requestAttempt ?? 1) + 1,
+            }
+          : undefined,
         canvas,
         focusNodeId,
         readOnly: readOnly || writeAccess?.kind === 'read-only',
@@ -944,6 +954,7 @@ export const createAgentRuntime = ({
               active.agentId === BUILTIN_AGENT_ID
                 ? {
                     turnId,
+                    ...(turn.retry && { retry: turn.retry }),
                     userTextOffset: preamble.length,
                     emptyModel: emptyModel && !turn.readOnly,
                   }

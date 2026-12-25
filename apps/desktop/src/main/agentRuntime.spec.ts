@@ -210,6 +210,39 @@ describe('ACP editor runtime', () => {
       }
     },
   );
+  it('relates successive request retries to the original task across new turns', async () => {
+    const { runtime, fake, sessions } = setup({
+      exportFeedback: async () => undefined,
+    });
+    const first = crypto.randomUUID();
+    let previous: string | undefined;
+    try {
+      for (const attempt of [1, 2, 3]) {
+        const id = attempt === 1 ? first : crypto.randomUUID();
+        fake.prompt.mockImplementationOnce(async () => {
+          sessions.at(-1)!.onTurnTrace?.({
+            sessionId: 'session',
+            turnId: id,
+            parent: {
+              traceId: 'a'.repeat(32),
+              spanId: 'b'.repeat(16),
+              traceFlags: 1,
+            },
+          });
+        });
+        await runtime.prompt('edit', undefined, 1, [], id, previous);
+        const correlation = fake.prompt.mock.calls.at(-1)![1];
+        expect(correlation?.retry).toEqual(
+          attempt === 1
+            ? undefined
+            : { taskId: first, requestAttempt: attempt },
+        );
+        previous = id;
+      }
+    } finally {
+      runtime.dispose();
+    }
+  });
   it('rejects direct scoped commits based on their actual changes and pinned revision', async () => {
     const initial = createDesktopStoryFixture();
     const [story] = initial.stories;

@@ -21,6 +21,7 @@ import {
   type SpanProcessor,
 } from '@opentelemetry/sdk-trace';
 import { sensorCheck, genAi } from './genAiAttributes.js';
+import { modelingResult, toolTarget } from './modelingTool.js';
 import { redactTraceText } from './redactTraceText.js';
 import { traceJson, traceMessage } from './piTraceContent.js';
 import {
@@ -75,9 +76,16 @@ export function otlpTelemetry(
     span ? trace.setSpan(ROOT_CONTEXT, span) : ROOT_CONTEXT;
   const observation: typeof createObservationAttributes = (type, attrs) =>
     langfuse ? createObservationAttributes(type, attrs) : {};
-  const identity = ({ sessionId, turnId }: TurnIdentity) => ({
+  const identity = ({
+    sessionId,
+    turnId,
+    taskId = turnId,
+    requestAttempt = 1,
+  }: TurnIdentity) => ({
     [genAi.session]: sessionId,
     ...(turnId && { 'evidence.turn.id': turnId }),
+    ...(taskId && { 'evidence.task.id': taskId }),
+    'evidence.request.attempt': requestAttempt,
     ...(langfuse && {
       ...(!experiment && {
         [LangfuseOtelSpanAttributes.TRACE_NAME]: TURN_TRACE_NAME,
@@ -85,6 +93,9 @@ export function otlpTelemetry(
       }),
       [LangfuseOtelSpanAttributes.TRACE_SESSION_ID]: sessionId,
       [`${LangfuseOtelSpanAttributes.OBSERVATION_METADATA}.turnId`]: turnId,
+      [`${LangfuseOtelSpanAttributes.OBSERVATION_METADATA}.taskId`]: taskId,
+      [`${LangfuseOtelSpanAttributes.OBSERVATION_METADATA}.requestAttempt`]:
+        requestAttempt,
     }),
   });
 
@@ -311,6 +322,11 @@ export function otlpTelemetry(
         }
       : undefined,
     async withTurnSpan(turn, run) {
+      experiment?.root.setAttributes({
+        [genAi.session]: turn.sessionId,
+        [LangfuseOtelSpanAttributes.TRACE_SESSION_ID]: turn.sessionId,
+        'evidence.task.id': turn.taskId ?? turn.turnId,
+      });
       const input = capture ? redactTraceText(turn.userText) : undefined;
       const promptDigest = digestBytes(turn.systemPrompt);
       const root = tracer.startSpan(
@@ -351,6 +367,14 @@ export function otlpTelemetry(
       let previousBlocks: string[] = [];
       let response = '';
       let stopReason = 'error';
+      let requestRetries = 0;
+      const toolAttempts = new Map<string, number>();
+      const targets = new Map<string, string>();
+      let completed = 0,
+        rejected = 0,
+        cancelled = 0,
+        unknown = 0,
+        failed = 0;
       try {
         const result = await run({
           parent: root.spanContext(),
@@ -374,8 +398,13 @@ export function otlpTelemetry(
               },
             };
           },
+          recordRequestRetry() {
+            requestRetries++;
+          },
           startTool(name, callId, args) {
             const input = capture ? traceJson(args) : undefined;
+            const target = toolTarget(args);
+            if (target) targets.set(callId, target);
             const span = tracer.startSpan(
               `execute_tool ${name}`,
               {
@@ -398,7 +427,7 @@ export function otlpTelemetry(
             if (name === 'run_sensors') sensorStarts.set(callId, writes);
             tools.set(callId, span);
           },
-          endTool(name, callId, isError, output) {
+          endTool(name, callId, isError, output, details) {
             const span = tools.get(callId);
             if (!span) return;
             tools.delete(callId);
@@ -437,7 +466,52 @@ export function otlpTelemetry(
               }
               previousBlocks = codes;
             }
-            span.setAttribute('evidence.tool.is_error', isError);
+            const evidence = modelingResult(isError, wasWrite, output, details);
+            const operationId =
+              evidence.operationId ??
+              digestBytes(
+                JSON.stringify([turn.sessionId, turn.turnId, name, callId]),
+              );
+            const key = name + ':' + operationId;
+            const attempt = (toolAttempts.get(key) ?? 0) + 1;
+            toolAttempts.set(key, attempt);
+            const target = targets.get(callId) ?? evidence.target;
+            targets.delete(callId);
+            switch (evidence.resultKind) {
+              case 'completed':
+                completed++;
+                break;
+              case 'business_rejected':
+                rejected++;
+                break;
+              case 'cancelled':
+                cancelled++;
+                break;
+              case 'unknown':
+                unknown++;
+                break;
+              case 'failed':
+                failed++;
+                break;
+            }
+            span.setAttributes({
+              'evidence.operation.id': operationId,
+              'evidence.operation.status': evidence.operationStatus,
+              'evidence.tool.attempt': attempt,
+              'evidence.tool.target': target,
+              'evidence.tool.revision': evidence.revision,
+              'evidence.tool.result_kind': evidence.resultKind,
+              'evidence.tool.result_code': evidence.resultCode,
+              'evidence.tool.reason': evidence.reason,
+              'evidence.tool.recovery': evidence.recovery,
+              'evidence.tool.save_status': evidence.saveStatus,
+              'evidence.tool.check_status': evidence.checkStatus,
+              'evidence.tool.replay_status': evidence.replayStatus,
+              'evidence.tool.is_error': isError,
+              ...observation('tool', {
+                metadata: { ...evidence, operationId, target, attempt },
+              }),
+            });
             span.setStatus({
               code: isError ? SpanStatusCode.ERROR : SpanStatusCode.OK,
             });
@@ -460,6 +534,12 @@ export function otlpTelemetry(
           generation.interrupt(stopReason === 'cancelled');
         for (const span of tools.values()) {
           span.setAttribute('evidence.tool.incomplete', true);
+          span.setAttribute(
+            'evidence.tool.result_kind',
+            stopReason === 'cancelled' ? 'cancelled' : 'unknown',
+          );
+          if (stopReason === 'cancelled') cancelled++;
+          else unknown++;
           if (stopReason !== 'cancelled')
             span.setStatus({ code: SpanStatusCode.ERROR });
           span.end();
@@ -476,12 +556,28 @@ export function otlpTelemetry(
           );
         }
         root.setAttribute('evidence.stop_reason', stopReason);
-        root.setAttributes(
-          observation('agent', {
+        // Tool counts describe execution only. A turn ending normally cannot prove task success.
+        const toolCalls = completed + rejected + cancelled + unknown + failed;
+        root.setAttributes({
+          'evidence.request.retries': requestRetries,
+          'evidence.task.tool_calls': toolCalls,
+          'evidence.task.rejected_calls': rejected,
+          'evidence.task.failed_calls': failed,
+          'evidence.task.unknown_calls': unknown,
+          'evidence.task.cancelled_calls': cancelled,
+          ...observation('agent', {
             output: response || undefined,
-            metadata: { stopReason },
+            metadata: {
+              stopReason,
+              requestRetries,
+              toolCalls,
+              rejected,
+              failed,
+              unknown,
+              cancelled,
+            },
           }),
-        );
+        });
         root.setStatus({
           code:
             stopReason === 'error'

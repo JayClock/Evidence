@@ -79,4 +79,6 @@ Filter for zero scores or `eval-candidate`. Open the relevant observation in Lan
 
 ### Inspect evaluations
 
-Set both Langfuse keys in the eval shell and run with `--no-cache`. Promptfoo prints an Experiment link where each trial opens a trace with turns, model calls, and tool spans. Set `EVIDENCE_OTEL_CAPTURE_CONTENT=0` to omit trace content; assertion scores and redacted reasons are still sent. Without keys, use `pnpm evals:view` locally. See the [evaluation guide](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-evals/README.md).
+Set both Langfuse keys in the eval shell and run with `--no-cache`. Promptfoo prints an Experiment link where each trial opens a trace with turns, model calls and tool spans. By default, only metadata and numeric scores are sent. Set `EVIDENCE_OTEL_CAPTURE_CONTENT=1` to include redacted inputs, outputs, tool content and assertion reasons. Without keys, use `pnpm evals:view` locally.
+
+Group turns by `evidence.task.id` and link a write to its individual recovery lookup by `evidence.operation.id`. The `evidence.tool.attempt` counter is scoped to one tool, operation and turn. Check the actual edit target and business outcome separately. Run `pnpm nx run evidence-evals:eval-modeling-local` to replay eight modeling tasks offline. See the [evaluation guide](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-evals/README.md).

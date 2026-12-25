@@ -60,5 +60,6 @@ export {
   TURN_TRACE_NOTIFICATION,
 } from './telemetry/acpTurnTrace.js';
 export { redactTraceText } from './telemetry/redactTraceText.js';
+export { modelingResult, toolTarget } from './telemetry/modelingTool.js';
 
 export { createReadStorySynthesizer } from './story/readStorySynthesizer.js';
