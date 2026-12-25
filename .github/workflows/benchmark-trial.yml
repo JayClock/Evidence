@@ -1,0 +1,16 @@
+name: Verify Nx benchmark
+on:
+  push:
+    branches: [ci/nx-benchmark-verify]
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [scope, cache, full]
+    uses: ./.github/workflows/ci-benchmark.yml
+    with:
+      scenario: ${{ matrix.scenario }}
+      candidate: optimized
