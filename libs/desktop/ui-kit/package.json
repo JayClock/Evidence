@@ -22,7 +22,15 @@
       "layer:ui",
       "platform:browser",
       "scope:desktop"
-    ]
+    ],
+    "targets": {
+      "test": {
+        "inputs": [
+          "...",
+          "desktopTestSetup"
+        ]
+      }
+    }
   },
   "dependencies": {
     "@evidence/schema": "workspace:*",

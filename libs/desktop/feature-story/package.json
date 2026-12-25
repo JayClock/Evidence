@@ -22,7 +22,16 @@
       "layer:feature",
       "platform:browser",
       "scope:desktop"
-    ]
+    ],
+    "targets": {
+      "test": {
+        "inputs": [
+          "...",
+          "desktopTestSetup",
+          "modelCoreFixtures"
+        ]
+      }
+    }
   },
   "dependencies": {
     "@codemirror/language": "^6.13.1",

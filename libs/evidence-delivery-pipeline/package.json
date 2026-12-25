@@ -25,7 +25,12 @@
     ],
     "targets": {
       "test": {
-        "cache": false
+        "cache": false,
+        "inputs": [
+          "...",
+          "modelCoreFixtures",
+          "canvasRoutingTestSetup"
+        ]
       }
     }
   },

@@ -22,7 +22,16 @@
       "layer:feature",
       "platform:browser",
       "scope:desktop"
-    ]
+    ],
+    "targets": {
+      "test": {
+        "inputs": [
+          "...",
+          "desktopTestSetup",
+          "modelCoreFixtures"
+        ]
+      }
+    }
   },
   "dependencies": {
     "@evidence/desktop-ui-kit": "workspace:*",

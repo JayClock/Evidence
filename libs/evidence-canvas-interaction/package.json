@@ -29,6 +29,14 @@
       "layer:domain",
       "platform:universal",
       "scope:model"
-    ]
+    ],
+    "targets": {
+      "test": {
+        "inputs": [
+          "...",
+          "modelCoreFixtures"
+        ]
+      }
+    }
   }
 }
