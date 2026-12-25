@@ -812,7 +812,12 @@ export function growFulfillment(
         request.responsibleRoleRef !== undefined
           ? entityIdOf(draft, request.responsibleRoleRef)
           : confirmationRole &&
-            oppositeContractRole(draft, contextRef, confirmationRole),
+            oppositeContractRole(
+              draft,
+              contextRef,
+              confirmationRole,
+              result.kind === 'confirmation' ? result.key : undefined,
+            ),
     };
     let confirmationKey: string | undefined;
     if (result.kind === 'proof_role') {

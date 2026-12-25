@@ -78,6 +78,8 @@ function migrate(draft: DomainModelDocument, rename: FlowRenameRequest) {
     throw new ModelMutationError(
       'flowRename.sourceNotFound',
       `没有找到类型为 ${kind}、ID 为「${id}」的来源。请核对类型和 ID。`,
+      [],
+      { kind: 'flow', reference: id, path: ['rename', 'source', 'id'] },
     );
   if (source.type === 'read_story' && source.origin === 'ai_derived')
     throw new ModelMutationError(

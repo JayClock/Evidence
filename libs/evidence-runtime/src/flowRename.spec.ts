@@ -11,6 +11,7 @@ import {
   createPaymentStory,
   createProcurementModel,
 } from '@evidence/model-core/testing';
+import { storyStepInstanceId } from '@evidence/model-core';
 import { applyModelPatches } from '@evidence/model-session';
 import { isRecord, strictValidateDomainModel } from '@evidence/schema';
 import { openEditor } from './editor.js';
@@ -198,18 +199,35 @@ it('commits previewed typed references together, reopens on disk, and undoes onc
           })),
         ),
       );
-      const replayData = (result: unknown) => {
-        if (!isRecord(result) || !Array.isArray(result['steps']))
-          throw Error('Missing replay steps');
-        return result['steps'].map((step: unknown) => {
-          if (!isRecord(step)) throw Error('Invalid replay step');
-          const { ref: _, ...data } = step;
-          return data;
-        });
-      };
       const after = (await replay.run({ mode: 'scenario', storyId: 'finance' }))
         .value;
-      expect(replayData(after)).toEqual(replayData(before));
+      if (!isRecord(before) || !Array.isArray(before.steps) || !isRecord(after))
+        throw Error('Missing replay steps');
+      const oldRef = 'requests#request';
+      const newRef = 'finance-requests#request';
+      const oldInstance = storyStepInstanceId(oldRef, {});
+      const newInstance = storyStepInstanceId(newRef, {});
+      // The typed provenance moves with the request. Values and conclusions must not.
+      const expected = JSON.stringify(before.steps, (key, value: unknown) => {
+        if (key === 'storyId' && value === rename.source.id)
+          return rename.newId;
+        if (
+          value === oldRef &&
+          ['ref', 'stepRef', 'fromStepRef', 'toStepRef', 'reference'].includes(
+            key,
+          )
+        )
+          return newRef;
+        if (
+          value === oldInstance &&
+          ['instanceId', 'requestInstanceId'].includes(key)
+        )
+          return newInstance;
+        if (key === 'parentInstanceIds' && Array.isArray(value))
+          return value.map((id) => (id === oldInstance ? newInstance : id));
+        return value;
+      });
+      expect(after.steps).toEqual(JSON.parse(expected));
       await expect(
         replay.run({ mode: 'scenario', storyId: 'requests' }),
       ).rejects.toThrow('没有找到故事');

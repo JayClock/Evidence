@@ -280,4 +280,9 @@ export {
 export * from './contracts/workspacePolicy.js';
 export * from './contracts/implementationQuery.js';
 export * from './protocol/problem.js';
+export {
+  ToolFailureSchema,
+  type ToolFailure,
+  type ToolFailureTarget,
+} from './protocol/toolRecovery.js';
 export { deliveryAssetPathSchema } from './contracts/deliveryAssetPath.js';

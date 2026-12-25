@@ -211,10 +211,23 @@ it('blocks direct field review replay and still saves and restores an ordinary a
       );
       expect(
         runtime.commitMcpPatch(patch, 0, { sessionToken: token }),
-      ).toMatchObject({ success: false, error: '写入未获授权。' });
+      ).toMatchObject({
+        success: false,
+        code: 'review.required',
+        error: '写入未获授权。',
+      });
       expect(events).toHaveLength(0);
+      const denied = runtime.requestSessionPatch(patch, token);
+      const first = events[0];
+      approvals.resolve(first.approvalId, first.taskId, 0, false);
+      await expect(denied).resolves.toMatchObject({
+        success: false,
+        code: 'review.required',
+        revision: 0,
+      });
+      expect(committed).toHaveLength(0);
       const answer = runtime.requestSessionPatch(patch, token);
-      const ticket = events[0];
+      const ticket = events[1];
       expect(ticket.operator).toBe(patch.operator);
       approvals.resolve(ticket.approvalId, ticket.taskId, 0, true);
       expect((await answer).success).toBe(true);

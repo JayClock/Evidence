@@ -137,6 +137,17 @@ const narratives = {
     '已查询',
     searchSummary,
   ),
+  search_model_flows: read(
+    '检索故事与旅程',
+    '正在检索故事与旅程…',
+    '已查询',
+    (_args, result) => {
+      const status = field(result, 'status');
+      if (status === 'ambiguous') return '存在同名候选，需确认';
+      if (status === 'suggestions') return '找到相近候选，需确认';
+      return searchSummary(_args, result);
+    },
+  ),
   get_aggregate_tree: read('查看领域聚合结构', '正在查看领域聚合结构…'),
   list_domain_stories: read(
     '查阅领域生命周期',
@@ -161,6 +172,12 @@ const narratives = {
     title: '业务口径体检',
     running: '正在排查权责与口径缺口…',
     done: '未发现缺口',
+  },
+  preflight_model_operator: {
+    category: 'check',
+    title: '预检批量模型变更',
+    running: '正在预检拟议变更…',
+    done: '预检完成，未保存',
   },
   run_sensors: {
     category: 'check',

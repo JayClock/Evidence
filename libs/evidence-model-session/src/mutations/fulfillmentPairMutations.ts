@@ -30,6 +30,7 @@ export function oppositeContractRole(
   draft: DomainModelDocument,
   contextRef: string,
   roleRef: string,
+  evidenceKey?: string,
 ): string {
   const roles = createDomainGraph(draft).rootContractOf(contextRef)?.roleRefs;
   const other = roles?.find((ref) => ref !== roleRef);
@@ -37,6 +38,18 @@ export function oppositeContractRole(
     fail(
       'context.responsibility',
       '请使用根合同的双方当事方角色确定履约责任。',
+      [],
+      evidenceKey === undefined
+        ? undefined
+        : {
+            objectRef: evidenceKey,
+            field: ['responsibleRoleRef'],
+            contextRef,
+            candidates: roles?.flatMap((ref) => {
+              const role = draft.entities.find(({ id }) => id === ref);
+              return role ? [role.key] : [];
+            }),
+          },
     );
   return other;
 }

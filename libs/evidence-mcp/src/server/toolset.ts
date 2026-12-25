@@ -10,10 +10,15 @@ import {
   JsonPatchSchema,
   implementationQuerySchema,
   type DomainModelDocument,
+  type ToolFailure,
 } from '@evidence/schema';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { canvasFocus, gapSlotKinds } from './canvasFocus.js';
+import {
+  createBatchPreflightTool,
+  PREFLIGHT_TOOL_NAME,
+} from './batchPreflightTool.js';
 import { createModelTools, MODEL_TOOL_NAMES } from './modelTools.js';
 
 import type { EvidenceMcpAppClient } from '../types.js';
@@ -31,6 +36,7 @@ export interface EvidenceToolResult {
   /** Optional image attachment (base64 PNG). */
   image?: { data: string; mimeType: 'image/png' };
   isError?: boolean;
+  failure?: ToolFailure;
   /** Structured value kept for tests and in-process callers. */
   value: unknown;
 }
@@ -60,6 +66,7 @@ export const TOOL_NAMES = {
   appState: 'get_app_state',
   domainModel: 'get_domain_model',
   modelHistory: 'get_model_history',
+  batchPreflight: PREFLIGHT_TOOL_NAME,
   screenshot: 'get_canvas_screenshot',
   stageGate: 'run_stage_gate',
   runSensors: 'run_sensors',
@@ -446,6 +453,7 @@ export const createEvidenceTools = (
         ).value,
       ),
   }),
+  createBatchPreflightTool(client),
   defineTool({
     name: TOOL_NAMES.getApiDiff,
     title: '查看 API 增量',
@@ -484,6 +492,7 @@ export const createEvidenceTools = (
           value: result.value,
           text: result.isError ? result.text : JSON.stringify(result.value),
           ...(result.isError ? { isError: true } : {}),
+          ...(result.failure && { failure: result.failure }),
         };
       },
     }),
@@ -583,6 +592,8 @@ For a single delivery, use one core fulfillment_confirmation in a one-to-one exc
 If a missed deadline ends the obligation but the material omits a rate or grace period, use an on_deadline breachRule. For continuing daily charges, keep principal open until settlement. Set fulfillmentPairs[].settlementClock to the receipt's actual payment timestamp field, supply the amount-based completionRule and omit terminal breach for that principal. Record undecided rates or durations as assumptions for review. When an order locks the catalog price, snapshot the price at order time via a reference field source or a derivation binding to the catalog Thing's unit price on the order or contract, not a standalone fact or a later catalog lookup.
 
 Close the main fulfillment pairs and clarify who can require what from whom first. Address breach remedies and cross-contract collaboration next. Only then ask about individual timestamps, field sources or CEL. Ask directly about a selected field, and ask what record proves completion only if the evidence is missing and matters to a downstream dependency or a dispute. Treat automatic expiry or automatic termination without additional liability as terminal, without creating a new fulfillment request. Stop following the breach chain at legal remedies or litigation, or once the business confirms there is no further compensation.
+
+Use search_model_flows to find an existing story, branch, journey, or read story by business title; an entity or contract key is not a story ID. Read a known type and stable ID with inspect_story or use the candidate's read arguments. If the ID is not found, don't guess another ID: search by the business title or follow the directory lookup returned by search_model_flows. Use type and context to distinguish exact collisions. Present ambiguous or approximate matches for confirmation before modifying anything; a search result does not authorize a write.
 
 For edits to an existing story step, steps.upsert merges values by top-level field. Supply the complete new value for each changed field and retain other assertions when editing expect. Use removeValues for explicitly requested field deletions. Use replaceValues alone for an explicit rebuild, including {} to clear all sample values. Required inputs still apply.
 

@@ -139,6 +139,26 @@ describe('EvidenceAgentThread', () => {
     expect(group).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('shows preflight as a check, not a saved change', async () => {
+    render(
+      <EvidenceAgentThread
+        conversation={toolConversation([
+          {
+            type: 'tool-call',
+            toolCallId: 'preflight',
+            toolName: 'preflight_model_operator',
+            args: {},
+            result: { status: 'valid', revision: 4, authorized: false },
+          },
+        ])}
+      />,
+    );
+    expect(
+      await screen.findByRole('button', {
+        name: '预检批量模型变更 · 预检完成，未保存',
+      }),
+    ).toBeVisible();
+  });
   it.each([
     { issues: [], label: '通过', status: 'ok', expanded: false },
     {
@@ -379,6 +399,12 @@ describe('EvidenceAgentThread', () => {
         title: '检索业务概念 · 命中 1 项',
       },
       {
+        toolName: 'search_model_flows',
+        input: { query: '财务核算' },
+        output: { status: 'ambiguous', total: 2 },
+        title: '检索故事与旅程 · 存在同名候选，需确认',
+      },
+      {
         toolName: 'evidence-mcp: upsert_stories',
         input: {
           stories: [{ kind: 'fulfillment', story: { title: '采购分批收货' } }],
@@ -424,7 +450,7 @@ describe('EvidenceAgentThread', () => {
     );
     fireEvent.click(
       screen.getByRole('button', {
-        name: '完成 2 项建模调整，查阅 8 项上下文，完成交付核验',
+        name: '完成 2 项建模调整，查阅 9 项上下文，完成交付核验',
       }),
     );
     expect(container.querySelectorAll('[data-status="ok"]')).toHaveLength(

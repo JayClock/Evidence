@@ -8,6 +8,7 @@ import {
 } from '@evidence/schema';
 import type { z } from 'zod';
 import type { ModelToolPorts, ModelToolResult } from './modelTools.js';
+import { caughtToolFailure } from './toolRecovery.js';
 
 const parameters = FlowRenameCommitSchema.pick({ rename: true });
 export const previewFlowRenameToolName = 'preview_flow_rename';
@@ -34,13 +35,11 @@ export function flowRenamePreviewTool(
           !(error instanceof DomainModelValidationError)
         )
           throw error;
-        const code =
-          error instanceof ModelMutationError
-            ? error.code
-            : error.issues[0]?.code;
+        const failure = caughtToolFailure(previewFlowRenameToolName, error);
         return {
-          text: error.message,
-          value: { error: error.message, code },
+          text: failure.message,
+          value: { error: failure.message, code: failure.code },
+          failure,
           isError: true,
         };
       }

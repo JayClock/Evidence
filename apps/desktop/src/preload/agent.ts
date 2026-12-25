@@ -151,7 +151,10 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
         error:
           message.type === 'cancelled'
             ? '访谈已取消。'
-            : '助手执行失败，请检查配置和工作区状态。',
+            : message.data.code === 'WRITE_SCOPE_UNRESOLVED' &&
+                typeof message.data.message === 'string'
+              ? message.data.message
+              : '助手执行失败，请检查配置和工作区状态。',
       });
   });
   async function query<T>(

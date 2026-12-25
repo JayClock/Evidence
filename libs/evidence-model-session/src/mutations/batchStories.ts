@@ -128,6 +128,16 @@ export const UpsertStoriesInputSchema = z
   .strictObject({
     stories: z.array(StoryItemSchema).optional(),
     journeys: z.array(DomainJourneyASTSchema).optional(),
+    descriptions: z
+      .array(
+        z.strictObject({
+          type: z.enum(['journey', 'story', 'domain_story', 'read_story']),
+          id: DomainIdSchema,
+          description: z.string().regex(/\S/u).nullable(),
+        }),
+      )
+      .optional()
+      .describe('仅更新指定已有故事或旅程的说明；null 清空说明。'),
     assumptions: AssumptionSchema.array().optional(),
     disputePlaybacks: DisputePlaybackSchema.array().optional(),
   })
@@ -290,6 +300,19 @@ export function upsertStories(
   }
   for (const journey of input.journeys ?? [])
     stageById(draft.journeys, journey, createdIds);
+  for (const { type, id, description } of input.descriptions ?? []) {
+    const items = {
+      journey: draft.journeys,
+      story: draft.stories,
+      domain_story: draft.domainStories,
+      read_story: draft.readStories,
+    }[type];
+    const current = items?.find((item) => item.id === id);
+    if (!current)
+      throw new Error(`找不到 ${type} ${id}，请核对目标类型和 ID。`);
+    if (description === null) delete current.description;
+    else current.description = description;
+  }
   if (input.assumptions?.length)
     createdIds.push(...recordAssumptions(draft, input.assumptions).createdIds);
   if (input.disputePlaybacks?.length)

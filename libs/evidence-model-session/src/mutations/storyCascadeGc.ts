@@ -9,6 +9,7 @@ import {
 } from '@evidence/schema';
 import { deleteEntitiesMutator, entityReferences } from './entityMutations.js';
 import { deleteRuleMutator } from './ruleMutations.js';
+import { fail } from './guards.js';
 
 export interface StoryDeleteOptions {
   cascade?: boolean;
@@ -44,7 +45,10 @@ function simulate(
     ...(draft.domainStories ?? []),
   ];
   if (!stories.some((s) => s.id === storyId))
-    throw new Error(`Unknown story '${storyId}'`);
+    fail('story.notFound', `Unknown story '${storyId}'`, [], {
+      kind: 'story',
+      reference: storyId,
+    });
   const removed = new Set([storyId]),
     entities = new Set<string>(),
     blockers = new Set<string>();

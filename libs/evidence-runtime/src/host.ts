@@ -36,6 +36,7 @@ import { startChainDebug } from './chainDebugService.js';
 import { planAndDeliver, reviewRemovals } from './delivery.js';
 import { openEditor, EditorError, type WorkspaceEditor } from './editor.js';
 import { PreviewLane } from './previewLane.js';
+import { WriteScopeUnresolvedError } from './turnWriteScope.js';
 import { checkModel, inspectModel, projectModel } from './queries.js';
 import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
 import { runJourney, simulateStory } from './simulation.js';
@@ -119,7 +120,7 @@ type Entry = {
   events: Notification[];
   tasks: Map<string, Pending>;
   // Only ordinary Agent tasks can be retried, within their original scope.
-  seen: Map<string, { focus?: AgentTurnFocus } | null>;
+  seen: Map<string, { focus?: AgentTurnFocus; prompt: string } | null>;
   exports: Map<string, { key: string; receipt: unknown }>;
   automation?: ReturnType<typeof automateWorkspace>;
   mcp?: ReturnType<typeof bindWorkspaceMcp>;
@@ -298,7 +299,7 @@ export function createRuntimeHost(
     taskId: string,
     requestSignal: AbortSignal | undefined,
     execute: (signal: AbortSignal) => Promise<unknown>,
-    retry: { focus?: AgentTurnFocus } | null = null,
+    retry: { focus?: AgentTurnFocus; prompt: string } | null = null,
   ) {
     requestSignal?.throwIfAborted();
     if (entry.seen.has(taskId)) throw Error('TASK_ID_REUSED');
@@ -335,9 +336,13 @@ export function createRuntimeHost(
             )
               ? 'cancelled'
               : 'failed',
-            !signal.aborted && error instanceof AcceptanceInputError
-              ? { code: error.code }
-              : {},
+            signal.aborted
+              ? {}
+              : error instanceof AcceptanceInputError
+                ? { code: error.code }
+                : error instanceof WriteScopeUnresolvedError
+                  ? { code: error.code, message: error.message }
+                  : {},
           ),
       );
     entry.tasks.set(taskId, { controller, done });
@@ -508,16 +513,20 @@ export function createRuntimeHost(
             (('readOnly' in focus && focus.readOnly) ||
               (focus.kind === 'canvas' &&
                 (focus.reviewRequest || focus.storyReviewFocus)));
-          if (retryOf) {
-            const original = entry.seen.get(retryOf);
-            if (!original || !equalJsonData(original.focus, focus))
-              throw Error('INVALID_AGENT_RETRY');
-          }
-          const agent = getAgent();
           const prompt =
             request.method === 'agent.start'
               ? request.params.prompt
               : request.params.message;
+          if (retryOf) {
+            const original = entry.seen.get(retryOf);
+            if (
+              !original ||
+              original.prompt !== prompt ||
+              !equalJsonData(original.focus, focus)
+            )
+              throw Error('INVALID_AGENT_RETRY');
+          }
+          const agent = getAgent();
           start(
             entry,
             taskId,
@@ -538,7 +547,7 @@ export function createRuntimeHost(
                 delete result.followUps;
               return result;
             },
-            controlled ? null : { focus },
+            controlled ? null : { focus, prompt },
           );
           entry.turn = taskId;
         }
