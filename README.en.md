@@ -105,6 +105,7 @@ pnpm desktop
 2. Press `Cmd/Ctrl+3` to open **Business Flows**, select a story and play its simulation.
 3. Read a step’s inputs, computed fields and supporting evidence. Open the Delivery Center to review the projected contract and acceptance plan.
 4. Paste your business text on the home screen and start AI drafting. Follow progress in the conversation, open a story to check business state changes and pending decisions, or restore a checkpoint before saving the draft locally.
+5. To record an earlier event, select the original document and tell the assistant which story to update, which dates are known, and which times it may simulate. After saving, open that story to check the new steps and replay result.
 
 | Assistant                   | How to Connect                                                                                                                           |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |

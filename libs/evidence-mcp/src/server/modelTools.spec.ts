@@ -385,11 +385,23 @@ describe('shared model tool registry', () => {
     },
   );
 
-  it('returns the required rehearsal inputs for newly grown evidence', async () => {
+  it('reports rehearsal inputs and story follow-up for newly grown evidence', async () => {
     const model = createProcurementModel();
-    const { tool } = setup(model);
+    const primary = createPaymentStory();
+    const alternate = { ...primary, id: 'alternate-payment' };
+    model.stories = [primary, alternate];
+    const { tool, session, commitOperator } = setup(model);
     const receipt = await tool(names.grow_fulfillment).run({
-      contractContextRef: 'context.procurement',
+      contractContextRef: primary.primaryContextRef,
+      evidences: [
+        {
+          key: 'evidence.shipping-record',
+          kind: 'other_evidence',
+          label: '运单原件',
+          responsibleRoleRef: payment.responsibleRoleRef,
+          tracesTo: [{ targetRef: 'request.shipment' }],
+        },
+      ],
       fulfillmentPairs: [
         {
           result: {
@@ -412,7 +424,149 @@ describe('shared model tool registry', () => {
         'request.shipment': [{ name: 'expired_at', valueType: 'timestamp' }],
         'confirmation.shipment': [],
       },
+      saveStatus: 'saved',
+      targetStoryIds: [],
+      replay: { status: 'not-applicable' },
+      agentConclusion: expect.stringContaining('原故事需要另行更新'),
+      storyFollowUp: {
+        candidateStoryIds: [alternate.id, primary.id],
+        hint: expect.stringMatching(
+          /模型已保存.*尚未纳入履约故事演练.*原故事需要另行更新.*inspect_story/,
+        ),
+        unrehearsedEvidence: expect.arrayContaining([
+          expect.objectContaining({
+            evidenceKey: 'request.shipment',
+            kind: 'fulfillment_request',
+            usage: 'story_step',
+            nextStep: expect.stringContaining('basedOn'),
+          }),
+          expect.objectContaining({
+            evidenceKey: 'confirmation.shipment',
+            kind: 'fulfillment_confirmation',
+            usage: 'story_step',
+          }),
+          expect.objectContaining({
+            evidenceKey: 'evidence.shipping-record',
+            kind: 'other_evidence',
+            usage: 'supporting_reference',
+            nextStep:
+              expect.stringMatching(/不能作为独立步骤.*不要为补演练而新造/),
+          }),
+        ]),
+      },
     });
+    const { unrehearsedEvidence } = JSON.parse(receipt.text).storyFollowUp;
+    expect(unrehearsedEvidence).toHaveLength(3);
+    const saved = session.getDocument();
+    for (const { evidenceKey, evidenceId } of unrehearsedEvidence) {
+      expect(saved.entities.find(({ id }) => id === evidenceId)?.key).toBe(
+        evidenceKey,
+      );
+    }
+    expect(saved.stories).toEqual(model.stories);
+    expect(
+      saved.entities.filter(({ category }) => category === 'evidence'),
+    ).toHaveLength(
+      model.entities.filter(({ category }) => category === 'evidence').length +
+        3,
+    );
+    expect(commitOperator).toHaveBeenCalledOnce();
+  });
+
+  it.each([false, true])(
+    'reports a terminal handoff only if it has no authored step (explicit fork: %s)',
+    async (fork) => {
+      const model = createProcurementModel();
+      const primary = createPaymentStory();
+      model.stories = [primary];
+      const { tool, session } = setup(model);
+      const receipt = await tool(names.grow_fulfillment).run({
+        contractContextRef: 'context.procurement',
+        breachOutcomes: [
+          {
+            requestRef: 'request.payment',
+            breachRule: {
+              id: 'rule.payment-overdue',
+              label: '逾期未付',
+              description: '付款截止时未收到按期确认，提交仲裁。',
+              trigger: { event: 'on_deadline', subjectRef: 'request.payment' },
+              bindings: {
+                request: { ref: 'request.payment' },
+                confirmations: {
+                  ref: 'confirmation.payment',
+                  cardinality: 'many',
+                },
+                asOf: { type: 'timestamp' },
+              },
+              expression:
+                'asOf >= request.expired_at && !confirmations.exists(c, c.confirmed_at <= request.expired_at)',
+            },
+            ...(fork && {
+              forkSource: {
+                storyId: primary.id,
+                stepId: 'request',
+                asOf: '2026-01-01T02:00:00Z',
+              },
+            }),
+            outcome: {
+              kind: 'terminal',
+              terminalRemedyKind: 'arbitration',
+              handoff: {
+                key: 'evidence.referral',
+                name: 'Referral',
+                label: '争议移交',
+              },
+            },
+          },
+        ],
+      });
+      expect(receipt.isError, receipt.text).toBeUndefined();
+      const saved = session.getDocument();
+      if (fork) {
+        const handoff = saved.entities.find(
+          ({ key }) => key === 'evidence.referral',
+        );
+        assert(handoff);
+        expect(
+          saved.stories.find(({ kind }) => kind === 'breach_branch'),
+        ).toMatchObject({ steps: [{ workObjectRef: handoff.id }] });
+        expect(receipt.value).not.toHaveProperty('storyFollowUp');
+      } else {
+        expect(receipt.value).toMatchObject({
+          storyFollowUp: {
+            candidateStoryIds: [primary.id],
+            unrehearsedEvidence: [
+              {
+                evidenceKey: 'evidence.referral',
+                kind: 'other_evidence',
+                usage: 'terminal_handoff',
+                nextStep: expect.stringContaining('分叉锚点'),
+              },
+            ],
+          },
+        });
+        expect(saved.stories).toEqual([primary]);
+      }
+    },
+  );
+
+  it('omits story follow-up for an unchanged or rejected fulfillment growth', async () => {
+    const model = createProcurementModel();
+    model.stories = [createPaymentStory()];
+    const { tool, session } = setup(model);
+    const grow = (requestRef: string) =>
+      tool(names.grow_fulfillment).run({
+        contractContextRef: 'context.procurement',
+        assignRequestRefs: [requestRef],
+      });
+    const unchanged = await grow('request.payment');
+    expect(unchanged.isError, unchanged.text).toBeUndefined();
+    expect(unchanged.value).toMatchObject({ saveStatus: 'unchanged' });
+    expect(unchanged.value).not.toHaveProperty('storyFollowUp');
+    const rejected = await grow('request.missing');
+    expect(rejected.isError).toBe(true);
+    expect(rejected.value).not.toHaveProperty('storyFollowUp');
+    expect(session.getDocument()).toEqual(model);
   });
 
   it('summarizes only unresolved review items from the committed story write', async () => {
@@ -1226,7 +1380,9 @@ describe('shared model tool registry', () => {
   };
 
   it('explains fulfillment batching and completion bindings after growing a contract', async () => {
-    const { tool, session } = setup();
+    const model = createProcurementModel();
+    model.stories = [createPaymentStory()];
+    const { tool, session } = setup(model);
     const contract = await tool(names.grow_contract).run(subscriptionDraft);
     const { fulfillmentHint } = JSON.parse(contract.text);
     expect(fulfillmentHint).toMatch(
@@ -1274,6 +1430,8 @@ describe('shared model tool registry', () => {
     expect(fulfillment.value).not.toHaveProperty('deadlineHint');
     expect(fulfillment.value).not.toHaveProperty('deadlineDerivations');
     expect(fulfillment.value).not.toHaveProperty('remedyPairs');
+    expect(fulfillment.value).not.toHaveProperty('storyFollowUp');
+    expect(session.getDocument().stories).toEqual(model.stories);
     expect(
       session.getDocument().rules.find(({ id }) => id === 'rule.issue'),
     ).toMatchObject({

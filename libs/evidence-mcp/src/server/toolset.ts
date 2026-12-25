@@ -360,7 +360,7 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.focusContext,
     title: '读取建模焦点',
     description:
-      '省略 target 或传 null 读取当前选区、推演或审阅。指定焦点时只传一种 target，按 kind 提供对应参数。',
+      '省略 target 或传 null 读取当前选区、推演或审阅。指定焦点时只传一种 target，按 kind 提供对应参数。单个实体有直接关联的故事步骤时，返回 storyCandidates。按候选的 read 参数调用 inspect_story，用 stepId、asOf 和已声明的 instanceId 区分步骤与实例。storyCandidateTotal 和 stepTotal 是截断前的匹配数量。候选仅供定位和读取，写入前仍需确认目标。',
     inputSchema: focusSchema,
     annotations: READ_ONLY,
     run: (input) => readFocus(client, input),
@@ -654,6 +654,8 @@ If a missed deadline ends the obligation but the material omits a rate or grace 
 Close the main fulfillment pairs and clarify who can require what from whom first. Address breach remedies and cross-contract collaboration next. Only then ask about individual timestamps, field sources or CEL. Ask directly about a selected field, and ask what record proves completion only if the evidence is missing and matters to a downstream dependency or a dispute. Treat automatic expiry or automatic termination without additional liability as terminal, without creating a new fulfillment request. Stop following the breach chain at legal remedies or litigation, or once the business confirms there is no further compensation.
 
 Use search_model_flows to find an existing story, branch, journey, or read story by business title; an entity or contract key is not a story ID. Read a known type and stable ID with inspect_story or use the candidate's read arguments. If the ID is not found, don't guess another ID: search by the business title or follow the directory lookup returned by search_model_flows. Use type and context to distinguish exact collisions. Present ambiguous or approximate matches for confirmation before modifying anything; a search result does not authorize a write.
+
+For a selected document, check storyCandidates and use the matching read.arguments. Use entities[].ref for an existing entity. A grow_fulfillment receipt with storyFollowUp leaves the original story unchanged. When authorized and supported by the facts, update that story with storyId and steps.upsert and check its replay receipt. Keep supporting evidence off the mainline. Clarify missing requests or dates unless the user has authorized a simulation. For a newly disclosed historical boundary, pass reviewFrom with type=story and storyId to inspect_story. Check local steps at or after that instant and undated steps. Preserve actual dates and identify simulated times explicitly.
 
 For edits to an existing story step, steps.upsert merges values by top-level field. Supply the complete new value for each changed field and retain other assertions when editing expect. Use removeValues for explicitly requested field deletions. Use replaceValues alone for an explicit rebuild, including {} to clear all sample values. Required inputs still apply.
 

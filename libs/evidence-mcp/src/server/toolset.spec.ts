@@ -2,6 +2,7 @@ import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
 import type { FlowReadinessInput } from '@evidence/model-core';
 import {
   createCapabilityModel,
+  createCatalogModel,
   createPaymentStory,
   createProcurementModel,
 } from '@evidence/model-core/testing';
@@ -410,6 +411,218 @@ describe('createEvidenceTools', () => {
       fulfillmentPair: null,
     });
     expect(targeted).not.toHaveProperty('whatIf');
+  });
+
+  it('reads the selected evidence’s story using the focus candidate’s exact arguments', async () => {
+    const document = createProcurementModel();
+    const story = createPaymentStory();
+    document.stories = [story];
+    const step = story.steps.find(({ id }) => id === 'request');
+    assert(step);
+    step.values.id = 'request-instance';
+    const entity = document.entities.find(
+      ({ id }) => id === step.workObjectRef,
+    );
+    assert(entity);
+    const { client, tool } = toolOf(TOOL_NAMES.focusContext);
+    vi.mocked(client.getDomainModel).mockResolvedValue({
+      ...(await client.getDomainModel({ includeRules: true })),
+      document,
+    });
+    vi.mocked(client.getAppState).mockResolvedValue({
+      ...(await client.getAppState()),
+      selection: {
+        kind: 'entities',
+        primaryId: entity.id,
+        nodeIds: [entity.id],
+        attributeName: null,
+      },
+    });
+    const focus = await tool.run({});
+    expect(focus.value).toMatchObject({
+      storyCandidateTotal: 1,
+      storyCandidates: [
+        {
+          type: 'story',
+          storyId: story.id,
+          title: story.title,
+          contextRef: story.primaryContextRef,
+          stepTotal: 1,
+          steps: [
+            {
+              stepId: step.id,
+              sequence: step.sequence,
+              activity: step.activity,
+              asOf: step.asOf,
+              instanceId: 'request-instance',
+            },
+          ],
+        },
+      ],
+    });
+    const byKey = await tool.run({
+      target: { kind: 'entities', nodeRefs: [entity.key] },
+    });
+    expect(byKey.value).toEqual(focus.value);
+    const { storyCandidates } = focus.value as {
+      storyCandidates: {
+        read: { tool: string; arguments: Record<string, unknown> };
+      }[];
+    };
+    const read = storyCandidates[0]?.read;
+    assert(read);
+    expect(read.tool).toBe(TOOL_NAMES.inspectStory);
+    const inspect = createEvidenceTools(client).find(
+      ({ name }) => name === read.tool,
+    );
+    assert(inspect);
+    expect(await inspect.run(read.arguments)).toMatchObject({
+      value: { story },
+    });
+    expect(client.commitOperator).not.toHaveBeenCalled();
+  });
+
+  it('keeps same-title stories and distinct evidence instances while rejecting stale selection', () => {
+    const document = createProcurementModel();
+    const story = createPaymentStory();
+    const step = story.steps[1];
+    assert(step);
+    step.values.id = 'request-first';
+    const next = {
+      ...step,
+      id: 'request-again',
+      sequence: 4,
+      asOf: '2026-01-02T00:00:00Z',
+      values: { id: 'request-second' },
+    };
+    story.steps.push(next);
+    const confirmation = story.steps[2];
+    assert(confirmation);
+    const otherEntity = document.entities.find(
+      ({ id }) => id === confirmation.workObjectRef,
+    );
+    const selected = document.entities.find(
+      ({ id }) => id === step.workObjectRef,
+    );
+    assert(otherEntity && selected);
+    otherEntity.label = selected.label;
+    document.stories = [
+      story,
+      {
+        ...story,
+        id: 'another-payment',
+        steps: [{ ...step, asOf: undefined, values: {} }],
+      },
+      { ...story, id: 'unrelated', steps: [confirmation] },
+    ];
+    const focus = canvasFocus(document, {
+      mode: 'entities',
+      nodeRefs: [step.workObjectRef],
+    });
+    expect(focus.value).toMatchObject({
+      storyCandidateTotal: 2,
+      storyCandidates: [
+        {
+          storyId: story.id,
+          title: story.title,
+          stepTotal: 2,
+          steps: [
+            { stepId: step.id, asOf: step.asOf, instanceId: 'request-first' },
+            { stepId: next.id, asOf: next.asOf, instanceId: 'request-second' },
+          ],
+        },
+        {
+          storyId: 'another-payment',
+          title: story.title,
+          steps: [{ stepId: step.id, sequence: step.sequence }],
+          read: { arguments: { storyId: 'another-payment', type: 'story' } },
+        },
+      ],
+    });
+    expect(focus.value).not.toHaveProperty('storyCandidates.1.steps.0.asOf');
+    expect(focus.value).not.toHaveProperty(
+      'storyCandidates.1.steps.0.instanceId',
+    );
+    const stale = canvasFocus(document, {
+      mode: 'current',
+      selection: {
+        kind: 'entities',
+        primaryId: step.workObjectRef,
+        nodeIds: [step.workObjectRef, 'removed-entity'],
+        attributeName: null,
+      },
+    });
+    expect(stale).toMatchObject({
+      isError: true,
+      value: { ref: 'removed-entity', missing: true },
+    });
+    expect(stale.value).not.toHaveProperty('storyCandidates');
+    expect(
+      canvasFocus(document, {
+        mode: 'entities',
+        nodeRefs: [step.workObjectRef, otherEntity.id],
+      }).value,
+    ).not.toHaveProperty('storyCandidates');
+  });
+
+  it('finds aggregate business story steps and their authored instance references', () => {
+    const document = createCatalogModel();
+    const story = document.domainStories?.[0];
+    assert(story);
+    const focus = canvasFocus(document, {
+      mode: 'entities',
+      nodeRefs: [story.rootEntityRef],
+    });
+    expect(focus.value).toMatchObject({
+      storyCandidateTotal: 1,
+      storyCandidates: [
+        {
+          storyId: story.id,
+          type: 'domainStory',
+          title: story.title,
+          steps: [
+            { stepId: 'new', sequence: 1, activity: 'create' },
+            {
+              stepId: 'release',
+              sequence: 3,
+              activity: 'update',
+              targetStepRef: 'new',
+            },
+          ],
+          read: { arguments: { storyId: story.id, type: 'domainStory' } },
+        },
+      ],
+    });
+  });
+
+  it('bounds related story and step results and reports the matching totals', () => {
+    const document = createProcurementModel();
+    const story = createPaymentStory();
+    const step = story.steps[1];
+    assert(step);
+    document.stories = Array.from({ length: 12 }, (_, index) => ({
+      ...story,
+      id: `payment-${index + 1}`,
+      steps: Array.from({ length: 13 }, (_, index) => ({
+        ...step,
+        id: `request-${index + 1}`,
+        sequence: index + 1,
+      })),
+    }));
+    const result = canvasFocus(document, {
+      mode: 'entities',
+      nodeRefs: [step.workObjectRef],
+    });
+    expect(result.value).toMatchObject({
+      storyCandidateTotal: 12,
+      storyCandidates: Array.from({ length: 10 }, (_, index) => ({
+        storyId: `payment-${index + 1}`,
+        stepTotal: 13,
+        steps: Array.from({ length: 10 }, (_, index) => ({
+          stepId: `request-${index + 1}`,
+        })),
+      })),
+    });
   });
 
   it('resolves a frontier slot to its current receipt and rejects a stale pointer', async () => {
@@ -1657,6 +1870,7 @@ describe('createEvidenceTools', () => {
       'plays_role',
       'pre_contract',
       'proof_role', // A fulfillment result kind, not an MCP tool.
+      'promote_to_confirmation', // An upsert_entities transform kind.
       'propose_rehearsal_example',
       'remedy_pair',
       'signed_at',

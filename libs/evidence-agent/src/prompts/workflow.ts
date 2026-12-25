@@ -3,6 +3,7 @@ import { L1_STORY_DRAFTING_PROMPT } from './l1-story-drafting.js';
 export const STORY_SAMPLE_INSTRUCTIONS = `# 故事演练数据
 
 创建或更新步骤时，在同一份修改中填入步骤的 ISO asOf、values 和中文 narration。时间含时区，前置凭证先于后续步骤。按生长回执的 requiredStepInputs 填齐本步必填输入：逐条核对请求（含发票或请款）声明的必填输入，含 expired_at 时在 values 填带时区的截止时间；发生或开始时标由 asOf 提供。requiredStepObservations 是本步模拟服务输出，也填入 values，但不属于请求输入。不要在 values 覆盖引用或派生字段，需核对输出时用 expect。其余输入，按 valueType 填值：money 用 { minorUnits: 整数, currency: "CNY" } 这样的对象，不填裸金额；同一业务事实的单位、日期、数量和计算口径沿引用保持一致。优先使用材料给定的约束，以模拟日期和数值补齐可读案例。在故事说明中注明这是模拟演练，保留材料确定的正式条款。派生字段按已有规则或来源生成，不能独立编一个结果。
+补录历史业务时，先核对原故事的前后步骤、有效期和本轮给出的事件边界。只允许模拟时分时沿用已知业务日，日期缺失就追问日期或可用区间，不从整个合同期任选一天。获准模拟日期时，在已知范围内紧邻前置业务安排，明确标注模拟的日期、时分和截止时间。补入更早事件时，给 inspect_story 传 type=story、storyId 和带时区的 reviewFrom，逐项核对 timeReview 中该时点起及时间未定的本地步骤。只有月份时可从当地月初筛查，说明精度，不把月初当作事实。指出冲突并保留真实记录，仅在授权范围内调整演练安排。
 只要求补案例时，用 inspect_story 核对原属故事、已有约束和上下游，再用 upsert_stories 的 steps.upsert 更新已有步骤，只填 id 和需修改的 asOf、values 或 narration。保留有效样本与步骤结构。模型规范有局部缺口时仍可补演练示例。
 局部修改时，values 只传改动的顶层字段，未提及的凭证编号及其他值自动保留。对象类型的字段传入完整新值。仅在用户明确要求删除指定字段时用 removeValues 列出字段名，明确要求整体重建时单独用 replaceValues，清空用 replaceValues: {}。修改 expect 时保留其他断言。`;
 
@@ -42,6 +43,9 @@ export const CLARIFICATION_PROMPT = `# 节点澄清
 
 依赖当前焦点或审阅时，先调用无参工具 get_focus_context。修改目标已有明确业务键且事实齐备时，直接调用对应写算子，按返回的 sensorBlockers 核对，不额外读焦点或试算。需要读取时只查已知存在的锚点，材料提到的新对象随算子创建，不当作已有实体查找。若返回 storyReviewFocus，读完整批注列表，按给出的 storyId、stepId、workObjectRef 与 fieldName 核对每条意见。处理所有可定位的意见，在同一批 steps.upsert 中仅更新被批注步骤的 asOf、values 或 narration，核对派生结果时只增补 expect，保留未要求修改的数据和结构。对已消失的目标指出具体位置；有前沿冲突时按审阅修订流程报告，不修改模型消警。
 工程选区有 gapSlotFocus 时聚焦该槽位。其他选区按所选节点、字段或关系核对上下游。点击打开或纯提问只读；用户给出事实或要求调整时用对应算子直接修订。
+
+在原故事补记履约时，从 get_focus_context 的 storyCandidates 核对故事与步骤，按 read.arguments 调用 inspect_story。选区只帮助定位，目标或授权不清先确认。用 upsert_entities 修改已有对象时用 entities[].ref 传原 key 或 UUID，局部改字段用 attributes.upsert 的 attributeName 和 patch。已有履约事实凭证确需升格为确认时，核对同一合同的真实履约请求，用 transform.kind=promote_to_confirmation 和 requestRef 关联；合同本身不能充当请求。缺少请求时先确认业务依据或是否允许模拟，不擅自补造。
+已明确补入原故事且前提齐备时，用 upsert_stories 的 kind=fulfillment、storyId 和 steps.upsert 补齐本笔步骤，实际发生的值填入样本，不能只写在字段说明里。grow_fulfillment 的 storyFollowUp 提醒哪些新增凭证尚未演练。普通旁证只追溯，不直接插入履约步骤。原故事未更新时说明缺口，只有同一修订的目标故事完整回放后才能报告演练通过。
 
 局部澄清后，先保存已明确的履约配对、依据和规则，必要时用 evaluate_rule_or_scenario 试算。仅当演练有助于验证本次变更，且签约、履约的角色绑定与前置凭证齐备时，才主动新增故事。核对 get_focus_context 返回的 flowReadiness.parties，相关角色的 participantRefs 为空表示尚未绑定当事方。前提不足时说明演练缺口，保留局部修改，暂不主动建故事或猜测当事方。
 

@@ -199,10 +199,10 @@ function withRehearsalHints<T extends { issues: readonly unknown[] }>(
 }
 
 function stepRequirementsFor(
-  document: DomainModelDocument,
+  graph: DomainGraph,
   createdIds: readonly string[],
 ) {
-  const graph = createDomainGraph(document);
+  const { document } = graph;
   const entities = { get: graph.getEntity };
   const channelFixtures = new Map<
     string,
@@ -291,6 +291,71 @@ function stepRequirementsFor(
         observations ? [[key, observations]] : [],
       ),
     ),
+  };
+}
+
+const storyFollowUpHint =
+  '列出的新凭证尚未纳入履约故事演练，原故事需要另行更新。用 inspect_story 按候选故事 ID 核对业务路径。确有需要时，经确认再定向补充可演练的步骤并重新回放。';
+
+const storyFollowUpActions = {
+  story_step:
+    '若该业务动作属于目标故事，沿用现有凭证、tracesTo 和角色，核对步骤的 basedOn、时点和必填输入后再补演练。',
+  supporting_reference:
+    '普通旁证不能作为独立步骤。按业务关系保留为引用，或在相关确认步骤中记录实际观察。不要为补演练而新造请求或确认配对。',
+  terminal_handoff:
+    '这是已建模的违约移交。若要补演练，先核对现有违约分支、原请求及分叉锚点。',
+} as const;
+
+function storyFollowUpFor(
+  graph: DomainGraph,
+  contextId: string,
+  createdEntities: Extract<
+    ModelPatchResult,
+    { success: true }
+  >['createdEntities'],
+) {
+  const uncoveredIds = new Set<string>();
+  for (const { id } of createdEntities) uncoveredIds.add(id);
+  const candidateStoryIds: string[] = [];
+  for (const story of graph.document.stories) {
+    if (story.primaryContextRef === contextId) candidateStoryIds.push(story.id);
+    // An authored step is evidence of inclusion. Model links and story inputs
+    // alone do not show that the new evidence has a rehearsal step.
+    for (const { workObjectRef } of story.steps)
+      uncoveredIds.delete(workObjectRef);
+  }
+  if (!candidateStoryIds.length) return undefined;
+
+  const unrehearsedEvidence = [];
+  for (const evidenceId of uncoveredIds) {
+    const evidence = graph.getEntity(evidenceId);
+    if (evidence?.category !== 'evidence' || evidence.contextRef !== contextId)
+      continue;
+    let usage: keyof typeof storyFollowUpActions = 'story_step';
+    if (evidence.kind === 'other_evidence') {
+      const terminal = graph
+        .outgoing(evidenceId)
+        .some(
+          (edge) =>
+            edge.kind === 'references' &&
+            graph.classifyRelationshipSemantic(edge) === 'terminalRemedy' &&
+            isFulfillmentRequest(graph.getEntity(edge.targetRef)),
+        );
+      usage = terminal ? 'terminal_handoff' : 'supporting_reference';
+    }
+    unrehearsedEvidence.push({
+      evidenceId,
+      evidenceKey: evidence.key,
+      kind: evidence.kind,
+      usage,
+      nextStep: storyFollowUpActions[usage],
+    });
+  }
+  if (!unrehearsedEvidence.length) return undefined;
+  return {
+    candidateStoryIds: candidateStoryIds.sort(),
+    unrehearsedEvidence,
+    hint: `模型已保存。${storyFollowUpHint}`,
   };
 }
 
@@ -536,18 +601,42 @@ export const createModelTools = (
               return { unavailableReason: 'check-error' };
             }
           };
-          const [sensorBlockers, stepRequirements, pendingReview] =
+          const [sensorBlockers, rehearsalDetails, pendingReview] =
             await Promise.all([
               check(),
               anchor || (growth && commit.createdIds.length)
                 ? ports
                     .loadDocument()
-                    .then((after) =>
-                      stepRequirementsFor(
-                        after,
-                        anchor ? [anchor] : commit.createdIds,
-                      ),
-                    )
+                    .then((after) => {
+                      const graph = createDomainGraph(after);
+                      const contextId =
+                        command.operator === 'grow_fulfillment' &&
+                        save.saveStatus === 'saved' &&
+                        commit.createdEntities.length
+                          ? findEntityByRef(
+                              document,
+                              command.input.contractContextRef,
+                            )?.id
+                          : undefined;
+                      const storyFollowUp =
+                        contextId &&
+                        document.stories.some(
+                          (story) => story.primaryContextRef === contextId,
+                        )
+                          ? storyFollowUpFor(
+                              graph,
+                              contextId,
+                              commit.createdEntities,
+                            )
+                          : undefined;
+                      return {
+                        ...stepRequirementsFor(
+                          graph,
+                          anchor ? [anchor] : commit.createdIds,
+                        ),
+                        ...(storyFollowUp && { storyFollowUp }),
+                      };
+                    })
                     .catch(() => undefined)
                 : undefined,
               storyWrite
@@ -557,10 +646,18 @@ export const createModelTools = (
                     .catch(() => undefined)
                 : undefined,
             ]);
+          const outcome = projectWriteOutcome(
+            save,
+            'post-save',
+            sensorBlockers,
+          );
           const value = {
             ...operatorResult,
             ...commit,
-            ...projectWriteOutcome(save, 'post-save', sensorBlockers),
+            ...outcome,
+            ...(rehearsalDetails?.storyFollowUp && {
+              agentConclusion: `${outcome.agentConclusion}${storyFollowUpHint}`,
+            }),
             ...(def.name === 'grow_contract' && {
               fulfillmentHint:
                 '从 fulfillmentRefs 选取同组 partyRoleRefs，按 contractContextRef 分组，每组一次 grow_fulfillment。独立请求放入 fulfillmentPairs，违约处置放入同级 breachOutcomes。请求与确认由双方分别负责。fulfillmentAction 仅填请求，callbackRoleRefs 仅供第三方回调。completionRule 默认绑定 request 和集合 confirmations。使用单条确认别名时声明完整 bindings，ref 指向确认 key。确认之间的 tracesTo 会形成确认链，独立义务的前置核验用规则绑定同笔上游凭证。' +
@@ -572,7 +669,7 @@ export const createModelTools = (
                 ({ breachRule }) => breachRule?.trigger.event === 'on_deadline',
               ) && { deadlineHint }),
             ...((growth || anchor) &&
-              (stepRequirements ?? {
+              (rehearsalDetails ?? {
                 requiredStepInputs: {},
                 requiredStepObservations: {},
               })),
