@@ -33,7 +33,11 @@ import {
 import { acceptWorkspace } from './acceptance.js';
 import { AcceptanceInputError } from './acceptanceInputs.js';
 import { startChainDebug } from './chainDebugService.js';
-import { planAndDeliver, reviewRemovals } from './delivery.js';
+import {
+  deliveryVerification,
+  planAndDeliver,
+  reviewRemovals,
+} from './delivery.js';
 import { openEditor, EditorError, type WorkspaceEditor } from './editor.js';
 import { PreviewLane } from './previewLane.js';
 import { WriteScopeUnresolvedError } from './turnWriteScope.js';
@@ -684,17 +688,12 @@ export function createRuntimeHost(
       case 'model.lineage':
         return view({ document: projectModel(document, 'lineage') });
       case 'check.run': {
-        const { report, pendingAssumptions } = checkModel(
+        const { report, valid, pendingAssumptions } = checkModel(
           document,
           request.params.scope,
+          request.params.strict,
         );
-        return view({
-          ...report,
-          pendingAssumptions,
-          valid:
-            report.valid &&
-            !(request.params.strict && pendingAssumptions.length),
-        });
+        return view({ ...report, valid, pendingAssumptions });
       }
       case 'story.compare': {
         const { flowId, variantId, checkpointId } = request.params;
@@ -782,25 +781,15 @@ export function createRuntimeHost(
         };
       case 'delivery.verify': {
         const digest = await requireSaved();
-        const { plan, differences, implementationValidation } =
-          await planAndDeliver(
-            root,
-            { verify: true },
-            () => editor.state().revision === revision,
-            digest,
-            entry.owner?.publication,
-          );
+        const result = await planAndDeliver(
+          root,
+          { verify: true },
+          () => editor.state().revision === revision,
+          digest,
+          entry.owner?.publication,
+        );
         return {
-          ...view({
-            differences,
-            implementationValidation,
-            pendingAssumptions: plan.pendingAssumptions,
-            valid:
-              !differences.length &&
-              (!implementationValidation ||
-                implementationValidation.data.conclusion === 'passed') &&
-              !(request.params.strict && plan.pendingAssumptions.length),
-          }),
+          ...view(deliveryVerification(result, request.params.strict).data),
           sourceDigest: digest,
         };
       }

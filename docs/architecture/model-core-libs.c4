@@ -28,8 +28,8 @@ model {
       }
       -[inproc]-> evidence.libs.evidence-mcp 'Routes agent tools into workspace sessions'
       -[inproc]-> evidence.libs.evidence-protocol 'Consumes versioned editor requests'
-      -[inproc]-> evidence.libs.evidence-model-session 'Owns model history, transactions and checkpoints'
-      -[inproc]-> evidence.libs.evidence-agent 'Reconciles read stories on edit'
+      -[inproc]-> evidence.libs.evidence-model-session 'Manages transactions, history, checkpoints and read story maintenance'
+      -[inproc]-> evidence.libs.evidence-agent 'Runs modeling conversations and handles agent events'
       -[inproc]-> evidence.libs.evidence-model-core 'Checks, compiles and traces model snapshots'
       -[inproc]-> evidence.libs.evidence-acceptance 'Runs window-scoped hypermedia debug sessions with contract stubs or a configured backend'
       -[inproc]-> evidence.libs.evidence-api 'Builds story route snapshots'
@@ -294,7 +294,7 @@ model {
   evidence.cli -[inproc]-> evidence.libs.evidence-protocol 'Validates app server messages'
   evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Runs HTTP acceptance and contract diffing'
   evidence.cli -[testdep]-> evidence.libs.evidence-fulfillment 'Checks offline rehearsal in CLI story tests'
-  evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check, story projection, compile, and lineage'
+  evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Shares pending assumption types'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-io 'Discovers workspaces and writes derived files'
   evidence.cli -[inproc]-> evidence.libs.evidence-schema 'Validates FM documents and schemas'
 

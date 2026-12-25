@@ -20,6 +20,7 @@ import {
   modelDigestOf,
 } from '@evidence/model-io';
 import { withWorkspaceLease } from './lease.js';
+import { passesAssumptionGate } from './verificationPolicy.js';
 
 export function inspectModel(root: string, model: DomainModelDocument) {
   return {
@@ -35,16 +36,24 @@ export const checkModel = bindDefaultProduct(
   'verify',
   'verify.model-check',
   'cli.check',
-  function checkModel(model: DomainModelDocument, scopeRefs?: string[]) {
+  function checkModel(
+    model: DomainModelDocument,
+    scopeRefs?: string[],
+    strict?: boolean,
+  ) {
     scopeRefs?.forEach((ref) => EntityIdSchema.parse(ref));
     const { report } = buildFmCheckReport({
       model,
       ...(scopeRefs ? { scopeRefs } : {}),
     });
+    const pendingAssumptions = pendingAssumptionsOf(model);
     return {
       report,
       modelCheck: modelCheckOf(report, model.manifest.id),
-      pendingAssumptions: pendingAssumptionsOf(model),
+      pendingAssumptions,
+      valid:
+        report.valid &&
+        passesAssumptionGate(strict ?? false, pendingAssumptions),
     };
   },
 );

@@ -13,17 +13,14 @@ export async function checkCommand(
 ): Promise<number> {
   const model = await readCommandModel(getWorkspace(context, values).root);
   const scopeRefs = values.scope as string[] | undefined;
-  const { modelCheck, pendingAssumptions } = checkModel(
+  const strict = values.strict === true;
+  const { modelCheck, pendingAssumptions, valid } = checkModel(
     model,
     scopeRefs?.map((ref) => stringOption(ref) ?? ''),
+    strict,
   );
   const report = modelCheck.data;
-  const pendingGateFailed = reportPendingAssumptions(
-    context,
-    pendingAssumptions,
-    values.strict === true,
-  );
-  const valid = report.valid && !pendingGateFailed;
+  reportPendingAssumptions(context, pendingAssumptions, strict);
   context.stdout(
     values.json
       ? JSON.stringify({ ...report, valid, pendingAssumptions }, null, 2)

@@ -3,11 +3,12 @@ import {
   type DomainModelDocument,
   type ReadStoryAST,
 } from '@evidence/schema';
+import type { MaintainReads } from './execute.js';
 
 /** Reconcile companion stories in the author's transaction, never on open, undo or projection. */
 export function createReadStorySynthesizer(
   project: (model: DomainModelDocument) => ReadStoryAST[],
-) {
+): MaintainReads {
   return (before: DomainModelDocument, after: DomainModelDocument) => {
     if (
       equalJsonData(before.stories, after.stories) &&

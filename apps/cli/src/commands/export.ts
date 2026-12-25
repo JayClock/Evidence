@@ -1,4 +1,7 @@
-import { deliverWorkspace } from '@evidence/runtime/delivery';
+import {
+  deliverWorkspace,
+  deliveryVerification,
+} from '@evidence/runtime/delivery';
 import { watchDelivery } from './watchDelivery.js';
 import { reportPendingAssumptions } from './pendingAssumptions.js';
 import {
@@ -45,52 +48,44 @@ export async function exportCommand(
       );
     return watchDelivery(workspace.root, context);
   }
-  const { plan, differences, implementationValidation } =
-    await deliverWorkspace(workspace.root, {
-      ...(githubOnly
-        ? { openapi: false, tests: false }
-        : {
-            ...(values.openapi === true && { openapi: true }),
-            ...(values.tests === true && { tests: true }),
-          }),
-      verify,
-      removal: confirm ? { confirm } : sunset ? { sunset } : undefined,
-      overrides: {
-        ...(typeof values.agentsMd === 'boolean' && {
-          agentsMd: values.agentsMd,
+  const result = await deliverWorkspace(workspace.root, {
+    ...(githubOnly
+      ? { openapi: false, tests: false }
+      : {
+          ...(values.openapi === true && { openapi: true }),
+          ...(values.tests === true && { tests: true }),
         }),
-        ...(typeof values.github === 'boolean'
-          ? { githubWorkflows: values.github }
-          : githubOnly
-            ? { githubWorkflows: true }
-            : {}),
-      },
-    });
+    verify,
+    removal: confirm ? { confirm } : sunset ? { sunset } : undefined,
+    overrides: {
+      ...(typeof values.agentsMd === 'boolean' && {
+        agentsMd: values.agentsMd,
+      }),
+      ...(typeof values.github === 'boolean'
+        ? { githubWorkflows: values.github }
+        : githubOnly
+          ? { githubWorkflows: true }
+          : {}),
+    },
+  });
+  const { plan } = result;
   for (const warning of plan.warnings)
     context.stderr(`${warning.code}: ${warning.message}`);
-  const pendingGateFailed = reportPendingAssumptions(
-    context,
-    plan.pendingAssumptions,
-    strict,
-  );
+  reportPendingAssumptions(context, plan.pendingAssumptions, strict);
   if (verify) {
-    const validation = implementationValidation?.data;
-    if (validation && validation.conclusion !== 'passed') {
-      for (const { reason } of validation.findings) context.stderr(reason);
-    }
-    if (differences.length) {
+    const { data, findings } = deliveryVerification(result, strict);
+    for (const { reason } of findings) context.stderr(reason);
+    if (data.differences.length) {
       context.stderr(
-        differences
+        data.differences
           .map(
             ({ kind, path, section }) =>
               `${kind.toUpperCase()}: ${path}${section ? ' (' + section + ' section)' : ''}`,
           )
           .join('\n'),
       );
-      return 1;
     }
-    if (pendingGateFailed || (validation && validation.conclusion !== 'passed'))
-      return 1;
+    if (!data.valid) return 1;
     context.stdout(
       'Deliverables synchronized (exact byte comparison; no files written).',
     );

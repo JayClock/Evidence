@@ -8,10 +8,9 @@ export function reportPendingAssumptions(
     readonly storyIds: readonly string[];
   })[],
   strict = false,
-): boolean {
+): void {
   for (const { id, summary, impact, storyIds } of pending)
     context.stderr(
       `${strict ? 'ERROR' : 'WARN'} ASSUMPTION_UNRESOLVED: ${id} [${impact}] ${summary} (stories: ${storyIds.join(', ')})`,
     );
-  return strict && pending.length > 0;
 }

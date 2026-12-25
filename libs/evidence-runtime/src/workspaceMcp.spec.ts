@@ -1,8 +1,15 @@
+import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { it, expect, vi } from 'vitest';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
+import type { McpPatchInput } from '@evidence/mcp';
 import * as modelIO from '@evidence/model-io';
+import { parseRequest } from '@evidence/protocol';
 import {
   createEmptyDomainModel,
   isDomainModelDocumentShape,
@@ -96,6 +103,99 @@ it('retains the standalone binding after a failed close and retries only on an a
   } finally {
     write.mockRestore();
     await mcp.close();
+    rmSync(root, { force: true, recursive: true });
+  }
+});
+
+it('maintains the same read stories in editor and MCP transactions', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'mcp-read-stories-'));
+  try {
+    await createWorkspace(root, createProcurementModel());
+    const editor = await openEditor(root);
+    const binding = bindWorkspaceMcp(editor);
+    try {
+      const initial = editor.snapshot();
+      const { sessionId } = initial;
+      const params = (operationId: string) => ({
+        sessionId,
+        operationId,
+        expectedRevision: editor.state().revision,
+      });
+      const command = {
+        operator: 'upsert_stories',
+        input: {
+          stories: [{ kind: 'fulfillment', story: createPaymentStory() }],
+        },
+      } satisfies McpPatchInput['command'];
+
+      const edit = parseRequest('model.apply', {
+        ...params('add-payment'),
+        ...command,
+      });
+      assert(edit.method === 'model.apply');
+      editor.edit(edit);
+      const added = editor.snapshot();
+      expect(added.revision).toBe(initial.revision + 1);
+      const { readStories } = added.document;
+      expect(readStories).toContainEqual(
+        expect.objectContaining({ origin: 'ai_derived' }),
+      );
+
+      editor.edit({ method: 'model.undo', params: params('undo-edit') });
+      await editor.flush();
+      const restored = editor.snapshot();
+      expect(restored.document).toEqual(initial.document);
+      const saved = await readWorkspaceSnapshot(root);
+      expect(saved.document).toEqual(initial.document);
+
+      const patch = {
+        operator: command.operator,
+        rationale: 'Add payment',
+        command,
+        baseline: restored.document,
+      } satisfies McpPatchInput;
+      await expect(
+        binding.handle(sessionId, {
+          method: 'preflight_model_operator',
+          request: patch,
+        }),
+      ).resolves.toMatchObject({
+        value: { success: true, revision: restored.revision },
+      });
+      expect(editor.snapshot()).toMatchObject({
+        revision: restored.revision,
+        document: restored.document,
+        canUndo: restored.canUndo,
+      });
+      expect((await readWorkspaceSnapshot(root)).sourceDigest).toBe(
+        saved.sourceDigest,
+      );
+
+      await expect(
+        binding.handle(sessionId, {
+          method: 'commit_model_operator',
+          request: patch,
+        }),
+      ).resolves.toMatchObject({
+        success: true,
+        revision: restored.revision + 1,
+      });
+      expect(editor.state().revision).toBe(restored.revision + 1);
+      expect((await readWorkspaceSnapshot(root)).document.readStories).toEqual(
+        readStories,
+      );
+
+      editor.edit({ method: 'model.undo', params: params('undo-mcp') });
+      await editor.flush();
+      expect(editor.snapshot().document).toEqual(initial.document);
+      expect((await readWorkspaceSnapshot(root)).document).toEqual(
+        initial.document,
+      );
+    } finally {
+      binding.close();
+      await editor.close();
+    }
+  } finally {
     rmSync(root, { force: true, recursive: true });
   }
 });

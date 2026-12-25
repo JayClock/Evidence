@@ -13,6 +13,7 @@ export {
   type OperatorCommand,
 } from './operators/registry.js';
 export { executeOperator } from './operators/execute.js';
+export { createReadStorySynthesizer } from './operators/readStorySynthesizer.js';
 export {
   operatorDiagnosticOf,
   type OperatorDiagnostic,

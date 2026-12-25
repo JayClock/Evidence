@@ -1,12 +1,15 @@
 import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
   createPaymentStory,
   createProcurementModel,
 } from '@evidence/model-core/testing';
 import { initializeWorkspace, writeModelDirectory } from '@evidence/model-io';
+import { parseRequest, parseResult, state } from '@evidence/protocol';
+import { createRuntimeHost } from '@evidence/runtime';
+import { checkModel } from '@evidence/runtime/queries';
 import { dispatch } from '../router.js';
 
 it('checks current assumptions without blocking local exports or relying on saved metadata', async () => {
@@ -47,6 +50,54 @@ it('checks current assumptions without blocking local exports or relying on save
       });
       return { code, stderr: stderr.join('\n'), stdout: stdout.join('\n') };
     };
+    async function compareEntries(
+      strict: boolean,
+      checkValid: boolean,
+      deliveryValid: boolean,
+    ) {
+      const flags = strict ? ['--strict'] : [];
+      const check = await run('check', '--json', ...flags);
+      const delivery = await run('export', '--verify', ...flags);
+      const host = createRuntimeHost(vi.fn());
+      try {
+        const { sessionId, revision } = state.parse(
+          await host.handle(
+            parseRequest('workspace.open', { root, readOnly: true }),
+          ),
+        );
+        const checkRequest = parseRequest('check.run', {
+          sessionId,
+          revision,
+          strict,
+        });
+        const rpcCheck = parseResult(
+          await host.handle(checkRequest),
+          checkRequest,
+        );
+        const deliveryRequest = parseRequest('delivery.verify', {
+          sessionId,
+          revision,
+          strict,
+        });
+        const rpcDelivery = parseResult(
+          await host.handle(deliveryRequest),
+          deliveryRequest,
+        );
+        const checkData = JSON.parse(check.stdout);
+        expect(checkData).toEqual(rpcCheck.data);
+        expect(checkData.valid).toBe(checkValid);
+        expect(check.code).toBe(checkValid ? 0 : 1);
+        expect(rpcDelivery.data).toMatchObject({
+          valid: deliveryValid,
+          pendingAssumptions: checkData.pendingAssumptions,
+        });
+        expect(delivery.code).toBe(deliveryValid ? 0 : 1);
+        return { check, checkData, delivery, deliveryData: rpcDelivery.data };
+      } finally {
+        await host.shutdown(true);
+      }
+    }
+
     expect(await run('export', '--strict')).toMatchObject({
       code: 1,
       stderr: expect.stringContaining('--strict requires --verify'),
@@ -57,45 +108,59 @@ it('checks current assumptions without blocking local exports or relying on save
     });
     const statusFile = path.join(workspace.release, 'delivery-status.json');
     const saved = await readFile(statusFile, 'utf8');
-    const check = await run('check', '--json');
-    expect(check).toMatchObject({
-      code: 0,
-      stderr: expect.stringContaining('WARN ASSUMPTION_UNRESOLVED'),
+    const savedAssumptions = JSON.parse(saved).pendingAssumptions;
+    expect(savedAssumptions).toHaveLength(3);
+    const defaultMode = await compareEntries(false, true, true);
+    expect(defaultMode.check.stderr).toContain('WARN ASSUMPTION_UNRESOLVED');
+    expect(defaultMode.delivery.stderr).toContain('WARN ASSUMPTION_UNRESOLVED');
+    expect(defaultMode.checkData.pendingAssumptions).toEqual(savedAssumptions);
+    expect(defaultMode.deliveryData).toMatchObject({ differences: [] });
+    expect(checkModel(model, undefined, true)).toMatchObject({
+      valid: false,
+      report: { valid: true },
+      modelCheck: { data: { valid: true } },
     });
-    expect(JSON.parse(check.stdout)).toMatchObject({
-      valid: true,
-      pendingAssumptions: JSON.parse(saved).pendingAssumptions,
-    });
-    expect(await run('export', '--verify')).toMatchObject({
-      code: 0,
-      stderr: expect.stringContaining('WARN ASSUMPTION_UNRESOLVED'),
-    });
-    for (const args of [['check'], ['export', '--verify']]) {
-      const failed = await run(...args, '--strict');
-      expect(failed.code).toBe(1);
+
+    const strictMode = await compareEntries(true, false, false);
+    expect(strictMode.deliveryData).toMatchObject({ differences: [] });
+    expect(strictMode.checkData.pendingAssumptions).toEqual(savedAssumptions);
+    const textCheck = await run('check', '--strict');
+    expect(textCheck.code).toBe(1);
+    expect(textCheck.stdout).toContain(
+      'FAILED: unresolved business assumptions',
+    );
+    for (const command of [strictMode.check, strictMode.delivery, textCheck]) {
       for (const { id, summary, impact } of model.assumptions)
-        expect(failed.stderr).toContain(
+        expect(command.stderr).toContain(
           `ERROR ASSUMPTION_UNRESOLVED: ${id} [${impact}] ${summary} (stories: ${story.id})`,
         );
     }
     expect(await readFile(statusFile, 'utf8')).toBe(saved);
+
     for (const assumption of model.assumptions)
       assumption.status = 'user_confirmed';
     await writeModelDirectory(workspace.model, model);
-    expect(await run('check', '--strict')).toMatchObject({
-      code: 0,
-      stderr: '',
+    const stale = await compareEntries(true, true, false);
+    expect(stale.check.stderr).toBe('');
+    expect(stale.delivery.stderr).toContain(
+      'MODIFIED: .evidence/delivery/release/delivery-status.json',
+    );
+    expect(stale.checkData.pendingAssumptions).toEqual([]);
+    expect(stale.deliveryData).toMatchObject({
+      differences: expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'modified',
+          path: '.evidence/delivery/release/delivery-status.json',
+        }),
+      ]),
     });
-    expect(await run('export', '--verify', '--strict')).toMatchObject({
-      code: 1,
-      stderr: expect.stringContaining(
-        'MODIFIED: .evidence/delivery/release/delivery-status.json',
-      ),
-    });
+
     expect((await run('export')).code).toBe(0);
-    expect(await run('export', '--verify', '--strict')).toMatchObject({
-      code: 0,
-      stderr: expect.not.stringContaining('ASSUMPTION_UNRESOLVED'),
+    const fresh = await compareEntries(true, true, true);
+    expect(fresh.delivery.stderr).not.toContain('ASSUMPTION_UNRESOLVED');
+    expect(fresh.deliveryData).toMatchObject({
+      differences: [],
+      pendingAssumptions: [],
     });
     expect(
       JSON.parse(await readFile(statusFile, 'utf8')).pendingAssumptions,

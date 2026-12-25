@@ -56,6 +56,11 @@ const desktopSyntax = [
   },
 ];
 
+const editorAgentImport = {
+  regex: '(?:^@evidence/agent|(?:^|/)evidence-agent)(?:/|$)',
+  message:
+    'Use @evidence/model-session for read story maintenance. Keep agent orchestration outside editor transactions.',
+};
 const nativeImport = {
   regex: '(?:^@evidence/desktop-native|(?:^|/)desktop/native)(?:/|$)',
   message: 'Native is available only to desktop main.',
@@ -550,6 +555,25 @@ export default defineConfig(
       },
     };
   }),
+  {
+    files: [
+      'libs/evidence-runtime/src/editor.ts',
+      'libs/evidence-runtime/src/mcpSession.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: retiredJsonImports, patterns: [editorAgentImport] },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...runtimeImportSyntax(
+          editorAgentImport.regex,
+          editorAgentImport.message,
+        ),
+      ],
+    },
+  },
   {
     files: ['libs/evidence-{agent,mcp}/src/**/*.ts'],
     rules: {

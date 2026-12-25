@@ -10,7 +10,6 @@ export type {
   AgentStreamEvent,
 } from './client/streamEvents.js';
 
-export { createReadStorySynthesizer } from './story/readStorySynthesizer.js';
 import type { AcpConfigOption } from './client/streamEvents.js';
 export type AgentSessionPhase = 'unconfigured' | 'warming' | 'ready' | 'error';
 

@@ -3,7 +3,6 @@ import {
   buildDeliveryRoutes,
 } from '@evidence/api/delivery';
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStorySynthesizer } from '@evidence/agent/browser';
 import {
   synthesizeReadStories,
   readWorkspaceDeliverableInputs,
@@ -16,6 +15,7 @@ import {
 } from '@evidence/model-io';
 import {
   createModelSession,
+  createReadStorySynthesizer,
   type ModelSessionEvent,
   type OperatorCommand,
   type TurnCheckpoint,

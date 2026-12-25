@@ -31,6 +31,7 @@ export async function renderPublishedMarkdown(root: string, report?: string) {
 }
 export {
   deliverWorkspace,
+  deliveryVerification,
   implementationImpact,
   reviewRemovals,
   type DeliveryOptions,

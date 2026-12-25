@@ -1,4 +1,3 @@
-import { createReadStorySynthesizer } from '@evidence/agent/browser';
 import { synthesizeReadStories } from '@evidence/api/delivery';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -25,6 +24,7 @@ import {
   type SensorReport,
 } from '@evidence/model-core';
 import {
+  createReadStorySynthesizer,
   describeSelectionContext,
   matchesCanvasFocus,
   primaryNodeIdOf,

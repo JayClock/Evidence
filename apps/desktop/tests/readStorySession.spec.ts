@@ -1,11 +1,13 @@
 import { it, expect } from 'vitest';
-import { createReadStorySynthesizer } from '@evidence/agent/browser';
 import {
   synthesizeReadStories,
   buildDeliveryRoutes,
   resolveEffectiveRoutes,
 } from '@evidence/api/delivery';
-import { createModelSession } from '@evidence/model-session';
+import {
+  createModelSession,
+  createReadStorySynthesizer,
+} from '@evidence/model-session';
 import {
   createPaymentStory,
   createProcurementModel,

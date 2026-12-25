@@ -17,6 +17,7 @@ import {
 } from '@evidence/delivery-pipeline';
 import type { Publication } from './workspaceOwner.js';
 import { withWorkspaceLease } from './lease.js';
+import { passesAssumptionGate } from './verificationPolicy.js';
 
 export async function deliverySource(root: string) {
   const workspace = openWorkspace(root);
@@ -76,6 +77,25 @@ export interface DeliveryResult {
   implementationValidation?: ValidationReport;
   sourceDigest: string;
 }
+
+export function deliveryVerification(result: DeliveryResult, strict = false) {
+  const { differences, implementationValidation } = result;
+  const { pendingAssumptions } = result.plan;
+  const failedValidation =
+    implementationValidation &&
+    implementationValidation.data.conclusion !== 'passed'
+      ? implementationValidation
+      : undefined;
+  const valid =
+    differences.length === 0 &&
+    !failedValidation &&
+    passesAssumptionGate(strict, pendingAssumptions);
+  return {
+    data: { differences, implementationValidation, pendingAssumptions, valid },
+    findings: failedValidation?.data.findings ?? [],
+  };
+}
+
 /** The caller owns a write lease for publication. Verification never takes ownership. */
 export async function planAndDeliver(
   root: string,

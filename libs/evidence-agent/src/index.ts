@@ -61,5 +61,3 @@ export {
 } from './telemetry/acpTurnTrace.js';
 export { redactTraceText } from './telemetry/redactTraceText.js';
 export { modelingResult, toolTarget } from './telemetry/modelingTool.js';
-
-export { createReadStorySynthesizer } from './story/readStorySynthesizer.js';
