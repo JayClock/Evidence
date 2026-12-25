@@ -1,3 +1,36 @@
+## 0.1.0-rc.4 (2026-12-25)
+
+### 🚀 Features
+
+- **model-session:** 预览故事与旅程重命名，一次提交引用迁移 ([#139](https://github.com/evidence-modeling/Evidence/pull/139), [#127](https://github.com/evidence-modeling/Evidence/issues/127))
+- **mcp:** 复用提交校验，对批量建模做只读预检 ([#135](https://github.com/evidence-modeling/Evidence/pull/135), [#128](https://github.com/evidence-modeling/Evidence/issues/128))
+- **runtime:** 按业务名称定位故事和旅程，阻止定向修改写错对象 ([#137](https://github.com/evidence-modeling/Evidence/pull/137), [#122](https://github.com/evidence-modeling/Evidence/issues/122), [#123](https://github.com/evidence-modeling/Evidence/issues/123))
+- **desktop:** compose reviewed recordings offline ([2f4ad4a3f1](https://github.com/evidence-modeling/Evidence/commit/2f4ad4a3f1))
+- **desktop:** record and trace enterprise evidence ([768c5d8f87](https://github.com/evidence-modeling/Evidence/commit/768c5d8f87))
+- **desktop:** record the enterprise payment shortfall from its original request ([dc5194e329](https://github.com/evidence-modeling/Evidence/commit/dc5194e329))
+
+### 🩹 Fixes
+
+- **desktop:** reserve subtitle space across moving targets ([9063bca83a](https://github.com/evidence-modeling/Evidence/commit/9063bca83a))
+- **release:** prefer disposable Apple Silicon runners and drop Intel Mac builds ([7d63b66fff](https://github.com/evidence-modeling/Evidence/commit/7d63b66fff))
+- **desktop:** wait for story readiness before recording delivery checks ([3835f712d5](https://github.com/evidence-modeling/Evidence/commit/3835f712d5))
+- **what-if:** replay derived shortfalls and trace interrupted journey occurrences ([#115](https://github.com/evidence-modeling/Evidence/issues/115), [#116](https://github.com/evidence-modeling/Evidence/issues/116))
+- **delivery:** bound serialization memory and reuse immutable acceptance plans ([#108](https://github.com/evidence-modeling/Evidence/pull/108))
+
+### 🔥 Performance
+
+- ⚠️ **story:** decouple desktop story reads from delivery analysis ([#118](https://github.com/evidence-modeling/Evidence/pull/118))
+
+### ⚠️ Breaking Changes
+
+- **story:** decouple desktop story reads from delivery analysis ([#118](https://github.com/evidence-modeling/Evidence/pull/118))
+  Protocol 3.0 replaces story.project with story.read. Read the flow list
+  from workspace.snapshot and overlay readiness from delivery.preview.
+
+### ❤️ Thank You
+
+- JayClock @JayClock
+
 ## 0.1.0-rc.3 (2026-12-23)
 
 ### 🚀 Features
