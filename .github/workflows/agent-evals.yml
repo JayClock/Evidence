@@ -55,6 +55,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.revision || github.sha }}
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -63,6 +64,7 @@ jobs:
       - name: Run offline evaluation checks
         env:
           REVISION: ${{ inputs.revision || github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: >-
           node libs/evidence-evals/scripts/release/release-gate.mjs --checkout --revision "$REVISION"
           --output "$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --stage local
@@ -71,12 +73,14 @@ jobs:
         run: |
           dir="$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           if [[ -f "$dir/status.json" ]]; then
-            jq '{runId, revision, stage, gate, batches: [.batches[] | {name, exitCode}]}' "$dir/status.json" >> "$GITHUB_STEP_SUMMARY"
+            jq '{runId, revision, stage, gate, batches: [.batches[] | {name, exitCode}]} + (if .engineeringScope then {engineeringScope} else {} end)' "$dir/status.json" >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [[ -f "$dir/projects.log" ]]; then
-            # Only expose failed Nx task names from the private batch log.
-            awk '/^Failed tasks:/{failed=1} failed && /^- (cli|evidence-[a-z-]+):(build|test)$/{print $2}' "$dir/projects.log"
-          fi
+          for log in "$dir/projects.log" "$dir/project-tests.log"; do
+            if [[ -f "$log" ]]; then
+              # Only expose failed Nx task names from the private batch log.
+              awk '/^Failed tasks:/{failed=1} failed && /^- (cli|evidence-[a-z-]+):(build|test)$/{print $2}' "$log"
+            fi
+          done
 
   controlled:
     if: github.event_name == 'workflow_dispatch' && inputs.stage != 'local'
