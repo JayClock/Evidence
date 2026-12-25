@@ -14,6 +14,10 @@ export {
 } from './operators/registry.js';
 export { executeOperator } from './operators/execute.js';
 export {
+  operatorDiagnosticOf,
+  type OperatorDiagnostic,
+} from './operators/operatorDiagnostics.js';
+export {
   modelOperatorLabel,
   prepareCommittedTransaction,
   type CommittedOperatorTransaction,

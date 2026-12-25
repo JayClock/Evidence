@@ -1,10 +1,23 @@
-import type { EntityPlacementIssue, ToolFailureTarget } from '@evidence/schema';
+import type {
+  EntityPlacementIssue,
+  RelationshipAST,
+  ToolFailureTarget,
+} from '@evidence/schema';
+
+export type MutationIssueLocation = {
+  objectRef: string;
+  field?: readonly (string | number)[];
+  contextRef?: string;
+  candidates?: readonly string[];
+  relationship?: RelationshipAST;
+};
 
 /** Stable machine-readable failure reasons for rejected commands. */
 export type MutationErrorCode =
   | EntityPlacementIssue['code']
   | 'operator.unknown'
   | 'transaction.invalidSource'
+  | 'transaction.stale'
   | 'operator.rejected'
   | 'input.required'
   | 'id.invalid'
@@ -46,7 +59,6 @@ export type MutationErrorCode =
   | 'story.notFound'
   | 'journey.notFound'
   | 'flow.notFound'
-  | 'transaction.stale'
   | 'rule.notFound'
   | 'rule.duplicate'
   | 'rule.referenced'
@@ -58,16 +70,22 @@ export type MutationErrorCode =
 export class ModelMutationError extends Error {
   readonly code: MutationErrorCode;
   readonly details: readonly string[];
+  readonly location?: MutationIssueLocation;
+  readonly target?: ToolFailureTarget;
 
   constructor(
     code: MutationErrorCode,
     message: string,
     details: readonly string[] = [],
-    readonly target?: ToolFailureTarget,
+    subject?: MutationIssueLocation | ToolFailureTarget,
   ) {
     super(message);
     this.name = 'ModelMutationError';
     this.code = code;
     this.details = details;
+    if (subject) {
+      if ('kind' in subject) this.target = subject;
+      else this.location = subject;
+    }
   }
 }

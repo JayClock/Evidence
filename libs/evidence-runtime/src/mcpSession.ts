@@ -220,13 +220,22 @@ export function createRuntimeMcpSession({
     request: McpPatchInput,
     expectedRevision: number,
     { sessionToken }: McpBridgeContext = {},
+    validateOnly = false,
   ) => {
     const turn = getTurn();
     const review = turn?.review;
-    const reject = (error: string, code = 'review.required') => {
-      if (review) review.rejected = true;
+    const reject = (
+      error: string,
+      requiredAction?: string,
+      code = 'review.required',
+    ) => {
+      if (review && !validateOnly) review.rejected = true;
       return {
-        result: session.rejected(error, code).result,
+        result: session.rejected(
+          error,
+          code,
+          requiredAction ? { code, requiredAction } : undefined,
+        ).result,
         transaction: undefined,
       };
     };
@@ -252,7 +261,11 @@ export function createRuntimeMcpSession({
         transaction: undefined,
       };
     if (turn?.readOnly)
-      return reject('本轮探问只读，未提交模型变更。', 'WRITE_SCOPE_READ_ONLY');
+      return reject(
+        '本轮探问只读，未提交模型变更。',
+        '请用户开启可编辑轮次并确认实际变更。',
+        'WRITE_SCOPE_READ_ONLY',
+      );
     const scope = turn?.writeScope;
     if (
       scope &&
@@ -261,6 +274,7 @@ export function createRuntimeMcpSession({
     )
       return reject(
         '本轮授权的模型修订已变化，请核对当前版本后发起新请求。',
+        undefined,
         'WRITE_SCOPE_STALE',
       );
     try {
@@ -325,7 +339,10 @@ export function createRuntimeMcpSession({
           ) ||
           !equalJsonData(command.input.resolutions, [decision.resolution])
         )
-          return reject('请先在审核台选择需要改写的业务口径。');
+          return reject(
+            '请先在审核台选择需要改写的业务口径。',
+            '请用户在审核台选择业务口径。',
+          );
       }
       if (command.operator === 'spawn_variation_story') {
         const decision = review?.request;
@@ -334,7 +351,10 @@ export function createRuntimeMcpSession({
           command.input.sourceStoryId !== decision.storyId ||
           command.input.variationKind !== decision.variationKind
         )
-          return reject('请先在审核台选择第二例子的变化点。');
+          return reject(
+            '请先在审核台选择第二例子的变化点。',
+            '请用户在审核台选择变化点。',
+          );
       }
       if (
         command.operator === 'upsert_dispute_playbacks' &&
@@ -530,9 +550,11 @@ export function createRuntimeMcpSession({
         request,
         expectedRevision,
         turn ? 'agent' : 'mcp',
+        validateOnly,
         scope &&
           ((before, after) => validateTurnWriteScope(scope, before, after)),
       );
+      if (validateOnly) return { result, transaction: undefined };
       if (!result.success && review) review.rejected = true;
       if (!transaction) return { result, transaction: undefined };
       if (
@@ -804,6 +826,23 @@ export function createRuntimeMcpSession({
           return session.client.getDomainModel(request);
         case 'get_model_history':
           return session.client.getModelHistory(request);
+        case 'preflight_model_operator': {
+          const revision = session.snapshot()?.revision ?? 0;
+          const { result } = commit(request.request, revision, context, true);
+          return {
+            value:
+              result.success && turn && (approve || turn.review)
+                ? session.rejected(
+                    '写入前须取得用户授权。',
+                    'review.required',
+                    {
+                      code: 'review.required',
+                      requiredAction: '请用户审核并授权本次变更。',
+                    },
+                  ).result
+                : result,
+          };
+        }
         case 'run_sensors':
         case 'get_api_diff':
         case 'get_implementation_context':

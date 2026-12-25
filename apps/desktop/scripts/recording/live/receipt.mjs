@@ -21,6 +21,7 @@ const reads = new Set([
   'evaluate_rule_or_scenario',
   'scan_model_health',
   'run_sensors',
+  'preflight_model_operator',
   'get_api_diff',
   'get_api_topology',
   'get_api_network_next_hops',

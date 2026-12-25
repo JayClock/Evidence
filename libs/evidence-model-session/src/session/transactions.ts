@@ -15,6 +15,7 @@ import type { EntityIdentity } from '../mutations/entityMutations.js';
 import type { OperatorResult } from '../mutations/operators.js';
 import { executeOperator } from '../operators/execute.js';
 import { ModelMutationError } from '../mutations/errors.js';
+import type { OperatorDiagnostic } from '../operators/operatorDiagnostics.js';
 
 /** Records where a transaction originated, independently of operator execution. */
 export type OperatorSource = 'ui' | 'agent' | 'mcp';
@@ -57,6 +58,7 @@ export type ModelPatchResult =
       success: false;
       error: string;
       code?: string;
+      diagnostic?: OperatorDiagnostic;
       target?: ToolFailureTarget;
     };
 

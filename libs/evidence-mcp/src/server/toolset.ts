@@ -15,6 +15,10 @@ import {
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { canvasFocus, gapSlotKinds } from './canvasFocus.js';
+import {
+  createBatchPreflightTool,
+  PREFLIGHT_TOOL_NAME,
+} from './batchPreflightTool.js';
 import { createModelTools, MODEL_TOOL_NAMES } from './modelTools.js';
 
 import type { EvidenceMcpAppClient } from '../types.js';
@@ -62,6 +66,7 @@ export const TOOL_NAMES = {
   appState: 'get_app_state',
   domainModel: 'get_domain_model',
   modelHistory: 'get_model_history',
+  batchPreflight: PREFLIGHT_TOOL_NAME,
   screenshot: 'get_canvas_screenshot',
   stageGate: 'run_stage_gate',
   runSensors: 'run_sensors',
@@ -448,6 +453,7 @@ export const createEvidenceTools = (
         ).value,
       ),
   }),
+  createBatchPreflightTool(client),
   defineTool({
     name: TOOL_NAMES.getApiDiff,
     title: '查看 API 增量',
