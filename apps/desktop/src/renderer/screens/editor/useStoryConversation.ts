@@ -282,10 +282,7 @@ export function useStoryConversation({
     }
   };
   const recent = (drafts: ScopedComposerDrafts): ConversationMenuRow[] => {
-    const sent = new Map<
-      string,
-      { text: string; updatedAt: number; readOnly: boolean }
-    >();
+    const sent = new Map<string, { text: string; updatedAt: number }>();
     const { messages, focusByMessageId } = modeling.agent;
     for (const message of messages) {
       if (message.role !== 'user' || typeof message.content !== 'string')
@@ -296,46 +293,33 @@ export function useStoryConversation({
       const scope = discussion
         ? reviewScopeOf(discussion)
         : message.metadata?.custom?.composerScope;
-      if (typeof scope === 'string')
-        sent.set(scope, {
+      if (typeof scope === 'string') {
+        const question =
+          focus && focus.kind === 'canvas' && focus.storyQuestion;
+        sent.set(question ? storyQuestionDraftScope(scope) : scope, {
           text: message.content,
           updatedAt: message.createdAt?.getTime() ?? 0,
-          readOnly: !!(focus && focus.kind === 'canvas' && focus.storyQuestion),
         });
+      }
     }
     const rows: (ConversationMenuRow & { updatedAt: number })[] = [];
     for (const [scope, target] of targets.current) {
       const label = titleOf(target);
       if (!label) continue;
       const questionScope = storyQuestionDraftScope(scope);
-      const draft = drafts.get(scope);
-      const questionDraft = target.subject
-        ? undefined
-        : drafts.get(questionScope);
-      const last = sent.get(scope);
-      const writableText = draft?.text.trim();
-      const readOnlyText = questionDraft?.text.trim();
-      if (draft && writableText)
+      for (const key of target.subject ? [scope] : [scope, questionScope]) {
+        const draft = drafts.get(key);
+        const draftText = draft?.text.trim();
+        const last = sent.get(key);
+        const text = draftText || last?.text;
+        if (!text) continue;
         rows.push({
-          scope,
-          label,
-          summary: '草稿 · ' + writableText,
-          updatedAt: draft.updatedAt,
+          scope: key,
+          label: key === questionScope ? label + ' · 只读提问' : label,
+          summary: draftText ? '草稿 · ' + draftText : text,
+          updatedAt: (draftText ? draft?.updatedAt : last?.updatedAt) ?? 0,
         });
-      if (questionDraft && readOnlyText)
-        rows.push({
-          scope: questionScope,
-          label: label + ' · 只读提问',
-          summary: '草稿 · ' + readOnlyText,
-          updatedAt: questionDraft.updatedAt,
-        });
-      if (!writableText && !readOnlyText && last)
-        rows.push({
-          scope: last.readOnly ? questionScope : scope,
-          label: last.readOnly ? label + ' · 只读提问' : label,
-          summary: last.text,
-          updatedAt: last.updatedAt,
-        });
+      }
     }
     return rows.sort((a, b) => b.updatedAt - a.updatedAt);
   };

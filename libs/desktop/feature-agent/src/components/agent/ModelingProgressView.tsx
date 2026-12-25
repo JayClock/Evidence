@@ -24,6 +24,7 @@ const states = {
   active: [CircleDot, '进行中', 'text-primary'],
   done: [CircleCheck, '已处理', 'text-success'],
   attention: [OctagonAlert, '需关注', 'text-warning'],
+  neutral: [CircleHelp, '信息', 'text-muted-foreground'],
   stale: [History, '非当前版本', 'text-muted-foreground'],
   interrupted: [Pause, '已中断', 'text-muted-foreground'],
 } as const;
@@ -69,6 +70,13 @@ function Activity({
   );
 }
 
+const checkLabels = {
+  blocked: '静态检查 · 发现阻塞',
+  'no-blockers': '静态检查 · 未发现阻塞',
+  unavailable: '静态检查 · 未完成',
+  stale: '静态检查 · 非当前版本',
+} as const;
+
 export function ModelingProgressView({
   progress,
   context,
@@ -76,7 +84,15 @@ export function ModelingProgressView({
   progress: ModelingProgress;
   context: ModelingContext;
 }) {
-  const { entries, summary, review, current } = progress;
+  const {
+    entries,
+    summary,
+    review,
+    current,
+    saved,
+    replayedStories,
+    staticCheck,
+  } = progress;
   const previous = entries.filter((entry) => entry.id !== current.id);
   const reviewRow = (item: NonNullable<ModelingProgress['review']>[number]) => (
     <div
@@ -105,6 +121,24 @@ export function ModelingProgressView({
         headline={summary}
         onLocate={context.onLocate}
       />
+      {(saved || replayedStories > 0 || staticCheck) && (
+        <ul
+          aria-label="本轮执行结果"
+          className="flex flex-wrap gap-x-2 gap-y-1 text-muted-foreground"
+        >
+          {saved && <li>模型已保存</li>}
+          {replayedStories > 0 && (
+            <li>{replayedStories} 个故事已完成离线回放</li>
+          )}
+          {staticCheck && (
+            <li
+              className={staticCheck === 'blocked' ? 'text-warning' : undefined}
+            >
+              {checkLabels[staticCheck]}
+            </li>
+          )}
+        </ul>
+      )}
       {review && review.length > 0 && (
         <div className="space-y-1 rounded-md border border-warning-border bg-warning-subtle px-2 py-1 text-warning">
           <div className="flex items-center gap-1.5 font-medium">

@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
 } from '@evidence/desktop-ui-kit';
-import { Check, ChevronDown, FileText, History } from 'lucide-react';
+import { ChevronDown, FileText, History } from 'lucide-react';
 import type { TriageItem } from '@evidence/desktop-feature-story';
 import { matchesCanvasFocus } from '@evidence/model-session/view';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
@@ -80,6 +80,7 @@ export const EditorAiComposer = ({
   const [readOnlyScopes, setReadOnlyScopes] = useState(new Set<string>());
   const setReadOnly = (scope: string, enabled: boolean) =>
     setReadOnlyScopes((prev) => {
+      if (prev.has(scope) === enabled) return prev;
       const next = new Set(prev);
       if (enabled) next.add(scope);
       else next.delete(scope);
@@ -250,8 +251,11 @@ export const EditorAiComposer = ({
   const conversationDraftScope =
     storyConversation.currentScope ?? canvasDraftScope;
   const scope = review.scope ?? storyConversation.currentScope;
-  const readOnlyStory =
-    !glossary && !!scope && !review.subject && readOnlyScopes.has(scope);
+  const toolDraft = !!(composerDraft?.intent || variationDraft || whatIfFocus);
+  const canChooseMode = !glossary && !reviewSubject && !toolDraft;
+  const modeScope = conversationDraftScope ?? 'canvas';
+  const readOnlyMode = canChooseMode && readOnlyScopes.has(modeScope);
+  const readOnlyStory = readOnlyMode && !!storyQuestion;
   const blocked =
     modelActionsBlocked ||
     reviewBlocked ||
@@ -260,7 +264,6 @@ export const EditorAiComposer = ({
   const revision = state.persistenceRevision;
   const current = () =>
     !blocked && state.session.revision() === revision && !agent.running;
-  const toolDraft = !!(composerDraft?.intent || variationDraft || whatIfFocus);
   const { questions, resolve, previousStoryTurnId } = useConversationQuestions({
     agent,
     conversation: storyConversation,
@@ -463,11 +466,34 @@ export const EditorAiComposer = ({
       }
       label={label}
       emptyModel={!state.document.entities.length}
+      readOnlyMode={readOnlyMode}
       readOnlyStoryScope={readOnlyStory ? scope : undefined}
+      mode={
+        canChooseMode
+          ? {
+              setReadOnly: (enabled) => setReadOnly(modeScope, enabled),
+              writeDraftScope: conversationDraftScope,
+              unavailable:
+                readOnlyStory && !storyConversation.resolved
+                  ? '本步凭证尚未就绪，草稿已保留。'
+                  : undefined,
+            }
+          : undefined
+      }
+      sendLabel={
+        reviewSubject
+          ? '发送审阅问题'
+          : glossary || readOnlyMode || composerDraft?.intent?.readOnly
+            ? '发送问题'
+            : whatIfFocus
+              ? '发送推演请求'
+              : '发送建模请求'
+      }
       suggestions={questions}
       onQuestion={glossary ? undefined : onQuestion}
       renderModeling={(hasDraft) =>
         !review.subject &&
+        !readOnlyMode &&
         !composerDraft?.intent &&
         !variationDraft &&
         actions.length > 0 && (
@@ -515,23 +541,27 @@ export const EditorAiComposer = ({
           composerDraft?.intent && activeFocus === composerDraft.focus
             ? composerDraft
             : undefined;
-        if (
-          readOnlyStory &&
-          !draft &&
-          (!storyFocus || !current() || !storyConversation.resolved)
-        )
-          return Promise.resolve(false);
-        if (storyFocus && readOnlyStory && !draft)
+        if (readOnlyMode) {
+          if (
+            !current() ||
+            (readOnlyStory && !storyConversation.resolved) ||
+            intent.focus.kind === 'what_if'
+          )
+            return Promise.resolve(false);
           return dispatchIntent(
             {
-              ...intent,
+              prompt: intent.prompt,
               sketch: false,
-              focus: storyFocus,
+              focus: storyFocus ?? intent.focus,
               readOnly: true,
             },
             '',
-            storyConversation.currentScope,
+            readOnlyStory
+              ? conversationDraftScope
+              : storyQuestionDraftScope(modeScope),
+            { revision },
           );
+        }
         if (!draft || review.subject)
           return dispatchIntent(intent, '', conversationDraftScope);
         if (draft.storyCommentBatchId && intent.prompt?.trim() !== draft.text) {
@@ -627,8 +657,8 @@ export const EditorAiComposer = ({
             ])
           : variationDraft
             ? JSON.stringify(variationDraft.reviewRequest)
-            : readOnlyStory && scope
-              ? storyQuestionDraftScope(scope)
+            : readOnlyMode
+              ? storyQuestionDraftScope(modeScope)
               : conversationDraftScope)
       }
       reviewDraft={glossary ? undefined : review.restoreDraft}
@@ -890,19 +920,6 @@ export const EditorAiComposer = ({
                   />
                 )}
                 {commands}
-                {storyQuestion && (
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    aria-pressed={readOnlyStory}
-                    aria-label="只读提问"
-                    className="aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary"
-                    onClick={() => scope && setReadOnly(scope, !readOnlyStory)}
-                  >
-                    只读提问 {readOnlyStory && <Check aria-hidden />}
-                  </Button>
-                )}
               </div>
             )
           }

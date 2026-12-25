@@ -122,6 +122,41 @@ function materialOptions(): AgentThreadOptions {
   };
 }
 
+it('routes questions with read-only permissions and requires a mode change for a write', async () => {
+  const options = { ...materialOptions(), readOnlyMode: true };
+  const { result, rerender } = renderHook(useAgentThreadAdapter, {
+    initialProps: options,
+  });
+  const write = {
+    ...outgoing,
+    content: [{ type: 'text' as const, text: '请把交付时限改为两天' }],
+  };
+  await expect(result.current.onNew(write)).rejects.toBeInstanceOf(
+    MessageNotSentError,
+  );
+  expect(options.dispatchIntent).not.toHaveBeenCalled();
+  expect(result.current.onReload).toBeUndefined();
+
+  const prompt = '修改交付期限会影响哪些凭证？';
+  await result.current.onNew({
+    ...outgoing,
+    content: [{ type: 'text', text: prompt }],
+  });
+  expect(options.dispatchIntent).toHaveBeenLastCalledWith({
+    prompt,
+    focus: options.activeFocus,
+    readOnly: true,
+    sketch: false,
+  });
+
+  rerender({ ...options, readOnlyMode: false });
+  await result.current.onNew(write);
+  expect(options.dispatchIntent).toHaveBeenLastCalledWith({
+    prompt: '请把交付时限改为两天',
+    focus: options.activeFocus,
+  });
+});
+
 it.each(['modeling', 'review', 'glossary'] as const)(
   'U1 rejects mixed material and attachment-only sends before dispatch in %s',
   async (mode) => {

@@ -165,6 +165,11 @@ describe('projectModelingProgress', () => {
         detail: '已完成离线回放。',
       }),
     ]);
+    expect(progress).toMatchObject({
+      saved: true,
+      replayedStories: 1,
+      staticCheck: 'no-blockers',
+    });
     expect(progress?.pending).toBeUndefined();
   });
 
@@ -237,7 +242,7 @@ describe('projectModelingProgress', () => {
     kind: 'offline-replay',
   };
 
-  it('supersedes a saved write warning with a verified recheck and credits only the replayed story', () => {
+  it('supersedes a neutral post-save check with a verified recheck and credits only the replayed story', () => {
     const write = tool('write', 'upsert_stories', stories, {
       receiptId: 'write-receipt',
       submittedRevision: 7,
@@ -251,9 +256,11 @@ describe('projectModelingProgress', () => {
       sensorBlockers: { unavailable: true },
       pendingReview: { disputes: [{ id: 'review', summary: '交货日期' }] },
     });
-    expect(projectModelingProgress(message([write]), 7)?.current.status).toBe(
-      'attention',
-    );
+    expect(projectModelingProgress(message([write]), 7)).toMatchObject({
+      current: { status: 'done' },
+      saved: true,
+      staticCheck: 'unavailable',
+    });
     const progress = projectModelingProgress(
       message([
         write,
@@ -325,6 +332,37 @@ describe('projectModelingProgress', () => {
       expect(progress?.entries).toHaveLength(1);
     },
   );
+
+  it('reports verified offline replay even when another static check is unavailable', () => {
+    const progress = projectModelingProgress(
+      message([
+        tool('write', 'upsert_stories', stories, {
+          ...recheckReceipt,
+          check: {
+            stage: 'post-save',
+            checkedRevision: 7,
+            reasonCode: 'sensors-unavailable',
+          },
+          checkStatus: 'unavailable',
+          sensorBlockers: { blockCount: 0, issues: [], unavailable: true },
+          rehearsals: [replay],
+        }),
+      ]),
+      7,
+    );
+    expect(progress).toMatchObject({
+      saved: true,
+      replayedStories: 1,
+      staticCheck: 'unavailable',
+      current: { title: '保存故事演练《采购到货》', status: 'done' },
+    });
+    expect(progress?.entries).toContainEqual(
+      expect.objectContaining({
+        title: '保存后静态检查未完成',
+        status: 'neutral',
+      }),
+    );
+  });
 
   it('keeps verified old rechecks stale and waits for the canvas revision while streaming', () => {
     const content = [recheck({ ...recheckReceipt, rehearsals: [replay] })];
@@ -628,13 +666,18 @@ describe('projectModelingProgress', () => {
           detail: undefined,
         }),
         expect.objectContaining({
-          title: '一致性检查不可用',
+          title: '一致性检查发现阻塞',
           status: 'attention',
         }),
       ]),
     );
+    expect(progress).toMatchObject({
+      saved: true,
+      staticCheck: 'blocked',
+      summary: '已有变更保存 · 旧阻塞',
+    });
     expect(progress?.entries.some(({ title }) => title === '旧阻塞')).toBe(
-      false,
+      true,
     );
     const noReceipt = projectModelingProgress(
       message([tool('write', 'upsert_stories', {}, '工具执行完毕')]),

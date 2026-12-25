@@ -19,7 +19,7 @@ export type ModelingEntry = {
   id: string;
   title: string;
   detail?: string;
-  status: 'active' | 'done' | 'attention' | 'stale' | 'interrupted';
+  status: 'active' | 'done' | 'attention' | 'neutral' | 'stale' | 'interrupted';
   target?: { flowId: string; stepKey?: string; revision: number };
 };
 
@@ -27,6 +27,10 @@ type ReviewItem = { kind: 'assumption' | 'dispute'; id: string; title: string };
 
 export type ModelingProgress = {
   summary: string;
+  activity?: string;
+  saved: boolean;
+  replayedStories: number;
+  staticCheck?: 'blocked' | 'no-blockers' | 'unavailable' | 'stale';
   current: ModelingEntry;
   pending?: number;
   review?: readonly ReviewItem[];
@@ -69,6 +73,7 @@ type Finding = {
 type Check = {
   omitted?: number;
   kind: 'blocked' | 'no-blockers' | 'unavailable';
+  automatic?: boolean;
   findings: readonly Finding[];
   detail?: string;
 };
@@ -237,6 +242,9 @@ function appendCheckEntries(
     }
     for (const finding of check.findings) findings.set(finding.key, finding);
   }
+  let overall: ModelingProgress['staticCheck'] = staleCheck
+    ? 'stale'
+    : undefined;
   for (const [scope, check] of checks) {
     const resolvedByScope =
       !scope &&
@@ -251,18 +259,28 @@ function appendCheckEntries(
         : check.kind === 'no-blockers'
           ? '未发现阻塞'
           : '不可用';
+    const optionalUnavailable = check.automatic && check.kind === 'unavailable';
     const checkEntry: ModelingEntry = {
       id: scope ? `check:${scope}` : 'check',
-      title: `${scope ? '所选范围' : ''}一致性检查${state}`,
-      detail: resolvedByScope
-        ? undefined
-        : check.omitted
-          ? `另有 ${check.omitted} 项阻塞，请检查完整模型。`
-          : check.detail,
+      title: optionalUnavailable
+        ? '保存后静态检查未完成'
+        : `${scope ? '所选范围' : ''}一致性检查${state}`,
+      detail:
+        resolvedByScope || optionalUnavailable
+          ? undefined
+          : check.omitted
+            ? `另有 ${check.omitted} 项阻塞，请检查完整模型。`
+            : check.detail,
       status:
-        resolvedByScope || check.kind === 'no-blockers' ? 'done' : 'attention',
+        resolvedByScope || check.kind === 'no-blockers'
+          ? 'done'
+          : optionalUnavailable
+            ? 'neutral'
+            : 'attention',
     };
     entries.set(checkEntry.id, checkEntry);
+    const outcome = resolvedByScope ? 'no-blockers' : check.kind;
+    if (outcome === 'blocked' || overall !== 'blocked') overall = outcome;
   }
   for (const { key, detail, flowId } of findings.values()) {
     entries.set(`finding:${key}`, {
@@ -272,6 +290,7 @@ function appendCheckEntries(
       target: flowId ? { flowId, revision } : undefined,
     });
   }
+  return overall;
 }
 
 /** Projects only public, tool-backed facts; assistant reasoning is not a receipt. */
@@ -295,6 +314,7 @@ export function projectModelingProgress(
   let latestWrite: { entry: ModelingEntry; saved: boolean } | undefined;
   let hasSavedChange = false;
   const replayByReceipt = new Map<string, ReadonlySet<string>>();
+  const replayedStories = new Set<string>();
   const writesByReceipt = new Map<string, Map<string, ModelingEntry>>();
 
   for (const { id, part } of toolCalls(message.content)) {
@@ -356,6 +376,22 @@ export function projectModelingProgress(
             (result.saveStatus === undefined && result.success === true))));
     hasSavedChange ||= saved && current && !noChange;
     const unverifiedCheck = sensorCall && receiptRevision === undefined;
+    const receiptCheck = fields(result.check);
+    const reportIssues = fields(result.sensorBlockers).issues;
+    const verifiedReplay =
+      !failed &&
+      current &&
+      (saved ||
+        (recheck &&
+          typeof args.receiptId === 'string' &&
+          args.receiptId === result.receiptId)) &&
+      (sensorOutcome?.kind === 'no-blockers' ||
+        (receiptCheck.checkedRevision === revision &&
+          (receiptCheck.reasonCode === 'blocking-issues' ||
+            receiptCheck.reasonCode === 'blocking-issues-incomplete' ||
+            receiptCheck.reasonCode === 'sensors-unavailable') &&
+          Array.isArray(reportIssues) &&
+          reportIssues.every(isRecord)));
     const check: Check | undefined =
       sensorCall && (failed || (sensorOutcome && unverifiedCheck))
         ? {
@@ -365,32 +401,40 @@ export function projectModelingProgress(
               ? toolFailureDetail(result, false)
               : (sensorOutcome?.detail ?? '请重新检查。'),
           }
-        : sensorOutcome && progressCheck(sensorOutcome);
+        : sensorOutcome && {
+            ...progressCheck(sensorOutcome),
+            automatic: !sensorCall,
+          };
 
     if (check && !interruption) {
       const scope = sensorCall && !recheck ? text(args.scope) : undefined;
       const previous = checks.get(scope);
       if (current || unverifiedCheck) {
-        if (
-          sensorCall &&
-          check.kind === 'unavailable' &&
-          previous?.kind === 'blocked'
+        if (check.kind === 'unavailable' && previous?.kind === 'blocked') {
+          if (sensorCall)
+            checks.set(scope, { ...previous, detail: check.detail });
+        } else if (
+          !(
+            check.automatic &&
+            check.kind === 'unavailable' &&
+            previous?.kind === 'no-blockers'
+          )
         ) {
-          checks.set(scope, { ...previous, detail: check.detail });
-        } else {
           if (!scope && check.kind !== 'unavailable') checks.clear();
           checks.delete(scope);
           checks.set(scope, check);
         }
       } else if (obsolete && !awaitingCanvas) staleCheck = true;
-      if (recheck && current && check.kind !== 'unavailable') {
+      if (
+        recheck &&
+        current &&
+        (verifiedReplay || check.kind !== 'unavailable')
+      ) {
         const receiptId = text(result.receiptId);
         if (receiptId)
           replayByReceipt.set(
             receiptId,
-            check.kind === 'no-blockers'
-              ? storyRehearsals(result, revision)
-              : new Set(),
+            verifiedReplay ? storyRehearsals(result, revision) : new Set(),
           );
       }
       if (
@@ -464,7 +508,7 @@ export function projectModelingProgress(
       detail = toolFailureDetail(result, write);
     } else if (pending || (interruption && resultValue == null)) {
       status = running ? 'active' : 'interrupted';
-      detail = running ? undefined : '未收到结果。';
+      detail = running ? narrative.running : '未收到结果。';
     } else if (awaitingCanvas && (saved || check)) {
       status = 'active';
       detail = '正在同步画布。';
@@ -543,12 +587,17 @@ export function projectModelingProgress(
     }
     const writeReceiptId =
       saved && current ? text(result.receiptId) : undefined;
-    const replayed =
-      saved && current && check?.kind === 'no-blockers'
-        ? storyRehearsals(result, revision)
-        : undefined;
-    if (writeReceiptId && replayed && !replayByReceipt.has(writeReceiptId))
-      replayByReceipt.set(writeReceiptId, replayed);
+    const replayed = verifiedReplay
+      ? storyRehearsals(result, revision)
+      : undefined;
+    if (replayed) {
+      if (writeReceiptId) {
+        if (!replayByReceipt.has(writeReceiptId))
+          replayByReceipt.set(writeReceiptId, replayed);
+      } else {
+        for (const flowId of replayed) replayedStories.add(flowId);
+      }
+    }
     const receiptStories = writeReceiptId
       ? new Map<string, ModelingEntry>()
       : undefined;
@@ -626,10 +675,11 @@ export function projectModelingProgress(
     }
   }
 
-  appendCheckEntries(entries, checks, revision, staleCheck);
+  const staticCheck = appendCheckEntries(entries, checks, revision, staleCheck);
   for (const [receiptId, stories] of replayByReceipt) {
     const written = writesByReceipt.get(receiptId);
     for (const flowId of stories) {
+      replayedStories.add(flowId);
       const entry = written?.get(flowId);
       if (entry && entries.get(entry.id) === entry) {
         entry.detail = [entry.detail, '已完成离线回放。']
@@ -661,13 +711,17 @@ export function projectModelingProgress(
   let summary = current.title;
   if (interruption === 'cancelled') summary = '本轮已停止';
   else if (interruption) summary = '本轮未完整结束';
-  else if (active) summary = active.detail ?? `正在${active.title}…`;
+  else if (active) summary = active.detail ?? active.title;
   else if (attention)
     summary =
       (hasSavedChange ? '已有变更保存 · ' : '需核对：') + attention.title;
   else if (latestWrite?.saved) summary = current.title + ' · 已保存';
   return {
     summary,
+    activity: running ? (active ? summary : '等待 AI 继续回复…') : undefined,
+    saved: hasSavedChange,
+    replayedStories: replayedStories.size,
+    staticCheck,
     current,
     entries: rows,
     ...(review && { review, pending: review.length }),

@@ -26,12 +26,37 @@ export interface AgentThreadOptions {
   suggestions?: readonly { id: string; question: string }[];
   dispatchIntent: (intent: CanvasAiIntent) => Promise<boolean>;
   sendReview?: (prompt: string) => Promise<boolean>;
+  readOnlyMode?: boolean;
   readOnlyQuestion?: {
     focus: { kind: 'entities'; nodeIds: readonly string[]; readOnly: true };
     enabled: boolean;
     send: (prompt: string) => Promise<boolean>;
   };
   retryLastTurn: (parentId: string | null) => Promise<void>;
+}
+
+const commandPrefix =
+  /^(?:(?:请(?:帮我|你)?|帮我|能否|能不能|麻烦(?:你)?|直接|接着|然后|现在)\s*)*/u;
+const writeCommand =
+  /^(?:修改|修订|更新|编辑|调整|设置|写入|保存|提交|新增|创建|添加|补上|补充|删除|移除|重命名|改名|改(?:一下|成|为|掉)|(?:(?:please|can you|could you)\s+)*(?:edit|modify|change|update|set|save|apply|create|add|delete|remove|rename)\b)/iu;
+const directedWrite =
+  /^(?:把|将)[^?？]*?(?:改成|改为|改掉|设为|换成|删掉|写入|保存为)/u;
+const asksAboutEffects =
+  /(?:会(?:影响|导致|触发|产生|改变)|有(?:什么|哪些)(?:影响|风险|后果)|如何操作|怎么操作)[^?？]*[?？]$/u;
+
+// Only flag explicit instructions. The runtime enforces read-only access even
+// when the phrasing does not match one of these commands.
+export function requestsModelChange(prompt: string) {
+  return prompt
+    .normalize('NFKC')
+    .split(/[\n,。;!]/u)
+    .some((clause) => {
+      const command = clause.trim().replace(commandPrefix, '');
+      return (
+        !asksAboutEffects.test(command) &&
+        (writeCommand.test(command) || directedWrite.test(command))
+      );
+    });
 }
 
 // A structured trailer is never visible Markdown. Search the combined text so
@@ -87,6 +112,7 @@ export function useAgentThreadAdapter({
   dispatchIntent,
   retryLastTurn,
   sendReview,
+  readOnlyMode,
   readOnlyQuestion,
 }: AgentThreadOptions) {
   const unconfigured = aiConfigured === false;
@@ -141,11 +167,11 @@ export function useAgentThreadAdapter({
         readOnlyQuestion?.enabled === false,
       // The installed primitives expose only title, prompt and label. The
       // unused secondary label carries the selection ID, never an instruction.
-      suggestions: suggestions?.map(({ id, question }) => ({
-        title: question,
-        prompt: question,
-        label: id,
-      })),
+      suggestions: suggestions?.flatMap(({ id, question }) =>
+        requestsModelChange(question)
+          ? []
+          : [{ title: question, prompt: question, label: id }],
+      ),
       onNew: async (message) => {
         if (
           message.attachments?.length ||
@@ -188,17 +214,29 @@ export function useAgentThreadAdapter({
             throw new MessageNotSentError();
           return;
         }
+        if (!prompt || modelActionsBlocked || unconfigured)
+          throw new MessageNotSentError();
         if (
-          !prompt ||
-          modelActionsBlocked ||
-          unconfigured ||
-          !(await dispatchIntent({ focus: activeFocus, prompt }))
+          readOnlyMode &&
+          (activeFocus.kind === 'what_if' || requestsModelChange(prompt))
+        )
+          throw new MessageNotSentError('请切换到「修改模型」以发送这条草稿。');
+        if (
+          !(await dispatchIntent({
+            focus: activeFocus,
+            prompt,
+            ...(readOnlyMode && { readOnly: true, sketch: false }),
+          }))
         )
           throw new MessageNotSentError();
       },
       onCancel: agent.stop,
       onReload:
-        unconfigured || modelActionsBlocked || sendReview || readOnlyQuestion
+        unconfigured ||
+        modelActionsBlocked ||
+        sendReview ||
+        readOnlyMode ||
+        readOnlyQuestion
           ? undefined
           : async (parentId, config) => {
               const user = findAgentPrompt(agent.messages, parentId);
@@ -227,6 +265,7 @@ export function useAgentThreadAdapter({
       activeFocus,
       retryLastTurn,
       sendReview,
+      readOnlyMode,
       readOnlyQuestion,
     ],
   );

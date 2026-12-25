@@ -246,6 +246,8 @@ export type ThreadComposerProps = Pick<
 > & {
   ComposerExtra?: ComponentType;
   beforeSend?: ReactNode;
+  sendLabel?: string;
+  sendDisabled?: boolean;
   formLabel?: string;
   compact?: boolean;
   expanded?: boolean;
@@ -443,6 +445,8 @@ const ThreadWelcome: FC = () => {
 export const ThreadComposer: FC<ThreadComposerProps> = ({
   ComposerExtra,
   beforeSend,
+  sendLabel,
+  sendDisabled: blocked = false,
   formLabel,
   compact = false,
   expanded = false,
@@ -467,7 +471,7 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
   const feedback = materialRejected
     ? '当前对话无法发送附件。可以通过文档导入使用支持的材料。'
     : error || hint;
-  const sendDisabled = disabled || overLimit || materialRejected;
+  const sendDisabled = disabled || blocked || overLimit || materialRejected;
   return (
     <ComposerPrimitive.Root
       aria-label={formLabel}
@@ -558,6 +562,7 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
         <ComposerAction
           ComposerExtra={ComposerExtra}
           beforeSend={beforeSend}
+          sendLabel={sendLabel}
           disabled={sendDisabled}
         />
       </div>
@@ -591,8 +596,11 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
 };
 
 const ComposerAction: FC<
-  Pick<ThreadComposerProps, 'ComposerExtra' | 'beforeSend' | 'disabled'>
-> = ({ ComposerExtra, beforeSend, disabled }) => {
+  Pick<
+    ThreadComposerProps,
+    'ComposerExtra' | 'beforeSend' | 'disabled' | 'sendLabel'
+  >
+> = ({ ComposerExtra, beforeSend, disabled, sendLabel }) => {
   // The stop control only cancels the send while no run it could stop is going.
   const isSending = useAuiState(
     (s) =>
@@ -611,17 +619,28 @@ const ComposerAction: FC<
           }
         >
           <ComposerPrimitive.Send disabled={disabled} asChild>
-            <TooltipIconButton
-              tooltip="发送"
-              side="bottom"
-              type="button"
-              variant="default"
-              size="icon"
-              className="aui-composer-send size-7 rounded-full"
-              aria-label="发送"
-            >
-              <ArrowUpIcon className="aui-composer-send-icon size-4" />
-            </TooltipIconButton>
+            {sendLabel ? (
+              <Button
+                type="button"
+                size="xs"
+                className="aui-composer-send shrink-0 rounded-full whitespace-nowrap"
+              >
+                {sendLabel}
+                <ArrowUpIcon aria-hidden />
+              </Button>
+            ) : (
+              <TooltipIconButton
+                tooltip="发送"
+                side="bottom"
+                type="button"
+                variant="default"
+                size="icon"
+                className="aui-composer-send size-7 rounded-full"
+                aria-label="发送"
+              >
+                <ArrowUpIcon className="aui-composer-send-icon size-4" />
+              </TooltipIconButton>
+            )}
           </ComposerPrimitive.Send>
         </AuiIf>
         <AuiIf condition={shouldShowComposerResume}>

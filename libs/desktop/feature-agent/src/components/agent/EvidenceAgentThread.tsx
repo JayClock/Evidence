@@ -18,7 +18,7 @@ function EvidenceThreadWelcome() {
     <div className="space-y-1 px-3 py-4 text-center">
       <h3 className="text-sm font-semibold">画布 AI 对话已就绪</h3>
       <p className="text-xs text-muted-foreground">
-        输入业务问题，或从「建模操作」选择任务。
+        在输入框选择对话模式，再输入业务内容。
       </p>
     </div>
   );
@@ -48,6 +48,7 @@ export interface EvidenceAgentThreadProps {
   renderAssistantMessageFooter?: ThreadComponents['renderAssistantMessageFooter'];
   compactToolGroup?: ThreadComponents['compactToolGroup'];
   renderQuestionAction?: ThreadComponents['renderAssistantActionBarExtra'];
+  replayDisabled?: boolean;
   canLocateMessage?: (messageId: string) => boolean;
   onLocateMessage?: (messageId: string) => void;
   resolveFocusLabel?: (focus: AgentTurnFocus) => string;
@@ -65,6 +66,7 @@ export const EvidenceAgentThread = ({
   compactToolGroup,
   renderAssistantMessageFooter,
   renderQuestionAction,
+  replayDisabled,
 
   canLocateMessage,
   onLocateMessage,
@@ -95,7 +97,8 @@ export const EvidenceAgentThread = ({
   const components = useMemo<ThreadComponents>(
     () => ({
       renderAssistantMessageFooter,
-      canReloadMessage: (messageId) => !blockedReplies.has(messageId),
+      canReloadMessage: (messageId) =>
+        !replayDisabled && !blockedReplies.has(messageId),
       Welcome: EvidenceThreadWelcome,
       ToolCard: EvidenceToolCard,
       summarizeToolGroup: (parts, active) =>
@@ -125,21 +128,17 @@ export const EvidenceAgentThread = ({
         const focus = focusByMessageId.get(messageId);
         if (!focus) return null;
         const label = resolveFocusLabel(focus);
-        const readOnly =
-          (focus.kind === 'entities' || focus.kind === 'relationship') &&
-          focus.readOnly === true;
+        const readOnly = 'readOnly' in focus && focus.readOnly === true;
         const glossary = glossaryMessages.has(messageId);
         const caption = glossary
           ? `词典提问 · ${label}`
           : focus.kind === 'canvas' && focus.reviewDiscussion
             ? `只读审阅 · ${label}`
-            : focus.kind === 'canvas' && focus.storyQuestion
+            : readOnly
               ? `只读提问 · ${label}`
-              : readOnly
-                ? `只读体检 · ${label}`
-                : label;
+              : label;
         const variant =
-          readOnly || focus.kind === 'what_if'
+          focus.kind === 'what_if'
             ? 'warning'
             : focus.kind === 'canvas'
               ? 'secondary'
@@ -168,6 +167,7 @@ export const EvidenceAgentThread = ({
       modelRevision,
       renderAssistantMessageFooter,
       renderQuestionAction,
+      replayDisabled,
       canLocateMessage,
       onLocateMessage,
 

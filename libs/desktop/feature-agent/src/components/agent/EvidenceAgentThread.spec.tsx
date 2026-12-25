@@ -711,7 +711,7 @@ describe('EvidenceAgentThread', () => {
     expect(
       screen.getByText('全局画布').closest('[data-role="user"]'),
     ).toHaveTextContent('核对付款期限');
-    const chip = screen.getByRole('button', { name: '只读体检 · 交付请求' });
+    const chip = screen.getByRole('button', { name: '只读提问 · 交付请求' });
     expect(chip.closest('[data-role="user"]')).toHaveTextContent(
       '缺少哪些前置条件？',
     );
@@ -749,7 +749,7 @@ describe('EvidenceAgentThread', () => {
     expect(
       screen.getByRole('heading', { name: '画布 AI 对话已就绪' }),
     ).toBeVisible();
-    expect(screen.getByText(/输入业务问题/)).toBeVisible();
+    expect(screen.getByText(/选择对话模式/)).toBeVisible();
   });
 
   it('offers AI configuration and surfaces a stop error without mounting a composer', () => {

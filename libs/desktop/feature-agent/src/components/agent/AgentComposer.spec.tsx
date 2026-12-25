@@ -181,9 +181,10 @@ it('keeps receipt actions tied to the original revision across collapse and hide
   expect(
     await screen.findByRole('button', { name: /技术详情/, expanded: false }),
   ).toBeVisible();
-  expect(screen.getByRole('region', { name: '建模进展' })).toHaveTextContent(
-    '离线',
-  );
+  const receipt = screen.getByRole('list', { name: '本轮执行结果' });
+  expect(receipt).toHaveTextContent('模型已保存');
+  expect(receipt).toHaveTextContent('1 个故事已完成离线回放');
+  expect(receipt).toHaveTextContent('静态检查 · 未发现阻塞');
   fireEvent.click(screen.getByRole('button', { name: '去审阅' }));
   expect(onReview).toHaveBeenCalledWith(
     expect.objectContaining({ kind: 'assumption', id: 'deadline' }),

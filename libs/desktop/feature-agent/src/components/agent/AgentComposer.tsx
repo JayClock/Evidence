@@ -1,5 +1,10 @@
 import { ChevronUp, MessageSquare, Pencil, Sparkles, X } from 'lucide-react';
-import { Button, cn } from '@evidence/desktop-ui-kit';
+import {
+  Button,
+  ToggleGroup,
+  ToggleGroupItem,
+  cn,
+} from '@evidence/desktop-ui-kit';
 import {
   useCallback,
   useEffect,
@@ -22,6 +27,7 @@ import {
 } from '@evidence/desktop-ui-chat';
 import { agentReplayBlock } from '../../state/agentReplay';
 import {
+  requestsModelChange,
   useAgentThreadAdapter,
   type AgentThreadOptions,
 } from '../../state/useAgentThreadAdapter';
@@ -127,7 +133,10 @@ interface AgentComposerProps
   extends AgentThreadOptions,
     Omit<
       EvidenceAgentThreadProps,
-      'conversation' | 'renderQuestionAction' | 'compactToolGroup'
+      | 'conversation'
+      | 'renderQuestionAction'
+      | 'compactToolGroup'
+      | 'replayDisabled'
     > {
   modelingContext?: ModelingContext;
   commandBarRef: RefObject<HTMLDivElement | null>;
@@ -142,6 +151,12 @@ interface AgentComposerProps
     },
   ) => ReactNode;
   settings?: ReactNode;
+  sendLabel?: string;
+  mode?: {
+    setReadOnly: (enabled: boolean) => void;
+    writeDraftScope: string | undefined;
+    unavailable?: string;
+  };
   readOnlyStoryScope?: string;
   onQuestion?: (id: string) => Promise<void>;
   renderModeling?: (hasDraft: boolean) => ReactNode;
@@ -294,7 +309,15 @@ function useProgressByReply(
     for (const message of messages) {
       if (!message.id || message.role !== 'assistant') continue;
       const focus = focusByMessageId.get(message.id + ':user');
-      if (agentReplayBlock(message, focus) === 'controlled') continue;
+      if (
+        message.metadata?.custom?.readOnlyContextId !== undefined ||
+        (focus?.kind === 'canvas' &&
+          (focus.reviewDiscussion ||
+            focus.reviewRequest ||
+            focus.reviewExecution ||
+            focus.storyQuestion))
+      )
+        continue;
       const result = project(message);
       if (result) progress.set(message.id, result);
     }
@@ -318,6 +341,8 @@ function ScopedAgentComposer(
     threadOpen,
     modelActionsBlocked,
     readOnlyStoryScope,
+    readOnlyMode,
+    mode,
     activeFocus,
     label,
     emptyModel,
@@ -373,7 +398,16 @@ function ScopedAgentComposer(
   const choosing = useRef(false);
   const panelId = useId();
   const hintId = useId();
+  const modeHintId = useId();
   const text = drafts.get(scope)?.text ?? '';
+  const needsWriteMode =
+    !!mode && readOnlyMode && !composing && requestsModelChange(text);
+  const writeDraftExists = !!mode && !!drafts.get(mode.writeDraftScope)?.text;
+  const modeHint = needsWriteMode
+    ? writeDraftExists
+      ? '这条草稿请求修改模型。修改模式已有草稿，切换后可继续编辑。'
+      : '这条草稿请求修改模型。切换后可继续编辑并发送。'
+    : mode?.unavailable;
   const [saved, setSaved] = useState(new Map<string | undefined, string>());
   const savedDraft = saved.get(scope);
   const discardSaved = () =>
@@ -413,7 +447,8 @@ function ScopedAgentComposer(
         !glossary &&
         !storyQuestion &&
         !reviewDiscussion &&
-        agentReplayBlock(message, focus)
+        agentReplayBlock(message, focus) &&
+        !(readOnlyMode && focus && 'readOnly' in focus && focus.readOnly)
       )
         continue;
       result.set(id, content);
@@ -423,6 +458,7 @@ function ScopedAgentComposer(
     agent.messages,
     agent.focusByMessageId,
     glossaryMode,
+    readOnlyMode,
     readOnlyStoryScope,
     reviewScope,
     scope,
@@ -474,12 +510,16 @@ function ScopedAgentComposer(
     : props.readOnlyQuestion
       ? '询问词条定义、边界或依据…'
       : readOnlyStoryScope
-        ? '继续追问这张凭证…'
-        : empty
-          ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
-          : activeFocus.kind === 'what_if'
-            ? '讲出接下来的异常故事，或说明为何不算违约…'
-            : '询问 AI，或描述修改意见…';
+        ? '询问本步凭证、规则或依据…'
+        : readOnlyMode
+          ? '询问当前模型的对象、规则或依据…'
+          : empty
+            ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
+            : activeFocus.kind === 'what_if'
+              ? '讲出接下来的异常故事，或说明为何不算违约…'
+              : mode
+                ? '描述要分析或修改的模型内容…'
+                : '询问 AI，或描述修改意见…';
   const [dismissedPatch, setDismissedPatch] = useState<string>();
   const patch = checkpoints.latest;
   const latestResponse = agent.messages.findLast(
@@ -491,6 +531,9 @@ function ScopedAgentComposer(
   const latestProgress = latestResponse?.id
     ? progressByReply.get(latestResponse.id)
     : undefined;
+  const activity = agent.running
+    ? (latestProgress?.activity ?? '正在等待 AI 回复…')
+    : latestProgress?.summary;
   const compactToolGroup = useCallback(
     (messageId: string, count: number) =>
       progressByReply.has(messageId)
@@ -514,6 +557,7 @@ function ScopedAgentComposer(
           suspended={
             scope !== undefined ||
             !!props.readOnlyQuestion ||
+            readOnlyMode === true ||
             activeFocus.kind !== 'canvas' ||
             activeFocus.readOnly === true
           }
@@ -530,295 +574,365 @@ function ScopedAgentComposer(
         ref={commandBarRef}
         className="relative mx-auto flex w-full flex-col items-center"
       >
-        <div
-          id={panelId}
-          data-surface-motion="dock"
-          data-persistent-surface=""
-          data-state={threadOpen ? 'open' : 'closed'}
-          inert={!threadOpen}
-          aria-hidden={!threadOpen || undefined}
-          className="pointer-events-auto absolute inset-x-0 bottom-full mb-2 flex max-h-[max(220px,calc(100dvh-220px))] origin-bottom flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-overlay"
-        >
-          {opened && (
-            <>
-              {renderDock(
-                `${panelId}-body`,
-                <EvidenceAgentThread
-                  conversation={agent}
-                  modelRevision={modelingContext?.revision}
-                  compactToolGroup={compactToolGroup}
-                  renderAssistantMessageFooter={(id) => {
-                    const progress = progressByReply.get(id);
-                    return (
-                      <>
-                        {progress && modelingContext && (
-                          <ModelingProgressView
-                            progress={progress}
-                            context={modelingContext}
-                          />
-                        )}
-                        {props.renderAssistantMessageFooter?.(id)}
-                      </>
-                    );
-                  }}
-                  renderQuestionAction={(id) => {
-                    const question = questions.get(id + ':user');
-                    if (!question) return null;
-                    return (
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="ghost"
-                        disabled={agent.running || modelActionsBlocked}
-                        onClick={() => {
-                          const draft = aui.composer().getState().text;
-                          if (draft.trim() && draft !== question && !savedDraft)
-                            setSaved((previous) =>
-                              new Map(previous).set(scope, draft),
-                            );
-                          replaceQuestion(question);
-                        }}
-                      >
-                        <Pencil className="size-3.5" aria-hidden />
-                        编辑问题
-                      </Button>
-                    );
-                  }}
-                  engineeringLens={engineeringLens}
-                  canLocateMessage={props.canLocateMessage}
-                  onLocateMessage={props.onLocateMessage}
-                  resolveFocusLabel={props.resolveFocusLabel}
-                  onSelectFocus={props.onSelectFocus}
-                  aiConfigured={props.aiConfigured}
-                  onConfigureAi={props.onConfigureAi}
-                  onConfigureExternal={props.onConfigureExternal}
-                />,
-                {
-                  drafts,
-                  activity: latestProgress?.summary,
-                  modeling:
-                    !composing &&
-                    props.renderModeling?.(!!text || !!savedDraft),
-                  clearDrafts: () => {
-                    offsets.current.clear();
-                    clearedGlossaryDrafts.current.clear();
-                    setSaved(new Map());
-                    aui.composer().setText('');
-                    props.clearDrafts();
-                  },
-                },
-              )}
-              <div className="max-h-40 shrink-0 space-y-1 overflow-auto border-t border-border p-2">
-                {savedDraft && (
-                  <DraftRestore
-                    draft={savedDraft}
-                    label="恢复原草稿"
-                    discardLabel="丢弃原草稿"
-                    onRestore={() => {
-                      replaceQuestion(savedDraft);
-                      discardSaved();
+        <div className="pointer-events-none absolute inset-x-0 bottom-full mb-2 flex max-h-[max(220px,calc(100dvh-200px))] flex-col gap-1">
+          <div
+            id={panelId}
+            data-surface-motion="dock"
+            data-persistent-surface=""
+            data-state={threadOpen ? 'open' : 'closed'}
+            inert={!threadOpen}
+            aria-hidden={!threadOpen || undefined}
+            className={cn(
+              'pointer-events-auto flex min-h-0 origin-bottom flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-overlay',
+              !threadOpen && 'absolute inset-x-0 bottom-full',
+            )}
+          >
+            {opened && (
+              <>
+                {renderDock(
+                  `${panelId}-body`,
+                  <EvidenceAgentThread
+                    conversation={agent}
+                    modelRevision={modelingContext?.revision}
+                    compactToolGroup={compactToolGroup}
+                    replayDisabled={readOnlyMode}
+                    renderAssistantMessageFooter={(id) => {
+                      const progress = progressByReply.get(id);
+                      return (
+                        <>
+                          {progress && modelingContext && (
+                            <ModelingProgressView
+                              progress={progress}
+                              context={modelingContext}
+                            />
+                          )}
+                          {props.renderAssistantMessageFooter?.(id)}
+                        </>
+                      );
                     }}
-                    onDiscard={discardSaved}
-                  />
+                    renderQuestionAction={(id) => {
+                      const question = questions.get(id + ':user');
+                      if (!question) return null;
+                      return (
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="ghost"
+                          disabled={agent.running || modelActionsBlocked}
+                          onClick={() => {
+                            const draft = aui.composer().getState().text;
+                            if (
+                              draft.trim() &&
+                              draft !== question &&
+                              !savedDraft
+                            )
+                              setSaved((previous) =>
+                                new Map(previous).set(scope, draft),
+                              );
+                            replaceQuestion(question);
+                          }}
+                        >
+                          <Pencil className="size-3.5" aria-hidden />
+                          编辑问题
+                        </Button>
+                      );
+                    }}
+                    engineeringLens={engineeringLens}
+                    canLocateMessage={props.canLocateMessage}
+                    onLocateMessage={props.onLocateMessage}
+                    resolveFocusLabel={props.resolveFocusLabel}
+                    onSelectFocus={props.onSelectFocus}
+                    aiConfigured={props.aiConfigured}
+                    onConfigureAi={props.onConfigureAi}
+                    onConfigureExternal={props.onConfigureExternal}
+                  />,
+                  {
+                    drafts,
+                    activity,
+                    modeling:
+                      !composing &&
+                      props.renderModeling?.(!!text || !!savedDraft),
+                    clearDrafts: () => {
+                      offsets.current.clear();
+                      clearedGlossaryDrafts.current.clear();
+                      setSaved(new Map());
+                      aui.composer().setText('');
+                      props.clearDrafts();
+                    },
+                  },
                 )}
-                {props.onQuestion &&
-                  threadOpen &&
-                  !text &&
-                  !composing &&
-                  !savedDraft &&
-                  !materialRejected &&
-                  !agent.running &&
-                  !modelActionsBlocked &&
-                  props.aiConfigured !== false && (
-                    <ThreadFollowupSuggestions
-                      onSelect={async (id) => {
-                        if (
-                          choosing.current ||
-                          currentScope.current !== scope ||
-                          isMaterialRejected() ||
-                          aui.composer().getState().text ||
-                          composing
-                        )
-                          return;
-                        choosing.current = true;
-                        focusComposer();
-                        try {
-                          await props.onQuestion?.(id);
-                        } finally {
-                          choosing.current = false;
-                        }
+                <div className="max-h-[min(10rem,22dvh)] shrink-0 space-y-1 overflow-auto border-t border-border p-2">
+                  {savedDraft && (
+                    <DraftRestore
+                      draft={savedDraft}
+                      label="恢复原草稿"
+                      discardLabel="丢弃原草稿"
+                      onRestore={() => {
+                        replaceQuestion(savedDraft);
+                        discardSaved();
                       }}
+                      onDiscard={discardSaved}
                     />
                   )}
-                <div className="flex flex-wrap items-center gap-1 empty:hidden">
-                  {settings}
-                </div>
-                <div
-                  id={hintId}
-                  className="flex justify-between gap-2 text-control-xs text-muted-foreground"
-                >
-                  <span>Enter 发送 · Shift + Enter 换行</span>
-                  <span
-                    className={cn(
-                      'shrink-0 tabular-nums',
-                      overLimit && 'text-destructive',
+                  {props.onQuestion &&
+                    threadOpen &&
+                    !text &&
+                    !composing &&
+                    !savedDraft &&
+                    !materialRejected &&
+                    !agent.running &&
+                    !modelActionsBlocked &&
+                    props.aiConfigured !== false && (
+                      <ThreadFollowupSuggestions
+                        onSelect={async (id) => {
+                          if (
+                            choosing.current ||
+                            currentScope.current !== scope ||
+                            isMaterialRejected() ||
+                            aui.composer().getState().text ||
+                            composing
+                          )
+                            return;
+                          choosing.current = true;
+                          focusComposer();
+                          try {
+                            await props.onQuestion?.(id);
+                          } finally {
+                            choosing.current = false;
+                          }
+                        }}
+                      />
                     )}
+                  <div className="flex flex-wrap items-center gap-1 empty:hidden">
+                    {settings}
+                  </div>
+                  <div
+                    id={hintId}
+                    className="flex justify-between gap-2 text-control-xs text-muted-foreground"
                   >
-                    {characterCount}
-                    {characterLimit === undefined
-                      ? ' 字'
-                      : ' / ' + characterLimit}
-                  </span>
+                    <span>Enter 发送 · Shift + Enter 换行</span>
+                    <span
+                      className={cn(
+                        'shrink-0 tabular-nums',
+                        overLimit && 'text-destructive',
+                      )}
+                    >
+                      {characterCount}
+                      {characterLimit === undefined
+                        ? ' 字'
+                        : ' / ' + characterLimit}
+                    </span>
+                  </div>
+                  {submissionError && (
+                    <p role="alert" className="text-xs text-destructive">
+                      {submissionError}
+                    </p>
+                  )}
                 </div>
-                {submissionError && (
-                  <p role="alert" className="text-xs text-destructive">
-                    {submissionError}
-                  </p>
-                )}
+              </>
+            )}
+          </div>
+          {patch &&
+            !props.readOnlyQuestion &&
+            dismissedPatch !== patch.turnId && (
+              <div
+                data-region="turn-checkpoint-bar"
+                className="pointer-events-auto max-h-[min(8rem,25dvh)] w-full shrink-0 overflow-auto rounded-lg border border-border bg-surface p-2 shadow-hud"
+              >
+                <InlinePatchCard
+                  checkpoint={patch}
+                  history={checkpoints.history}
+                  busy={modelActionsBlocked}
+                  canRevert={checkpoints.canRevert}
+                  onOpenStory={onOpenStory}
+                  onRevert={checkpoints.revert}
+                  onRestore={checkpoints.restore}
+                  onDismiss={() => {
+                    setDismissedPatch(patch.turnId);
+                    commandBarRef.current
+                      ?.querySelector<HTMLElement>(
+                        '[data-canvas-thread-toggle]',
+                      )
+                      ?.focus();
+                  }}
+                />
               </div>
-            </>
+            )}
+          {!threadOpen && activity && (
+            <button
+              type="button"
+              aria-controls={panelId}
+              aria-expanded={false}
+              onClick={expandConversation}
+              className="pointer-events-auto flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs shadow-hud hover:bg-accent focus-visible:outline-ring"
+            >
+              <Sparkles
+                className="size-3.5 shrink-0 text-primary"
+                aria-hidden
+              />
+              <span
+                role="status"
+                className="min-w-0 flex-1 truncate text-start"
+                title={activity}
+              >
+                {activity}
+              </span>
+              {!!latestProgress?.pending && (
+                <span className="shrink-0 text-warning">
+                  {latestProgress.pending} 项待确认
+                </span>
+              )}
+              <ChevronUp className="size-3.5 shrink-0" aria-hidden />
+              <span className="sr-only">
+                {latestProgress ? '展开建模进展' : '展开对话进展'}
+              </span>
+            </button>
           )}
         </div>
-        {patch &&
-          !props.readOnlyQuestion &&
-          dismissedPatch !== patch.turnId && (
-            <div
-              data-region="turn-checkpoint-bar"
-              className="mb-2 max-h-[25vh] w-full overflow-auto rounded-lg border border-border bg-surface p-2 shadow-hud"
-            >
-              <InlinePatchCard
-                checkpoint={patch}
-                history={checkpoints.history}
-                busy={modelActionsBlocked}
-                canRevert={checkpoints.canRevert}
-                onOpenStory={onOpenStory}
-                onRevert={checkpoints.revert}
-                onRestore={checkpoints.restore}
-                onDismiss={() => {
-                  setDismissedPatch(patch.turnId);
-                  commandBarRef.current
-                    ?.querySelector<HTMLElement>('[data-canvas-thread-toggle]')
-                    ?.focus();
-                }}
-              />
-            </div>
-          )}
-        {!threadOpen && latestProgress && (
-          <button
-            type="button"
-            aria-controls={panelId}
-            aria-expanded={false}
-            onClick={expandConversation}
-            className="pointer-events-auto mb-1 flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs shadow-hud hover:bg-accent focus-visible:outline-ring"
-          >
-            <Sparkles className="size-3.5 shrink-0 text-primary" aria-hidden />
-            <span
-              role="status"
-              className="min-w-0 flex-1 truncate text-start"
-              title={latestProgress.summary}
-            >
-              {latestProgress.summary}
-            </span>
-            {!!latestProgress.pending && (
-              <span className="shrink-0 text-warning">
-                {latestProgress.pending} 项待确认
-              </span>
-            )}
-            <ChevronUp className="size-3.5 shrink-0" aria-hidden />
-            <span className="sr-only">展开建模进展</span>
-          </button>
-        )}
         <div
           className={cn(
-            'pointer-events-auto flex w-full min-w-0 items-center gap-1.5 border border-input bg-surface pr-1.5 pl-3 shadow-hud focus-within:border-primary',
-            threadOpen
-              ? 'min-h-11 rounded-2xl py-1.5'
-              : 'min-h-11 rounded-full',
+            'pointer-events-auto w-full min-w-0 border border-input bg-surface shadow-hud focus-within:border-primary',
+            mode || threadOpen ? 'rounded-2xl' : 'rounded-full',
             engineeringLens && 'border-dev-border',
           )}
         >
-          <Sparkles
-            aria-hidden="true"
-            className="size-4 shrink-0 text-primary"
-          />
-          {(reviewScope ||
-            props.draftScope ||
-            activeFocus.kind !== 'canvas') && (
-            <div className="flex min-h-6 max-w-[38%] min-w-0 shrink-0 items-center rounded-full bg-accent text-xs font-medium text-primary">
-              <span
-                title={label}
-                className={threadOpen ? 'sr-only' : 'max-w-28 truncate px-2'}
+          {mode && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2.5 pt-1.5">
+              <ToggleGroup
+                aria-label="对话模式"
+                role="radiogroup"
+                type="single"
+                value={readOnlyMode ? 'question' : 'modeling'}
+                disabled={agent.running || composing}
+                onValueChange={(value) => {
+                  if (value) mode.setReadOnly(value === 'question');
+                }}
               >
-                {label}
-              </span>
-              {onDismissFocus && (
+                <ToggleGroupItem type="button" value="question">
+                  只读提问
+                </ToggleGroupItem>
+                <ToggleGroupItem type="button" value="modeling">
+                  分析 / 修改模型
+                </ToggleGroupItem>
+              </ToggleGroup>
+              <p
+                id={modeHintId}
+                role="status"
+                className="min-w-0 text-xs text-muted-foreground empty:sr-only"
+              >
+                {modeHint}
+              </p>
+              {needsWriteMode && (
                 <Button
                   type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  className={cn('shrink-0', !threadOpen && '-ms-1')}
-                  aria-label={
-                    reviewScope
-                      ? '退出审阅讨论'
-                      : props.readOnlyQuestion
-                        ? '取消词典提问'
-                        : '移除对话对象'
-                  }
+                  size="xs"
+                  variant="outline"
+                  disabled={agent.running}
                   onClick={() => {
-                    onDismissFocus();
-                    if (!reviewScope) focusComposer();
+                    if (!writeDraftExists)
+                      updateDraft(
+                        mode.writeDraftScope,
+                        aui.composer().getState().text,
+                      );
+                    mode.setReadOnly(false);
+                    focusComposer();
                   }}
                 >
-                  <X size={12} aria-hidden="true" />
+                  切换到修改模型
                 </Button>
               )}
             </div>
           )}
-          <ThreadComposer
-            compact
-            expanded={threadOpen}
-            formLabel="AI 指令"
-            aria-label={props.readOnlyQuestion ? '词典提问' : '业务场景'}
-            aria-describedby={threadOpen ? hintId : undefined}
-            characterLimit={characterLimit}
-            rejectedFiles={{
-              rejected: materialRejected,
-              onChange: onMaterialRejectionChange,
-            }}
-            aria-keyshortcuts="/ Meta+L Control+L"
-            data-canvas-composer=""
-            placeholder={placeholder}
-            disabled={modelActionsBlocked && !agent.running}
-            onCompositionStart={() => setComposing(true)}
-            onCompositionEnd={() => setComposing(false)}
-            onFocus={openCanvasAi}
-            onChange={(event) => {
-              const { value } = event.currentTarget;
-              if (readOnlyQuestion && scope !== undefined) {
-                if (value) clearedGlossaryDrafts.current.delete(scope);
-                else clearedGlossaryDrafts.current.add(scope);
+          <div className="flex min-h-11 min-w-0 items-center gap-1.5 py-1.5 pr-1.5 pl-3">
+            <Sparkles
+              aria-hidden="true"
+              className="size-4 shrink-0 text-primary"
+            />
+            {(reviewScope ||
+              props.draftScope ||
+              activeFocus.kind !== 'canvas') && (
+              <div className="flex min-h-6 max-w-[38%] min-w-0 shrink-0 items-center rounded-full bg-accent text-xs font-medium text-primary">
+                <span
+                  title={label}
+                  className={threadOpen ? 'sr-only' : 'max-w-28 truncate px-2'}
+                >
+                  {label}
+                </span>
+                {onDismissFocus && (
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    className={cn('shrink-0', !threadOpen && '-ms-1')}
+                    aria-label={
+                      reviewScope
+                        ? '退出审阅讨论'
+                        : props.readOnlyQuestion
+                          ? '取消词典提问'
+                          : '移除对话对象'
+                    }
+                    onClick={() => {
+                      onDismissFocus();
+                      if (!reviewScope) focusComposer();
+                    }}
+                  >
+                    <X size={12} aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
+            )}
+            <ThreadComposer
+              compact
+              expanded={threadOpen}
+              formLabel="AI 指令"
+              aria-label={props.readOnlyQuestion ? '词典提问' : '业务场景'}
+              aria-describedby={
+                [threadOpen && hintId, modeHint && modeHintId]
+                  .filter(Boolean)
+                  .join(' ') || undefined
               }
-              onReviewDraftEdit?.(value);
-            }}
-            beforeSend={
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="ghost"
-                aria-label={threadOpen ? '收起对话' : '展开对话'}
-                title={threadOpen ? '收起对话' : '展开对话'}
-                aria-controls={panelId}
-                aria-expanded={threadOpen}
-                data-canvas-thread-toggle=""
-                onPointerDown={(event) => {
-                  if (threadOpen) event.preventDefault();
-                }}
-                onClick={threadOpen ? closeCanvasAi : expandConversation}
-              >
-                <MessageSquare size={14} aria-hidden="true" />
-              </Button>
-            }
-          />
+              sendLabel={props.sendLabel}
+              sendDisabled={needsWriteMode || !!mode?.unavailable}
+              characterLimit={characterLimit}
+              rejectedFiles={{
+                rejected: materialRejected,
+                onChange: onMaterialRejectionChange,
+              }}
+              aria-keyshortcuts="/ Meta+L Control+L"
+              data-canvas-composer=""
+              placeholder={placeholder}
+              disabled={modelActionsBlocked && !agent.running}
+              onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={() => setComposing(false)}
+              onFocus={openCanvasAi}
+              onChange={(event) => {
+                const { value } = event.currentTarget;
+                if (readOnlyQuestion && scope !== undefined) {
+                  if (value) clearedGlossaryDrafts.current.delete(scope);
+                  else clearedGlossaryDrafts.current.add(scope);
+                }
+                onReviewDraftEdit?.(value);
+              }}
+              beforeSend={
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={threadOpen ? '收起对话' : '展开对话'}
+                  title={threadOpen ? '收起对话' : '展开对话'}
+                  aria-controls={panelId}
+                  aria-expanded={threadOpen}
+                  data-canvas-thread-toggle=""
+                  onPointerDown={(event) => {
+                    if (threadOpen) event.preventDefault();
+                  }}
+                  onClick={threadOpen ? closeCanvasAi : expandConversation}
+                >
+                  <MessageSquare size={14} aria-hidden="true" />
+                </Button>
+              }
+            />
+          </div>
         </div>
       </div>
     </>
