@@ -79,6 +79,7 @@ function ForwardPane({
   chain,
   step,
   entityLabel,
+  localSimulation,
   report,
   onRetry,
   onDiagnostics,
@@ -93,6 +94,7 @@ function ForwardPane({
   chain: ChainSession;
   step: ChainStep;
   entityLabel: EntityLabel;
+  localSimulation?: boolean;
   report?: ChainRunReport;
   onRetry?: () => void;
   onDiagnostics?: (ref: string) => void;
@@ -127,7 +129,7 @@ function ForwardPane({
           <ChainResponseDock
             receipt={step.receipt}
             busy={chain.busy}
-            localSimulation={chain.target.mode === 'stub'}
+            localSimulation={localSimulation}
             onViewSample={onViewSample}
             report={report}
             onLocate={chain.focusStep}
@@ -373,6 +375,17 @@ export function ChainStepDrawer({
     lookupRouteId &&
     (analysis?.reviewRoutes.find(({ id }) => id === lookupRouteId) ??
       analysis?.candidateRoutes.find(({ id }) => id === lookupRouteId));
+  const executionContext =
+    step &&
+    (analysis?.candidateRoutes.find(({ id }) => id === step.routeId)
+      ?.contextRef ??
+      analysis?.reviewRoutes.find(({ id }) => id === step.routeId)?.contextRef);
+  const localSimulation =
+    chain.target.mode === 'stub'
+      ? true
+      : executionContext
+        ? chain.target.stubMap?.[executionContext] === null
+        : undefined;
   const viewConcept =
     onViewConcept &&
     !glossaryPreview &&
@@ -720,6 +733,7 @@ export function ChainStepDrawer({
                   chain={chain}
                   step={step}
                   entityLabel={entityLabel}
+                  localSimulation={localSimulation}
                   report={report}
                   capturePaths={compiled?.captures}
                   requestTab={requestTab}
@@ -808,7 +822,20 @@ export function ChainStepDrawer({
                       )
                     }
                     renderReceipt={(receipt) => (
-                      <ChainResponseDock receipt={receipt} fill={false} />
+                      <ChainResponseDock
+                        receipt={receipt}
+                        fill={false}
+                        localSimulation={
+                          chain.target.mode === 'stub' ||
+                          cases.some(
+                            (item) =>
+                              item.id === receipt.flow &&
+                              item.occurrence?.occurrenceId === receipt.name,
+                          )
+                            ? localSimulation
+                            : undefined
+                        }
+                      />
                     )}
                   />
                 </>

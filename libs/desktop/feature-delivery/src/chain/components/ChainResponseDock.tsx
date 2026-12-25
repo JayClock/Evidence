@@ -221,7 +221,9 @@ export function ChainResponseDock({
               </Badge>
               <Badge variant={receipt.passed ? 'success' : 'destructive'}>
                 {receipt.passed
-                  ? '验收通过'
+                  ? localSimulation
+                    ? '模拟通过'
+                    : '验收通过'
                   : receipt.status === undefined
                     ? receipt.resultUnknown
                       ? '结果未知'
@@ -251,9 +253,9 @@ export function ChainResponseDock({
             </span>
           )}
         </div>
-        {localSimulation && (
+        {localSimulation !== undefined && (
           <span className="ml-auto text-muted-foreground">
-            本地模拟 · 内置 Stub
+            {localSimulation ? '本地模拟 · 内置 Stub' : '服务实测 · 测试后端'}
           </span>
         )}
       </div>

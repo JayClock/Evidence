@@ -12,7 +12,11 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { EditorClient } from '@evidence/model-session/view';
-import { diffDomainModels, type ModelDiff } from '@evidence/model-core';
+import {
+  digestOf,
+  diffDomainModels,
+  type ModelDiff,
+} from '@evidence/model-core';
 import type {
   DomainModelDocument,
   ImplementationQuery,
@@ -26,6 +30,7 @@ export interface DeliveryHubController {
   error: string | null;
   analysis: LiveDeliveryPreview | null;
   modelDiff?: ModelDiff;
+  contractBaseline?: 'session' | 'published';
   refresh?: () => void;
   session?: EditorClient;
   implementationContext?: {
@@ -137,6 +142,12 @@ export const useDeliveryHub = (
     () => (analysis ? diffDomainModels(baseDocument, document) : undefined),
     [analysis, baseDocument, document],
   );
+  const baselineDigest = useMemo(() => digestOf(baseDocument), [baseDocument]);
+  const contractBaseline = analysis?.baseModelDigest
+    ? analysis.baseModelDigest === baselineDigest
+      ? 'session'
+      : 'published'
+    : undefined;
   const refresh = useCallback(() => {
     if (ready)
       void queryClient.invalidateQueries(
@@ -166,6 +177,7 @@ export const useDeliveryHub = (
     error: ready && query.isError ? query.error.message : null,
     analysis,
     modelDiff,
+    contractBaseline,
     refresh,
     session,
   };

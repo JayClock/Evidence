@@ -3,12 +3,24 @@ import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import {
   Button,
-  SelectField,
+  Select,
+  SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectTrigger,
+  SelectValue,
   ToggleGroup,
   ToggleGroupItem,
 } from '@evidence/desktop-ui-kit';
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { groupDefinedBy, type DomainModelDocument } from '@evidence/schema';
 import { ArrowUpRight } from 'lucide-react';
 import {
   acceptanceCaseKey,
@@ -33,6 +45,7 @@ export interface DeliveryAcceptanceCaseState {
   selection?: AcceptanceCaseSelection;
   expanded?: boolean;
   prerequisitesExpanded?: boolean;
+  locateSelection?: boolean;
 }
 
 type AcceptanceCase = ReturnType<typeof acceptanceCasesOf>['cases'][number];
@@ -40,10 +53,28 @@ type AcceptanceCase = ReturnType<typeof acceptanceCasesOf>['cases'][number];
 function receiptLabel(item: AcceptanceCase) {
   const { receipt } = item;
   if (!receipt) return item.inSession ? '无当前回执' : '未运行';
-  const outcome = receipt.skipped ? '已跳过' : receipt.passed ? '通过' : '失败';
-  return receipt.status === undefined
-    ? outcome
-    : `${outcome} · HTTP ${receipt.status}`;
+  const outcome = receipt.skipped
+    ? '已跳过'
+    : receipt.resultUnknown
+      ? '结果未知'
+      : receipt.passed
+        ? '通过'
+        : receipt.status === undefined
+          ? '调用失败'
+          : '断言未通过';
+  return [
+    item.prerequisiteReceipt
+      ? '反例前置请求'
+      : item.receiptSource === 'stub'
+        ? '本地模拟回执'
+        : item.receiptSource === 'backend'
+          ? '服务实测回执'
+          : undefined,
+    outcome,
+    receipt.status !== undefined && `HTTP ${receipt.status}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function caseTypeLabel(item: AcceptanceCase) {
@@ -62,6 +93,8 @@ export function DeliveryAcceptancePreview({
   onCaseStateChange,
   acceptanceReceipts,
   domainSteps,
+  document,
+  visible = true,
   stale = false,
   onDebugStep,
   scenarioAction,
@@ -79,6 +112,8 @@ export function DeliveryAcceptancePreview({
     | undefined;
   acceptanceReceipts?: AcceptanceReceipts | null | undefined;
   domainSteps?: readonly DomainAcceptanceStep[] | undefined;
+  document?: DomainModelDocument | undefined;
+  visible?: boolean;
   stale?: boolean;
   onDebugStep?:
     | ((storyId: string, intent: ChainStepOpenIntent) => void)
@@ -90,39 +125,82 @@ export function DeliveryAcceptancePreview({
   const state = caseState ?? localState;
   const update = onCaseStateChange ?? setLocalState;
   const flowSelectId = useId();
+  const flowSearchId = useId();
+  const [flowSearch, setFlowSearch] = useState('');
+  const [filterNotice, setFilterNotice] = useState('');
+  const selectedRow = useRef<HTMLButtonElement>(null);
   const expanded = expandedOverride ?? !!standaloneTitle;
-  const { cases, counts, flows } = useMemo(
+  const { cases, counts, flows, receiptsBySource } = useMemo(
     () =>
       acceptanceCasesOf(analysis, {
         storyId,
         filter: state.filter,
         receipts: stale ? null : acceptanceReceipts,
         domainSteps,
+        document,
       }),
-    [analysis, storyId, state.filter, stale, acceptanceReceipts, domainSteps],
+    [
+      analysis,
+      storyId,
+      state.filter,
+      stale,
+      acceptanceReceipts,
+      domainSteps,
+      document,
+    ],
   );
   const selectedKey = state.selection && acceptanceCaseKey(state.selection);
   const active = selectedKey
     ? cases.find((item) => acceptanceCaseKey(item.selection) === selectedKey)
     : cases[0];
+  const activeExists = !!active;
+  useLayoutEffect(() => {
+    if (visible && expanded && state.locateSelection && activeExists) {
+      selectedRow.current?.scrollIntoView?.({ block: 'nearest' });
+      update({ ...state, locateSelection: false });
+    }
+  }, [visible, expanded, state, activeExists, update]);
   const flowTitles = new Map(flows.map(({ id, title }) => [id, title]));
+  const query = flowSearch.trim().toLocaleLowerCase();
+  const matchingFlows = query
+    ? flows.filter(({ title, id }) =>
+        [title, id].some((value) => value.toLocaleLowerCase().includes(query)),
+      )
+    : flows;
+  const flowGroups = groupDefinedBy(matchingFlows, ({ group }) => group);
+  const visibleFlows = matchingFlows.length;
   const selectFilter = (filter: AcceptanceCaseFilter) => {
+    setFilterNotice('');
     if (active && (filter === 'all' || filter === active.type)) {
-      update({ ...state, filter });
+      update({ ...state, filter, locateSelection: false });
     } else {
       update({ filter });
     }
   };
   const selectFlow = (id: string | null) => {
-    update({ filter: state.filter });
+    setFlowSearch('');
     onSelectStory?.(id);
+    const filter =
+      state.filter !== 'all' &&
+      counts[state.filter] &&
+      acceptanceCasesOf(analysis, {
+        storyId: id,
+        filter: state.filter,
+        document,
+      }).cases.length
+        ? state.filter
+        : 'all';
+    setFilterNotice(
+      filter === state.filter
+        ? ''
+        : `「${filters[state.filter]}」筛选无匹配用例，已显示全部用例。`,
+    );
+    update({ filter });
   };
   const readiness = analysis.storyReadiness?.find(
     (flow) => flow.storyId === storyId,
   );
-  const compiledCount = analysis.acceptanceFlows?.find(
-    (flow) => flow.id === storyId,
-  )?.steps.length;
+  const compiledCount = analysis.acceptanceFlows ? counts.requests : undefined;
   const routeLabel = (item: AcceptanceCase) =>
     item.route && `${item.route.method} ${item.route.path}`;
   return (
@@ -140,16 +218,16 @@ export function DeliveryAcceptancePreview({
       {expanded && (
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex min-h-12 flex-wrap items-center gap-2 @min-[44rem]/delivery-main:pe-40">
-            {standaloneTitle ? (
-              <h3 className="font-medium wrap-anywhere">{standaloneTitle}</h3>
-            ) : onSelectStory ? (
-              <div className="flex min-w-0 items-center gap-2">
+            {onSelectStory ? (
+              <div
+                role="search"
+                aria-label="定位验收流程"
+                className="flex min-w-0 flex-wrap items-center gap-2"
+              >
                 <label className="sr-only" htmlFor={flowSelectId}>
                   验收流程
                 </label>
-                <SelectField
-                  id={flowSelectId}
-                  size="sm"
+                <Select
                   value={
                     storyId === null
                       ? allFlowsValue
@@ -162,16 +240,70 @@ export function DeliveryAcceptancePreview({
                         : value.slice(flowOptionPrefix.length),
                     )
                   }
-                  className="w-56 max-w-full min-w-0"
                 >
-                  <SelectItem value={allFlowsValue}>全部流程</SelectItem>
-                  {flows.map(({ id, title }) => (
-                    <SelectItem key={id} value={flowOptionPrefix + id}>
-                      {title}
-                    </SelectItem>
-                  ))}
-                </SelectField>
+                  <SelectTrigger
+                    id={flowSelectId}
+                    size="sm"
+                    className="w-48 max-w-full"
+                  >
+                    <SelectValue>
+                      {storyId === null
+                        ? '全部流程'
+                        : (flowTitles.get(storyId) ??
+                          standaloneTitle ??
+                          storyId)}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={allFlowsValue}>全部流程</SelectItem>
+                    {[...flowGroups].map(([group, items]) => (
+                      <SelectGroup key={group} aria-label={group}>
+                        <div
+                          aria-hidden="true"
+                          className="px-2 pt-2 text-[11px] text-muted-foreground"
+                        >
+                          {group}
+                        </div>
+                        {items.map(({ id, title }) => (
+                          <SelectItem
+                            key={id}
+                            value={flowOptionPrefix + id}
+                            title={id}
+                          >
+                            {title}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {flows.length > 1 && (
+                  <>
+                    <label htmlFor={flowSearchId} className="sr-only">
+                      搜索验收流程
+                    </label>
+                    <input
+                      id={flowSearchId}
+                      type="search"
+                      value={flowSearch}
+                      onChange={(event) =>
+                        setFlowSearch(event.currentTarget.value)
+                      }
+                      placeholder="搜索流程名称"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      className="h-control w-36 max-w-full rounded-control border border-input bg-surface px-2 text-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                    {query && (
+                      <span role="status" className="text-muted-foreground">
+                        {visibleFlows ? `${visibleFlows} 个流程` : '未找到流程'}
+                      </span>
+                    )}
+                  </>
+                )}
               </div>
+            ) : standaloneTitle ? (
+              <h3 className="font-medium wrap-anywhere">{standaloneTitle}</h3>
             ) : null}
             <ToggleGroup
               type="single"
@@ -194,6 +326,43 @@ export function DeliveryAcceptancePreview({
               ))}
             </ToggleGroup>
           </div>
+          {filterNotice && (
+            <p role="status" className="text-muted-foreground">
+              {filterNotice}
+            </p>
+          )}
+          <dl className="grid gap-x-4 gap-y-2 rounded-md border border-border bg-muted/40 px-3 py-2 @lg/delivery-main:grid-cols-2">
+            <div>
+              <dt className="font-medium">验收准备</dt>
+              <dd className="text-muted-foreground">
+                {[
+                  counts.businessSteps + ' 个业务步骤',
+                  compiledCount !== undefined &&
+                    compiledCount + ' 条已编译 HTTP 请求',
+                  counts.negative + ' 个反例',
+                  readiness &&
+                    '可执行前缀 ' + readiness.compiledPrefixLength + ' 步',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium">服务实测</dt>
+              <dd className="text-muted-foreground">
+                {receiptsBySource.backend
+                  ? `${receiptsBySource.backend} 条服务实测回执`
+                  : '无当前后端回执'}
+                {receiptsBySource.stub > 0 &&
+                  ` · ${receiptsBySource.stub} 条本地模拟回执`}
+              </dd>
+              {!receiptsBySource.backend && onDebugStep && (
+                <dd className="text-muted-foreground">
+                  在联调环境选择测试后端，发送请求后查看回执。
+                </dd>
+              )}
+            </div>
+          </dl>
           <div className="min-w-0">
             {cases.length ? (
               <ul
@@ -203,6 +372,10 @@ export function DeliveryAcceptancePreview({
                 {cases.map((item, index) => {
                   const selected = item === active;
                   const target = item.target;
+                  const flowId = item.selection.storyId;
+                  const showFlow =
+                    storyId === null &&
+                    cases[index - 1]?.selection.storyId !== flowId;
                   const select = () => {
                     if (!selected || !state.selection)
                       update({
@@ -212,8 +385,14 @@ export function DeliveryAcceptancePreview({
                   };
                   return (
                     <li key={acceptanceCaseKey(item.selection)}>
+                      {showFlow && (
+                        <h3 className="border-b border-border bg-muted/40 px-2 py-1.5 font-semibold wrap-anywhere">
+                          {flowTitles.get(flowId) ?? flowId}
+                        </h3>
+                      )}
                       <div className="flex min-h-[68px] flex-wrap items-center gap-x-3 gap-y-1 py-2">
                         <button
+                          ref={selected ? selectedRow : undefined}
                           type="button"
                           aria-pressed={selected}
                           aria-label={[
@@ -226,7 +405,7 @@ export function DeliveryAcceptancePreview({
                             routeLabel(item),
                             item.expectedStatus !== undefined &&
                               '预期 HTTP ' + item.expectedStatus,
-                            '本次联调 ' + receiptLabel(item),
+                            '执行回执 ' + receiptLabel(item),
                             item.unavailableReason,
                           ]
                             .filter(Boolean)
@@ -235,12 +414,12 @@ export function DeliveryAcceptancePreview({
                           onClick={select}
                         >
                           <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px]">
-                            <span
-                              className="font-semibold tabular-nums"
-                              aria-hidden="true"
-                            >
-                              {String(index + 1).padStart(2, '0')}
-                            </span>
+                            {item.sequence !== undefined && (
+                              <span className="font-medium tabular-nums">
+                                {item.type === 'negative' ? '源自第 ' : '第 '}
+                                {item.sequence} 步
+                              </span>
+                            )}
                             <strong
                               className={
                                 selected && state.selection
@@ -251,13 +430,12 @@ export function DeliveryAcceptancePreview({
                               {item.title}
                             </strong>
                             <span className="text-muted-foreground">
-                              {caseTypeLabel(item)}
+                              {item.type === 'positive'
+                                ? item.compiled
+                                  ? '正向 HTTP 请求'
+                                  : '业务步'
+                                : caseTypeLabel(item)}
                             </span>
-                            {storyId === null && (
-                              <span>
-                                {flowTitles.get(item.selection.storyId)}
-                              </span>
-                            )}
                             <span className="text-muted-foreground">
                               {item.expectedStatus !== undefined
                                 ? '预期 HTTP ' + item.expectedStatus
@@ -290,6 +468,7 @@ export function DeliveryAcceptancePreview({
                                     ...state,
                                     selection: item.selection,
                                     expanded: !state.expanded,
+                                    locateSelection: false,
                                   })
                                 }
                               >
@@ -342,8 +521,8 @@ export function DeliveryAcceptancePreview({
                                     : '故事声明'}
                               </p>
                             </section>
-                            <section aria-label="本次联调">
-                              <h4 className="font-medium">本次联调</h4>
+                            <section aria-label="执行回执">
+                              <h4 className="font-medium">执行回执</h4>
                               <p>{receiptLabel(active)}</p>
                             </section>
                           </div>
@@ -363,6 +542,7 @@ export function DeliveryAcceptancePreview({
                                     ...state,
                                     selection: active.selection,
                                     prerequisitesExpanded,
+                                    locateSelection: false,
                                   })
                                 }
                               />
@@ -394,7 +574,7 @@ export function DeliveryAcceptancePreview({
                     size="xs"
                     variant="outline"
                     onClick={() => {
-                      update({ filter: 'all' });
+                      selectFilter('all');
                       if (counts.all === 0 && !standaloneTitle)
                         onSelectStory?.(null);
                     }}
@@ -410,19 +590,11 @@ export function DeliveryAcceptancePreview({
               </p>
             )}
           </div>
-          <footer className="sticky bottom-0 flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-border bg-surface py-2 font-medium tabular-nums">
-            <span>
-              {[
-                compiledCount !== undefined &&
-                  '已编译 ' + compiledCount + ' 步',
-                readiness &&
-                  '可执行前缀 ' + readiness.compiledPrefixLength + ' 步',
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-            {scenarioAction}
-          </footer>
+          {scenarioAction && (
+            <footer className="sticky bottom-0 flex min-h-14 flex-wrap items-center justify-end gap-2 border-t border-border bg-surface py-2">
+              {scenarioAction}
+            </footer>
+          )}
         </div>
       )}
     </details>

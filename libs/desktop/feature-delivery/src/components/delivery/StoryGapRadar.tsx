@@ -423,7 +423,6 @@ export function StoryGapRadar({
     () => contractRows(analysis, mode, occurrences),
     [analysis, mode, occurrences],
   );
-  const visible = visibleContractRows(rows, view, occurrences);
   const groups = storyGroups(document);
   const names = new Map(
     analysis.storyFlows.map(({ storyId, title }) => [storyId, title]),
@@ -433,6 +432,7 @@ export function StoryGapRadar({
   for (const route of analysis.reviewRoutes)
     for (const id of route.activatedByStories ?? [])
       if (!names.has(id)) names.set(id, id);
+  const visible = visibleContractRows(rows, view, occurrences, names);
 
   const selected = view.selection;
   const concept = view.requested ? selected?.concept : undefined;
@@ -667,11 +667,47 @@ export function StoryGapRadar({
   );
   const filter = (patch: Partial<ContractBrowseView>) => {
     const next = { ...view, ...patch, requested: false, focus: false };
+    let matching = visibleContractRows(rows, next, occurrences, names);
+    if (patch.storyId && patch.storyId !== view.storyId && !matching.length) {
+      const inStory = visibleContractRows(
+        rows,
+        { storyId: patch.storyId },
+        occurrences,
+        names,
+      );
+      if (inStory.length) {
+        const inContext =
+          next.context &&
+          visibleContractRows(
+            inStory,
+            { context: next.context },
+            occurrences,
+            names,
+          );
+        const byQuery =
+          next.query &&
+          visibleContractRows(
+            inStory,
+            { query: next.query },
+            occurrences,
+            names,
+          );
+        if (inContext && inContext.length) {
+          next.query = undefined;
+          matching = inContext;
+        } else if (byQuery && byQuery.length) {
+          next.context = undefined;
+          matching = byQuery;
+        } else {
+          next.context = undefined;
+          next.query = undefined;
+          matching = inStory;
+        }
+      }
+    }
     const retained =
       listTarget &&
-      visibleContractRows(rows, next, occurrences).some((row) =>
-        matchesContractTarget(row, listTarget),
-      );
+      matching.some((row) => matchesContractTarget(row, listTarget));
     onView({ ...next, selection: retained ? selected : undefined });
   };
   const select = (target: DeliveryOpenTarget) =>

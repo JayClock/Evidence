@@ -102,12 +102,14 @@ export interface DeliverySheetProps<
   onCaptureConceptState?: (state: DeliveryConceptState) => void;
   restoreConceptState?: { requestId: number; state: DeliveryConceptState };
   returnAction?: { label: string; run: () => void };
+  preserveSelectionOnOpen?: boolean;
   tab: DeliveryTab;
   onTabChange: (tab: DeliveryTab) => void;
   hub: DeliveryHubController;
   onGenerateStory?: (entityId: string, capability: string) => void;
   openDocumentation?: (target: DocumentationOperation) => Promise<void>;
   initialStoryId?: string | null;
+  initialStepRef?: string | undefined;
   initialRouteId?: string;
   openTarget?: DeliveryOpenTarget;
   checkRequest?: number;
@@ -231,6 +233,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   onCaptureConceptState,
   restoreConceptState,
   returnAction,
+  preserveSelectionOnOpen,
   openTarget,
   checkRequest,
   stories,
@@ -243,6 +246,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   tab,
   onTabChange,
   initialStoryId,
+  initialStepRef,
   initialRouteId,
   pendingPersistence,
   externalChange,
@@ -324,6 +328,11 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     [checksExpanded],
   );
   const checkHandled = useRef<number>(undefined);
+  const entryHandled = useRef<{
+    open: boolean;
+    check: number | undefined;
+    target: DeliveryOpenTarget | undefined;
+  }>(undefined);
   const targetHandled = useRef<typeof openTarget>(undefined);
   const restoreHandled = useRef<number>(undefined);
   const [restorePosition, setRestorePosition] =
@@ -338,7 +347,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   });
   const [diffExpanded, setDiffExpanded] = useState<string[]>([]);
   const previousSession = useRef(hub.session);
-  const opened = useRef(open);
+  const opened = useRef(false);
   const scrollRoot = useRef<HTMLDivElement>(null);
   const scrollPositions = useRef<
     Partial<Record<DeliveryTab | 'check', number>>
@@ -376,6 +385,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
       return;
     opened.current = open;
     previousSession.current = hub.session;
+    entryHandled.current = undefined;
     setActiveStoryId(initialStoryId ?? null);
     setSelection({ routeId: initialRouteId ?? null });
     setContractMode(defaultMode);
@@ -424,6 +434,88 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     checkButton.current?.focus({ preventScroll: true });
   }, [open, checkRequest]);
   useLayoutEffect(() => {
+    const lastEntry = entryHandled.current;
+    const checksRequested = !!checkRequest && checkRequest !== lastEntry?.check;
+    const workspaceRequested =
+      openTarget &&
+      Object.keys(openTarget).length === 0 &&
+      openTarget !== lastEntry?.target;
+    entryHandled.current = { open, check: checkRequest, target: openTarget };
+    const explicitTarget =
+      openTarget &&
+      Object.keys(openTarget).length > 0 &&
+      openTarget !== targetHandled.current;
+    const restoredTarget =
+      restoreConceptState &&
+      restoreHandled.current !== restoreConceptState.requestId;
+    if (
+      open &&
+      !preserveSelectionOnOpen &&
+      !restoredTarget &&
+      !explicitTarget &&
+      (checksRequested || workspaceRequested || !lastEntry?.open) &&
+      initialStoryId &&
+      initialStepRef
+    ) {
+      const domainStory = model?.domainStories?.find(
+        ({ id }) => id === initialStoryId,
+      );
+      if (
+        !domainStory &&
+        !model?.stories.some(({ id }) => id === initialStoryId) &&
+        !model?.journeys.some(({ id }) => id === initialStoryId) &&
+        !model?.readStories.some(({ id }) => id === initialStoryId)
+      )
+        return;
+      const domainStep = domainStory?.steps.find(
+        ({ id }) => canonicalStepRef(initialStoryId, id) === initialStepRef,
+      );
+      const routeId =
+        initialRouteId ??
+        (domainStep && `route.${domainStep.operation}.${domainStep.entityRef}`);
+      const stepTarget = {
+        storyId: initialStoryId,
+        stepRef: initialStepRef,
+        routeId,
+      };
+      const mode = domainStory ? 'routes' : 'stories';
+      setActiveStoryId(initialStoryId);
+      setSelection({ routeId: routeId ?? null, stepRef: initialStepRef });
+      setSelectedNegativeId(undefined);
+      setFlowFilter('all');
+      setFlowMode('routes');
+      setCaseState({
+        filter: 'all',
+        selection: { storyId: initialStoryId, stepRef: initialStepRef },
+        locateSelection: true,
+      });
+      setCompiledExpanded(true);
+      setContractMode(mode);
+      setContractViews((previous) => ({
+        ...previous,
+        [mode]: {
+          storyId: initialStoryId,
+          selection: stepTarget,
+          requested: true,
+          focus: !checksRequested,
+        },
+      }));
+      contractPositions.current[mode] = 0;
+      scrollPositions.current.openapi = 0;
+      scrollPositions.current.bruno = 0;
+    }
+  }, [
+    open,
+    openTarget,
+    checkRequest,
+    initialStoryId,
+    initialStepRef,
+    initialRouteId,
+    model,
+    preserveSelectionOnOpen,
+    restoreConceptState,
+  ]);
+  useLayoutEffect(() => {
     if (!open) return;
     if (
       restoreConceptState &&
@@ -458,6 +550,23 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     targetHandled.current = openTarget;
     setRestorePosition(undefined);
     setChecksExpanded(false);
+    if (tab === 'bruno' && openTarget.storyId) {
+      const { storyId, stepRef, routeId, caseId } = openTarget;
+      setActiveStoryId(storyId);
+      setSelection({ routeId: routeId ?? null, stepRef });
+      setSelectedNegativeId(caseId);
+      setCompiledExpanded(true);
+      setCaseState({
+        filter: caseId ? 'negative' : 'all',
+        ...(stepRef && {
+          selection: { storyId, stepRef, ...(caseId && { caseId }) },
+          locateSelection: true,
+        }),
+      });
+      scrollPositions.current.bruno = 0;
+      if (scrollRoot.current) scrollRoot.current.scrollTop = 0;
+      return;
+    }
     if (
       openTarget.routeId !== undefined ||
       openTarget.storyId ||
@@ -551,18 +660,6 @@ export function DeliverySheet<Finding extends PreflightFinding>({
             blocking: true,
           }))
       : [];
-  const syncBlocked = [sync?.kind, acceptance?.kind].some(
-    (kind) => kind === 'blocked' || kind === 'failed',
-  );
-  if (
-    syncBlocked &&
-    !(findings ?? fallbackFindings).some(({ blocking }) => blocking)
-  )
-    fallbackFindings.push({
-      id: 'delivery-sync',
-      label: '交付校验未完成，请重新检查。',
-      blocking: true,
-    });
   const preflight = {
     checking: checking ?? hub.loading,
     ready:
@@ -577,7 +674,6 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     onAcceptance: current
       ? (storyId: string) => {
           selectAcceptanceFlow(storyId);
-          setCaseState({ filter: 'all' });
           setCompiledExpanded(true);
           scrollPositions.current.bruno = 0;
           if (scrollRoot.current) scrollRoot.current.scrollTop = 0;
@@ -613,6 +709,9 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     setActiveStoryId(id);
     setSelection({ routeId: null });
     setSelectedNegativeId(undefined);
+    setCaseState({ filter: 'all' });
+    setFlowFilter('all');
+    setFlowMode('routes');
   };
   const contractActions = (
     <>
@@ -723,7 +822,9 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                 >
                   <span role="status">
                     {status}
-                    {allowDebug && sync?.kind === 'synced' ? ' · 已同步' : ''}
+                    {allowDebug && sync?.kind === 'synced'
+                      ? ' · 契约已同步'
+                      : ''}
                   </span>
                 </Button>
               </PopoverTrigger>
@@ -822,20 +923,21 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                     stepRef: target?.stepRef,
                   });
                   setSelectedNegativeId(target?.caseId);
-                  setCaseState((previous) => ({
+                  setCaseState({
                     filter: target?.caseId
                       ? 'negative'
                       : target?.stepRef
                         ? 'positive'
-                        : previous.filter,
+                        : 'all',
                     ...(target?.stepRef && {
                       selection: {
                         storyId: id,
                         stepRef: target.stepRef,
                         ...(target.caseId && { caseId: target.caseId }),
                       },
+                      locateSelection: true,
                     }),
-                  }));
+                  });
                   openArtifact('bruno');
                 }}
                 onLocateStory={allowLocation ? onLocateStory : undefined}
@@ -861,6 +963,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                 expanded={diffExpanded}
                 onExpandedChange={setDiffExpanded}
                 modelDiff={hub.modelDiff}
+                contractBaseline={hub.contractBaseline}
                 heading={<h2 className="font-semibold">会话增量变更</h2>}
               />
             )}
@@ -884,7 +987,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                   </Button>
                 )}
                 <DeliveryAcceptancePreview
-                  key={standalone?.id}
+                  visible={tab === 'bruno' && open && !checksExpanded}
                   scenarioAction={
                     allowDebug
                       ? renderScenarioAction?.(activeStoryId)
@@ -893,15 +996,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                   analysis={analysis}
                   storyId={activeStoryId}
                   standaloneTitle={standalone?.title}
-                  domainSteps={
-                    standalone?.type === 'domain_story'
-                      ? standalone.steps.map((step, index) => ({
-                          ref: canonicalStepRef(standalone.id, step.id),
-                          sequence: index + 1,
-                          routeId: `route.${step.operation}.${step.entityRef}`,
-                        }))
-                      : undefined
-                  }
+                  document={model}
                   expanded={compiledExpanded ?? true}
                   onExpanded={setCompiledExpanded}
                   onSelectStory={selectAcceptanceFlow}
@@ -946,6 +1041,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                             stepRef: source.sourceStepRef,
                             caseId: id,
                           },
+                          locateSelection: true,
                         });
                         setActiveStoryId(source.sourceFlowId);
                         setCompiledExpanded(true);
@@ -961,9 +1057,20 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                         openArtifact('openapi');
                       }}
                       focusSelectedRoute={selection.focus}
-                      onSelectRoute={(routeId, stepRef, focus) =>
-                        setSelection({ routeId, stepRef, focus })
-                      }
+                      onSelectRoute={(
+                        routeId,
+                        stepRef,
+                        focus,
+                        storyId = activeStoryId,
+                      ) => {
+                        setSelection({ routeId, stepRef, focus });
+                        if (storyId && stepRef) {
+                          setCaseState({
+                            filter: 'all',
+                            selection: { storyId, stepRef },
+                          });
+                        }
+                      }}
                       stale={!current}
                       onFocusEntity={revealEntity}
                       onViewConcept={viewConcept}

@@ -178,14 +178,18 @@ export const useEditorSurfaces = (
   }, [restoreGlossary, rememberFocus]);
   const { showDelivery: showDeliverySheet } = lens;
   const [deliveryCheckRequest, requestDeliveryCheck] = useState(0);
+  const [returningToDelivery, setReturningToDelivery] = useState(false);
   const restoreDelivery = useCallback(() => {
+    setReturningToDelivery(true);
     setGlossaryOpen(false);
     showDeliverySheet();
   }, [showDeliverySheet]);
   const showDeliveryWorkspace = useCallback(() => {
     rememberFocus('delivery');
-    restoreDelivery();
-  }, [rememberFocus, restoreDelivery]);
+    setReturningToDelivery(false);
+    setGlossaryOpen(false);
+    showDeliverySheet();
+  }, [rememberFocus, showDeliverySheet]);
   const showDelivery = useCallback(() => {
     requestDeliveryCheck((request) => request + 1);
     showDeliveryWorkspace();
@@ -429,6 +433,7 @@ export const useEditorSurfaces = (
     showDelivery,
     showDeliveryWorkspace,
     restoreDelivery,
+    returningToDelivery,
     restoreGlossary,
     deliveryCheckRequest,
     chainDebugOpen,

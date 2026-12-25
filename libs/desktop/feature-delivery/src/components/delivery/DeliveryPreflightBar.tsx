@@ -79,13 +79,20 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const blockers = findings.filter(({ blocking }) => blocking);
   const suggestions = findings.filter(({ blocking }) => !blocking);
+  const checkedStories =
+    stories?.filter(({ exampleReady }) => exampleReady !== undefined) ?? [];
+  const completeExamples = checkedStories.filter(
+    ({ total, exampleReady }) => total > 0 && exampleReady === total,
+  ).length;
   const summary = checking
-    ? '正在检查…'
-    : blockers.length
-      ? `${blockers.length} 项阻断交付`
-      : ready
-        ? '示例检查通过'
-        : '待校验';
+    ? '正在检查模型…'
+    : error
+      ? '模型检查未完成'
+      : blockers.length
+        ? `${blockers.length} 项阻断交付`
+        : ready
+          ? '模型检查通过'
+          : '模型待检查';
   const assumptionCount = blockers.filter(
     ({ category }) => category === 'assumption',
   ).length;
@@ -152,6 +159,13 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
         )}
         <DisclosureContent id={listId} open={expanded}>
           {context}
+          <div className="pb-2 text-muted-foreground">
+            <strong className="font-medium text-foreground">离线演练</strong>
+            {' · '}
+            {ready && checkedStories.length
+              ? `${completeExamples}/${checkedStories.length} 个已核对流程的示例完整`
+              : '示例待核对'}
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 text-muted-foreground">
             <span>
               {assumptionCount} 条待确认口径 · {exampleCount} 项示例缺口 ·{' '}
@@ -206,14 +220,14 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
                       <span>
                         {exampleReady === undefined
                           ? '示例待检查'
-                          : `示例 ${exampleReady} / ${total} 步`}
+                          : `演练示例 ${exampleReady} / ${total} 步`}
                       </span>
                       <span>
-                        路由 {routeCount} / {total}
+                        HTTP 绑定 {routeCount} / {total} 步
                       </span>
                       {compiled !== undefined && (
                         <span>
-                          可联调前缀 {compiled} / {total}
+                          可联调前缀 {compiled} / {total} 步
                         </span>
                       )}
                       {blocked && (

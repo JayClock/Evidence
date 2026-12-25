@@ -136,6 +136,7 @@ function matchesQuery(
   calls: readonly ContractCall[],
   query: string,
   candidate?: LiveDeliveryPreview['candidateRoutes'][number],
+  storyTitle?: string,
 ) {
   const { route, call, negative, root } = row;
   const callFields = ({ step, flow }: ContractCall) => [
@@ -150,6 +151,7 @@ function matchesQuery(
     step.prerequisiteAlias,
   ];
   const values = [
+    storyTitle,
     root ? 'GET / 发现服务与可用操作' : '',
     ...calls.flatMap(callFields),
     ...(call ? callFields(call) : []),
@@ -197,8 +199,18 @@ export function visibleContractRows(
   rows: readonly ContractRow[],
   view: ContractBrowseView,
   index: DeliveryOccurrenceIndex,
+  storyTitles?: ReadonlyMap<string, string>,
 ) {
   const query = view.query?.trim().toLocaleLowerCase();
+  const readRouteIds = view.storyId
+    ? new Set(
+        index
+          .readCalls()
+          .flatMap(({ location, route }) =>
+            location.flowId === view.storyId ? [route.id] : [],
+          ),
+      )
+    : undefined;
   return rows.filter((row) => {
     const routeCalls =
       row.call || row.negative || !row.route
@@ -211,14 +223,15 @@ export function visibleContractRows(
     )
       return false;
     const sourceStory =
-      row.call?.flow.storyId ??
       (row.negative && caseSource(row.negative)?.sourceFlowId) ??
+      row.call?.flow.storyId ??
       row.target.storyId;
     if (
       view.storyId &&
-      (row.call || row.negative
+      (sourceStory || row.call || row.negative
         ? view.storyId !== sourceStory
-        : !row.route?.activatedByStories?.includes(view.storyId) &&
+        : !readRouteIds?.has(row.route?.id ?? '') &&
+          !row.route?.activatedByStories?.includes(view.storyId) &&
           !routeCalls.some(({ flow }) => flow.storyId === view.storyId))
     )
       return false;
@@ -229,6 +242,7 @@ export function visibleContractRows(
         routeCalls,
         query,
         index.candidates.get(row.target.routeId ?? ''),
+        sourceStory && (storyTitles?.get(sourceStory) ?? sourceStory),
       )
     );
   });

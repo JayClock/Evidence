@@ -134,6 +134,7 @@ function ModelChangeRow({
 export const IncrementalDiffPanel = ({
   analysis,
   modelDiff,
+  contractBaseline,
   stale,
   heading,
   onFocusEntity,
@@ -144,6 +145,7 @@ export const IncrementalDiffPanel = ({
 }: {
   analysis: LiveDeliveryPreview;
   modelDiff?: ModelDiff;
+  contractBaseline?: 'session' | 'published';
   stale: boolean;
   heading?: ReactNode;
   onLocateStory?: LocateStory;
@@ -156,7 +158,11 @@ export const IncrementalDiffPanel = ({
   const { diff } = analysis;
   const baselineIssue =
     diff === null
-      ? analysis.issues.find(({ code }) => code === 'OPENAPI_BASELINE_BLOCKED')
+      ? analysis.issues.find(
+          ({ code }) =>
+            code === 'OPENAPI_BASELINE_BLOCKED' ||
+            code === 'API_BASELINE_INVALID',
+        )
       : undefined;
   const changes = (diff?.changes ?? []).map((change) => ({
     change,
@@ -241,15 +247,54 @@ export const IncrementalDiffPanel = ({
         </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-3 py-3 @lg/delivery-main:px-5">
-        {baselineIssue ? (
-          <p role="alert">{baselineIssue.message}</p>
-        ) : !diff ? (
-          <p>
-            {analysis.baseModelDigest
-              ? '当前模型与会话基线无法比较。'
-              : '尚无会话基线，无法比较契约。'}
-          </p>
-        ) : null}
+        <dl className="grid gap-x-4 gap-y-1 rounded-md border border-border bg-muted/40 px-3 py-2 @lg/delivery-main:grid-cols-[auto_1fr]">
+          <dt className="font-medium">模型基线</dt>
+          <dd className="text-muted-foreground">
+            {modelDiff ? '会话开始时载入的模型' : '不可用'}
+          </dd>
+          <dt className="font-medium">契约基线</dt>
+          <dd className="text-muted-foreground">
+            {baselineIssue
+              ? '基线不可用'
+              : diff
+                ? contractBaseline === 'session'
+                  ? '由会话起点模型生成的 OpenAPI'
+                  : contractBaseline === 'published'
+                    ? '已发布的 OpenAPI'
+                    : '当前比较使用的 OpenAPI'
+                : analysis.apiSummary.hasBaseline || analysis.baseModelDigest
+                  ? '暂无法比较'
+                  : '尚无基线'}
+            {analysis.baseModelDigest && (
+              <code className="ms-2" title={analysis.baseModelDigest}>
+                {analysis.baseModelDigest.slice(0, 20)}
+              </code>
+            )}
+          </dd>
+          <dt className="font-medium">当前模型</dt>
+          <dd className="text-muted-foreground">
+            <code title={analysis.modelDigest}>
+              {analysis.modelDigest.slice(0, 20)}
+            </code>
+          </dd>
+          <dt className="font-medium">契约兼容性风险</dt>
+          <dd>
+            {stale ? (
+              '待刷新'
+            ) : diff ? (
+              diff.hasBreakingChanges ? (
+                <span className="text-warning">
+                  {analysis.apiSummary.breakingChangeCount} 项破坏性变更
+                </span>
+              ) : (
+                '无破坏性变更'
+              )
+            ) : (
+              '尚未评估'
+            )}
+          </dd>
+        </dl>
+        {baselineIssue && <p role="alert">{baselineIssue.message}</p>}
         {modelChanges && (
           <section aria-label="会话模型变更">
             <h3 className="sr-only">会话模型变更</h3>
@@ -277,7 +322,7 @@ export const IncrementalDiffPanel = ({
             role="alert"
             className="rounded bg-warning-subtle p-2 text-warning"
           >
-            检测到破坏性变更，请确认调用方方案；当前未授权发布。
+            此次契约变更可能影响现有调用方，请查看下方变化和涉及的接口。
           </p>
         ) : null}
         {diff && (
@@ -379,11 +424,6 @@ export const IncrementalDiffPanel = ({
             ) : null}
           </details>
         ) : null}
-        <p className="text-[11px] text-muted-foreground">
-          基线摘要{' '}
-          <code>{analysis.baseModelDigest?.slice(0, 20) ?? '不可用'}</code> →
-          当前 <code>{analysis.modelDigest.slice(0, 20)}</code>
-        </p>
         <section className="flex flex-col gap-1">
           <h3 className="font-semibold">API 覆盖与诊断</h3>
           <p className="text-muted-foreground">

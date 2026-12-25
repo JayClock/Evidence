@@ -14,7 +14,7 @@ function DraftSyncDetails({
 }) {
   const label =
     sync?.kind === 'synced'
-      ? '：已同步'
+      ? '已同步'
       : sync?.kind === 'failed'
         ? '失败'
         : sync?.kind === 'blocked'
@@ -25,14 +25,14 @@ function DraftSyncDetails({
   return (
     <details className="min-w-0 [overflow-wrap:anywhere]">
       <summary className="cursor-pointer rounded-full border border-border bg-muted px-2.5 py-1">
-        API 草稿自动同步{label}
+        契约生成 · {label}
       </summary>
       <div className="mt-1 text-secondary-foreground">
         {sync?.kind === 'failed' || sync?.kind === 'blocked' ? (
           <p>{sync.error}</p>
         ) : sync?.kind === 'synced' ? (
           <>
-            <p>{sync.directory}</p>
+            <p>OpenAPI 草稿已写入 {sync.directory}</p>
             {sync.issues.length > 0 && (
               <ul>
                 {sync.issues.map((issue, index) => (
@@ -56,7 +56,7 @@ function AcceptanceSyncDetails({
 }) {
   const label =
     acceptance?.kind === 'synced'
-      ? `${acceptance.flows} 已同步`
+      ? `${acceptance.flows} 个流程已同步`
       : acceptance?.kind === 'failed'
         ? '失败'
         : acceptance?.kind === 'blocked'
@@ -69,11 +69,11 @@ function AcceptanceSyncDetails({
   return (
     <details className="min-w-0 [overflow-wrap:anywhere]">
       <summary className="cursor-pointer rounded-full border border-info-border bg-info-subtle px-2.5 py-1 text-info">
-        本地验收用例：{label}
+        验收准备 · {label}
       </summary>
       <p className="mt-1 text-secondary-foreground">
         {acceptance?.kind === 'synced'
-          ? `已生成 ${acceptance.flows} 个业务流的本地验收用例。`
+          ? `已为 ${acceptance.flows} 个业务流程生成本地验收用例。`
           : acceptance?.kind === 'empty'
             ? '没有声明可生成的验收场景。'
             : acceptance?.kind === 'blocked' || acceptance?.kind === 'failed'
@@ -134,10 +134,13 @@ export function DeliveryStatusDetails({
     : fuzz
       ? '模糊测试未就绪'
       : '模糊测试状态待刷新';
-  const diffLabel =
-    current && analysis.diff
-      ? `${analysis.apiSummary.breakingChangeCount} 项`
-      : '—';
+  const diffLabel = !current
+    ? '待分析'
+    : !analysis.diff
+      ? '基线比较不可用'
+      : analysis.diff.hasBreakingChanges
+        ? `${analysis.apiSummary.breakingChangeCount} 项破坏性变更`
+        : '无破坏性变更';
   return (
     <div className="flex max-h-[60vh] flex-col gap-2 overflow-auto text-[11px]">
       <dl className="flex min-h-6 items-center gap-1.5">
@@ -203,7 +206,7 @@ export function DeliveryStatusDetails({
             : 'outline'
         }
       >
-        会话破坏性变更 · {diffLabel}
+        契约变更风险 · {diffLabel}
       </Badge>
       <DraftSyncDetails sync={sync} />
       <AcceptanceSyncDetails acceptance={acceptance} />

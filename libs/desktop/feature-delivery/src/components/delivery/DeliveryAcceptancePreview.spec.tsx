@@ -1,4 +1,5 @@
 import { indexDeliveryOccurrences } from '@evidence/acceptance-compiler';
+import { createCatalogModel } from '@evidence/model-core/testing';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { chooseOption } from '@evidence/desktop-testing/select';
 import {
@@ -10,6 +11,7 @@ import {
 import type {
   CallReceipt,
   ChainSnapshot,
+  ChainTarget,
 } from '@evidence/desktop-contracts/chainDebug';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { useState } from 'react';
@@ -180,7 +182,13 @@ function snapshot(caseIds: string[]): ChainSnapshot {
         caseIds,
       },
     ],
-    caseReceipts: { [derivedCase.id]: receipt(derivedCase.id, 'reject', 403) },
+    caseReceipts: {
+      [derivedCase.id]: receipt(
+        derivedCase.id,
+        derivedCase.occurrence.occurrenceId,
+        403,
+      ),
+    },
   };
 }
 
@@ -210,6 +218,48 @@ it('filters by flow and case type, counts repeated invocations, and exposes comp
   expect(screen.getByText('没有符合筛选条件的验收用例。')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '重置用例筛选' }));
   expect(screen.getByRole('radio', { name: '全部 · 3' })).toBeChecked();
+  fireEvent.click(screen.getByRole('radio', { name: '反例 · 0' }));
+  await chooseOption(
+    screen.getByRole('combobox', { name: '验收流程' }),
+    '全部流程',
+  );
+  expect(cases().getAllByText('POST /ship')).toHaveLength(2);
+  expect(cases().getByRole('heading', { name: '采购履约' })).toBeVisible();
+  fireEvent.click(screen.getByRole('radio', { name: '反例 · 2' }));
+  await chooseOption(
+    screen.getByRole('combobox', { name: '验收流程' }),
+    '采购履约',
+  );
+  expect(cases().getAllByText('POST /ship')).toHaveLength(1);
+  expect(screen.getByRole('status')).toHaveTextContent('已显示全部用例');
+});
+
+it('finds domain lifecycle cases by Chinese title without exposing a generated flow ID as the name', async () => {
+  const analysis = acceptanceFixture();
+  const document = createCatalogModel();
+  function Preview() {
+    const [storyId, onSelectStory] = useState<string | null>(null);
+    return (
+      <DeliveryAcceptancePreview
+        analysis={analysis}
+        document={document}
+        storyId={storyId}
+        onSelectStory={onSelectStory}
+        expanded
+        onExpanded={vi.fn()}
+      />
+    );
+  }
+  render(<Preview />);
+  const search = screen.getByRole('searchbox', { name: '搜索验收流程' });
+  fireEvent.change(search, { target: { value: '出版' } });
+  const trigger = screen.getByRole('combobox', { name: '验收流程' });
+  await chooseOption(trigger, '出版');
+  expect(trigger).toHaveTextContent('出版');
+  expect(screen.getByRole('list', { name: '验收用例' })).toHaveTextContent(
+    '第 2 步',
+  );
+  expect(screen.getByText(/3 个业务步骤 · 0 条已编译 HTTP 请求/)).toBeVisible();
 });
 
 it('keeps negative execution flows out of positive enumeration', () => {
@@ -332,7 +382,11 @@ it('preserves the exact case and expanded evidence across remount and rejects a 
 it('uses assertion outcomes for the current negative receipt and checks runtime ownership', () => {
   const analysis = acceptanceFixture();
   const onDebugStep = vi.fn();
-  const show = (chainSnapshot?: ChainSnapshot, stale = false) => (
+  const show = (
+    chainSnapshot?: ChainSnapshot,
+    stale = false,
+    target?: ChainTarget,
+  ) => (
     <DeliveryAcceptancePreview
       analysis={analysis}
       storyId="late"
@@ -346,14 +400,40 @@ it('uses assertion outcomes for the current negative receipt and checks runtime 
           caseId: derivedCase.id,
         },
       }}
-      acceptanceReceipts={acceptanceReceipts(chainSnapshot)}
+      acceptanceReceipts={acceptanceReceipts(chainSnapshot, target)}
       stale={stale}
       onDebugStep={onDebugStep}
     />
   );
   const { rerender } = render(show(snapshot([derivedCase.id])));
-  const result = () => screen.getByRole('region', { name: '本次联调' });
+  const result = () => screen.getByRole('region', { name: '执行回执' });
   expect(result()).toHaveTextContent('通过 · HTTP 403');
+  const target = {
+    mode: 'backend',
+    baseUrl: 'http://service.example',
+  } as const;
+  rerender(show(snapshot([derivedCase.id]), false, target));
+  expect(result()).toHaveTextContent('服务实测回执 · 通过 · HTTP 403');
+  const contextId = analysis.reviewRoutes.find(
+    ({ id }) => id === 'refund',
+  )!.contextRef!;
+  rerender(
+    show(snapshot([derivedCase.id]), false, {
+      ...target,
+      stubMap: { [contextId]: null },
+    }),
+  );
+  expect(result()).toHaveTextContent('本地模拟回执 · 通过 · HTTP 403');
+  const upstream = snapshot([derivedCase.id]);
+  upstream.caseReceipts[derivedCase.id] = {
+    ...upstream.caseReceipts[derivedCase.id]!,
+    name: 'prerequisite',
+    status: undefined,
+    passed: false,
+    resultUnknown: true,
+  };
+  rerender(show(upstream, false, target));
+  expect(result()).toHaveTextContent('反例前置请求 · 结果未知');
   fireEvent.click(screen.getByRole('button', { name: '打开联调' }));
   expect(onDebugStep).toHaveBeenCalledExactlyOnceWith('late', {
     mode: 'negative',
@@ -711,7 +791,15 @@ it('extracts only bound receipt outcomes and routing information from the curren
       },
     ],
     caseReceipts: new Map([
-      [derivedCase.id, { passed: true, skipped: false, status: 403 }],
+      [
+        derivedCase.id,
+        {
+          passed: true,
+          skipped: false,
+          status: 403,
+          requestRef: derivedCase.occurrence.occurrenceId,
+        },
+      ],
     ]),
   });
   expect(result?.steps[0]?.caseIds).not.toBe(request.caseIds);

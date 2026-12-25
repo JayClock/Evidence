@@ -12,14 +12,19 @@ import {
   type DomainAcceptanceStep,
 } from '@evidence/acceptance-compiler';
 import { uniqueMatch } from '@evidence/model-core';
-import { groupDefinedBy } from '@evidence/schema';
+import {
+  canonicalStepRef,
+  groupDefinedBy,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import type {
   LiveDeliveryPreview,
   RouteNegativeCase,
 } from '@evidence/desktop-contracts/delivery';
-import type {
-  AcceptanceReceipt,
-  AcceptanceReceipts,
+import {
+  receiptSource,
+  type AcceptanceReceipt,
+  type AcceptanceReceipts,
 } from './acceptanceReceipts';
 
 export type AcceptanceCaseFilter = 'all' | 'positive' | 'negative';
@@ -37,6 +42,8 @@ interface TargetResult {
   target?: { storyId: string; intent: ChainStepOpenIntent };
   unavailableReason?: string;
   receipt?: AcceptanceReceipt;
+  receiptSource?: 'backend' | 'stub';
+  prerequisiteReceipt?: boolean;
   inSession?: boolean;
 }
 
@@ -113,6 +120,17 @@ function resolveTarget(
       ? runtimeStep.receipt
       : receipts?.caseReceipts.get(caseId)
     : undefined;
+  const executedRef =
+    caseId === undefined
+      ? stepRef
+      : uniqueMatch(index.cases.get(route.id)?.get(caseId))?.occurrence
+          ?.occurrenceId;
+  const prerequisiteReceipt =
+    receipt?.requestRef !== undefined && receipt.requestRef !== executedRef;
+  const source =
+    receipt && !prerequisiteReceipt
+      ? receiptSource(receipts?.target, route.contextRef)
+      : undefined;
   const intentBinding = {
     stepRef,
     sequence,
@@ -128,6 +146,8 @@ function resolveTarget(
           : { ...intentBinding, mode: 'negative', caseId },
     },
     ...(receipt && { receipt }),
+    ...(source && { receiptSource: source }),
+    ...(prerequisiteReceipt && { prerequisiteReceipt }),
   };
 }
 
@@ -146,15 +166,30 @@ export function acceptanceCasesOf(
     filter,
     receipts,
     domainSteps,
+    document,
   }: {
     storyId: string | null;
     filter: AcceptanceCaseFilter;
     receipts?: AcceptanceReceipts | null | undefined;
     domainSteps?: readonly DomainAcceptanceStep[] | undefined;
+    document?: DomainModelDocument | undefined;
   },
 ) {
   const index = indexDeliveryOccurrences(analysis);
-  const flowIds = new Set([...index.flows.keys(), ...index.compiled.keys()]);
+  const domainStories = new Map(
+    document?.domainStories?.map((flow) => [flow.id, flow]),
+  );
+  const readTitles = new Map(
+    document?.readStories.map(({ id, title }) => [id, title]),
+  );
+  const entityLabels = new Map(
+    document?.entities.map(({ id, label }) => [id, label]),
+  );
+  const flowIds = new Set([
+    ...index.flows.keys(),
+    ...domainStories.keys(),
+    ...index.compiled.keys(),
+  ]);
   if (storyId) flowIds.add(storyId);
   const positiveFlowIds = new Set(
     [...flowIds].filter((id) => !index.negativeFlows.has(id)),
@@ -164,12 +199,30 @@ export function acceptanceCasesOf(
       ? [storyId]
       : []
     : [...positiveFlowIds];
-  const domainBindings = groupDefinedBy(domainSteps ?? [], ({ ref }) => ref);
+  const domainBindings = new Map<
+    string,
+    ReadonlyMap<string, readonly DomainAcceptanceStep[]>
+  >();
   const positives: AcceptanceCase[] = [];
+  let businessSteps = 0;
+  let compiledRequests = 0;
   for (const id of visibleFlows) {
     const flow = uniqueMatch(index.flows.get(id));
     const compiledSteps = index.compiledSteps.get(id);
-    const domain = id === storyId && !flow ? domainBindings : undefined;
+    const domainStory = domainStories.get(id);
+    const domain = flow
+      ? undefined
+      : groupDefinedBy(
+          (id === storyId ? domainSteps : undefined) ??
+            domainStory?.steps.map((step, index) => ({
+              ref: canonicalStepRef(id, step.id),
+              sequence: index + 1,
+              routeId: `route.${step.operation}.${step.entityRef}`,
+            })) ??
+            [],
+          ({ ref }) => ref,
+        );
+    if (domain?.size) domainBindings.set(id, domain);
     const bound = index.storySteps.get(id);
     for (const stepRef of new Set([
       ...(bound?.keys() ?? []),
@@ -196,9 +249,18 @@ export function acceptanceCasesOf(
         compiled ?? (routeId ? index.routes.get(routeId) : undefined);
       const expectedStatus = compiled?.status ?? step?.expectedStatus;
       const sequence = step?.sequence ?? domainStep?.sequence;
+      const domainSource =
+        domainStep && domainStory?.steps[domainStep.sequence - 1];
+      if (step || domainStep) businessSteps++;
+      if (compiled) compiledRequests++;
       positives.push({
         type: 'positive',
-        title: step ? `${step.activity}《${step.workObjectLabel}》` : stepRef,
+        title: step
+          ? `${step.activity}《${step.workObjectLabel}》`
+          : domainSource
+            ? (entityLabels.get(domainSource.entityRef) ??
+              domainSource.entityRef)
+            : stepRef,
         selection,
         ...(route && { route }),
         ...(sequence !== undefined && { sequence }),
@@ -216,8 +278,7 @@ export function acceptanceCasesOf(
       if (!source || !visibleIds.has(source.sourceFlowId)) continue;
       const { sourceFlowId, sourceStepRef } = source;
       const flow = uniqueMatch(index.flows.get(sourceFlowId));
-      const domain =
-        sourceFlowId === storyId && !flow ? domainBindings : undefined;
+      const domain = domainBindings.get(sourceFlowId);
       const binding = flow
         ? uniqueMatch(index.storySteps.get(sourceFlowId)?.get(sourceStepRef))
         : uniqueMatch(domain?.get(sourceStepRef));
@@ -240,6 +301,13 @@ export function acceptanceCasesOf(
       });
     }
   }
+  const receiptsBySource = { backend: 0, stub: 0 };
+  for (const rows of [positives, negatives]) {
+    for (const { receiptSource, receipt } of rows) {
+      if (receiptSource && receipt?.status !== undefined && !receipt.skipped)
+        receiptsBySource[receiptSource]++;
+    }
+  }
   const byStep = groupDefinedBy(negatives, ({ selection }) =>
     acceptanceCaseKey({
       storyId: selection.storyId,
@@ -247,14 +315,35 @@ export function acceptanceCasesOf(
     }),
   );
   return {
-    flows: [...positiveFlowIds].map((id) => ({
-      id,
-      title: uniqueMatch(index.flows.get(id))?.title ?? id,
-    })),
+    flows: [...positiveFlowIds].map((id) => {
+      const flow = uniqueMatch(index.flows.get(id));
+      const domain = domainStories.get(id);
+      const readTitle = readTitles.get(id);
+      return {
+        id,
+        title: flow?.title ?? domain?.title ?? readTitle ?? id,
+        group: flow?.journey
+          ? '业务旅程'
+          : flow?.template
+            ? '故事片段'
+            : flow?.kind === 'breach_branch'
+              ? '违约分支'
+              : flow
+                ? '业务故事'
+                : domain
+                  ? '领域生命周期'
+                  : readTitle
+                    ? '查阅故事'
+                    : '其他流程',
+      };
+    }),
+    receiptsBySource,
     counts: {
       all: positives.length + negatives.length,
       positive: positives.length,
       negative: negatives.length,
+      businessSteps,
+      requests: compiledRequests,
     },
     cases:
       filter === 'all'
@@ -264,6 +353,11 @@ export function acceptanceCasesOf(
           ])
         : filter === 'positive'
           ? positives
-          : negatives,
+          : Array.from(
+              groupDefinedBy(
+                negatives,
+                ({ selection }) => selection.storyId,
+              ).values(),
+            ).flat(),
   };
 }

@@ -1324,6 +1324,7 @@ describe('EditorScreen', () => {
     const negativeReceipt = {
       ...receipt,
       flow: caseId,
+      name: defense.occurrence.occurrenceId,
       status: 500,
       expectedStatus: 403,
       passed: false,
@@ -1533,8 +1534,8 @@ describe('EditorScreen', () => {
       within(screen.getByRole('list', { name: '验收用例' }));
     const section = pane.getByText(/^Bruno 验收用例 ·/);
     if (!section.closest('details')?.open) fireEvent.click(section);
-    fireEvent.click(await pane.findByRole('radio', { name: /^正向 ·/ }));
     chooseOption(pane.getByRole('combobox', { name: '验收流程' }), story.title);
+    fireEvent.click(await pane.findByRole('radio', { name: /^正向 ·/ }));
     const requestRow = acceptanceList().getByText(
       `${compiledRequest!.method} ${compiledRequest!.path}`,
     );
@@ -1572,6 +1573,7 @@ describe('EditorScreen', () => {
         expect.objectContaining({ caseId, stepRef }),
       ),
     );
+    expect(await reopened.findByText('失败 1')).toBeVisible();
     fireEvent.click(reopened.getByRole('button', { name: '返回 Bruno 验收' }));
     const returned = within(
       await screen.findByRole('dialog', { name: '交付中心' }),
@@ -1586,8 +1588,8 @@ describe('EditorScreen', () => {
     expect(returned.getByRole('radio', { name: /^反例 ·/ })).toBeChecked();
     expect(returned.getByLabelText('预期 ProblemDetails')).toBeVisible();
     expect(
-      returned.getByRole('region', { name: '本次联调' }),
-    ).toHaveTextContent('失败 · HTTP 500');
+      returned.getByRole('region', { name: '执行回执' }),
+    ).toHaveTextContent('本地模拟回执 · 断言未通过 · HTTP 500');
     expect(api.chainDebug.invoke).toHaveBeenCalledTimes(runCount + 1);
   });
 
@@ -2126,7 +2128,7 @@ describe('EditorScreen', () => {
       expect(drawer.getByLabelText('请求 URL')).toHaveTextContent('/contracts');
       expect(invoke).toHaveBeenCalledTimes(1);
       fireEvent.click(await drawer.findByRole('button', retry));
-      expect(await drawer.findByText('验收通过')).toBeVisible();
+      expect(await drawer.findByText('模拟通过')).toBeVisible();
       expect(invoke.mock.calls.map(([{ stepRef }]) => stepRef)).toEqual([
         upstream.ref,
         upstream.ref,
@@ -2815,12 +2817,12 @@ describe('EditorScreen sensors', () => {
     await waitFor(() => expect(recheck).toBeEnabled());
     fireEvent.click(recheck);
     expect(entry).toHaveAccessibleName('交付');
-    expect(await preflight.findByText('正在检查…')).toBeVisible();
+    expect(await preflight.findByText('正在检查模型…')).toBeVisible();
     await act(async () => finish(healthyReport({ documentRevision: 99 })));
     expect(entry).toHaveAccessibleName('交付');
     await waitFor(() => expect(recheck).toBeEnabled());
     fireEvent.click(recheck);
-    expect(await preflight.findByText('正在检查…')).toBeVisible();
+    expect(await preflight.findByText('正在检查模型…')).toBeVisible();
     await act(async () =>
       finish(
         healthyReport({
@@ -2836,7 +2838,7 @@ describe('EditorScreen sensors', () => {
     ).toBeVisible();
     await waitFor(() => expect(recheck).toBeEnabled());
     fireEvent.click(recheck);
-    expect(await preflight.findByText('正在检查…')).toBeVisible();
+    expect(await preflight.findByText('正在检查模型…')).toBeVisible();
     await act(async () => finish(healthyReport({ documentRevision: 0 })));
     await waitFor(() => expect(entry).toHaveAccessibleName('交付就绪'));
     act(() =>

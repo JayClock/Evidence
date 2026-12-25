@@ -174,7 +174,12 @@ export function FlowReviewWorkspace({
   selectedRouteId: string | null;
   selectedStepRef: string | undefined;
   focusSelectedRoute?: boolean | undefined;
-  onSelectRoute: (id: string | null, stepRef?: string, focus?: boolean) => void;
+  onSelectRoute: (
+    id: string | null,
+    stepRef?: string,
+    focus?: boolean,
+    storyId?: string | null,
+  ) => void;
   onReturnToStories: () => void;
   selectedNegativeId?: string;
   onSelectNegative: (id?: string) => void;
@@ -204,10 +209,11 @@ export function FlowReviewWorkspace({
     () => filterFlowSpine(tree, filter, activeStoryId),
     [tree, filter, activeStoryId],
   );
-  const matchingSteps = result.steps.filter(
-    ({ ref, routeId }) =>
-      routeId === selectedRouteId &&
-      (selectedStepRef === undefined || ref === selectedStepRef),
+  const matchingSteps = result.steps.filter(({ ref, routeId }) =>
+    selectedRouteId === null && selectedStepRef !== undefined
+      ? ref === selectedStepRef
+      : routeId === selectedRouteId &&
+        (selectedStepRef === undefined || ref === selectedStepRef),
   );
   const selectedStep =
     selectedRouteId === null && selectedStepRef === undefined
@@ -270,7 +276,7 @@ export function FlowReviewWorkspace({
     setSelectedNegativeId(undefined);
     setFilter('all');
     onSelectStory(id);
-    onSelectRoute(step?.routeId ?? null, step?.ref);
+    onSelectRoute(step?.routeId ?? null, step?.ref, undefined, id);
   };
   const select = (id: string, focus = false) => {
     setSelectedNegativeId(undefined);

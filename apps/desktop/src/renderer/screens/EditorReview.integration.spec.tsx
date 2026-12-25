@@ -1139,7 +1139,7 @@ it('I4 records a step question locally and verifies it without writing or sendin
 });
 
 it.each([
-  ['missing', '示例 6/7', '流程验收前沿在第 7 步', '本步没有局部校验阻断。'],
+  ['missing', '示例 6/7', '流程验收前沿在第 7 步', '本步模型检查无阻断。'],
   ['rule', '示例 7/7', '流程验收前沿在第 1 步', '本步未通过规则校验。'],
 ] as const)(
   'D02 distinguishes the %s blocker from example completeness in the direct order',
@@ -1156,7 +1156,13 @@ it.each([
     });
     act(() => api.agentMock.emitReport(healthyReport({ documentRevision: 0 })));
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
-    await screen.findByRole('region', { name: '业务故事' });
+    const story = within(
+      await screen.findByRole('region', { name: '业务故事' }),
+    );
+    const sign = await story.findByRole('button', {
+      name: /采购方.*《商品订单合同》/,
+    });
+    if (sign.getAttribute('aria-expanded') !== 'true') fireEvent.click(sign);
     await selectStoryTool('交付诊断');
     const context = within(
       await screen.findByRole('region', { name: '当前流程交付诊断' }),
@@ -1394,7 +1400,7 @@ it('returns a read-only answer to its cited field, contract and checks, then ret
   expect(api.calls.prompt[0]?.focus).not.toHaveProperty('storyQuestion');
   expect(api.calls.prompt[0]?.focus).not.toHaveProperty('readOnly');
   expect(dock().queryByRole('button', { name: '查看契约' })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: '只读提问' }));
+  fireEvent.click(screen.getByRole('radio', { name: '只读提问' }));
   send(input, '付款申请什么时候发出？');
   await waitFor(() => expect(api.calls.prompt).toHaveLength(2));
   expect(api.calls.prompt[1]?.focus).toMatchObject({
@@ -1540,34 +1546,71 @@ it('opens the exact receipt draft from recents even when its other mode is empty
   await card(payment);
   fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
   const input = screen.getByRole('textbox', { name: '业务场景' });
-  const mode = () => screen.getByRole('button', { name: '只读提问' });
+  const mode = () => screen.getByRole('radio', { name: '只读提问' });
+  const changeMode = () =>
+    screen.getByRole('radio', { name: '分析 / 修改模型' });
   fireEvent.change(input, { target: { value: '付款建模草稿' } });
   fireEvent.click(mode());
   expect(input).toHaveValue('');
   await card(delivery);
   await selectConversation('最近对话', /付款建模草稿/);
-  expect(mode()).toHaveAttribute('aria-pressed', 'false');
+  expect(mode()).not.toBeChecked();
   expect(input).toHaveValue('付款建模草稿');
 
   await card(delivery);
   fireEvent.click(mode());
   fireEvent.change(input, { target: { value: '交付只读草稿' } });
-  fireEvent.click(mode());
+  fireEvent.click(changeMode());
   expect(input).toHaveValue('');
   await card(payment);
   await selectConversation('最近对话', /只读提问.*交付只读草稿/);
-  expect(mode()).toHaveAttribute('aria-pressed', 'true');
+  expect(mode()).toBeChecked();
   expect(input).toHaveValue('交付只读草稿');
 
-  fireEvent.click(mode());
+  fireEvent.click(changeMode());
   fireEvent.change(input, { target: { value: '交付建模草稿' } });
   await selectConversation('最近对话', /只读提问.*交付只读草稿/);
-  expect(mode()).toHaveAttribute('aria-pressed', 'true');
+  expect(mode()).toBeChecked();
   expect(input).toHaveValue('交付只读草稿');
   await selectConversation('最近对话', /交付建模草稿/);
-  expect(mode()).toHaveAttribute('aria-pressed', 'false');
+  expect(mode()).not.toBeChecked();
   expect(input).toHaveValue('交付建模草稿');
   expect(api.calls.prompt).toHaveLength(0);
+});
+
+it('keeps explicit writes out of read-only canvas questions until the user switches and sends', async () => {
+  const { api } = await setup();
+  const composer = within(screen.getByRole('region', { name: 'AI 指令' }));
+  const input = composer.getByRole('textbox', { name: '业务场景' });
+  const question = composer.getByRole('radio', { name: '只读提问' });
+  const modeling = composer.getByRole('radio', { name: '分析 / 修改模型' });
+  const write = '请把付款期限改为 30 天';
+
+  expect(modeling).toBeChecked();
+  fireEvent.click(question);
+  send(input, write);
+  expect(composer.getByRole('button', { name: '发送问题' })).toBeDisabled();
+  expect(api.calls.prompt).toHaveLength(0);
+  expect(input).toHaveValue(write);
+  fireEvent.click(composer.getByRole('button', { name: '切换到修改模型' }));
+  expect(modeling).toBeChecked();
+  expect(input).toHaveValue(write);
+  expect(api.calls.prompt).toHaveLength(0);
+  fireEvent.click(composer.getByRole('button', { name: '发送建模请求' }));
+  await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
+  expect(api.calls.prompt[0]?.focus).not.toHaveProperty('readOnly');
+  expect(api.calls.prompt[0]?.text).toBe(write);
+  await waitFor(() => expect(question).toBeEnabled());
+
+  fireEvent.click(question);
+  expect(input).toHaveValue(write);
+  send(input, '付款期限从什么时候起算？');
+  await waitFor(() => expect(api.calls.prompt).toHaveLength(2));
+  expect(api.calls.prompt[1]?.focus).toMatchObject({
+    kind: 'canvas',
+    readOnly: true,
+  });
+  expect(api.calls.persistence).toHaveLength(0);
 });
 
 it('clears draft-only recents and isolates workspaces with no configured model', async () => {
@@ -1691,7 +1734,7 @@ it('Q02 Q03 Q05 Q07 replaces questions once, scopes read-only mode and never fal
   fireEvent.keyDown(window, { key: 'l', metaKey: true });
   const input = screen.getByRole('textbox', { name: '业务场景' });
   const group = () => screen.queryByRole('group', { name: '建议问题' });
-  const mode = () => screen.getByRole('button', { name: '只读提问' });
+  const mode = () => screen.getByRole('radio', { name: '只读提问' });
   const initial = await screen.findByRole('group', { name: '建议问题' });
   expect(within(initial).getAllByRole('button').length).toBeLessThanOrEqual(3);
   expect(api.calls.prompt).toHaveLength(0);
@@ -1703,22 +1746,22 @@ it('Q02 Q03 Q05 Q07 replaces questions once, scopes read-only mode and never fal
   const follow = await screen.findByRole('button', { name: next });
   expect(api.calls.prompt).toHaveLength(1);
   expect(api.calls.prompt[0]?.text).toBe('这些字段来自哪里？');
-  expect(mode()).toHaveAttribute('aria-pressed', 'true');
+  expect(mode()).toBeChecked();
   expect(within(group()!).getAllByRole('button')).toHaveLength(1);
   fireEvent.change(input, { target: { value: '保留这句话' } });
   expect(group()).toBeNull();
-  fireEvent.click(mode());
+  fireEvent.click(screen.getByRole('radio', { name: '分析 / 修改模型' }));
   expect(input).toHaveValue('');
   expect(screen.queryByRole('button', { name: '编辑问题' })).toBeNull();
   fireEvent.change(input, { target: { value: '独立的建模草稿' } });
   fireEvent.click(mode());
   expect(input).toHaveValue('保留这句话');
   await card(delivery);
-  expect(mode()).toHaveAttribute('aria-pressed', 'false');
+  expect(mode()).not.toBeChecked();
   fireEvent.click(follow);
   expect(api.calls.prompt).toHaveLength(1);
   await card(payment);
-  expect(mode()).toHaveAttribute('aria-pressed', 'true');
+  expect(mode()).toBeChecked();
   expect(input).toHaveValue('保留这句话');
   fireEvent.change(input, { target: { value: '' } });
   fireEvent.click(await screen.findByRole('button', { name: next }));

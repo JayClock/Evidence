@@ -487,10 +487,12 @@ describe('DeliverySheet', () => {
       screen.queryByRole('tab', { name: '原始产物与变更日志' }),
     ).toBeNull();
     openStatus();
-    const acceptance = screen.getByText('本地验收用例：2 已同步');
+    const acceptance = screen.getByText('验收准备 · 2 个流程已同步');
     expect(acceptance).toBeVisible();
     fireEvent.click(acceptance);
-    expect(screen.getByText('已生成 2 个业务流的本地验收用例。')).toBeVisible();
+    expect(
+      screen.getByText('已为 2 个业务流程生成本地验收用例。'),
+    ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '复制 OpenAPI' }));
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith(
@@ -572,6 +574,23 @@ describe('DeliverySheet', () => {
     expect(screen.getByText('无契约兼容性变更')).toBeVisible();
   });
 
+  it('shows the newly chosen flow when a prior flow search does not match it', () => {
+    show(controller({ analysis: flowReviewPreview() }));
+    switchContractMode('按故事');
+    const filter = screen.getByRole('combobox', { name: '筛选故事' });
+    chooseOption(filter, '采购履约');
+    const query = screen.getByRole('searchbox', { name: '搜索契约' });
+    fireEvent.change(query, { target: { value: '采购履约' } });
+    const list = within(screen.getByLabelText('契约列表'));
+    expect(list.queryByRole('button', { name: /late#1/ })).toBeNull();
+    const branch = flowReviewPreview().storyFlows.find(
+      ({ storyId }) => storyId === 'late',
+    )!;
+    chooseOption(filter, branch.title);
+    expect(query).toHaveValue('');
+    expect(list.getByRole('button', { name: /late#1/ })).toBeVisible();
+  });
+
   it('shows a blocked draft without a manual export action', () => {
     show(controller(), true, false, {
       kind: 'blocked',
@@ -579,7 +598,7 @@ describe('DeliverySheet', () => {
     });
     expect(screen.getByText('模型尚未写入磁盘 · 内存预览')).toBeVisible();
     openStatus();
-    expect(screen.getByText('API 草稿自动同步受阻')).toBeVisible();
+    expect(screen.getByText('契约生成 · 受阻')).toBeVisible();
     expect(screen.queryByRole('button', { name: '导出当前草稿' })).toBeNull();
   });
 
@@ -663,6 +682,7 @@ describe('DeliverySheet', () => {
     const hub = controller({
       analysis: {
         ...analysis,
+        diff: { ...analysis.diff!, hasBreakingChanges: true },
         apiSummary: {
           ...analysis.apiSummary,
           hasBaseline: true,
@@ -682,7 +702,7 @@ describe('DeliverySheet', () => {
     show(hub, false, true);
     openStatus();
     expect(screen.getByText('1 项阻断')).toBeVisible();
-    expect(screen.getByText('会话破坏性变更 · 2 项')).toBeVisible();
+    expect(screen.getByText('契约变更风险 · 2 项破坏性变更')).toBeVisible();
     expect(screen.getByText(/检测到磁盘变更/)).toBeVisible();
   });
 
@@ -947,8 +967,8 @@ it('opens and refocuses preflight without losing the previous artifact', () => {
   recheck.focus();
   rerender(<DeliverySheet {...props} checkRequest={1} checkCurrent={false} />);
   expect(recheck).toHaveFocus();
-  expect(screen.getByText('示例 3 / 3 步')).toBeVisible();
-  expect(screen.getByText('可联调前缀 1 / 3')).toBeVisible();
+  expect(screen.getByText('演练示例 3 / 3 步')).toBeVisible();
+  expect(screen.getByText('可联调前缀 1 / 3 步')).toBeVisible();
   const clickArtifact = () => {
     const tab = screen.getByRole('tab', { name: 'Bruno 黑盒验收' });
     fireEvent.mouseDown(tab, { button: 0 });
@@ -963,7 +983,7 @@ it('opens and refocuses preflight without losing the previous artifact', () => {
   props.onTabChange.mockClear();
   rerender(<DeliverySheet {...props} checkRequest={2} checkCurrent={false} />);
   expect(check).toHaveFocus();
-  expect(screen.getByText('待校验')).toBeVisible();
+  expect(screen.getByText('模型待检查')).toBeVisible();
   expect(props.onTabChange).not.toHaveBeenCalled();
   clickArtifact();
   expect(
@@ -1253,6 +1273,54 @@ it('asks for a new case if the requested OpenAPI counterexample disappeared', ()
   expect(screen.getByText('所选验收用例已失效，请重新选择。')).toBeVisible();
   expect(screen.queryByRole('button', { name: '打开联调' })).toBeNull();
   expect(screen.queryByLabelText('预期 ProblemDetails')).toBeNull();
+});
+
+it('opens from the current journey step and preserves a selected case on tool return', () => {
+  const source = previewWithRefundAcceptance();
+  const hub = controller({
+    analysis: {
+      ...source,
+      storyFlows: source.storyFlows.map((flow) =>
+        flow.storyId === 'late' ? { ...flow, journey: true } : flow,
+      ),
+    },
+  });
+  const show = (
+    open: boolean,
+    initialStepRef: string,
+    preserveSelectionOnOpen = false,
+  ) => (
+    <DeliverySheet
+      open={open}
+      tab="bruno"
+      hub={hub}
+      onOpenChange={vi.fn()}
+      onTabChange={vi.fn()}
+      pendingPersistence={false}
+      externalChange={false}
+      initialStoryId="late"
+      initialStepRef={initialStepRef}
+      preserveSelectionOnOpen={preserveSelectionOnOpen}
+    />
+  );
+  const list = () => within(screen.getByRole('list', { name: '验收用例' }));
+  const { rerender } = render(show(false, 'late#1'));
+  rerender(show(true, 'late#1'));
+  expect(
+    list().getByRole('button', { name: /正向 · 第 3 步/, pressed: true }),
+  ).toBeVisible();
+  const negative = { name: /规则反例.*退款时效已过/ };
+  fireEvent.click(list().getByRole('button', negative));
+  rerender(show(false, 'late#3'));
+  rerender(show(true, 'late#3', true));
+  expect(
+    list().getByRole('button', { ...negative, pressed: true }),
+  ).toBeVisible();
+  rerender(show(false, 'late#3'));
+  rerender(show(true, 'late#3'));
+  expect(
+    list().getByRole('button', { name: /正向 · 第 4 步/, pressed: true }),
+  ).toBeVisible();
 });
 
 it('returns to the same Bruno filter and exact negative case after handoff', () => {

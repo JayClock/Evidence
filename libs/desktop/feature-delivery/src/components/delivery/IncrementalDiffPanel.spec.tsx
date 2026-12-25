@@ -40,11 +40,13 @@ it('shows native contract findings and model navigation', () => {
   render(
     <IncrementalDiffPanel
       analysis={analysis()}
+      contractBaseline="published"
       stale={false}
       onFocusEntity={onFocusEntity}
     />,
   );
-  expect(screen.getByRole('alert')).toHaveTextContent('未授权发布');
+  expect(screen.getByRole('alert')).toHaveTextContent('可能影响现有调用方');
+  expect(screen.getByText('已发布的 OpenAPI', { exact: false })).toBeVisible();
   expect(screen.getByText(/不再接受金额输入/)).toBeInTheDocument();
   fireEvent.click(
     screen.getByRole('button', {
@@ -136,7 +138,7 @@ it('keeps diagnostics visible when the contracts cannot be compared', () => {
     },
   ];
   render(<IncrementalDiffPanel analysis={value} stale={false} />);
-  expect(screen.getByText('当前模型与会话基线无法比较。')).toBeVisible();
+  expect(screen.getByText('暂无法比较', { exact: false })).toBeVisible();
   expect(screen.getByText(/无法解析凭证关系/)).toBeVisible();
   expect(
     screen.getByRole('button', { name: '复制 Markdown 变更日志' }),
@@ -186,8 +188,9 @@ it('distinguishes a missing baseline from a failed comparison', () => {
   const value = analysis();
   value.diff = null;
   value.baseModelDigest = null;
+  value.apiSummary.hasBaseline = false;
   render(<IncrementalDiffPanel analysis={value} stale={false} />);
-  expect(screen.getByText(/尚无会话基线/)).toBeVisible();
+  expect(screen.getByText('尚无基线')).toBeVisible();
   expect(screen.queryByText('无契约兼容性变更')).toBeNull();
 });
 
