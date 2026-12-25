@@ -4,21 +4,86 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths:
-      - 'apps/docs/**'
-      - 'docs/architecture/**'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - 'nx.json'
-      - 'tsconfig*.json'
-      - '.github/workflows/docs.yml'
 
 permissions:
   contents: read
 
+# The newest pending push includes every change since the last deployment.
+concurrency:
+  group: ${{ github.event_name == 'push' && 'github-pages' || format('docs-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      skip: ${{ steps.diff.outputs.skip }}
+    steps:
+      - name: Find the deployed Docs commit
+        id: deployed
+        if: github.event_name == 'push' && github.run_attempt == 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Only the Docs deploy job uses the github-pages environment.
+          deployment=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" \
+            --jq '.[0] | select(.ref == "main" or .ref == "refs/heads/main") | [.id, .sha] | @tsv') || exit 0
+          read -r id sha <<< "$deployment"
+          if [[ ! "$id" =~ ^[0-9]+$ || ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            exit 0
+          fi
+          state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses?per_page=1" --jq '.[0].state') || exit 0
+          if [[ "$state" == success ]]; then
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        id: checkout
+        if: github.run_attempt == 1 && (github.event_name == 'pull_request' || steps.deployed.outputs.sha != '')
+        continue-on-error: true
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout: /.github/workflows/docs.yml
+          sparse-checkout-cone-mode: false
+      - name: Compare Docs inputs
+        id: diff
+        if: steps.checkout.outcome == 'success'
+        env:
+          DEPLOYED_SHA: ${{ steps.deployed.outputs.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_FORCED: ${{ github.event.forced }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            base=$(git merge-base "$PR_BASE_SHA" "$PR_HEAD_SHA") || exit 0
+            head=$PR_HEAD_SHA
+          else
+            base=$DEPLOYED_SHA
+            head=$GITHUB_SHA
+            # If a newer push already deployed, this older push must not roll it back.
+            if ! git merge-base --is-ancestor "$base" "$head"; then
+              if [[ "$PUSH_FORCED" != true ]] && git merge-base --is-ancestor "$head" "$base"; then
+                echo 'skip=true' >> "$GITHUB_OUTPUT"
+              fi
+              exit 0
+            fi
+          fi
+
+          if git diff --quiet --no-renames "$base" "$head" -- \
+            apps/docs docs/architecture .github/workflows/docs.yml \
+            package.json pnpm-lock.yaml pnpm-workspace.yaml patches \
+            nx.json ':(top,glob)tsconfig*.json' eslint.config.mjs tools/eslint-rules \
+            .gitignore .gitattributes .nxignore .npmrc .pnpmfile.cjs; then
+            echo 'skip=true' >> "$GITHUB_OUTPUT"
+          fi
+
   verify:
+    needs: changes
+    # An unavailable baseline or comparison leaves skip unset and builds Docs.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.skip != 'true') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -50,8 +115,8 @@ jobs:
           path: apps/docs/.vitepress/dist
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: verify
+    if: ${{ !cancelled() && needs.verify.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -59,9 +124,6 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
     steps:
       - name: Deploy verified site
         id: publish
