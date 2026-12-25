@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { constants } from 'node:fs';
 import { once } from 'node:events';
 import {
@@ -26,6 +26,7 @@ import {
   checkDirectOrder,
   checkTouchTargets,
   openChainCommand,
+  resizeWorkbench,
 } from './workbench-layout.mjs';
 import {
   checkDeliveryFocus,
@@ -54,6 +55,7 @@ const {
     'motion-only': motionOnly,
     'questions-only': questionsOnly,
     'paired-workspace': pairedWorkspace,
+    'installed-dir': installedDir,
   },
 } = parseArgs({
   options: {
@@ -63,6 +65,7 @@ const {
     'motion-only': { type: 'boolean' },
     'questions-only': { type: 'boolean' },
     'paired-workspace': { type: 'string' },
+    'installed-dir': { type: 'string' },
   },
 });
 const { platform } = process;
@@ -75,7 +78,8 @@ const temp = await realpath(
 const source =
   (checkBuild && process.env.EVIDENCE_DEMO_CHECK_BUILD) ||
   path.join(out, `${pkg.productName}-${platform}-${arch}`);
-const bundle = runtimeOnly ? source : path.join(temp, 'installed');
+const bundle =
+  installedDir ?? (runtimeOnly ? source : path.join(temp, 'installed'));
 const mac = platform === 'darwin';
 const contents = path.join(bundle, pkg.productName + '.app', 'Contents');
 const resources = mac
@@ -459,12 +463,6 @@ async function checkDesktopDefaults(context, editor) {
 }
 
 async function run() {
-  if (!runtimeOnly)
-    await cp(source, bundle, {
-      recursive: true,
-      verbatimSymlinks: true,
-      mode: constants.COPYFILE_FICLONE,
-    });
   const buildId = await verifyHost(
     path.join(resources, 'cli-host'),
     platform,
@@ -506,6 +504,9 @@ async function run() {
   );
   console.log('Packaged Pi ACP handshake passed');
 
+  // Windows expands the Documents known folder relative to our temporary USERPROFILE.
+  if (platform === 'win32')
+    await mkdir(path.join(temp, 'Documents'), { recursive: true });
   // Keep the packaged registry lookup offline in the isolated user profile.
   const agentDir = path.join(temp, 'profile', 'pi-agent');
   await mkdir(agentDir, { recursive: true });
@@ -542,6 +543,23 @@ async function run() {
   );
   const context = browser.contexts()[0];
   const errors = [];
+  async function quit() {
+    assert.deepEqual(errors, []);
+    if (mac && installedDir) {
+      // Closing the dashboard can leave the macOS app running. Quit only our process.
+      execFileSync('/usr/bin/osascript', [
+        '-l',
+        'JavaScript',
+        '-e',
+        `ObjC.import('AppKit'); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${gui.pid}).terminate`,
+      ]);
+    } else {
+      const cdp = await browser.newBrowserCDPSession();
+      await cdp.send('Browser.close').catch(() => undefined);
+    }
+    const [exitCode] = await until(children.get(gui), 10000, 'GUI shutdown');
+    assert.equal(exitCode, 0);
+  }
   context.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
   });
@@ -565,6 +583,12 @@ async function run() {
   const templates = dashboard.getByRole('region', { name: '从起点模板创建' });
   await templates.getByRole('button', { name: /服务蓝图起点/ }).waitFor();
   assert.equal(await templates.getByRole('listitem').count(), 4);
+  if (installedDir) {
+    checkpoint(
+      `installed ${pkg.version} dashboard and templates loaded from ${exe}`,
+    );
+    return quit();
+  }
   if (questionsOnly)
     await dashboard.evaluate(
       ({ command, args }) =>
@@ -606,6 +630,8 @@ async function run() {
       .getByRole('button', { name: '打开工作台：Smoke procurement' })
       .click(),
   ]);
+  // The following assertions exercise the docked layout even on small CI displays.
+  await resizeWorkbench(editor, 1440, 900);
   await editor.locator('[data-node-id]').first().waitFor();
   await editor.locator('svg path[d]').first().waitFor({ state: 'attached' });
   console.log(
@@ -807,12 +833,7 @@ async function run() {
         'Packaged workbench motion passed in both motion preferences',
       );
     }
-    assert.deepEqual(errors, []);
-    const cdp = await browser.newBrowserCDPSession();
-    await cdp.send('Browser.close').catch(() => undefined);
-    const [exitCode] = await until(children.get(gui), 10000, 'GUI shutdown');
-    assert.equal(exitCode, 0);
-    return;
+    return quit();
   }
 
   const preview = await editor.evaluate(
@@ -1289,13 +1310,8 @@ async function run() {
     'Offline Scalar opened at the selected operation in the packaged viewer',
   );
   await checkDesktopDefaults(context, editor);
-  assert.deepEqual(errors, []);
+  await quit();
   checkpoint('Live delivery, bundled oasdiff and persisted manifests passed');
-  // Quit Electron explicitly instead of relying on the last window closing.
-  const cdp = await browser.newBrowserCDPSession();
-  await cdp.send('Browser.close').catch(() => undefined);
-  const [exitCode] = await until(children.get(gui), 10000, 'GUI shutdown');
-  assert.equal(exitCode, 0);
   if (pairedWorkspace) {
     // Only the synthetic project, never the isolated profile or MCP credentials.
     await mkdir(pairedWorkspace);
@@ -1308,6 +1324,13 @@ async function run() {
 }
 
 try {
+  // Copying the installed tree on Windows can consume most of the UI test budget.
+  if (!runtimeOnly && !installedDir)
+    await cp(source, bundle, {
+      recursive: true,
+      verbatimSymlinks: true,
+      mode: constants.COPYFILE_FICLONE,
+    });
   // Motion checks also exercise both preferences and every viewport width.
   await until(run(), motionOnly ? 180_000 : 120_000, 'packaged smoke');
 } catch (error) {

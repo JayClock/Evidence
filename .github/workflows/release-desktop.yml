@@ -126,6 +126,9 @@ jobs:
 
   hosted-mac:
     needs: [verify, prepare-release, local-mac]
+    permissions:
+      actions: read
+      contents: read
     if: >-
       !cancelled() && needs.verify.result == 'success' && needs.prepare-release.result == 'success' &&
       !needs.local-mac.outputs.artifact
@@ -188,6 +191,9 @@ jobs:
         run: pnpm nx run desktop:package -- --arch=${{ matrix.arch }}
       - name: Smoke test packaged binary
         shell: bash
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: |
           prefix=()
           if [[ "$RUNNER_OS" == Linux ]]; then prefix=(xvfb-run -a); fi
@@ -204,6 +210,33 @@ jobs:
           else
             pnpm nx release publish --groups=desktop -- --arch=${{ matrix.arch }} --skip-package
           fi
+      - name: Install Windows setup and open the application
+        if: runner.os == 'Windows'
+        timeout-minutes: 14
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: |
+          $setup = Get-Item 'apps/desktop/out/release/win32-x64/*.exe'
+          $install = Start-Process $setup.FullName -ArgumentList '--silent' -PassThru
+          if (!$install.WaitForExit(600000) -or $install.ExitCode -ne 0) {
+            Get-ChildItem "$env:LOCALAPPDATA\SquirrelTemp\*.log", "$env:TEMP\Squirrel*.log" -ErrorAction SilentlyContinue |
+              ForEach-Object { Get-Content $_.FullName -Tail 40 }
+            if (!$install.HasExited) { throw "Setup timed out ($($install.MainWindowTitle))" }
+            throw "Setup exited with $($install.ExitCode)"
+          }
+          Write-Host 'Setup completed successfully'
+          $exe = Get-Item "$env:LOCALAPPDATA\evidence_modeling\app-*\evidence-modeling.exe"
+          node apps/desktop/tests/packaged-smoke.mjs --installed-dir $exe.DirectoryName
+      - name: Install Debian package and open the application
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: |
+          sudo apt-get install -y ./apps/desktop/out/release/linux-x64/*.deb
+          installed=$(dirname "$(realpath /usr/bin/evidence-modeling)")
+          xvfb-run -a node apps/desktop/tests/packaged-smoke.mjs --installed-dir "$installed"
+          rpm -qp --info apps/desktop/out/release/linux-x64/*.rpm
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}

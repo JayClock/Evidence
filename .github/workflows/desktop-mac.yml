@@ -102,8 +102,28 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: pnpm nx run desktop:package -- --arch=arm64
+      - name: Verify the final application signature
+        run: |
+          app='apps/desktop/out/Evidence Modeling-darwin-arm64/Evidence Modeling.app'
+          # Packaging changes Electron's Info.plist. Preserve Developer ID builds.
+          if [[ -z "$APPLE_SIGNING_IDENTITY" ]]; then
+            codesign --force --deep --sign - "$app"
+          fi
+          codesign --verify --deep --strict --verbose=2 "$app"
       - run: pnpm nx run desktop:verify-packaged -- --arch=arm64
       - run: pnpm nx run desktop:make -- --arch=arm64 --skip-package
+      - name: Install the disk image and open the application
+        timeout-minutes: 5
+        run: |
+          mount=$(mktemp -d "$RUNNER_TEMP/evidence-dmg.XXXXXX")
+          installed=$(mktemp -d "$RUNNER_TEMP/evidence-app.XXXXXX")
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" apps/desktop/out/release/darwin-arm64/*.dmg
+          trap 'hdiutil detach "$mount"' EXIT
+          ditto "$mount/Evidence Modeling.app" "$installed/Evidence Modeling.app"
+          hdiutil detach "$mount"
+          trap - EXIT
+          codesign --verify --deep --strict "$installed/Evidence Modeling.app"
+          node apps/desktop/tests/packaged-smoke.mjs --installed-dir "$installed"
       - uses: actions/upload-artifact@v4
         with:
           name: darwin-arm64
