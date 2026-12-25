@@ -64,7 +64,8 @@ const breachBranch = z.discriminatedUnion('kind', [
     .options[1].extend({ remedyKind: TerminalRemedyKindSchema }),
 ]);
 const capability = z.strictObject({
-  ...CapabilityOperationSchema.omit({ name: true }).shape,
+  ...CapabilityOperationSchema.omit({ name: true, storyStateChanges: true })
+    .shape,
   idempotency: CapabilityIdempotencySchema,
   // Keep the delivery capability order used by the legacy contract cards.
   operation: id,

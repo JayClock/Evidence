@@ -46,6 +46,7 @@ export interface EvidenceAgentThreadProps {
   >;
 
   renderAssistantMessageFooter?: ThreadComponents['renderAssistantMessageFooter'];
+  compactToolGroup?: ThreadComponents['compactToolGroup'];
   renderQuestionAction?: ThreadComponents['renderAssistantActionBarExtra'];
   canLocateMessage?: (messageId: string) => boolean;
   onLocateMessage?: (messageId: string) => void;
@@ -60,6 +61,7 @@ export interface EvidenceAgentThreadProps {
 /** The official Thread owns chat rendering; Evidence supplies scope and actions. */
 export const EvidenceAgentThread = ({
   conversation,
+  compactToolGroup,
   renderAssistantMessageFooter,
   renderQuestionAction,
 
@@ -95,6 +97,7 @@ export const EvidenceAgentThread = ({
       Welcome: EvidenceThreadWelcome,
       ToolCard: EvidenceToolCard,
       summarizeToolGroup: summarizeEvidenceToolGroup,
+      compactToolGroup,
       toolResultNeedsAttention,
       renderAssistantActionBarExtra: (messageId) => {
         const edit = renderQuestionAction?.(messageId);
@@ -157,6 +160,7 @@ export const EvidenceAgentThread = ({
       },
     }),
     [
+      compactToolGroup,
       renderAssistantMessageFooter,
       renderQuestionAction,
       canLocateMessage,

@@ -84,6 +84,7 @@ export interface DispatchCommand {
 }
 export interface RequestTransition {
   requestInstanceId: string;
+  previousState: RequestLifecycleState;
   nextState: RequestLifecycleState;
   /** Set only when one rule of the winning decision kind matched. */
   ruleRef?: string;

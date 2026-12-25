@@ -1,5 +1,7 @@
 import { buildDelivery, deliveryStatusFile, openApiFile } from '@evidence/api';
 import { synthesizeReadStories } from '@evidence/api/delivery';
+import { applyStoryAnalysis } from '@evidence/model-core';
+import { createRehearsablePaymentModel } from '@evidence/model-core/testing';
 import { digestBytes } from '@evidence/schema';
 import { describe, expect, it } from 'vitest';
 import path from 'node:path';
@@ -11,6 +13,7 @@ import {
   writeWorkspaceConfig,
 } from '@evidence/model-io';
 import { previewDelivery } from './preview.js';
+import { StoryReader } from './storyService.js';
 import { parseLiveDeliveryInput } from './liveInput.js';
 const input = async () => {
   const document = (
@@ -46,6 +49,46 @@ const fixtureInput = async (name: string) => {
 };
 
 describe('runtime delivery preview', () => {
+  it('feeds replay changes to the separately read story body using the exact receipt ref', async () => {
+    const document = createRehearsablePaymentModel();
+    const story = document.stories[0]!;
+    const reader = new StoryReader(document);
+    const { projection } = reader.read(story.id);
+    const preview = await previewDelivery(
+      {
+        rootPath: path.resolve('/not-on-disk'),
+        revision: 7,
+        document,
+        baseDocument: document,
+      },
+      undefined,
+      reader.index,
+    );
+    const analysis = preview.storyAnalysis.find(
+      ({ flowId }) => flowId === story.id,
+    )!;
+    expect(
+      preview.storyReadiness
+        .find(({ storyId }) => storyId === story.id)
+        ?.steps.flatMap(({ ownGaps }) => ownGaps),
+    ).toEqual([]);
+    expect(projection.scenes.at(-1)?.documentCard).not.toHaveProperty(
+      'businessChanges',
+    );
+    const updated = applyStoryAnalysis(projection, analysis);
+    expect(updated.scenes.at(-1)?.documentCard.businessChanges).toMatchObject([
+      {
+        field: 'requestState',
+        before: 'open',
+        after: 'completed',
+        source: {
+          kind: 'offline-lifecycle',
+          stepRef: 'payment#confirm',
+          requestStepRef: 'payment#request',
+        },
+      },
+    ]);
+  });
   it('previews the draft with its disk comparison blocked by an obsolete published baseline', async () => {
     const value = await input();
     const rootPath = await mkdtemp(path.join(tmpdir(), 'preview-old-release-'));

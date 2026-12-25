@@ -147,6 +147,7 @@ export function projectAcceptanceTests(
     includeDerivedNegative = storyId === undefined,
     readinessOnly = false,
     isolatePrefixes = false,
+    includeStoryStateChanges = false,
     delivery,
     execution = {
       auth: DEFAULT_WORKSPACE_CONFIG.delivery.auth,
@@ -156,6 +157,7 @@ export function projectAcceptanceTests(
     includeDerivedNegative?: boolean;
     readinessOnly?: boolean;
     isolatePrefixes?: boolean;
+    includeStoryStateChanges?: boolean;
     execution?: AcceptanceExecutionPolicy;
     delivery?: { network: ApiNetwork; hypermedia: readonly HypermediaLink[] };
   } = {},
@@ -310,6 +312,7 @@ export function projectAcceptanceTests(
             readRoutes,
             seedRoutes,
             execution.acceptance.asyncPoll,
+            readinessOnly && includeStoryStateChanges,
           );
         },
         (entityId) => readRoutes.has(entityId),

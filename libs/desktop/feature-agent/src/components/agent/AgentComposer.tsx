@@ -1,4 +1,4 @@
-import { MessageSquare, Pencil, Sparkles, X } from 'lucide-react';
+import { ChevronUp, MessageSquare, Pencil, Sparkles, X } from 'lucide-react';
 import { Button, cn } from '@evidence/desktop-ui-kit';
 import {
   useCallback,
@@ -17,6 +17,7 @@ import {
   MessageNotSentError,
   ThreadComposer,
   ThreadFollowupSuggestions,
+  type ThreadMessageLike,
   useAui,
 } from '@evidence/desktop-ui-chat';
 import { agentReplayBlock } from '../../state/agentReplay';
@@ -30,6 +31,14 @@ import {
   type EvidenceAgentThreadProps,
 } from './EvidenceAgentThread';
 import { InlinePatchCard } from './InlinePatchCard';
+import {
+  ModelingProgressView,
+  type ModelingContext,
+} from './ModelingProgressView';
+import {
+  projectModelingProgress,
+  type ModelingProgress,
+} from '../../state/modelingProgress';
 
 /** Seed the runtime once, then start only if the original text is still in the composer. */
 function ImportedSketch({
@@ -116,13 +125,18 @@ export type ScopedComposerDrafts = ReadonlyMap<
 
 interface AgentComposerProps
   extends AgentThreadOptions,
-    Omit<EvidenceAgentThreadProps, 'conversation' | 'renderQuestionAction'> {
+    Omit<
+      EvidenceAgentThreadProps,
+      'conversation' | 'renderQuestionAction' | 'compactToolGroup'
+    > {
+  modelingContext?: ModelingContext;
   commandBarRef: RefObject<HTMLDivElement | null>;
   renderDock: (
     id: string,
     content: ReactNode,
     composer: {
       modeling: ReactNode;
+      activity?: string;
       drafts: ScopedComposerDrafts;
       clearDrafts: () => void;
     },
@@ -249,6 +263,43 @@ export function AgentComposer(props: AgentComposerProps) {
       />
     </ExternalThreadProvider>
   );
+}
+
+// Completed turns keep their message identity while the active turn streams.
+// Re-evaluate all receipts only when the document revision changes.
+function useProgressByReply(
+  agent: AgentThreadOptions['agent'],
+  context?: ModelingContext,
+) {
+  const { revision, resolveLabel } = context ?? {};
+  const project = useMemo(() => {
+    if (revision === undefined) return;
+    const cache = new WeakMap<
+      ThreadMessageLike,
+      ModelingProgress | undefined
+    >();
+    return (message: ThreadMessageLike) => {
+      if (!cache.has(message))
+        cache.set(
+          message,
+          projectModelingProgress(message, revision, resolveLabel),
+        );
+      return cache.get(message);
+    };
+  }, [revision, resolveLabel]);
+  const { messages, focusByMessageId } = agent;
+  return useMemo(() => {
+    const progress = new Map<string, ModelingProgress>();
+    if (!project) return progress;
+    for (const message of messages) {
+      if (!message.id || message.role !== 'assistant') continue;
+      const focus = focusByMessageId.get(message.id + ':user');
+      if (agentReplayBlock(message, focus) === 'controlled') continue;
+      const result = project(message);
+      if (result) progress.set(message.id, result);
+    }
+    return progress;
+  }, [messages, focusByMessageId, project]);
 }
 
 function ScopedAgentComposer(
@@ -435,6 +486,18 @@ function ScopedAgentComposer(
     ({ role }) => role === 'assistant',
   );
   const status = latestResponse?.status;
+  const { modelingContext } = props;
+  const progressByReply = useProgressByReply(agent, modelingContext);
+  const latestProgress = latestResponse?.id
+    ? progressByReply.get(latestResponse.id)
+    : undefined;
+  const compactToolGroup = useCallback(
+    (messageId: string, count: number) =>
+      progressByReply.has(messageId)
+        ? '技术详情 · ' + count + ' 次工具调用'
+        : undefined,
+    [progressByReply],
+  );
   const submissionError =
     status?.type === 'incomplete' &&
     status.reason === 'error' &&
@@ -482,9 +545,21 @@ function ScopedAgentComposer(
                 `${panelId}-body`,
                 <EvidenceAgentThread
                   conversation={agent}
-                  renderAssistantMessageFooter={
-                    props.renderAssistantMessageFooter
-                  }
+                  compactToolGroup={compactToolGroup}
+                  renderAssistantMessageFooter={(id) => {
+                    const progress = progressByReply.get(id);
+                    return (
+                      <>
+                        {progress && modelingContext && (
+                          <ModelingProgressView
+                            progress={progress}
+                            context={modelingContext}
+                          />
+                        )}
+                        {props.renderAssistantMessageFooter?.(id)}
+                      </>
+                    );
+                  }}
                   renderQuestionAction={(id) => {
                     const question = questions.get(id + ':user');
                     if (!question) return null;
@@ -519,6 +594,7 @@ function ScopedAgentComposer(
                 />,
                 {
                   drafts,
+                  activity: latestProgress?.summary,
                   modeling:
                     !composing &&
                     props.renderModeling?.(!!text || !!savedDraft),
@@ -626,6 +702,31 @@ function ScopedAgentComposer(
               />
             </div>
           )}
+        {!threadOpen && latestProgress && (
+          <button
+            type="button"
+            aria-controls={panelId}
+            aria-expanded={false}
+            onClick={expandConversation}
+            className="pointer-events-auto mb-1 flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs shadow-hud hover:bg-accent focus-visible:outline-ring"
+          >
+            <Sparkles className="size-3.5 shrink-0 text-primary" aria-hidden />
+            <span
+              role="status"
+              className="min-w-0 flex-1 truncate text-start"
+              title={latestProgress.summary}
+            >
+              {latestProgress.summary}
+            </span>
+            {!!latestProgress.pending && (
+              <span className="shrink-0 text-warning">
+                {latestProgress.pending} 项待确认
+              </span>
+            )}
+            <ChevronUp className="size-3.5 shrink-0" aria-hidden />
+            <span className="sr-only">展开建模进展</span>
+          </button>
+        )}
         <div
           className={cn(
             'pointer-events-auto flex w-full min-w-0 items-center gap-1.5 border border-input bg-surface pr-1.5 pl-3 shadow-hud focus-within:border-primary',

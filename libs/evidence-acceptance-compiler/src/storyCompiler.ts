@@ -23,6 +23,7 @@ import {
   type DomainGraph,
   type RuleExecutionOutcome,
   type StoryBindingDiagnostic,
+  type StoryStateChangeObservation,
 } from '@evidence/model-core';
 import {
   bindRuntimeHypermedia,
@@ -34,6 +35,7 @@ import {
 import { domainSeedResourceId, expandPath } from './pathValues.js';
 import { requirementsOf } from './hypermediaRequirements.js';
 import { bindCompiledExample } from './compiledExamples.js';
+import { collectCapabilityStateChanges } from './storyStateChanges.js';
 import type {
   AcceptanceFlow,
   AcceptanceStep,
@@ -200,11 +202,19 @@ function projectStoryInternal(
   readRoutes: ReadonlyMap<string, DeliveryRoute>,
   seedRoutes: ReadonlyMap<string, DeliveryRoute>,
   asyncPoll: WorkspaceAcceptanceConfig['asyncPoll'],
+  includeStoryStateChanges = false,
 ): {
   flow: AcceptanceFlow;
   examples: ReadonlyMap<string, CompiledExample>;
+  stateChanges?: ReadonlyMap<string, readonly StoryStateChangeObservation[]>;
 } {
   const examples = new Map<string, CompiledExample>();
+  const stateChanges = includeStoryStateChanges
+    ? new Map<string, StoryStateChangeObservation[]>()
+    : undefined;
+  const requestProducers = includeStoryStateChanges
+    ? new Map<string, { stepRef: string; entityRef: string }>()
+    : undefined;
   const cases = new Map<string, Case>();
   for (const {
     source,
@@ -624,7 +634,7 @@ function projectStoryInternal(
       }
       assertions[path] = value;
     }
-    runtime.advanceClock(test.asOf);
+    const clockTransitions = runtime.advanceClock(test.asOf);
     let instanceId = parentInstanceIds.find(
       (id) => runtime.get(id)?.entityRef === route.entityRef,
     );
@@ -745,7 +755,52 @@ function projectStoryInternal(
           `no ready HAL action for ${route.id} on an authorized predecessor`,
         );
       instanceId = call.instance.instanceId;
+      if (call.instance.requestState)
+        requestProducers?.set(instanceId, {
+          stepRef: ref,
+          entityRef: route.entityRef,
+        });
       transitionedRequests = call.transitionedRequests;
+    }
+    if (stateChanges && requestProducers) {
+      const changes: StoryStateChangeObservation[] = [];
+      for (const [event, transitions] of [
+        ['on_deadline', clockTransitions],
+        ['on_emit', transitionedRequests],
+      ] as const) {
+        for (const transition of transitions) {
+          const producer = requestProducers.get(transition.requestInstanceId);
+          if (
+            !producer ||
+            (event === 'on_deadline' &&
+              !upstreamRefs.includes(producer.stepRef))
+          )
+            continue;
+          changes.push({
+            entityRef: producer.entityRef,
+            instanceId: transition.requestInstanceId,
+            field: 'requestState',
+            before: transition.previousState,
+            after: transition.nextState,
+            source: {
+              kind: 'offline-lifecycle',
+              stepRef: ref,
+              requestStepRef: producer.stepRef,
+              event,
+              ruleRefs: transition.matchedRuleRefs,
+            },
+          });
+        }
+      }
+      if (route.method === 'POST')
+        collectCapabilityStateChanges(
+          graph,
+          ref,
+          route.capabilities,
+          capabilityResults,
+          changes,
+        );
+      if (changes.length) stateChanges.set(ref, changes);
     }
     const possible = navigationOf(route.id);
     const navigation = instanceId
@@ -1037,5 +1092,5 @@ function projectStoryInternal(
       results,
     };
   }
-  return { flow, examples };
+  return { flow, examples, ...(stateChanges?.size && { stateChanges }) };
 }

@@ -7,6 +7,7 @@ import {
 import { Badge } from '@evidence/desktop-ui-kit';
 import { isRecord } from '@evidence/schema';
 import { createContext, useContext } from 'react';
+import { readToolResult } from '../../state/readToolResult';
 import {
   evidenceToolNarrative,
   mutationTitle,
@@ -14,33 +15,6 @@ import {
 } from './toolNarratives';
 
 export const ToolEngineeringLens = createContext(false);
-
-/** ACP and Pi may carry JSON in MCP text blocks instead of structured output. */
-function readToolResult(result: unknown): unknown {
-  if (isRecord(result)) {
-    if (result.structuredContent !== undefined) return result.structuredContent;
-    if (Array.isArray(result.content)) result = result.content;
-  }
-  if (Array.isArray(result) && result.length > 0) {
-    const text = result.flatMap((part: unknown) => {
-      if (typeof part === 'string') return [part];
-      if (
-        isRecord(part) &&
-        part.type === 'text' &&
-        typeof part.text === 'string'
-      )
-        return [part.text];
-      return [];
-    });
-    if (text.length) result = text.join('\n');
-  }
-  if (typeof result !== 'string') return result;
-  try {
-    return JSON.parse(result);
-  } catch {
-    return result;
-  }
-}
 
 type Summary = { status: ToolCardStatus; label: string };
 
@@ -83,10 +57,23 @@ function modelChanges(result: Record<string, unknown> | undefined) {
   return [];
 }
 
-function sensorSummary(issues: Record<string, unknown>[] | undefined): Summary {
-  if (!issues) return { status: 'warn', label: '结果不可用' };
-  const blocks = issues.filter(({ severity }) => severity === 'block').length;
+function sensorSummary(
+  issues: Record<string, unknown>[] | undefined,
+  report?: Record<string, unknown>,
+): Summary {
+  if (
+    !issues ||
+    report?.unavailable === true ||
+    (Array.isArray(report?.unavailableSensors) &&
+      report.unavailableSensors.length > 0)
+  )
+    return { status: 'warn', label: '结果不可用' };
+  const blocks =
+    typeof report?.blockCount === 'number'
+      ? report.blockCount
+      : issues.filter(({ severity }) => severity === 'block').length;
   if (blocks) return { status: 'error', label: `${blocks} 项阻塞` };
+  if (report?.passed === false) return { status: 'warn', label: '结果不可用' };
   if (issues.length)
     return { status: 'warn', label: `0 错误 · ${issues.length} 提醒` };
   return { status: 'ok', label: '通过' };
@@ -140,7 +127,8 @@ function describeTool(
   if (execution) summary = execution;
   else if (response?.success === false || typeof response?.error === 'string')
     summary = { status: 'error', label: '失败' };
-  else if (toolName === 'run_sensors') summary = sensorSummary(issues);
+  else if (toolName === 'run_sensors')
+    summary = sensorSummary(issues, response);
   else if (toolName === 'scan_model_health')
     summary = healthSummary(issues, response?.matchedIssueCount);
   else if (narrative.category === 'write')
@@ -185,7 +173,7 @@ export function summarizeEvidenceToolGroup(
     const { running } = evidenceToolNarrative(
       normalizeEvidenceToolName(parts[index].toolName),
     );
-    return parts.length === 1 ? running : `${running}（第 ${index + 1} 步）`;
+    return running;
   }
   const tools = parts.map(describeTool);
   if (tools.length === 1) return tools[0].title;

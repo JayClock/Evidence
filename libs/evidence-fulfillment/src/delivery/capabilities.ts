@@ -7,7 +7,10 @@ import type { DomainGraph } from '@evidence/model-core';
 import type { DeliveryField } from './fieldOrigin.js';
 
 export interface DeliveryCapabilityRequirement
-  extends Omit<CapabilityOperationAST, 'name' | 'idempotency'> {
+  extends Omit<
+    CapabilityOperationAST,
+    'name' | 'idempotency' | 'storyStateChanges'
+  > {
   idempotency: NonNullable<CapabilityOperationAST['idempotency']>;
   roleRef: string;
   roleKey: string;
@@ -45,7 +48,11 @@ export function capabilityRequirements(
       const role = graph.getEntity(roleRef);
       if (!isCapabilityRole(role))
         throw new Error(`Unknown capability role '${roleRef}'.`);
-      const { name, ...contract } = CapabilityOperationSchema.parse(
+      const {
+        name,
+        storyStateChanges: _storyStateChanges,
+        ...contract
+      } = CapabilityOperationSchema.parse(
         role.capabilities?.find((op) => op.name === operation),
       );
       entry = {

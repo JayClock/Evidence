@@ -71,7 +71,11 @@ describe('AgentTurnMessages', () => {
       isError: false,
     });
     expect(turn.content()).toEqual([
-      expect.objectContaining({ ...identity, result: '完成' }),
+      expect.objectContaining({
+        toolName: 'inspect_story',
+        artifact: expect.objectContaining(identity.artifact),
+        result: '完成',
+      }),
     ]);
   });
 
@@ -146,6 +150,84 @@ describe('AgentTurnMessages', () => {
     expect(pending[1]).not.toHaveProperty('result');
   });
 
+  it('keeps completed output and full arguments across repeated snapshots and late starts', () => {
+    const turn = new AgentTurnMessages();
+    turn.receive({
+      type: 'tool-call-completed',
+      toolCallId: 'a',
+      toolName: '已检查',
+      output: { issues: [] },
+      isError: false,
+    });
+    const final = {
+      type: 'assistant-message',
+      done: true,
+      parts: [text('核对业务'), { ...tool('a'), input: {} }],
+    } as const;
+    turn.receive(final);
+    turn.receive({
+      type: 'assistant-message',
+      done: true,
+      parts: [text('下一轮说明')],
+    });
+    turn.receive({
+      type: 'tool-call-started',
+      toolCallId: 'a',
+      toolName: 'run_sensors',
+      input: { scope: 'purchase', includeKeyDataDetails: true },
+    });
+    turn.receive({
+      ...final,
+      parts: [
+        text('核对业务一致性'),
+        { ...tool('a'), input: { scope: 'older' } },
+      ],
+    });
+    turn.receive({
+      type: 'tool-call-started',
+      toolCallId: 'a',
+      toolName: '处理中',
+      input: undefined,
+    });
+    turn.receive({
+      type: 'tool-call-completed',
+      toolCallId: 'a',
+      toolName: '已检查',
+      output: undefined,
+      isError: false,
+    });
+    expect(turn.content()).toEqual([
+      text('核对业务一致性'),
+      expect.objectContaining({
+        toolCallId: 'a',
+        toolName: 'run_sensors',
+        argsText: '{"scope":"purchase","includeKeyDataDetails":true}',
+        result: { issues: [] },
+        isError: false,
+      }),
+      text('下一轮说明'),
+    ]);
+  });
+
+  it('keeps executed tools but drops abandoned snapshot-only calls on retry', () => {
+    const turn = new AgentTurnMessages();
+    turn.receive({
+      type: 'assistant-message',
+      done: false,
+      parts: [tool('draft'), tool('actual')],
+    });
+    turn.receive({
+      type: 'tool-call-completed',
+      toolCallId: 'actual',
+      toolName: 'run_sensors',
+      output: { issues: [] },
+      isError: false,
+    });
+    turn.receive({ type: 'agent-error', message: 'retry' });
+    expect(turn.content()).toEqual([
+      expect.objectContaining({ toolCallId: 'actual', result: { issues: [] } }),
+    ]);
+  });
   it('drops only the failed attempt when Pi retries', () => {
     const turn = new AgentTurnMessages();
     turn.receive({

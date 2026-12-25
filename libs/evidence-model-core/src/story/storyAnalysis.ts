@@ -30,7 +30,12 @@ import {
   completedStoryDocumentStatus,
   storyDocumentReferences,
 } from './storyDocument.js';
-import type { BusinessStoryProjection } from './types.js';
+import { projectStoryBusinessChanges } from './storyBusinessChanges.js';
+import type {
+  BusinessStoryProjection,
+  StoryBusinessChange,
+  StoryStateChangeObservation,
+} from './types.js';
 
 export interface StoryFlowAnalysis {
   readonly flowId: string;
@@ -41,6 +46,7 @@ export interface StoryFlowAnalysis {
     readonly acceptanceStatus?: FlowStepStatus;
     readonly gapSlots: readonly FlowGapSlot[];
     readonly documentCalculation?: string;
+    readonly businessChanges?: readonly StoryBusinessChange[];
   }[];
 }
 
@@ -72,6 +78,7 @@ export function createStoryFlowReviewer(
   graph: DomainGraph,
   report: Pick<FmCheckReport, 'gaps'>,
   readiness: readonly FlowReadinessInput[],
+  includeReadiness = true,
 ) {
   const byStory = new Map(readiness.map((item) => [item.storyId, item]));
   const stepGaps = indexAuthoredTraceGaps(graph, report);
@@ -83,10 +90,22 @@ export function createStoryFlowReviewer(
     if (flow.source === 'structural')
       return structuralStoryFindings(flow, graph, report, dataGaps);
 
-    const compiled = byStory.get(flow.flowId);
+    const rehearsal = byStory.get(flow.flowId);
+    const compiled = includeReadiness ? rehearsal : undefined;
+    let observedByStepRef:
+      | Map<string, readonly StoryStateChangeObservation[]>
+      | undefined;
+    for (const { stepKey, stateChanges, status } of rehearsal?.steps ?? [])
+      if (stepKey && stateChanges?.length && status === 'compiled')
+        (observedByStepRef ??= new Map()).set(stepKey, stateChanges);
     const gapSlots: FlowGapSlot[] = [];
     const steps = flow.steps.map((step) => {
       const result = compiled?.steps[step.sequence - 1];
+      const businessChanges = projectStoryBusinessChanges(
+        graph,
+        step.ref,
+        observedByStepRef?.get(step.ref),
+      );
       const gaps = stepGaps(step.entityId);
       for (const gap of gaps)
         gapSlots.push(
@@ -129,7 +148,12 @@ export function createStoryFlowReviewer(
             '尚未设定模拟演练时点',
           ),
         );
-      return { ...step, gaps, acceptanceStatus: result?.status };
+      return {
+        ...step,
+        gaps,
+        acceptanceStatus: result?.status,
+        ...(businessChanges && { businessChanges }),
+      };
     });
     gapSlots.sort(
       (a, b) =>
@@ -193,7 +217,8 @@ export function analyzeStoryFlows(
   const review = createStoryFlowReviewer(
     graph,
     findings,
-    model.stories.length && findings.strictlyValid ? readiness : [],
+    readiness,
+    model.stories.length > 0 && findings.strictlyValid,
   );
   return flows.map((flow) => {
     const { prefixProgress, gapSlots, steps } = review(flow);
@@ -213,7 +238,7 @@ export function analyzeStoryFlows(
       prefixProgress,
       gapSlots,
       steps: steps.map((step) => {
-        const { ref, sequence, acceptanceStatus } = step;
+        const { ref, sequence, acceptanceStatus, businessChanges } = step;
         const documentCalculation = compiledStoryDocumentCalculation(
           step,
           graph,
@@ -224,6 +249,7 @@ export function analyzeStoryFlows(
           ...(acceptanceStatus !== undefined && { acceptanceStatus }),
           gapSlots: slotsBySequence.get(sequence) ?? [],
           ...(documentCalculation !== undefined && { documentCalculation }),
+          ...(businessChanges && { businessChanges }),
         };
       }),
     };
@@ -242,7 +268,7 @@ export function storyGapStatusLabel(
   return undefined;
 }
 
-/** Overlay analyzed status without reprojecting or changing the story's facts or narration. */
+/** Overlay readiness and replay evidence without rebuilding the story body. */
 export function applyStoryAnalysis(
   projection: BusinessStoryProjection,
   analysis: StoryFlowAnalysis,
@@ -268,9 +294,11 @@ export function applyStoryAnalysis(
             )
           : documentCard.statusLabel);
       const calculation = step.documentCalculation ?? documentCard.calculation;
+      const { businessChanges } = step;
       const cardChanged =
         statusLabel !== documentCard.statusLabel ||
-        calculation !== documentCard.calculation;
+        calculation !== documentCard.calculation ||
+        businessChanges !== documentCard.businessChanges;
       if (
         !cardChanged &&
         acceptanceStatus === scene.acceptanceStatus &&
@@ -279,17 +307,21 @@ export function applyStoryAnalysis(
       )
         return scene;
       const { acceptanceStatus: _previousStatus, ...body } = scene;
+      let card = documentCard;
+      if (cardChanged) {
+        const { businessChanges: _previousChanges, ...rest } = documentCard;
+        card = {
+          ...rest,
+          statusLabel,
+          ...(calculation !== undefined && { calculation }),
+          ...(businessChanges && { businessChanges }),
+        };
+      }
       return {
         ...body,
         ...(acceptanceStatus !== undefined && { acceptanceStatus }),
         gapSlots,
-        ...(cardChanged && {
-          documentCard: {
-            ...documentCard,
-            statusLabel,
-            ...(calculation !== undefined && { calculation }),
-          },
-        }),
+        documentCard: card,
       };
     }),
   };

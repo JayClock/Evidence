@@ -1,7 +1,14 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import {
   projectStoryFacts,
   storyProjectionStepKey,
+  type StoryBusinessChange,
 } from '@evidence/model-core';
 import {
   createDesktopStoryFixture,
@@ -30,6 +37,85 @@ const view = (
     onSystemFieldsChange={vi.fn()}
     {...overrides}
   />
+);
+
+it.each([
+  {
+    industry: 'class packages',
+    sceneCount: 2,
+    examples: [
+      ['课包', 'package-1', '剩余课时', '10 节', '9 节'],
+      ['预约', 'reservation-1', '状态', '已确认', '已完成'],
+    ],
+  },
+  {
+    industry: 'procurement',
+    sceneCount: 3,
+    examples: [
+      ['库存', 'inventory-1', '数量', '120 件', '180 件'],
+      ['订单', 'order-1', '待交数量', '100 件', '40 件'],
+      ['订单', 'order-2', '待交数量', '20 件', '0 件'],
+    ],
+  },
+] as const)(
+  'renders $industry changes as rows in the active receipt only',
+  ({ examples, sceneCount }) => {
+    const scenes = projection.scenes.slice(0, sceneCount);
+    const changedScene = scenes.at(-1)!;
+    const businessChanges: StoryBusinessChange[] = examples.map(
+      ([entityLabel, instanceId, fieldLabel, beforeLabel, afterLabel]) => ({
+        entityRef: entityLabel,
+        entityLabel,
+        instanceId,
+        field: fieldLabel,
+        fieldLabel,
+        before: beforeLabel,
+        after: afterLabel,
+        beforeLabel,
+        afterLabel,
+        source: {
+          kind: 'capability-observation',
+          stepRef: changedScene.stepRef!,
+          roleRef: 'sample-provider',
+          operation: 'apply',
+          instanceIdOutput: 'object_id',
+          beforeOutput: 'prior',
+          afterOutput: 'next',
+        },
+      }),
+    );
+    const changed = {
+      ...projection,
+      scenes: scenes.map((entry) =>
+        entry === changedScene
+          ? {
+              ...entry,
+              documentCard: { ...entry.documentCard, businessChanges },
+            }
+          : entry,
+      ),
+    };
+    const { rerender } = render(
+      view({ projection: changed, activeStep: changedScene.stepIndex }),
+    );
+    const table = within(screen.getByRole('table', { name: /业务状态变化/ }));
+    expect(
+      table.getAllByRole('columnheader').map((header) => header.textContent),
+    ).toEqual(['业务对象', '字段', '变化前', '变化后']);
+    for (const [entityLabel, instanceId, field, before, after] of examples) {
+      const row = table.getByRole('row', { name: new RegExp(instanceId) });
+      expect(within(row).getByRole('rowheader')).toHaveTextContent(entityLabel);
+      expect(
+        within(row).getByRole('cell', { name: new RegExp(field) }),
+      ).toBeVisible();
+      expect(within(row).getByRole('cell', { name: before })).toBeVisible();
+      expect(within(row).getByRole('cell', { name: after })).toBeVisible();
+    }
+    rerender(view({ projection: changed, activeStep: scenes[0]!.stepIndex }));
+    expect(
+      screen.queryByRole('table', { name: /业务状态变化/ }),
+    ).not.toBeInTheDocument();
+  },
 );
 
 it('opens the existing field list on each new request and focuses a valid active field', async () => {

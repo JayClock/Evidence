@@ -222,6 +222,19 @@ export const entityReferences = (
   }
   for (const entity of document.entities) {
     if (entity.id === entityId) continue;
+    if (entity.category === 'role') {
+      for (const operation of entity.capabilities ?? [])
+        if (
+          operation.storyStateChanges?.some(
+            ({ entityRef }) => entityRef === entityId,
+          )
+        )
+          references.push({
+            id: entity.id,
+            description: `state changes of '${entity.id}#${operation.name}'`,
+            removable: false,
+          });
+    }
     for (const attribute of entity.attributes ?? []) {
       const source = attribute.source;
       if (

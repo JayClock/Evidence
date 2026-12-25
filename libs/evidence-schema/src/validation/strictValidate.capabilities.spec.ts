@@ -62,6 +62,30 @@ it('accepts an attached, typed output in the model and published entity schemas'
   expect(schema(role)).toBe(true);
   expect(schema(evidence)).toBe(true);
 });
+it('validates the same-object identity and matched field types for replay observations', () => {
+  const { model, role, evidence } = fixture();
+  const op = role.capabilities![0]!;
+  op.outputs.push(
+    { ...op.outputs[0]!, name: 'price_before' },
+    { ...op.outputs[0]!, name: 'product_id', valueType: 'id' },
+  );
+  const binding = {
+    entityRef: evidence.id,
+    field: 'price',
+    instanceIdOutput: 'product_id',
+    beforeOutput: 'price_before',
+    afterOutput: 'price',
+  };
+  op.storyStateChanges = [binding];
+  expect(validate(model).issues).toEqual([]);
+  expect(publishedSchema('entity')(role)).toBe(true);
+  binding.instanceIdOutput = 'price_before';
+  expectIssue(model, 'role.capability.storyStateChange');
+  binding.instanceIdOutput = 'product_id';
+  binding.field = 'missing';
+  expectIssue(model, 'role.capability.storyStateChange');
+});
+
 it('requires contracts on referenced boundary roles, restricts ownership and checks duplicate names', () => {
   const { model, role } = fixture();
   role.capabilities!.push(role.capabilities![0]!);

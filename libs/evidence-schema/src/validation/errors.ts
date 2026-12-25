@@ -51,6 +51,7 @@ export type ValidationCode =
   | 'role.capability.forbidden'
   | 'role.capability.required'
   | 'role.capability.duplicate'
+  | 'role.capability.storyStateChange'
   | 'attribute.capabilitySource.conflict'
   | 'attribute.capabilitySource.role'
   | 'attribute.capabilitySource.unlinked'

@@ -1,5 +1,6 @@
 import type { ThreadMessageLike } from '@evidence/desktop-ui-chat';
 import type { AgentStreamEvent } from '@evidence/desktop-contracts/agentIpc';
+import { equalJsonData, isRecord } from '@evidence/schema';
 import {
   isEvidenceToolName,
   normalizeEvidenceToolName,
@@ -8,35 +9,65 @@ import {
 type Part = Exclude<ThreadMessageLike['content'], string>[number];
 type ToolPart = Extract<Part, { type: 'tool-call' }> & { toolCallId: string };
 
-const toolIdentity = (rawToolName: string) => {
-  const toolName = normalizeEvidenceToolName(rawToolName);
-  return {
-    toolName,
-    artifact: rawToolName !== toolName ? { rawToolName } : undefined,
-  };
+type ToolState = {
+  part: ToolPart;
+  rawToolName?: string;
+  input?: unknown;
+  executionInput?: unknown;
+  completionOrder?: number;
 };
-
-function mergeToolPart(
-  previous: ToolPart | undefined,
-  next: ToolPart,
-): ToolPart {
-  if (!previous) return next;
-  const preserveIdentity =
-    (isEvidenceToolName(previous.toolName) &&
-      !isEvidenceToolName(next.toolName)) ||
-    (previous.toolName === next.toolName &&
-      previous.artifact !== undefined &&
-      next.artifact === undefined);
-  const { toolName, artifact } = preserveIdentity ? previous : next;
-  return { ...previous, ...next, toolName, artifact };
-}
 
 /** Overlay execution results on the assembled assistant message. */
 export class AgentTurnMessages {
-  private finished: Part[] = [];
+  private finished: (readonly Part[])[] = [];
   private partial: readonly Part[] = [];
-  private tools = new Map<string, ToolPart>();
+  private tools = new Map<string, ToolState>();
+  private executed = new Set<string>();
+  private finishedByTool = new Map<string, number>();
+  private completionOrder = 0;
   private settled = false;
+
+  private tool(id: string, rawName: string) {
+    const name = normalizeEvidenceToolName(rawName);
+    let state = this.tools.get(id);
+    if (!state) {
+      state = { part: { type: 'tool-call', toolCallId: id, toolName: name } };
+      this.tools.set(id, state);
+    }
+    const previousName = state.part.toolName;
+    if (name !== previousName) {
+      if (isEvidenceToolName(previousName) && !isEvidenceToolName(name))
+        return state;
+      state.rawToolName = undefined;
+      state.part = { ...state.part, toolName: name };
+    }
+    if (rawName !== name) state.rawToolName = rawName;
+    return state;
+  }
+
+  private input(id: string, name: string, input: unknown, execution = false) {
+    const state = this.tool(id, name);
+    if (execution) {
+      if (isRecord(input) && isRecord(state.executionInput)) {
+        state.executionInput = { ...state.executionInput, ...input };
+      } else if (
+        input != null &&
+        (!isRecord(input) || Object.keys(input).length)
+      ) {
+        state.executionInput = input;
+      }
+    } else if (
+      input != null &&
+      (!isRecord(input) || Object.keys(input).length)
+    ) {
+      state.input = input;
+    }
+    state.part = {
+      ...state.part,
+      argsText: JSON.stringify(state.executionInput ?? state.input ?? {}),
+    };
+    return state.part;
+  }
 
   receive(event: AgentStreamEvent) {
     if (this.settled || event.type === 'turn-usage') return false;
@@ -44,16 +75,22 @@ export class AgentTurnMessages {
       case 'assistant-message': {
         const parts = event.parts.map<Part>((part) =>
           part.type === 'tool-call'
-            ? {
-                type: 'tool-call',
-                ...toolIdentity(part.toolName),
-                toolCallId: part.toolCallId,
-                argsText: JSON.stringify(part.input ?? {}),
-              }
+            ? this.input(part.toolCallId, part.toolName, part.input)
             : part,
         );
         if (event.done) {
-          this.finished.push(...parts);
+          // No message ID is exposed; a call ID anchors repeated snapshots.
+          // Do not deduplicate identical standalone prose from separate messages.
+          const anchor = parts.find(
+            (part) => part.type === 'tool-call',
+          )?.toolCallId;
+          const index = anchor ? this.finishedByTool.get(anchor) : undefined;
+          if (index === undefined) {
+            if (anchor) this.finishedByTool.set(anchor, this.finished.length);
+            this.finished.push(parts);
+          } else {
+            this.finished[index] = parts;
+          }
           this.partial = [];
         } else {
           this.partial = parts;
@@ -61,28 +98,23 @@ export class AgentTurnMessages {
         break;
       }
       case 'tool-call-started':
-        this.tools.set(
-          event.toolCallId,
-          mergeToolPart(this.tools.get(event.toolCallId), {
-            type: 'tool-call',
-            toolCallId: event.toolCallId,
-            ...toolIdentity(event.toolName),
-            argsText: JSON.stringify(event.input ?? {}),
-          }),
-        );
+        this.executed.add(event.toolCallId);
+        this.input(event.toolCallId, event.toolName, event.input, true);
         break;
-      case 'tool-call-completed':
-        this.tools.set(
-          event.toolCallId,
-          mergeToolPart(this.tools.get(event.toolCallId), {
-            type: 'tool-call',
-            toolCallId: event.toolCallId,
-            ...toolIdentity(event.toolName),
-            result: event.output ?? null,
-            isError: event.isError,
-          }),
-        );
+      case 'tool-call-completed': {
+        this.executed.add(event.toolCallId);
+        const state = this.tool(event.toolCallId, event.toolName);
+        const result = event.output ?? null;
+        if (
+          state.completionOrder !== undefined &&
+          state.part.isError === event.isError &&
+          (result === null || equalJsonData(state.part.result, result))
+        )
+          break;
+        state.part = { ...state.part, result, isError: event.isError };
+        state.completionOrder = ++this.completionOrder;
         break;
+      }
       case 'agent-error':
         this.partial = [];
         break;
@@ -94,17 +126,35 @@ export class AgentTurnMessages {
   }
 
   content(): readonly Part[] {
+    const parts: Part[] = [];
     const seen = new Set<string>();
-    const parts = [...this.finished, ...this.partial].map((part) => {
-      if (part.type !== 'tool-call' || !part.toolCallId) return part;
-      seen.add(part.toolCallId);
-      const tool = this.tools.get(part.toolCallId);
-      return tool
-        ? mergeToolPart({ ...part, toolCallId: part.toolCallId }, tool)
-        : part;
-    });
+    const appendTool = (id: string) => {
+      if (seen.has(id)) return;
+      seen.add(id);
+      const { part, rawToolName, completionOrder } = this.tools.get(id)!;
+      parts.push(
+        rawToolName !== undefined || completionOrder !== undefined
+          ? {
+              ...part,
+              artifact: {
+                ...(rawToolName !== undefined && { rawToolName }),
+                ...(completionOrder !== undefined && { completionOrder }),
+              },
+            }
+          : part,
+      );
+    };
+    const appendSnapshot = (snapshot: readonly Part[]) => {
+      for (const part of snapshot) {
+        if (part.type === 'tool-call' && part.toolCallId)
+          appendTool(part.toolCallId);
+        else parts.push(part);
+      }
+    };
+    for (const snapshot of this.finished) appendSnapshot(snapshot);
+    appendSnapshot(this.partial);
     // Extensions may report execution without a matching assistant tool part.
-    for (const [id, tool] of this.tools) if (!seen.has(id)) parts.push(tool);
+    for (const id of this.executed) appendTool(id);
     return parts;
   }
 }

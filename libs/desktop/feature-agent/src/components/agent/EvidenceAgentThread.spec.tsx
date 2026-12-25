@@ -204,6 +204,38 @@ describe('EvidenceAgentThread', () => {
     },
   );
 
+  it.each([
+    [{ unavailable: true, blockCount: 0, issues: [] }, '结果不可用'],
+    [{ unavailableSensors: ['check_fm'], issues: [] }, '结果不可用'],
+    [{ passed: false, issues: [] }, '结果不可用'],
+    [
+      { blockCount: 18, issues: [{ severity: 'block', message: '缺少凭证' }] },
+      '18 项阻塞',
+    ],
+  ] as const)(
+    'does not equate a partial sensor result with passing checks: %s',
+    async (result, label) => {
+      render(
+        <EvidenceAgentThread
+          conversation={toolConversation([
+            {
+              type: 'tool-call',
+              toolCallId: 'check',
+              toolName: 'run_sensors',
+              args: {},
+              result,
+            },
+          ])}
+        />,
+      );
+      expect(
+        await screen.findByRole('button', {
+          name: '业务一致性检查 · ' + label,
+          expanded: true,
+        }),
+      ).toBeVisible();
+    },
+  );
   it('keeps a running tool visible and lets the user collapse its failure', async () => {
     const tool = {
       type: 'tool-call',
@@ -306,7 +338,7 @@ describe('EvidenceAgentThread', () => {
     ).toHaveAttribute('data-status', 'cancelled');
   });
 
-  it('describes the latest unfinished action and shows its step in a running group', () => {
+  it('describes the current action without mistaking tool order for story steps', () => {
     render(
       <EvidenceAgentThread
         conversation={{
@@ -344,7 +376,7 @@ describe('EvidenceAgentThread', () => {
     );
     expect(
       screen.getByRole('button', {
-        name: '正在保存故事演练…（第 3 步）',
+        name: '正在保存故事演练…',
         expanded: true,
       }),
     ).toBeVisible();

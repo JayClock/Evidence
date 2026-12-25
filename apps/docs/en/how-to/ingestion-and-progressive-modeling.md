@@ -17,6 +17,10 @@ covers:
 
 Paste a rough description, contract clauses, or a service blueprint on the Evidence Modeling home screen. You can also drop a Markdown, TXT, or DOCX file. Start AI Drafting opens a local draft workspace and begins modeling. With no assistant configured, Open Draft brings the source into the editor to send after setup.
 
+The conversation shows the current modeling action and any recorded rationale. Expand **建模过程** for the decisions in this turn or **技术详情** for tool calls. After collapsing the conversation, click the summary above the input to return. Choose **去审阅** to inspect an open question without accepting it.
+
+A saved change has not necessarily passed checks. An offline replay applies only to stories completed in that revision, not to live HTTP acceptance. **业务状态变化** compares observed values for the same field on the same business object across a step. It is not a diff of edits to the model.
+
 ## Review the first draft in the script view
 
 A business description is enough to start. The assistant models the mainline with roles and records, then composes a Journey when multiple stages or parties hand work off to one another. Simulated dates, amounts, and other values make the steps concrete. Narration explains who acted, what record they produced, and how it connects to earlier steps. Ask to discuss before making edits for a read-only turn.

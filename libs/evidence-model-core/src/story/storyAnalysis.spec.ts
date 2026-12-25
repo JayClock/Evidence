@@ -9,6 +9,7 @@ import {
   createStoryIndex,
   projectModelStories,
   type FlowReadinessInput,
+  type StoryStateChangeObservation,
 } from '../index.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 
@@ -89,6 +90,82 @@ it('merges the legacy readiness findings into a real receipt without rebuilding 
   expect(
     applyStoryAnalysis(projection, { ...analysis, flowId: 'other-flow' }),
   ).toBe(projection);
+});
+
+it('keeps replay values scoped to the exact receipt and object instance, without filling gaps', async () => {
+  const model = await fixture('acceptance/procurement');
+  const index = createStoryIndex(model);
+  const { flow, projection } = index.read('payment');
+  const [signing, request, confirmation] = flow.steps;
+  const quantity = model.entities
+    .find(({ id }) => id === request!.entityId)!
+    .attributes!.find(({ name }) => name === 'quantity')!;
+  quantity.meaning = '库存按件计量';
+  const observation: StoryStateChangeObservation = {
+    entityRef: request!.entityId,
+    instanceId: 'stock-a',
+    field: 'quantity',
+    before: 120,
+    after: 180,
+    source: {
+      kind: 'capability-observation',
+      stepRef: confirmation!.ref,
+      roleRef: 'warehouse',
+      operation: 'post_receipt',
+      instanceIdOutput: 'stock_id',
+      beforeOutput: 'prior_quantity',
+      afterOutput: 'next_quantity',
+    },
+  };
+  const evidence: StoryStateChangeObservation[] = [
+    observation,
+    { ...observation, instanceId: 'stock-b', before: 100, after: 0 },
+    { ...observation, instanceId: 'unchanged', after: 120 },
+    { ...observation, instanceId: 'missing', before: undefined },
+    { ...observation, instanceId: '' },
+    {
+      ...observation,
+      instanceId: 'other-step',
+      source: { ...observation.source, stepRef: signing!.ref },
+    },
+    { ...observation, instanceId: 'conflict' },
+    { ...observation, instanceId: 'conflict', after: 160 },
+  ];
+  const readiness: FlowReadinessInput = {
+    ...paymentReadiness,
+    steps: [
+      {
+        stepSequence: 1,
+        stepKey: signing!.ref,
+        status: 'compiled',
+        ownGaps: [],
+        stateChanges: [observation],
+      },
+      {
+        stepSequence: 3,
+        stepKey: confirmation!.ref,
+        status: 'compiled',
+        ownGaps: [],
+        stateChanges: evidence,
+      },
+    ],
+  };
+  const analysis = analyzeStoryFlows(model, [readiness], index).find(
+    ({ flowId }) => flowId === flow.flowId,
+  )!;
+  const { scenes } = applyStoryAnalysis(projection, analysis);
+  expect(scenes[0]?.documentCard).not.toHaveProperty('businessChanges');
+  expect(scenes[1]?.documentCard).not.toHaveProperty('businessChanges');
+  expect(scenes[2]?.documentCard.businessChanges).toMatchObject([
+    { instanceId: 'stock-a', before: 120, after: 180 },
+    {
+      instanceId: 'stock-b',
+      before: 100,
+      after: 0,
+      afterLabel: '0 件',
+      unit: '件',
+    },
+  ]);
 });
 
 it('ignores compiler readiness in a readably invalid draft', async () => {

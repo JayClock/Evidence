@@ -54,6 +54,7 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定�
 ### 角色能力契约（`capabilities`）与高阶语义
 
 - **边界能力契约**：`role.domain` 与 `role.third_party` 可声明 `capabilities` 数组，每项包含操作名 `name`、`label`、`description`、`inputs`、`outputs`（至少一项），以及可选的 `errors`（`code`、`label`、`httpStatus: 409 | 422 | 502 | 503`、`retryable`）和 `idempotency`（`none` / `natural-key` / `idempotency-key`）。交付时会为第三方能力补齐未声明的可重试 `502`/`503` 响应；幂等模式省略或为 `none` 时，运行时会向能力提供方传入生成的幂等键。源模型不变。
+- **离线演练中的业务状态变化**：能力操作可选填 `storyStateChanges`，每条绑定使用 `entityRef`（业务对象 UUID）、`field`（目标字段名）和同一次操作的三个不同输出名：`instanceIdOutput` 为该实例的 `id` 类型输出，`beforeOutput`、`afterOutput` 与目标字段同类型。通过凭证属性的 `capability-output` 绑定这三个输出，并在故事步骤的 `values` 提供能力观测样本。只有三项样本齐备且值发生变化时，桌面端才显示这一行；这是离线示例，不代表真实 HTTP 验收。
 - **渠道入口**：唯一一条 `targetCardinality: { "min": 1, "max": 1 }` 的主要 `references` 边把入口挂到领域参与者详情下。`entryPlacement: "top_level"` 可保持顶层入口。多个或可重复的标的物使用顶层入口，实例 ID 放在请求体中。纯服务入口可声明 `subjectMatter: "service"`。
 - **渠道协商与签约**。同一 `pre_contract` 内，后续 `rfp` 或 `proposal` 引用上一轮不同类型的凭证，引用不能成环。只有没有后续协商响应的终局 `proposal` 才能通过 `signs` 创建合同。`rfp` 即使处于最后一轮也不能签约。调用方在签约时按值提交约定条款。
 - **异步受理与第三方回调**：仅 `fulfillment_request` 可设 `asyncAcceptance: true`（POST 返回 `202 Accepted`，后续由请求 GET 暴露 `ev:result` 供轮询）；`fulfillment_confirmation` 可通过 `callbackRoleRefs` 授权同一上下文内的 `role.third_party` 执行回调写入。

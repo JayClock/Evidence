@@ -1,3 +1,5 @@
+import type { StoryStateChangeObservation } from './types.js';
+
 export type FlowGapKind =
   | 'missing_role'
   | 'missing_confirmation'
@@ -46,7 +48,9 @@ export interface FlowReadinessInput {
   readonly modelingReadyPrefixLength: number;
   readonly steps: readonly {
     readonly stepSequence: number;
+    readonly stepKey?: string;
     readonly status: FlowStepStatus;
+    readonly stateChanges?: readonly StoryStateChangeObservation[];
     readonly ownGaps: readonly {
       readonly kind: string;
       readonly category: FlowGapCategory;

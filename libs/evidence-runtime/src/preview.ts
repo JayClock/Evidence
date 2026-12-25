@@ -70,6 +70,7 @@ export async function previewDelivery(
       execution: { auth: delivery.auth, acceptance },
       readinessOnly: true,
       isolatePrefixes: true,
+      includeStoryStateChanges: true,
     },
   );
   if (signal) await setImmediate(undefined, { signal });

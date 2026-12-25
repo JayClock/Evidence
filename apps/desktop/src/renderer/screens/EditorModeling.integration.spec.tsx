@@ -1171,62 +1171,140 @@ describe('Editor modeling and patch review', () => {
     expect(inline.getByRole('article', { name: dispute.title })).toBeVisible();
   });
 
-  it('opens the exact decision from the project inbox', async () => {
-    const document = createDesktopStoryFixture();
-    const alternate = structuredClone(document.stories[0]!);
-    alternate.id = 'alternate-procurement';
-    alternate.title = '另一条采购履约流';
-    document.stories.push(alternate);
-    const step = alternate.steps[1]!;
-    document.assumptions = [
-      {
-        type: 'assumption',
-        id: 'assumption.alternate-deadline',
-        category: 'deadline_and_breach',
-        status: 'ai_assumed',
-        impact: 'high',
-        summary: '约定周五交付',
-        rationale: '材料未明确交付日。',
-        currentChoice: '周五交付',
-        alternatives: [
-          { id: 'monday', label: '周一交付', businessEffect: '延长履约窗口。' },
-        ],
-        targetRefs: [{ storyId: alternate.id, stepId: step.id }],
-      },
-    ];
-    const api = readyProject(document);
-    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
-      async (input) => ({
-        success: true,
-        analysis: await livePreviewOf({
-          ...api.agentMock.liveModel()!,
-          ...input,
+  it.each(['inbox', 'conversation'])(
+    'opens the exact decision from the project %s',
+    async (origin) => {
+      const document = createDesktopStoryFixture();
+      const alternate = structuredClone(document.stories[0]!);
+      alternate.id = 'alternate-procurement';
+      alternate.title = '另一条采购履约流';
+      document.stories.push(alternate);
+      const step = alternate.steps[1]!;
+      document.assumptions = [
+        {
+          type: 'assumption',
+          id: 'assumption.alternate-deadline',
+          category: 'deadline_and_breach',
+          status: 'ai_assumed',
+          impact: 'high',
+          summary: '约定周五交付',
+          rationale: '材料未明确交付日。',
+          currentChoice: '周五交付',
+          alternatives: [
+            {
+              id: 'monday',
+              label: '周一交付',
+              businessEffect: '延长履约窗口。',
+            },
+          ],
+          targetRefs: [{ storyId: alternate.id, stepId: step.id }],
+        },
+      ];
+      const api = readyProject(document);
+      vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+        async (input) => ({
+          success: true,
+          analysis: await livePreviewOf({
+            ...api.agentMock.liveModel()!,
+            ...input,
+          }),
         }),
-      }),
-    );
-    render(<EditorScreen rootPath="/models/procurement" />);
-    await readyCanvas();
-    const inbox = within(
-      await screen.findByRole('region', { name: '待确认收件箱' }),
-    );
-    fireEvent.click(inbox.getByRole('button', { name: /约定周五交付/ }));
-    const review = within(screen.getByRole('region', { name: '业务故事' }));
-    const card = (
-      await review.findByRole('heading', { name: '约定周五交付' })
-    ).closest('article')!;
-    await waitFor(() => expect(card).toHaveFocus());
-    expect(card.closest('[data-story-step]')).toHaveAttribute(
-      'aria-current',
-      'step',
-    );
+      );
+      render(<EditorScreen rootPath="/models/procurement" />);
+      await readyCanvas();
+      const inbox = within(
+        await screen.findByRole('region', { name: '待确认收件箱' }),
+      );
+      if (origin === 'inbox') {
+        fireEvent.click(inbox.getByRole('button', { name: /约定周五交付/ }));
+      } else {
+        const call = { toolName: 'upsert_stories', toolCallId: 'receipt' };
+        api.agent.prompt = async (input) => {
+          api.calls.prompt.push(input);
+          const revision = api.agentMock.liveModel()!.revision;
+          return {
+            success: true,
+            events: [
+              {
+                type: 'tool-call-started',
+                ...call,
+                input: {
+                  stories: [
+                    {
+                      kind: 'fulfillment',
+                      storyId: alternate.id,
+                      steps: { upsert: [step] },
+                    },
+                  ],
+                },
+              },
+              {
+                type: 'tool-call-completed',
+                ...call,
+                isError: false,
+                output: {
+                  saveStatus: 'saved',
+                  checkStatus: 'no-blockers',
+                  revision,
+                  pendingReview: {
+                    assumptions: [
+                      {
+                        id: 'assumption.alternate-deadline',
+                        topic: '约定周五交付',
+                        currentChoice: '周五交付',
+                      },
+                    ],
+                    disputes: [],
+                  },
+                },
+              },
+              { type: 'agent-settled', aborted: false },
+            ],
+          };
+        };
+        const input = screen.getByRole('textbox', { name: '业务场景' });
+        fireEvent.change(input, { target: { value: '核对交付请求' } });
+        fireEvent.keyDown(input, { key: 'Enter' });
+        const activity = within(
+          await screen.findByRole('region', { name: '建模进展' }),
+        );
+        fireEvent.click(activity.getByText(/建模过程 ·/));
+        expect(activity.getByText(/发起「交付请求」/)).toBeVisible();
+        fireEvent.click(activity.getByRole('button', { name: '定位步骤' }));
+        const script = await screen.findByRole('region', { name: '业务故事' });
+        await waitFor(() =>
+          expect(
+            script.querySelector('[aria-current="step"][data-story-step-key]'),
+          ).toHaveAttribute(
+            'data-story-step-key',
+            alternate.id + '#' + step.id,
+          ),
+        );
+        fireEvent.click(screen.getByRole('button', { name: /展开建模进展/ }));
+        fireEvent.click(
+          await activity.findByRole('button', { name: '去审阅' }),
+        );
+        expect(api.calls.prompt).toHaveLength(1);
+        expect(api.calls.persistence).toHaveLength(0);
+      }
+      const review = within(screen.getByRole('region', { name: '业务故事' }));
+      const card = (
+        await review.findByRole('heading', { name: '约定周五交付' })
+      ).closest('article')!;
+      await waitFor(() => expect(card).toHaveFocus());
+      expect(card.closest('[data-story-step]')).toHaveAttribute(
+        'aria-current',
+        'step',
+      );
 
-    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    expect(
-      await within(
-        card.closest('[data-story-step]') as HTMLElement,
-      ).findByLabelText('工程契约 X 光'),
-    ).toBeVisible();
-  });
+      fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+      expect(
+        await within(
+          card.closest('[data-story-step]') as HTMLElement,
+        ).findByLabelText('工程契约 X 光'),
+      ).toBeVisible();
+    },
+  );
 
   it('opens a generated script, applies a batch of review comments, and exposes the story in delivery', async () => {
     const document = createProcurementModel();
@@ -1815,6 +1893,96 @@ describe('Editor modeling and patch review', () => {
         .filter((button) => button.hasAttribute('data-story-step-toggle')),
     ).toHaveLength(root.steps.length - 1);
     expect(api.calls.persistence).toHaveLength(2);
+  });
+
+  it('keeps the current story during a new draft and opens the other story only from its receipt', async () => {
+    const document = createDesktopStoryFixture();
+    const original = document.stories[0]!;
+    const story = {
+      ...structuredClone(original),
+      id: 'second-procurement',
+      title: '补充采购',
+    };
+    for (const step of story.steps)
+      step.basedOn = step.basedOn.map((ref) =>
+        ref.replace(original.id + '#', story.id + '#'),
+      );
+    const api = readyProject(document);
+    const finish = deferred<void>();
+    const args = { stories: [{ kind: 'fulfillment', story }] } as const;
+    api.agent.prompt = async (input) => {
+      api.calls.prompt.push(input);
+      const call = { toolName: 'upsert_stories', toolCallId: 'add-story' };
+      api.agentMock.emitEvent(
+        { type: 'tool-call-started', ...call, input: args },
+        input,
+      );
+      await finish.promise;
+      api.agentMock.commitPatch(
+        commandPatch(document, {
+          operator: 'upsert_stories',
+          input: { stories: [{ kind: 'fulfillment', story }] },
+        }),
+        undefined,
+        input.turnId,
+      );
+      const revision = api.agentMock.liveModel()!.revision;
+      return {
+        success: true,
+        events: [
+          { type: 'tool-call-started', ...call, input: args },
+          {
+            type: 'tool-call-completed',
+            ...call,
+            isError: false,
+            output: {
+              saveStatus: 'saved',
+              checkStatus: 'no-blockers',
+              revision,
+              rehearsals: [
+                {
+                  storyId: story.id,
+                  documentRevision: revision,
+                  totalSteps: story.steps.length,
+                  kind: 'offline-replay',
+                },
+              ],
+            },
+          },
+          { type: 'agent-settled', aborted: false },
+        ],
+      };
+    };
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const script = within(
+      await screen.findByRole('region', { name: '业务故事' }),
+    );
+    await script.findByRole('heading', { name: original.title });
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    fireEvent.change(input, { target: { value: '再起草一条采购故事' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    const dock = within(
+      await screen.findByRole('region', { name: '画布 AI 对话' }),
+    );
+    await dock.findByRole('region', { name: '建模进展' });
+    fireEvent.click(screen.getByRole('button', { name: '收起对话' }));
+    const compact = await screen.findByRole('button', { name: /展开建模进展/ });
+    await act(async () => finish.resolve());
+    await waitFor(() => expect(compact).toHaveTextContent(story.title));
+    await waitFor(() => expect(compact).toHaveTextContent('已保存'));
+    expect(script.getByRole('heading', { name: original.title })).toBeVisible();
+    fireEvent.click(compact);
+    const progress = within(
+      await dock.findByRole('region', { name: '建模进展' }),
+    );
+    expect(progress.getByText(/已完成离线回放/)).toBeVisible();
+    fireEvent.click(progress.getByRole('button', { name: '查看故事' }));
+    expect(
+      await script.findByRole('heading', { name: story.title }),
+    ).toBeVisible();
+    expect(api.calls.prompt).toHaveLength(1);
+    expect(api.calls.persistence).toHaveLength(1);
   });
 
   it('persists writes during the turn and keeps one checkpoint for undo', async () => {

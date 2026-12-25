@@ -1840,6 +1840,46 @@
                   "natural-key",
                   "idempotency-key"
                 ]
+              },
+              "storyStateChanges": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "entityRef": {
+                      "type": "string",
+                      "minLength": 36,
+                      "maxLength": 36,
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                    },
+                    "instanceIdOutput": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                    },
+                    "beforeOutput": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                    },
+                    "afterOutput": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                    }
+                  },
+                  "required": [
+                    "entityRef",
+                    "field",
+                    "instanceIdOutput",
+                    "beforeOutput",
+                    "afterOutput"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "可选演练观测绑定：三项输出分别证明同一业务对象实例的 ID、该字段的变化前值与变化后值。不根据余额公式或字段名称补值。"
               }
             },
             "required": [

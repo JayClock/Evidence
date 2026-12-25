@@ -219,6 +219,7 @@ export {
   storyCapabilitySource,
   copyObservedCapabilityAliases,
   validateStoryStepValues,
+  isStoryValueOfType,
   type StoryStepInput,
   type StoryStepObservation,
   type StoryStepValueIssue,

@@ -32,6 +32,42 @@ export interface DocumentCardField {
   readonly explanation?: string;
 }
 
+export type StoryStateChangeSource =
+  | {
+      readonly kind: 'capability-observation';
+      readonly stepRef: string;
+      readonly roleRef: string;
+      readonly operation: string;
+      readonly instanceIdOutput: string;
+      readonly beforeOutput: string;
+      readonly afterOutput: string;
+    }
+  | {
+      readonly kind: 'offline-lifecycle';
+      readonly stepRef: string;
+      readonly requestStepRef: string;
+      readonly event: 'on_emit' | 'on_deadline';
+      readonly ruleRefs: readonly string[];
+    };
+
+/** Exact same-instance values from the offline story replay, not an edit diff. */
+export interface StoryStateChangeObservation {
+  readonly entityRef: string;
+  readonly instanceId: string;
+  readonly field: string;
+  readonly before: unknown;
+  readonly after: unknown;
+  readonly source: StoryStateChangeSource;
+}
+
+export interface StoryBusinessChange extends StoryStateChangeObservation {
+  readonly entityLabel: string;
+  readonly fieldLabel: string;
+  readonly beforeLabel: string;
+  readonly afterLabel: string;
+  readonly unit?: string;
+}
+
 export interface StoryDocumentCard {
   readonly title: string;
   readonly calculation?: string;
@@ -41,6 +77,7 @@ export interface StoryDocumentCard {
   readonly submittedBy?: string;
   readonly submittedFields: readonly DocumentCardField[];
   readonly systemFields: readonly DocumentCardField[];
+  readonly businessChanges?: readonly StoryBusinessChange[];
 }
 
 export interface StoryPartyRef {
