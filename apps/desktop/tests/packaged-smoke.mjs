@@ -26,6 +26,7 @@ import {
   checkDirectOrder,
   checkTouchTargets,
   openChainCommand,
+  resizeWorkbench,
 } from './workbench-layout.mjs';
 import {
   checkDeliveryFocus,
@@ -402,12 +403,6 @@ function checkpoint(stage) {
 }
 
 async function run() {
-  if (!runtimeOnly)
-    await cp(source, bundle, {
-      recursive: true,
-      verbatimSymlinks: true,
-      mode: constants.COPYFILE_FICLONE,
-    });
   const buildId = await verifyHost(
     path.join(resources, 'cli-host'),
     platform,
@@ -552,6 +547,8 @@ async function run() {
       .getByRole('button', { name: '打开工作台：Smoke procurement' })
       .click(),
   ]);
+  // The following assertions exercise the docked layout even on small CI displays.
+  await resizeWorkbench(editor, 1440, 900);
   await editor.locator('[data-node-id]').first().waitFor();
   await editor.locator('svg path[d]').first().waitFor({ state: 'attached' });
   console.log(
@@ -1240,6 +1237,13 @@ async function run() {
 }
 
 try {
+  // Copying the installed tree on Windows can consume most of the UI test budget.
+  if (!runtimeOnly)
+    await cp(source, bundle, {
+      recursive: true,
+      verbatimSymlinks: true,
+      mode: constants.COPYFILE_FICLONE,
+    });
   // Motion checks also exercise both preferences and every viewport width.
   await until(run(), motionOnly ? 180_000 : 120_000, 'packaged smoke');
 } catch (error) {
