@@ -59,6 +59,11 @@
     "generate-schemas": {
       "cache": false,
       "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/libs/evidence-schema/scripts/generate-schemas.mjs"
+      ],
       "outputs": ["{projectRoot}/schemas"]
     },
     "test": {
@@ -71,6 +76,7 @@
       ]
     }
   },
+  "affected": { "legacy": false },
   "release": {
     "groups": {
       "cli": {

@@ -39,8 +39,10 @@
       "test": {
         "inputs": [
           "...",
-          "{workspaceRoot}/apps/docs/{,en/}reference/mcp-tools.md",
-          "{workspaceRoot}/apps/docs/{,en/}how-to/ai-and-mcp.md",
+          "{workspaceRoot}/apps/docs/reference/mcp-tools.md",
+          "{workspaceRoot}/apps/docs/en/reference/mcp-tools.md",
+          "{workspaceRoot}/apps/docs/how-to/ai-and-mcp.md",
+          "{workspaceRoot}/apps/docs/en/how-to/ai-and-mcp.md",
           "{workspaceRoot}/libs/evidence-agent/src/prompts/*.ts"
         ]
       }
