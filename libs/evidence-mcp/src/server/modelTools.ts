@@ -36,6 +36,12 @@ import {
   storyInspectionParameters,
 } from './modelQueries.js';
 import {
+  projectWriteOutcome,
+  writtenStoryIds,
+  type ModelWriteReceipt,
+  type ReceiptSensorResult,
+} from '../writeOutcomes.js';
+import {
   flowRenamePreviewTool,
   previewFlowRenameToolName,
 } from './flowRenameTool.js';
@@ -96,20 +102,13 @@ const MODEL_READ_ANNOTATIONS = {
 
 export interface ModelToolPorts {
   loadDocument: () => Promise<DomainModelDocument>;
-  readSensorBlockers?: () => Promise<{
-    blockCount: number;
-    issues: readonly unknown[];
-    unavailable?: boolean;
-    documentRevision?: number;
-    storyRehearsals?: readonly {
-      storyId: string;
-      compiledPrefixLength: number;
-      totalSteps: number;
-    }[];
-  }>;
-  commitOperator: (
-    request: ModelPatchRequest,
-  ) => Promise<ModelPatchResult & { revision?: number }>;
+  readSensorBlockers?: (receiptId?: string) => Promise<ReceiptSensorResult>;
+  commitOperator: (request: ModelPatchRequest) => Promise<
+    ModelPatchResult & {
+      revision?: number;
+      receipt?: ModelWriteReceipt;
+    }
+  >;
 }
 const frontierIssue = z.object({
   code: z.literal('STORY_ACCEPTANCE_FRONTIER'),
@@ -292,25 +291,6 @@ function stepRequirementsFor(
   };
 }
 
-function writtenStoryIds(command: OperatorCommand): Set<string> {
-  if (command.operator === 'spawn_variation_story')
-    return new Set([
-      command.input.story.id,
-      ...(command.input.journey ? [command.input.journey.id] : []),
-    ]);
-  if (command.operator !== 'upsert_stories') return new Set();
-  return new Set([
-    ...(command.input.stories ?? []).flatMap((item) =>
-      item.kind === 'fulfillment'
-        ? [item.story?.id ?? item.storyId].filter(
-            (id): id is string => id !== undefined,
-          )
-        : [],
-    ),
-    ...(command.input.journeys ?? []).map(({ id }) => id),
-  ]);
-}
-
 function pendingReviewFor(document: DomainModelDocument) {
   const assumptions = (document.assumptions ?? [])
     .filter(({ status }) => status === 'ai_assumed')
@@ -490,7 +470,19 @@ export const createModelTools = (
               failure: toolFailure(def.name, result),
             };
           }
-          const { operatorResult, ...commit } = result;
+          const { operatorResult, receipt, ...commit } = result;
+          const changed = commit.appliedCommands.length > 0;
+          const save: ModelWriteReceipt = {
+            ...(receipt ?? {
+              modelId: document.manifest.id,
+              operator: command.operator,
+              submittedRevision: commit.revision ?? null,
+              targetStoryIds: changed ? writtenStoryIds(command) : [],
+            }),
+            saveStatus: changed
+              ? (receipt?.saveStatus ?? 'saved')
+              : 'unchanged',
+          };
           const growth =
             def.name === 'grow_contract' || def.name === 'grow_fulfillment';
           const anchor =
@@ -500,14 +492,19 @@ export const createModelTools = (
           const storyWrite =
             def.name === 'upsert_stories' ||
             def.name === 'spawn_variation_story';
+          const check = async (): Promise<ReceiptSensorResult | undefined> => {
+            try {
+              const report = await ports.readSensorBlockers?.(save.receiptId);
+              return storyWrite && report && 'issues' in report
+                ? withRehearsalHints(report, document)
+                : report;
+            } catch {
+              return { unavailableReason: 'check-error' };
+            }
+          };
           const [sensorBlockers, stepRequirements, pendingReview] =
             await Promise.all([
-              ports
-                .readSensorBlockers?.()
-                .then((report) =>
-                  storyWrite ? withRehearsalHints(report, document) : report,
-                )
-                .catch(() => ({ unavailable: true })),
+              check(),
               anchor || (growth && commit.createdIds.length)
                 ? ports
                     .loadDocument()
@@ -526,60 +523,10 @@ export const createModelTools = (
                     .catch(() => undefined)
                 : undefined,
             ]);
-          const report =
-            sensorBlockers && 'blockCount' in sensorBlockers
-              ? sensorBlockers
-              : undefined;
-          const stale =
-            report?.documentRevision !== undefined &&
-            report.documentRevision !== commit.revision;
-          const checkStatus =
-            stale || !report
-              ? 'unavailable'
-              : report.blockCount > 0
-                ? 'blocked'
-                : report.unavailable
-                  ? 'unavailable'
-                  : 'no-blockers';
-          const ids = writtenStoryIds(command);
-          const rehearsals =
-            commit.revision === undefined ||
-            report?.documentRevision !== commit.revision ||
-            report.unavailable ||
-            checkStatus !== 'no-blockers'
-              ? []
-              : (report.storyRehearsals ?? []).flatMap(
-                  ({ storyId, compiledPrefixLength, totalSteps }) =>
-                    ids.has(storyId) &&
-                    totalSteps > 0 &&
-                    compiledPrefixLength === totalSteps
-                      ? [
-                          {
-                            storyId,
-                            totalSteps,
-                            documentRevision: commit.revision,
-                            kind: 'offline-replay',
-                          },
-                        ]
-                      : [],
-                );
           const value = {
             ...operatorResult,
             ...commit,
-            saveStatus: 'saved',
-            checkStatus,
-            ...(sensorBlockers && {
-              sensorBlockers: stale
-                ? { unavailable: true }
-                : report
-                  ? {
-                      blockCount: report.blockCount,
-                      issues: report.issues,
-                      ...(report.unavailable && { unavailable: true }),
-                    }
-                  : sensorBlockers,
-            }),
-            ...(rehearsals.length && { rehearsals }),
+            ...projectWriteOutcome(save, 'post-save', sensorBlockers),
             ...(def.name === 'grow_contract' && {
               fulfillmentHint:
                 '从 fulfillmentRefs 选取同组 partyRoleRefs，按 contractContextRef 分组，每组一次 grow_fulfillment。独立请求放入 fulfillmentPairs，违约处置放入同级 breachOutcomes。请求与确认由双方分别负责。fulfillmentAction 仅填请求，callbackRoleRefs 仅供第三方回调。completionRule 默认绑定 request 和集合 confirmations。使用单条确认别名时声明完整 bindings，ref 指向确认 key。确认之间的 tracesTo 会形成确认链，独立义务的前置核验用规则绑定同笔上游凭证。' +

@@ -153,7 +153,7 @@ export const runNativeSensors = async (
       apiSummary: api.summary,
       ...(input.now === undefined ? {} : { now: input.now }),
     });
-  } catch (error) {
+  } catch {
     report = finalizeSensorReport({
       ...baseReport,
       issues: [
@@ -163,7 +163,7 @@ export const runNativeSensors = async (
           source: 'audit_api',
           severity: 'block',
           code: 'SENSOR_UNAVAILABLE',
-          message: `API 分析不可用: ${error instanceof Error ? error.message : String(error)}`,
+          message: 'API 分析未能完成，请重新运行检查。',
         },
       ],
       unavailableSensors: [...baseReport.unavailableSensors, 'audit_api'],

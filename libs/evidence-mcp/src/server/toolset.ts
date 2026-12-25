@@ -21,7 +21,11 @@ import {
 } from './batchPreflightTool.js';
 import { createModelTools, MODEL_TOOL_NAMES } from './modelTools.js';
 
-import type { EvidenceMcpAppClient } from '../types.js';
+import type { EvidenceMcpAppClient, McpDiagnosticResult } from '../types.js';
+import {
+  projectWriteOutcome,
+  type ReceiptSensorResult,
+} from '../writeOutcomes.js';
 
 const READ_ONLY: ToolAnnotations = {
   readOnlyHint: true,
@@ -224,49 +228,64 @@ async function resolveReadRef(client: EvidenceMcpAppClient, ref: string) {
   return resolveEntityInDraft(document, ref).id;
 }
 
-async function readSensorBlockers(client: EvidenceMcpAppClient) {
-  const { value } = await client.readModelDiagnostics({
-    method: 'run_sensors',
+const reportRevision = z.object({
+  documentRevision: z.number().int().nonnegative().optional(),
+});
+const sensorReport = reportRevision.extend({
+  unavailableSensors: z.array(z.string()).optional(),
+  storyRehearsals: z.unknown().optional(),
+  issues: z.array(
+    z.object({
+      severity: z.string(),
+      code: z.string(),
+      message: z.string(),
+      targetNodeId: z.string().optional(),
+      contextRef: z.string().optional(),
+    }),
+  ),
+});
+const replayEvidence = z.object({
+  storyId: z.string().min(1),
+  compiledPrefixLength: z.number().int().nonnegative(),
+  totalSteps: z.number().int().positive(),
+});
+
+function inspectReceiptReport(
+  { value, receipt, receiptUnavailable }: McpDiagnosticResult,
+  receiptId?: string,
+): ReceiptSensorResult {
+  if (receiptUnavailable)
+    return {
+      unavailableReason: receiptUnavailable,
+      documentRevision: reportRevision.safeParse(value).data?.documentRevision,
+    };
+  if (receiptId !== undefined && receipt?.receiptId !== receiptId)
+    return { unavailableReason: 'receipt-not-found' };
+  if (value == null) return { unavailableReason: 'missing-report' };
+  const parsed = sensorReport.safeParse(value);
+  if (!parsed.success)
+    return {
+      unavailableReason: 'invalid-report',
+      documentRevision: reportRevision.safeParse(value).data?.documentRevision,
+    };
+  const report = parsed.data;
+  let unavailable = Boolean(report.unavailableSensors?.length);
+  const blockers = report.issues.filter(({ severity, code }) => {
+    if (code === 'SENSOR_UNAVAILABLE') {
+      unavailable = true;
+      return false;
+    }
+    return severity === 'block';
   });
-  const report = z
-    .object({
-      documentRevision: z.number().int().optional(),
-      unavailableSensors: z.array(z.string()).optional(),
-      storyRehearsals: z
-        .array(
-          z.object({
-            storyId: z.string(),
-            compiledPrefixLength: z.number().int().nonnegative(),
-            totalSteps: z.number().int().nonnegative(),
-          }),
-        )
-        .optional(),
-      issues: z.array(
-        z.object({
-          severity: z.string(),
-          code: z.string(),
-          message: z.string(),
-          targetNodeId: z.string().optional(),
-          contextRef: z.string().optional(),
-        }),
-      ),
-    })
-    .parse(value);
-  const blockers = report.issues.filter(({ severity }) => severity === 'block');
-  const revision = report.documentRevision;
-  const current =
-    revision === undefined
-      ? undefined
-      : (await client.getAppState()).activeProject?.documentRevision;
-  if (revision !== undefined && current !== revision)
-    return { unavailable: true as const, blockCount: 0, issues: [] };
   return {
-    ...(revision !== undefined &&
-      current === revision && {
-        documentRevision: revision,
-        storyRehearsals: report.storyRehearsals,
+    documentRevision: report.documentRevision,
+    ...(Array.isArray(report.storyRehearsals) && {
+      storyRehearsals: report.storyRehearsals.flatMap((item) => {
+        const found = replayEvidence.safeParse(item);
+        return found.success ? [found.data] : [];
       }),
-    ...(report.unavailableSensors?.length && { unavailable: true as const }),
+    }),
+    unavailable,
     blockCount: blockers.length,
     issues: blockers
       .slice(0, 12)
@@ -434,24 +453,50 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.runSensors,
     title: '运行质量传感器',
     description:
-      '运行一致性和关键数据传感器。检查全图时省略 scope 或传 null；检查指定范围时只传独立上下文的 UUID，不传凭证 ID。includeKeyDataDetails 为 true 时附带同一轮检查的待决项和派生明细。',
-    inputSchema: z.strictObject({
-      scope: EntityRefSchema.nullish(),
-      includeKeyDataDetails: z.boolean().optional(),
-    }),
-    annotations: READ_ONLY,
-    run: async ({ scope, ...input }) =>
-      json(
-        (
-          await client.readModelDiagnostics({
-            method: 'run_sensors',
-            ...input,
-            ...(scope == null
-              ? {}
-              : { scope: await resolveReadRef(client, scope) }),
-          })
-        ).value,
+      '运行一致性和关键数据传感器。仅传写入返回的 receiptId 可对该写入重查，不会再次写入；使用回执返回的 agentConclusion。普通检查省略 scope 或传 null 检查全图，或传独立上下文 UUID 检查局部；includeKeyDataDetails 为 true 时附带待决项和派生明细。',
+    inputSchema: z
+      .strictObject({
+        scope: EntityRefSchema.nullish(),
+        includeKeyDataDetails: z.boolean().optional(),
+        receiptId: z.uuid().optional(),
+      })
+      .refine(
+        ({ receiptId, scope, includeKeyDataDetails }) =>
+          receiptId === undefined ||
+          (scope == null && includeKeyDataDetails === undefined),
+        '按写入回执重查时不能指定 scope 或 includeKeyDataDetails。',
       ),
+    annotations: READ_ONLY,
+    run: async ({ receiptId, scope, ...input }) => {
+      const contextId =
+        scope == null ? undefined : await resolveReadRef(client, scope);
+      try {
+        const result = await client.readModelDiagnostics({
+          method: 'run_sensors',
+          ...input,
+          ...(receiptId !== undefined && { receiptId }),
+          ...(contextId !== undefined && { scope: contextId }),
+        });
+        if (receiptId === undefined) return json(result.value);
+        const receipt =
+          result.receipt?.receiptId === receiptId ? result.receipt : undefined;
+        return json({
+          receiptId,
+          ...projectWriteOutcome(
+            receipt,
+            'recheck',
+            inspectReceiptReport(result, receiptId),
+          ),
+        });
+      } catch {
+        const result = projectWriteOutcome(undefined, 'recheck', {
+          unavailableReason: 'check-error',
+        });
+        return receiptId === undefined
+          ? { ...json(result), isError: true }
+          : json({ receiptId, ...result });
+      }
+    },
   }),
   createBatchPreflightTool(client),
   defineTool({
@@ -478,7 +523,14 @@ export const createEvidenceTools = (
     loadDocument: async () =>
       (await client.getDomainModel({ includeRules: true })).document,
     commitOperator: (request) => client.commitOperator(request),
-    readSensorBlockers: () => readSensorBlockers(client),
+    readSensorBlockers: async (receiptId) =>
+      inspectReceiptReport(
+        await client.readModelDiagnostics({
+          method: 'run_sensors',
+          ...(receiptId !== undefined && { receiptId }),
+        }),
+        receiptId,
+      ),
   }).map(
     (tool): EvidenceTool => ({
       name: tool.name,
@@ -600,5 +652,7 @@ For edits to an existing story step, steps.upsert merges values by top-level fie
 Read get_focus_context when the request depends on the current selection or review. For a read-only question about one node, answer directly if the selected object and its directly related fields, relationships or rule summaries suffice. Do not call get_domain_model in that case. If the selection is stale but the target is known, or the question genuinely needs cross-contract or global context, start with search_model_entities; use get_domain_model only when targeted reads cannot answer it. If a lookup rejects a reference, resolve it from the latest result or by business key before retrying. When a write has an explicit business key and all facts, call the typed operator directly and use its saveStatus, checkStatus and sensorBlockers rather than extra reads or rehearsals. Use upsert_entities and upsert_relationships for explicitly requested graph changes and reserve mutate_rules for targeted rule edits or counterexamples. For storyReviewFocus, review all supplied comments together. When applying story comments only, use upsert_stories steps.upsert with only the commented step IDs and changed asOf, values or narration. To check a derived or referenced value, set an output assertion in expect instead. Do not call mutate_rules or upsert_entities to clear warnings. If inline sensorBlockers report STORY_ACCEPTANCE_FRONTIER, leave it in place, explain which existing rule conflicts with the sample, and state that the business terms must be reconfirmed before delivery. Use inspect_story for existing samples, evaluate_rule_or_scenario for rule or scenario analysis, and scan_model_health for a business health review. Use get_app_state when the open project or connection needs confirmation.
 
 Use upsert_stories for the mainline and its journeys, concrete simulated values, timestamps, Chinese narration, assumptions and dispute playbacks. Follow requiredStepInputs in growth receipts. Fill requiredStepObservations in values as simulated capability outputs, never as caller inputs. Discover them before writing an example with search_model_entities if the entities already exist. If a request requires expired_at, supply it in values with a timezone; set occurrence and start clocks with asOf. Do not override derived or referenced fields in values; use expect for output assertions. In the first draft, use one short sentence per step (at most 30 Chinese characters) and record at most three unresolved choices with their business consequences. Use steps for modeled write actions (channel evidence, contracts, requests, confirmations, terminal escalation hand-offs) or local role.evidence slots. An other_evidence step is only for a terminal hand-off linked by escalation to the breached request. Trace external originals and supporting receipts via trace_evidence and field sources; use a read story for independently addressable read-only evidence. If a party issues a decision or receipt that advances fulfillment or triggers breach (such as a receipt-of-funds or no-show decision), model it as fulfillment_confirmation. Fixtures seed domain participants only; if a contract or channel has a Thing as subjectMatter, seed it in the first story's fixtures and reference its fixture ID in the consuming step's basedOn. Supply fixture values.id only when the domain object declares id as an input, using a lowercase ID (e.g. product-1) or UUID. Reuse completed evidence through prerequisites and basedOn. Technical rejections are derived by acceptance. Resolve assumptions after an explicit user decision. Use upsert_dispute_playbacks for the requested field challenge and follow recommendedOperator from get_focus_context: spawn_variation_story for a new second example, or upsert_stories to save connections for an existing comparison. After drafting or revising a mainline or adding an example, summarize the business result concisely from the latest save receipt without rerunning sensors for the summary. Explicitly state applicable effectiveness conditions and gates (such as a quote taking effect on signing or release only after the warehouse verifies the receipt), which receipt or upstream output establishes the actual amount paid, and assumptions still awaiting a decision. Preserve explicit cutoffs and charge terms (e.g. free rescheduling or cancellation at least a day ahead, daily deductions from the final payment); mark only unspecified details as undecided. Distinguish the agreed trigger event, the calculation basis used and open implementation choices. A receiving system can remain undecided even when the receipt event and deadline are fixed. When an upsert_stories receipt includes pendingReview or this turn records unresolved assumptions or disputes, explicitly say the pending terms or dispute evidence were left at the review desk (审核台). For disputes, name the claimant, cite the actual rehearsal receipt and field values, and state any rate or deduction rule in the materials, including its unit and rounding basis. Separate proved amounts from claims without evidence. A save or no blockers does not prove a rehearsal. Claim an offline replay only for a story listed in rehearsals on the current revision; each branch and the original story require their own entry. Later model edits invalidate the receipt. Never claim HTTP acceptance from it. For a variation, name the original mainline verbatim using sourceStoryTitle from focus and state whether it can still be replayed and contract fulfillment reviewed independently. Describe the added evidence and actions and whether a contract was signed. A variation ending at a proposal shows no signing in that example. After a first draft or mainline revision, end with two or three actionable business suggestions in a fenced story-suggestions block.
+
+Use the receipt's agentConclusion and replay.targets to describe the outcome. If its check.retryable is true and it supplies a receiptId, use run_sensors with that ID alone to recheck the same write, without repeating it. A failed check does not undo a save; a generic sensor report cannot establish the outcome of an earlier write.
 
 Only typed operators may write. These transactions support undo. Use get_api_topology, preview_openapi_contract or get_api_network_next_hops to inspect delivery; run exported acceptance cases on the backend with evidence test.`;

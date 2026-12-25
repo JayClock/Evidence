@@ -1,3 +1,4 @@
+import { createAcceptanceModel } from '@evidence/api/testing';
 import {
   createPaymentStory,
   createProcurementModel,
@@ -95,6 +96,52 @@ afterEach(async () => {
 });
 
 describe('createEvidenceMcpServer', () => {
+  it('returns the same target and revision when an agent rechecks the saved outcome', async () => {
+    const document = createAcceptanceModel();
+    const host = createInProcessMcpSession({
+      rootPath: '/repo',
+      modelRoot: '/repo/.evidence/model',
+      initial: { document, revision: 10 },
+    });
+    const server = createEvidenceMcpServer({ appClient: host.client });
+    const [agentTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const agent = new Client({ name: 'receipt-test', version: '0.0.1' });
+    connected = agent;
+    await agent.connect(agentTransport);
+
+    const story = { ...document.stories[0]!, title: '核对收款凭证' };
+    const saved = await agent.callTool({
+      name: TOOL_NAMES.upsert_stories,
+      arguments: { stories: [{ kind: 'fulfillment', story }] },
+    });
+    expect(saved.isError).not.toBe(true);
+    const savedContent = saved.content as { text: string }[];
+    const { receiptId } = JSON.parse(savedContent[0]!.text) as {
+      receiptId: string;
+    };
+    const rechecked = await agent.callTool({
+      name: TOOL_NAMES.runSensors,
+      arguments: { receiptId },
+    });
+    expect(rechecked.isError).not.toBe(true);
+    const recheckedContent = rechecked.content as { text: string }[];
+    expect(JSON.parse(recheckedContent[0]!.text)).toMatchObject({
+      receiptId,
+      submittedRevision: 11,
+      saveStatus: 'saved',
+      check: { stage: 'recheck', checkedRevision: 11 },
+      replay: {
+        status: 'passed',
+        targets: [{ storyId: story.id, status: 'passed' }],
+      },
+    });
+    expect(await host.client.getModelHistory({})).toMatchObject({
+      revision: 11,
+      total: 1,
+    });
+  });
   it('lists the tools with their read-only annotations', async () => {
     const server = createEvidenceMcpServer({ appClient: client() });
     const [clientTransport, serverTransport] =

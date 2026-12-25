@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   applyModelPatches,
   operatorDiagnosticOf,
@@ -47,6 +48,7 @@ import {
   type McpPatchInput,
   type McpPatchResult,
 } from '../types.js';
+import { writtenStoryIds, type ModelWriteReceipt } from '../writeOutcomes.js';
 
 export interface McpSessionSnapshot {
   readonly document: DomainModelDocument;
@@ -109,6 +111,10 @@ export function createInProcessMcpSession(options: SessionOptions) {
   let batching = false;
   let closed = false;
   const history: CommittedOperatorTransaction[] = [];
+  // Revision numbers can be reused after a review rollback. The receipt ID
+  // identifies the exact snapshot without retaining historical documents.
+  const receipts = new Map<string, ModelWriteReceipt>();
+  let currentReceiptId: string | undefined;
   const requireSnapshot = () => {
     if (!snapshot)
       throw new EvidenceMcpError('NO_ACTIVE_PROJECT', '当前画布尚未同步。');
@@ -181,6 +187,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
         }),
       );
       const changes: NonNullable<McpPatchResult['changes']>[number][] = [];
+      let receipt: ModelWriteReceipt | undefined;
       if (transaction) {
         const diff = diffDomainModels(snapshot.document, document);
         for (const [kind, items] of [
@@ -194,12 +201,25 @@ export function createInProcessMcpSession(options: SessionOptions) {
         snapshot = { ...snapshot, document, revision: snapshot.revision + 1 };
         history.push(transaction);
         report = undefined;
+        const receiptId = randomUUID();
+        currentReceiptId = receiptId;
+        receipt = Object.freeze({
+          receiptId,
+          modelId: document.manifest.id,
+          operator: request.operator,
+          submittedRevision: snapshot.revision,
+          targetStoryIds: Object.freeze(writtenStoryIds(request.command)),
+          saveStatus: batching && source === 'agent' ? 'staged' : 'saved',
+        });
+        receipts.set(receiptId, receipt);
+        if (receipts.size > 128) receipts.delete(receipts.keys().next().value!);
       }
       return {
         transaction: transaction ?? undefined,
         result: {
           success: true,
           revision: snapshot.revision,
+          ...(receipt && { receipt }),
           undoable: !!transaction,
           diagnostics,
           appliedCommands: transaction ? [transaction.operator] : [],
@@ -254,13 +274,18 @@ export function createInProcessMcpSession(options: SessionOptions) {
       signal,
     });
     const checked = captured
-      ? { ...outcome.report, documentRevision: captured.revision }
+      ? {
+          ...outcome.report,
+          documentRevision:
+            outcome.report.documentRevision ?? captured.revision,
+        }
       : outcome.report;
     if (
       !closed &&
       !signal?.aborted &&
       sequence === runSequence &&
-      snapshot === captured
+      snapshot === captured &&
+      (!captured || checked.documentRevision === captured.revision)
     ) {
       report = checked;
       if (!batching) options.publishReport?.(checked);
@@ -364,6 +389,38 @@ export function createInProcessMcpSession(options: SessionOptions) {
         signal?.throwIfAborted();
         return { value };
       }
+      if (request.method === 'run_sensors' && request.receiptId !== undefined) {
+        const { receiptId } = request;
+        const receipt = receipts.get(receiptId);
+        if (!receipt)
+          return { value: null, receiptUnavailable: 'receipt-not-found' };
+        if (receiptId !== currentReceiptId)
+          return {
+            value: null,
+            receipt,
+            receiptUnavailable: 'receipt-superseded',
+          };
+        const captured = snapshot;
+        try {
+          const { report: checked } = await runSensors(undefined, signal);
+          signal?.throwIfAborted();
+          return {
+            value: checked,
+            receipt,
+            ...(captured !== snapshot && {
+              receiptUnavailable: 'receipt-superseded',
+            }),
+          };
+        } catch {
+          signal?.throwIfAborted();
+          return {
+            value: null,
+            receipt,
+            receiptUnavailable:
+              captured === snapshot ? 'check-error' : 'receipt-superseded',
+          };
+        }
+      }
       if (request.method === 'run_sensors') {
         const outcome = await runSensors(
           request.scope ? [request.scope] : undefined,
@@ -453,6 +510,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
     beginBatch() {
       if (batching) throw new Error('已有正在写入的审阅轮次。');
       const previous = requireSnapshot();
+      const previousReceiptId = currentReceiptId;
       const previousReport = report;
       const previousLength = history.length;
       batching = true;
@@ -460,6 +518,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
         batching = false;
         if (!accepted && !closed) {
           snapshot = previous;
+          currentReceiptId = previousReceiptId;
           history.length = previousLength;
           report = previousReport;
           runSequence++;
@@ -474,6 +533,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
         ...next,
         baseDocument: snapshot?.baseDocument ?? next.baseDocument,
       });
+      currentReceiptId = undefined;
       history.length = 0;
       report = undefined;
     },
@@ -482,6 +542,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
       snapshot = undefined;
       report = undefined;
       history.length = 0;
+      receipts.clear();
     },
   };
 }

@@ -1879,6 +1879,7 @@ describe('createEvidenceTools', () => {
       const diagnostics = vi.mocked(client.readModelDiagnostics);
       diagnostics.mockResolvedValueOnce({
         value: {
+          documentRevision: 8,
           issues: [
             { severity: 'warn', code: 'WARN', message: '提示' },
             ...blockers.map((issue) => ({ severity: 'block', ...issue })),
@@ -1912,6 +1913,7 @@ describe('createEvidenceTools', () => {
     expect(JSON.parse(result.text)).toMatchObject({
       success: true,
       revision: 8,
+      check: { reasonCode: 'check-error', retryable: true },
       sensorBlockers: { unavailable: true },
     });
   });
@@ -1931,6 +1933,7 @@ describe('createEvidenceTools', () => {
     });
     vi.mocked(client.readModelDiagnostics).mockResolvedValueOnce({
       value: {
+        documentRevision: 8,
         issues: [
           { severity: 'block', code: 'MISSING_SOURCE', message: '缺少来源' },
           { severity: 'warn', code: 'WARN', message: '提示' },

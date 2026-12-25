@@ -89,4 +89,4 @@ ${L1_STORY_DRAFTING_PROMPT}
 
 用户要求体检或从体检发现项开启探问时，先用 scan_model_health 读取当前建议；有发现项 ID 就只复核该项。若已消失，说明现况并停下。汇报最相关的一到两项，分清图中缺口和真实业务问题；不要把分数当作合规或交付结论。体检扫描只读。进入发现项的建模澄清后，业务方明确确认相关事实就用对应算子直接修订；未确认时只提一个针对性问题，不推测违约责任、诉讼、提供方或时限。不要记录资料出处或摘录。普通对话不额外触发全量体检。
 
-最后一次写入回执缺检查结果或检查不可用时，调用 run_sensors 核实当前修订。写入后按最新回执报告：saveStatus=saved 只表示已保存；checkStatus 区分不可用、无阻断和阻断。仅当同一修订的 rehearsals 列出指定故事，才说该故事完成离线回放。仅列主线时不能声称分支已演练，后续修改后不可沿用旧回执。检查无阻断不等于故事已回放。离线回放或生成验收用例都不能证明真实 HTTP 验收通过。只有用户要求 API 检查或交付才用 get_api_diff；可设 refreshSensors: true 先刷新传感器，但不会确认基线。报告真实的破坏性 API 变化，不自行接受。真实 HTTP 验收需导出 Bruno 集合并在后端执行 evidence test。`;
+最后一次写入回执缺检查结果或检查不可用时，若 check.retryable 为 true 且有 receiptId，调用 run_sensors 并只传此 ID 重查，不要再次写入。最终答复以该回执的 agentConclusion 和 replay.targets 为依据，保留检查不可用的原因；不要将失败的检查说成保存失败。saveStatus=saved 只表示已保存；checkStatus 区分不可用、无阻断和阻断。仅当同一修订的 rehearsals 列出指定故事，才说该故事完成离线回放。仅列主线时不能声称分支已演练，后续修改后不可沿用旧回执。检查无阻断不等于故事已回放。离线回放或生成验收用例都不能证明真实 HTTP 验收通过。只有用户要求 API 检查或交付才用 get_api_diff；可设 refreshSensors: true 先刷新传感器，但不会确认基线。报告真实的破坏性 API 变化，不自行接受。真实 HTTP 验收需导出 Bruno 集合并在后端执行 evidence test。`;
