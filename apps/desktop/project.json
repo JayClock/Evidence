@@ -94,13 +94,49 @@
       ]
     },
     "test": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": ["test-unit", "test-host"],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/vitest.shared.mjs",
+        "{workspaceRoot}/libs/desktop/testing/vitest.setup.ts",
+        "{workspaceRoot}/libs/evidence-canvas-interaction/tests/setupRouting.ts",
+        "{workspaceRoot}/libs/evidence-model-core/tests/fixtures/**/*"
+      ],
+      "metadata": {
+        "description": "Run all desktop Vitest suites"
+      }
+    },
+    "test-unit": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [],
+      "options": {
+        "command": "vitest run --project desktop-unit",
+        "cwd": "apps/desktop"
+      },
+      "metadata": {
+        "description": "Run desktop suites that do not require the staged CLI host"
+      }
+    },
+    "test-host": {
+      "executor": "nx:run-commands",
       "cache": false,
       "dependsOn": [
         {
           "projects": ["cli"],
           "target": "stage-host"
         }
-      ]
+      ],
+      "options": {
+        "command": "vitest run --project desktop-host",
+        "cwd": "apps/desktop"
+      },
+      "metadata": {
+        "description": "Run desktop integration suites against the staged CLI host"
+      }
     },
     "typecheck": {
       "executor": "nx:run-commands",

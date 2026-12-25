@@ -1,9 +1,14 @@
-import { defineConfig, mergeConfig } from 'vitest/config';
+import { configDefaults, defineConfig, mergeConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { baseConfig } from '../../vitest.shared.mjs';
 
-// Keep the renderer and store tests in one jsdom project; jsdom also provides
-// the Node APIs used by the store tests.
+// These suites launch the staged CLI from dist/cli-host.
+const hostSpecs = [
+  'src/main/cliHost.spec.ts',
+  'src/main/projectIpc.spec.ts',
+  'src/main/workspaceQueries.spec.ts',
+];
+
 export default mergeConfig(
   baseConfig,
   defineConfig({
@@ -20,21 +25,37 @@ export default mergeConfig(
     },
     ssr: { resolve: { conditions: ['@evidence/source', 'node', 'import'] } },
     test: {
-      name: '@evidence/desktop',
       server: { deps: { inline: [/@evidence\//] } },
-      environment: 'jsdom',
       testTimeout: process.env.CI ? 30_000 : 15_000,
-      include: [
-        'src/renderer/**/*.spec.{ts,tsx}',
-        'src/main/**/*.spec.ts',
-        'tests/**/*.spec.ts',
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: 'desktop-unit',
+            environment: 'jsdom',
+            include: [
+              'src/renderer/**/*.spec.{ts,tsx}',
+              'src/main/**/*.spec.ts',
+              'tests/**/*.spec.ts',
+            ],
+            exclude: [...configDefaults.exclude, ...hostSpecs],
+            setupFiles: [
+              '../../libs/evidence-canvas-interaction/tests/setupRouting.ts',
+              'src/renderer/test-setup.ts',
+              '../../libs/desktop/testing/vitest.setup.ts',
+            ],
+            sequence: { setupFiles: 'list' },
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: 'desktop-host',
+            environment: 'node',
+            include: hostSpecs,
+          },
+        },
       ],
-      setupFiles: [
-        '../../libs/evidence-canvas-interaction/tests/setupRouting.ts',
-        'src/renderer/test-setup.ts',
-        '../../libs/desktop/testing/vitest.setup.ts',
-      ],
-      sequence: { setupFiles: 'list' },
     },
   }),
 );
