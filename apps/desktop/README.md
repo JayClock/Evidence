@@ -9,7 +9,9 @@ the MCP tools already read.
 
 ```bash
 nx start desktop        # Electron Forge dev (Vite HMR for the renderer)
-nx test desktop         # vitest: project IPC + jsdom renderer
+nx test desktop         # both Vitest groups
+nx run desktop:test-unit # jsdom suites without staging the CLI
+nx run desktop:test-host # Node integration suites against the staged CLI
 nx typecheck desktop    # tsc for app and spec configs
 nx build desktop        # cached host build for nx run-many
 pnpm desktop:package    # unpacked app with bundled CLI host in apps/desktop/out/
@@ -17,6 +19,9 @@ pnpm desktop:verify-packaged     # run the packaged app and bundled ACP/MCP comm
 pnpm desktop:make -- --skip-package   # make installers from the verified app
 pnpm nx release --groups=desktop --skip-publish --dry-run  # preview the version, tag and changelog
 ```
+
+Pass Vitest filters to the matching group, for example
+`pnpm nx run desktop:test-unit --args="src/main/appPreferences.spec.ts"`.
 
 `package`, `verify-packaged` and `make` accept `-- --arch=x64` or `-- --arch=arm64`.
 Use a Node runtime matching the installer target so the CLI host stages that platform's native dependencies.
