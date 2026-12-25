@@ -22,7 +22,15 @@
       "layer:feature",
       "platform:browser",
       "scope:desktop"
-    ]
+    ],
+    "targets": {
+      "test": {
+        "inputs": [
+          "...",
+          "desktopTestSetup"
+        ]
+      }
+    }
   },
   "dependencies": {
     "@evidence/acceptance-compiler": "workspace:*",

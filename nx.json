@@ -4,15 +4,24 @@
   "projectsAffectedByDependencyUpdates": "auto",
   "namedInputs": {
     "default": ["{projectRoot}/**/*"],
-    "production": [
+    "production": ["productionBase", "!{projectRoot}/tests/**/*"],
+    "productionBase": [
       "default",
       "!{projectRoot}/.eslintrc.json",
       "!{projectRoot}/eslint.config.mjs",
-      "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
+      "!{projectRoot}/**/?(*.)+(spec|test).?([cm])[jt]s?(x)?(.snap)",
       "!{projectRoot}/tsconfig.spec.json",
+      "!{projectRoot}/vitest.{config,setup}.*",
       "!{projectRoot}/src/test-setup.[jt]s",
       "!{projectRoot}/src/test/**/*"
-    ]
+    ],
+    "modelCoreFixtures": [
+      "{workspaceRoot}/libs/evidence-model-core/tests/fixtures/**/*"
+    ],
+    "canvasRoutingTestSetup": [
+      "{workspaceRoot}/libs/evidence-canvas-interaction/tests/setupRouting.ts"
+    ],
+    "desktopTestSetup": ["{workspaceRoot}/libs/desktop/testing/vitest.setup.ts"]
   },
   "plugins": [
     {
@@ -60,13 +69,7 @@
       "outputs": ["{projectRoot}/schemas"]
     },
     "test": {
-      "dependsOn": ["^build"],
-      "inputs": [
-        "...",
-        "{workspaceRoot}/vitest.shared.mjs",
-        "{workspaceRoot}/libs/evidence-model-core/tests/fixtures/**/*",
-        "{workspaceRoot}/libs/evidence-acceptance/tests/support/paymentServer.*"
-      ]
+      "inputs": ["...", "{workspaceRoot}/vitest.shared.mjs"]
     }
   },
   "release": {

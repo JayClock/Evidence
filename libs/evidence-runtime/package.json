@@ -53,7 +53,15 @@
       "platform:node",
       "scope:shared",
       "surface:runtime"
-    ]
+    ],
+    "targets": {
+      "test": {
+        "inputs": [
+          "...",
+          "modelCoreFixtures"
+        ]
+      }
+    }
   },
   "dependencies": {
     "@evidence/acceptance": "workspace:*",

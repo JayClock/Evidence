@@ -22,7 +22,15 @@
       "layer:orchestration",
       "platform:node",
       "scope:sensors"
-    ]
+    ],
+    "targets": {
+      "test": {
+        "inputs": [
+          "...",
+          "modelCoreFixtures"
+        ]
+      }
+    }
   },
   "dependencies": {
     "@evidence/acceptance": "workspace:*",

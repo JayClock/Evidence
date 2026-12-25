@@ -23,6 +23,11 @@
       "platform:node",
       "scope:evals"
     ],
+    "namedInputs": {
+      "production": [
+        "productionBase"
+      ]
+    },
     "targets": {
       "test": {
         "inputs": [

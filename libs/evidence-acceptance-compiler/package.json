@@ -25,6 +25,12 @@
       "scope:acceptance"
     ],
     "targets": {
+      "test": {
+        "inputs": [
+          "...",
+          "modelCoreFixtures"
+        ]
+      },
       "generate-schemas": {
         "command": "node libs/evidence-schema/scripts/generate-schemas.mjs {projectRoot}"
       }
