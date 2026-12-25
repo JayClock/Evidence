@@ -46,6 +46,7 @@ import {
 import { useGlossaryNavigation } from './editor/useGlossaryNavigation';
 import { useGlossaryQuestion } from './editor/useGlossaryQuestion';
 import {
+  BusinessRegressionSet,
   DomainBoundaryZoomView,
   ReadStoryPermissionsView,
   SupportingSourceDialog,
@@ -328,6 +329,10 @@ const EditorWorkspace = ({
             : { kind: 'unknown' },
   );
   const { story } = playback;
+  const storyScenes = useMemo(() => {
+    if (story.stale) return;
+    return new Map(story.scenes.map((scene) => [scene.stepIndex, scene]));
+  }, [story.stale, story.scenes]);
   const searchRecords = useMemo(
     () => createWorkspaceSearchRecords(state.graph, playback.localFlows),
     [state.graph, playback.localFlows, projection.handle, liveModel.revision],
@@ -1973,6 +1978,8 @@ ${intent.prompt}`,
           >
             <FlowNavigatorRail
               searchRef={searchRef}
+              focusedReading={layout.focusedReading}
+              onExitFocus={layout.toggleFocusedReading}
               closeOverlay={
                 layout.sidebarOverlay && closeOverlayButton('关闭临时导航')
               }
@@ -2048,7 +2055,7 @@ ${intent.prompt}`,
             />
           </div>
         </div>
-        {layout.sidebarDocked && (
+        {layout.sidebarDocked && !layout.focusedReading && (
           <WorkbenchSplitter
             side="navigator"
             width={layout.navigatorWidth}
@@ -2258,6 +2265,22 @@ ${intent.prompt}`,
             className="h-full min-h-0"
           >
             <StoryReviewStage
+              changeReview={
+                storyHandle
+                  ? {
+                      openingDocument: projection.baselineDocument,
+                      checkpoints: modeling.checkpoints.history,
+                      review: window.evidenceAPI.story.reviewChanges,
+                      counterexamples: (
+                        <BusinessRegressionSet
+                          api={window.evidenceAPI.story}
+                          rootPath={state.rootPath}
+                          revision={state.persistenceRevision}
+                        />
+                      ),
+                    }
+                  : undefined
+              }
               onViewConcept={glossary.view}
               glossaryOpen={
                 glossaryOpen ||
@@ -2843,7 +2866,10 @@ ${intent.prompt}`,
               onRetryLayout={retryLayout}
               onGraphStep={selectGraphStep}
               readingRouteLabel={readingRouteLabel}
+              storyScenes={storyScenes}
+              activeField={activeField}
               readingScene={
+                !story.stale &&
                 story.scene?.stepIndex === surfaces.activeFlowStep
                   ? story.scene
                   : undefined
@@ -3045,6 +3071,8 @@ ${intent.prompt}`,
               }
         }
         initialStoryId={selectedFlowId}
+        initialStepRef={currentRef}
+        preserveSelectionOnOpen={surfaces.returningToDelivery}
         openDocumentation={
           state.runtimeConnected &&
           state.persistenceId &&
@@ -3218,7 +3246,7 @@ ${intent.prompt}`,
           deliveryDebugAnalysis &&
           chain.revision === state.persistenceRevision &&
           chain.snapshot?.flowId === chainFlowId
-            ? acceptanceReceipts(chain.snapshot)
+            ? acceptanceReceipts(chain.snapshot, chain.target)
             : null
         }
         onDebugStep={openDeliveryStepDebug}

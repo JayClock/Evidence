@@ -52,6 +52,20 @@ describe('useWorkspaceLayoutState', () => {
     expect(result.current.sidebarDocked).toBe(true);
   });
 
+  it('temporarily narrows the navigator without losing custom widths or reopening a hidden graph', () => {
+    resize(1440);
+    const { result } = renderHook(() => useWorkspaceLayoutState());
+    act(() => result.current.setNavigatorWidth(342));
+    act(result.current.toggleCompanionGraph);
+    act(result.current.toggleFocusedReading);
+    expect(result.current.navigatorWidth).toBeLessThan(342);
+    expect(result.current.companionGraphOpen).toBe(false);
+    act(result.current.openSidebar);
+    expect(result.current.focusedReading).toBe(false);
+    expect(result.current.navigatorWidth).toBe(342);
+    expect(result.current.companionGraphOpen).toBe(false);
+  });
+
   it('keeps an explicitly closed pane closed after narrow layout', () => {
     const { result } = renderHook(() => useWorkspaceLayoutState());
     act(result.current.toggleCompanionGraph);

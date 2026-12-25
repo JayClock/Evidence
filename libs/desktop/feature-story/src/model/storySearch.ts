@@ -1,4 +1,5 @@
 import {
+  formatBusinessQuantity,
   storyActKeyOf,
   storyLocationKey,
   type FlowPrefixProgress,
@@ -212,19 +213,30 @@ export function buildStorySearchIndex({
           },
         });
       }
-      // The document card projects these example keys. Do not read values or
-      // request additional story projections to build the workspace index.
+      // Index modeled amounts only. Free text and technical identifiers can contain private data.
       for (const name of Object.keys(step.values)) {
         if (name === 'id' || name === 'ref') continue;
-        const label = records.field(step.entityId, name)?.label ?? name;
+        const attribute = records.field(step.entityId, name);
+        const label = attribute?.label ?? name;
+        const amount =
+          attribute?.valueType === 'money'
+            ? formatBusinessQuantity(attribute, step.values[name], 'symbol')
+            : undefined;
         rows.push({
           ...stepResult,
           id: JSON.stringify([...id, 'field', name]),
           label,
-          detail: [label === name ? undefined : name, stepInfo.label, detail]
+          detail: [
+            amount,
+            label === name ? undefined : name,
+            stepInfo.label,
+            detail,
+          ]
             .filter(Boolean)
             .join(' · '),
-          terms: [label, name],
+          terms: amount
+            ? [label, name, amount, amount.replaceAll(',', '')]
+            : [label, name],
           fieldTerms: [label, name],
           destination: {
             kind: 'flow',

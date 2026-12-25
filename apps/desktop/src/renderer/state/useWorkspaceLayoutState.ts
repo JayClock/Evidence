@@ -46,7 +46,10 @@ export const useWorkspaceLayoutState = (chainDebugOpen = false) => {
   const [navigatorOverride, setNavigatorWidth] = useState<number>();
   const [companionOverride, setCompanionWidth] = useState<number>();
   const defaults = workspacePaneWidths(width);
-  const navigatorWidth = navigatorOverride ?? defaults.navigator;
+  const [focusedReading, setFocusedReading] = useState(false);
+  const navigatorWidth = focusedReading
+    ? 208
+    : (navigatorOverride ?? defaults.navigator);
   const companionWidth = companionOverride ?? defaults.companion;
   const [navigatorPinned, setNavigatorPinned] = useState(true);
   const [companionPinned, setCompanionPinned] = useState(true);
@@ -56,18 +59,21 @@ export const useWorkspaceLayoutState = (chainDebugOpen = false) => {
   }, [navigatorTemporary, companionTemporary]);
   useLayoutEffect(() => {
     if (narrowWithChain) {
+      setFocusedReading(false);
       setNavigatorPinned(false);
       setOverlay(null);
     }
   }, [narrowWithChain]);
 
-  const sidebarDocked = !navigatorTemporary && navigatorPinned;
+  const sidebarDocked =
+    !navigatorTemporary && (focusedReading || navigatorPinned);
   const companionDocked = !companionTemporary && companionPinned;
   const sidebarOverlay = navigatorTemporary && overlay === 'navigator';
   const companionOverlay = companionTemporary && overlay === 'companion';
   const sidebarOpen = sidebarDocked || sidebarOverlay;
   const companionGraphOpen = companionDocked || companionOverlay;
   const openSidebar = useCallback(() => {
+    setFocusedReading(false);
     if (navigatorTemporary) setOverlay('navigator');
     else {
       setOverlay(null);
@@ -75,13 +81,18 @@ export const useWorkspaceLayoutState = (chainDebugOpen = false) => {
     }
   }, [navigatorTemporary]);
   const toggleSidebar = useCallback(() => {
+    if (focusedReading && !navigatorTemporary) {
+      setFocusedReading(false);
+      setNavigatorPinned(false);
+      return;
+    }
     if (navigatorTemporary)
       setOverlay((current) => (current === 'navigator' ? null : 'navigator'));
     else {
       if (!sidebarOpen) setOverlay(null);
       setNavigatorPinned((open) => !open);
     }
-  }, [navigatorTemporary, sidebarOpen]);
+  }, [focusedReading, navigatorTemporary, sidebarOpen]);
   const openCompanionGraph = useCallback(() => {
     if (companionTemporary) setOverlay('companion');
     else setCompanionPinned(true);
@@ -104,6 +115,11 @@ export const useWorkspaceLayoutState = (chainDebugOpen = false) => {
   const companionRef = usePaneWidth(companionGraphOpen, companionTarget);
   return {
     workspaceRef,
+    focusedReading,
+    toggleFocusedReading: () => {
+      setOverlay(null);
+      setFocusedReading((active) => !active);
+    },
     navigatorPane: { ref: navigatorRef, track: navigatorTrack },
     companionPane: {
       ref: companionRef,

@@ -358,6 +358,58 @@ describe('FlowNavigatorRail', () => {
     });
   });
 
+  it('keeps repeated story instances in their own act while focusing a journey', () => {
+    const story = storyFlow();
+    const flow = {
+      ...story,
+      flowId: 'repeated-journey',
+      flowTitle: '两期结算',
+      journey: true as const,
+      steps: ['august', 'september'].map((month, index) => ({
+        ...story.steps[0]!,
+        sequence: index + 1,
+        prerequisiteAlias: month,
+        ref: `journey/${month}#sign`,
+      })),
+    };
+    const onLocate = vi.fn();
+    render(
+      <FlowNavigatorRail
+        focusedReading
+        stories={[]}
+        journeys={[flow]}
+        searchIndex={buildStorySearchIndex({
+          records: createWorkspaceSearchRecords(
+            createDomainGraph(createDesktopStoryFixture()),
+            [flow],
+          ),
+          progress: new Map(),
+          diagnostics: new Map(),
+          inbox: [],
+          contexts: new Map(),
+        })}
+        selectedStoryId={flow.flowId}
+        activeStep={2}
+        onSelectFlow={vi.fn()}
+        onLocate={onLocate}
+        onPreviewStep={vi.fn()}
+      />,
+    );
+    const steps = within(screen.getByRole('region', { name: '当前流程步骤' }));
+    fireEvent.click(steps.getByRole('button', { current: 'step' }));
+    expect(onLocate).toHaveBeenLastCalledWith({
+      flowId: flow.flowId,
+      stepKey: 'journey/september#sign',
+      source: 'tree',
+    });
+    fireEvent.click(screen.getByRole('button', { name: /august/ }));
+    expect(onLocate).toHaveBeenLastCalledWith({
+      flowId: flow.flowId,
+      stepKey: 'journey/august#sign',
+      source: 'act',
+    });
+  });
+
   it('opens the thirtieth match by its qualified journey step key', () => {
     const story = storyFlow();
     const flow = {

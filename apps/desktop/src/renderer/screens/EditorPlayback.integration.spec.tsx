@@ -1415,7 +1415,7 @@ describe('Editor playback', () => {
     await within(dock).findByText('双方同意的展期是多久？');
     const input = screen.getByRole('textbox', { name: '业务场景' });
     fireEvent.change(input, { target: { value: authorization } });
-    const send = screen.getByRole('button', { name: '发送' });
+    const send = screen.getByRole('button', { name: '发送推演请求' });
     await waitFor(() => expect(send).toBeEnabled());
     fireEvent.click(send);
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
@@ -1575,13 +1575,13 @@ describe('Editor playback', () => {
     if (!section.closest('details')?.open) fireEvent.click(section);
     chooseOption(
       await delivery.findByRole('combobox', { name: '验收流程' }),
-      'publish',
+      '出版',
     );
     const cases = within(
       await delivery.findByRole('list', { name: '验收用例' }),
     );
     fireEvent.click(
-      cases.getByRole('button', { name: /第 2 步 · publish#add/ }),
+      cases.getByRole('button', { name: /第 2 步 · thing.chapter/ }),
     );
     fireEvent.click(delivery.getByRole('button', { name: '打开联调' }));
     const drawer = within(
@@ -1593,7 +1593,7 @@ describe('Editor playback', () => {
     fireEvent.click(drawer.getByRole('button', { name: '返回 Bruno 验收' }));
     expect(
       await screen.findByRole('button', {
-        name: /第 2 步 · publish#add/,
+        name: /第 2 步 · thing.chapter/,
         pressed: true,
       }),
     ).toBeVisible();

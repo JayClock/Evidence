@@ -126,7 +126,7 @@ describe('EditorScreen stage navigation', () => {
     const request = screen.getByRole('button', { name: /^交付请求（/ });
     const composer = within(screen.getByRole('region', { name: 'AI 指令' }));
     const input = composer.getByRole('textbox', { name: '业务场景' });
-    const send = composer.getByRole('button', { name: '发送' });
+    const send = composer.getByRole('button', { name: '发送建模请求' });
     const reject = (name: string) => {
       fireEvent.drop(input, {
         dataTransfer: {
@@ -244,7 +244,7 @@ describe('EditorScreen stage navigation', () => {
       },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    fireEvent.click(screen.getByRole('button', { name: '发送建模请求' }));
     await waitFor(() => expect(api.calls.prompt).toHaveLength(2));
     expect(api.calls.prompt[1]?.focus).toMatchObject({
       kind: 'canvas',
@@ -320,7 +320,7 @@ describe('EditorScreen stage navigation', () => {
 
       const input = composer.getByRole('textbox', { name: '业务场景' });
       fireEvent.change(input, { target: { value: '普通建模问题' } });
-      fireEvent.click(composer.getByRole('button', { name: '发送' }));
+      fireEvent.click(composer.getByRole('button', { name: '发送建模请求' }));
       const ordinaryReply = (
         await composer.findByText('普通建模回复')
       ).closest<HTMLElement>('[data-role="assistant"]');
@@ -571,18 +571,39 @@ describe('EditorScreen stage navigation', () => {
     const comparison = within(
       await screen.findByRole('region', { name: '双例同屏对照' }),
     );
-    const field = (title: string, name: string) =>
-      comparison.findByRole('button', {
-        name: title + ' · ' + name + ' · 查看字段',
-      });
-    expect(await field('直接签约', '订购数量')).toHaveTextContent('3');
-    const quotedRow = await comparison.findByRole('button', {
-      name: /单侧步骤.*商品订单合同.*经询价报价签约/,
+    fireEvent.click(
+      await comparison.findByRole('button', { name: /只看差异/ }),
+    );
+    const signing = comparison.getByRole('button', {
+      name: /商品订单合同.*角色变化/,
     });
-    expect(quotedRow).toHaveAttribute('aria-expanded', 'true');
-    expect(await field('经询价报价签约', '订购数量')).toHaveTextContent('12');
-    expect(await field('直接签约', '每件单价')).toHaveTextContent('15.00');
-    const price = await field('经询价报价签约', '每件单价');
+    expect(signing).toHaveAttribute('aria-expanded', 'true');
+    const signingRow = signing.closest('article');
+    assert(signingRow);
+    const quantities = within(
+      within(signingRow).getByRole('group', { name: '订购数量' }),
+    );
+    expect(
+      quantities.getByRole('button', {
+        name: '直接签约 · 订购数量 · 查看字段',
+      }),
+    ).toHaveTextContent('3');
+    expect(
+      quantities.getByRole('button', {
+        name: '经询价报价签约 · 订购数量 · 查看字段',
+      }),
+    ).toHaveTextContent('12');
+    const prices = within(
+      within(signingRow).getByRole('group', { name: '每件单价' }),
+    );
+    expect(
+      prices.getByRole('button', {
+        name: '直接签约 · 每件单价 · 查看字段',
+      }),
+    ).toHaveTextContent('15.00');
+    const price = prices.getByRole('button', {
+      name: '经询价报价签约 · 每件单价 · 查看字段',
+    });
     expect(price).toHaveTextContent('12.50');
     fireEvent.click(price);
     expect(
@@ -598,7 +619,11 @@ describe('EditorScreen stage navigation', () => {
       await returned.findByRole('button', {
         name: '经询价报价签约 · 每件单价 · 查看字段',
       }),
-    ).toBeVisible();
+    ).toHaveFocus();
+    expect(returned.getByRole('button', { name: /只看差异/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     fireEvent.click(returned.getByRole('button', { name: '复用履约' }));
     const input = screen.getByRole('textbox', { name: '业务场景' });
     expect((input as HTMLTextAreaElement).value).toContain(
@@ -654,7 +679,9 @@ describe('EditorScreen stage navigation', () => {
     expect(
       returned.getByRole('button', { name: '直接签约 · 每件单价 · 查看字段' }),
     ).toHaveTextContent('15.00');
-    expect(returned.getByRole('radio', { name: '全部 8' })).toBeVisible();
+    expect(
+      returned.getByRole('radio', { name: '全部 7', checked: true }),
+    ).toBeVisible();
     expect(compare).toHaveBeenCalledOnce();
 
     act(() => api.disconnectRuntime());
@@ -1642,7 +1669,11 @@ describe('EditorScreen stage navigation', () => {
     const request = graph.getByRole('button', { name: /^交付请求（/ });
     fireEvent.keyDown(request, { key: 'Enter' });
     expect(request).toHaveAttribute('aria-pressed', 'true');
-    expect(readingStep()).toHaveAttribute('data-story-step', '1');
+    await waitFor(() =>
+      expect(readingStep()).toHaveAttribute('data-story-step', '2'),
+    );
+    expect(request).toHaveAttribute('aria-current', 'step');
+    expect(request).toHaveAttribute('data-evidence-path', 'true');
 
     fireEvent.keyDown(graph.getByRole('button', { name: '定位关联故事' }), {
       key: 'Enter',

@@ -103,6 +103,38 @@ it('ranks exact field names ahead of instance matches and keeps repeated journey
   ]);
 });
 
+it('locates the matching receipt by major currency units without indexing arbitrary example strings', () => {
+  const doc = createDesktopFixture();
+  const contract = doc.entities.find(({ key }) => key === 'evidence.contract')!;
+  const field = contract.attributes!.find(({ name }) => name === 'signed_at')!;
+  contract.attributes = [
+    ...contract.attributes!,
+    { ...field, name: 'due', label: '应付', valueType: 'money' },
+  ];
+  const flow = storyFlow();
+  const step = {
+    ...flow.steps[0]!,
+    entityId: contract.id,
+    values: {
+      due: { currency: 'CNY', minorUnits: 123456 },
+      signed_at: 'unlisted-content',
+    },
+  };
+  const records = createWorkspaceSearchRecords(createDomainGraph(doc), [
+    { ...flow, steps: [step] },
+  ]);
+  const index = buildStorySearchIndex({ ...searchOptions, records });
+  expect(searchStories(index, '1234.56').map((row) => row.destination)).toEqual(
+    [
+      {
+        kind: 'flow',
+        location: { flowId: flow.flowId, stepKey: step.ref, fieldName: 'due' },
+      },
+    ],
+  );
+  expect(searchStories(index, 'unlisted-content')).toEqual([]);
+});
+
 it('allows draft read story search and exposes only uniquely bound GET destinations', () => {
   const doc = createDesktopFixture();
   const {

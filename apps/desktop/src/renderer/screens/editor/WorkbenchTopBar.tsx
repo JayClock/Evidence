@@ -4,6 +4,7 @@ import {
   CircleHelp,
   CodeXml,
   Ellipsis,
+  Presentation,
   PanelLeft,
   PanelRight,
   Package,
@@ -189,6 +190,25 @@ export const WorkbenchTopBar = ({
         </ToggleGroupItem>
       </ToggleGroup>
       <div className="flex min-w-0 items-center justify-end gap-0.5 @max-[480px]/workspace:contents @min-[920px]/workspace:gap-1.5">
+        {(surfaces.selectedFlowId || layout.focusedReading) && (
+          <Button
+            type="button"
+            variant={layout.focusedReading ? 'secondary' : 'ghost'}
+            size="sm"
+            aria-label="专注演练"
+            aria-pressed={layout.focusedReading}
+            title={
+              layout.focusedReading ? '恢复完整导航' : '只显示当前流程和分幕'
+            }
+            className="evidence-no-drag shrink-0 gap-1.5 px-2 aria-pressed:bg-accent aria-pressed:text-primary"
+            onClick={layout.toggleFocusedReading}
+          >
+            <Presentation aria-hidden="true" />
+            <span className="hidden @min-[1280px]/workspace:inline">
+              {layout.focusedReading ? '退出专注' : '专注演练'}
+            </span>
+          </Button>
+        )}
         {pendingAssumptionCount > 0 && (
           <Button
             type="button"

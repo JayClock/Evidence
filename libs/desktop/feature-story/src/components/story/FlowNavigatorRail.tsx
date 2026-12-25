@@ -66,6 +66,8 @@ type FlowNavigatorRailProps = {
   favorites?: ReadonlySet<string>;
   location?: StoryLocationRequest;
   searchRef?: React.Ref<HTMLInputElement>;
+  focusedReading?: boolean;
+  onExitFocus?: () => void;
   closeOverlay?: React.ReactNode;
   flowProgress?: ReadonlyMap<string, FlowPrefixProgress>;
   coverage?: readonly DeliveryStoryFlow[];
@@ -120,11 +122,13 @@ function JourneyActs({
   trace,
   storyTitles,
   activeActKey,
+  activeSteps,
   onOpenAct,
 }: {
   trace: FlowScenarioTrace;
   storyTitles: ReadonlyMap<string, string>;
   activeActKey?: string;
+  activeSteps?: React.ReactNode;
   onOpenAct: (stepKey: string) => void;
 }) {
   const acts = new Map<string, (typeof trace.steps)[number][]>();
@@ -173,6 +177,7 @@ function JourneyActs({
                 {steps.length}
               </span>
             </button>
+            {activeActKey === actKey && activeSteps}
           </li>
         );
       })}
@@ -469,6 +474,8 @@ export function FlowNavigatorRail({
   favorites,
   location,
   searchRef,
+  focusedReading,
+  onExitFocus,
   closeOverlay,
   stories,
   coverage,
@@ -647,13 +654,26 @@ export function FlowNavigatorRail({
   };
   const followSelection =
     !location || location.source === 'initial' || location.source === 'tree';
+  const currentJourney = journeys.find(
+    ({ flowId }) => flowId === controls.selectedStoryId,
+  );
+  const currentStep =
+    activeStep == null
+      ? currentJourney?.steps[0]
+      : currentJourney?.steps.find(({ sequence }) => sequence === activeStep);
+  const currentAct = currentStep && storyActKeyOf(currentStep);
   const selectedSteps = steps.length > 0 && (
     <section
       aria-label="当前流程步骤"
       className="ms-3 mt-1 mb-1 grid gap-px border-s border-border ps-1.5"
     >
       {steps.map(({ id, label, detail, step, unready, destination }, index) => {
-        if (!step || destination.kind !== 'flow') return null;
+        if (
+          !step ||
+          destination.kind !== 'flow' ||
+          (currentAct && storyActKeyOf({ ref: step.key }) !== currentAct)
+        )
+          return null;
         return (
           <button
             key={id}
@@ -699,6 +719,20 @@ export function FlowNavigatorRail({
       )}
     </section>
   );
+  const renderActs = (trace: FlowScenarioTrace) => {
+    const selected = currentJourney === trace;
+    return (
+      <JourneyActs
+        trace={trace}
+        storyTitles={storyTitles}
+        activeActKey={selected ? currentAct : undefined}
+        activeSteps={selected && selectedSteps}
+        onOpenAct={(stepKey) =>
+          onLocate?.({ flowId: trace.flowId, stepKey, source: 'act' })
+        }
+      />
+    );
+  };
   const renderSteps = (id: string) =>
     controls.selectedStoryId === id &&
     (disclosure?.expanded !== false || reopened === id)
@@ -727,6 +761,38 @@ export function FlowNavigatorRail({
       root.scrollTop += bounds.bottom - viewport.bottom;
   };
 
+  useLayoutEffect(() => {
+    if (showingResults && !focusedReading) return;
+    const current = listRef.current?.querySelector<HTMLElement>(
+      '[aria-current="step"]',
+    );
+    current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [activeStep, controls.selectedStoryId, focusedReading, showingResults]);
+  const currentTitle = currentJourney?.flowTitle ?? steps[0]?.group;
+  if (focusedReading && currentTitle) {
+    return (
+      <aside
+        aria-label="业务流"
+        className="flex h-full min-w-0 flex-col border-r border-border bg-surface"
+      >
+        <div className="flex items-center justify-between gap-1 border-b border-border p-2">
+          <Button variant="ghost" size="sm" onClick={onExitFocus}>
+            <ListTree aria-hidden="true" /> 全部流程
+          </Button>
+          {closeOverlay}
+        </div>
+        <div
+          ref={listRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
+        >
+          <h2 className="px-2 py-3 text-sm font-semibold wrap-anywhere">
+            {currentTitle}
+          </h2>
+          {currentJourney ? renderActs(currentJourney) : selectedSteps}
+        </div>
+      </aside>
+    );
+  }
   return (
     <aside
       aria-label="业务流"
@@ -769,7 +835,7 @@ export function FlowNavigatorRail({
             data-workbench-flow-search=""
             type="search"
             aria-label="搜索流程或步骤"
-            placeholder="搜索流程、步骤或字段"
+            placeholder="搜索流程、角色、字段或金额…"
             size="md"
             className="w-full border-border bg-muted/50 pl-8"
             value={query}
@@ -976,9 +1042,6 @@ export function FlowNavigatorRail({
               {visibleJourneys.map((trace) => {
                 const selected = controls.selectedStoryId === trace.flowId;
                 const actCount = new Set(trace.steps.map(storyActKeyOf)).size;
-                const activeActStep =
-                  selected &&
-                  trace.steps.find(({ sequence }) => sequence === activeStep);
                 const open =
                   journeyOverrides.get(trace.flowId) ??
                   disclosure?.expanded ??
@@ -1034,24 +1097,8 @@ export function FlowNavigatorRail({
                         />
                       </Button>
                     </div>
-                    {renderSteps(trace.flowId)}
                     <DisclosureContent open={open} instant={filtered}>
-                      <JourneyActs
-                        trace={trace}
-                        storyTitles={storyTitles}
-                        activeActKey={
-                          activeActStep
-                            ? storyActKeyOf(activeActStep)
-                            : undefined
-                        }
-                        onOpenAct={(stepKey) =>
-                          onLocate?.({
-                            flowId: trace.flowId,
-                            stepKey,
-                            source: 'act',
-                          })
-                        }
-                      />
+                      {renderActs(trace)}
                     </DisclosureContent>
                   </div>
                 );
