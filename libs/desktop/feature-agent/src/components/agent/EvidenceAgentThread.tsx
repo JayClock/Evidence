@@ -9,7 +9,7 @@ import { blockedAgentReplies } from '../../state/agentReplay';
 import {
   EvidenceToolCard,
   summarizeEvidenceToolGroup,
-  ToolEngineeringLens,
+  ToolPresentation,
   toolResultNeedsAttention,
 } from './toolUis';
 
@@ -54,6 +54,7 @@ export interface EvidenceAgentThreadProps {
   onSelectFocus?: (focus: AgentTurnFocus) => void;
   aiConfigured?: boolean;
   engineeringLens?: boolean;
+  modelRevision?: number;
   onConfigureAi?: () => void;
   onConfigureExternal?: () => void;
 }
@@ -71,6 +72,7 @@ export const EvidenceAgentThread = ({
   onSelectFocus,
   aiConfigured = true,
   engineeringLens = false,
+  modelRevision,
   onConfigureAi,
   onConfigureExternal,
 }: EvidenceAgentThreadProps) => {
@@ -96,9 +98,11 @@ export const EvidenceAgentThread = ({
       canReloadMessage: (messageId) => !blockedReplies.has(messageId),
       Welcome: EvidenceThreadWelcome,
       ToolCard: EvidenceToolCard,
-      summarizeToolGroup: summarizeEvidenceToolGroup,
+      summarizeToolGroup: (parts, active) =>
+        summarizeEvidenceToolGroup(parts, active, modelRevision),
       compactToolGroup,
-      toolResultNeedsAttention,
+      toolResultNeedsAttention: (name, result) =>
+        toolResultNeedsAttention(name, result, modelRevision),
       renderAssistantActionBarExtra: (messageId) => {
         const edit = renderQuestionAction?.(messageId);
         if (!onLocateMessage || !canLocateMessage?.(messageId)) return edit;
@@ -161,6 +165,7 @@ export const EvidenceAgentThread = ({
     }),
     [
       compactToolGroup,
+      modelRevision,
       renderAssistantMessageFooter,
       renderQuestionAction,
       canLocateMessage,
@@ -174,8 +179,12 @@ export const EvidenceAgentThread = ({
     ],
   );
 
+  const toolPresentation = useMemo(
+    () => ({ engineeringLens, revision: modelRevision }),
+    [engineeringLens, modelRevision],
+  );
   return (
-    <ToolEngineeringLens.Provider value={engineeringLens}>
+    <ToolPresentation.Provider value={toolPresentation}>
       <div
         className="flex min-h-0 flex-1 flex-col text-sm [&_.aui-user-message-content]:bg-accent [&_.aui-user-message-content]:px-3"
         data-evidence-agent-thread=""
@@ -214,6 +223,6 @@ export const EvidenceAgentThread = ({
           <Thread components={components} />
         )}
       </div>
-    </ToolEngineeringLens.Provider>
+    </ToolPresentation.Provider>
   );
 };

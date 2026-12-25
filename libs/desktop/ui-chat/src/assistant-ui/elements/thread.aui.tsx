@@ -87,11 +87,11 @@ function defaultToolStatus({
 }
 
 const defaultToolLabel: Record<ToolCardStatus, string> = {
-  running: '正在处理业务请求…',
-  ok: '处理业务请求 · 已完成',
-  warn: '处理业务请求 · 等待处理',
-  error: '处理业务请求 · 失败',
-  cancelled: '处理业务请求 · 已取消',
+  running: '处理中…',
+  ok: '已处理',
+  warn: '待处理',
+  error: '处理失败',
+  cancelled: '已取消',
 };
 
 const DefaultToolCard: ToolCallMessagePartComponent = (part) => {
@@ -110,7 +110,7 @@ function defaultToolGroupLabel(
 ) {
   if (active) return defaultToolLabel.running;
   if (parts.length === 1) return defaultToolLabel[defaultToolStatus(parts[0])];
-  return '业务处理进展';
+  return `${parts.length} 项操作`;
 }
 
 const DefaultToolGroup: FC<PropsWithChildren<{ group: ThreadGroupPart }>> = ({

@@ -145,12 +145,12 @@ describe('projectModelingProgress', () => {
         }),
         expect.objectContaining({
           title: '保存故事演练《退货分支》',
-          detail: '模型变更已保存。',
+          detail: undefined,
           target: { flowId: 'receiving-rejected', revision: 7 },
         }),
         expect.objectContaining({
           title: '保存故事演练《采购到货》',
-          detail: '模型变更已保存。',
+          detail: undefined,
           target: { flowId: 'receiving-journey', revision: 7 },
         }),
       ]),
@@ -162,7 +162,7 @@ describe('projectModelingProgress', () => {
     ).toEqual([
       expect.objectContaining({
         title: '保存故事演练《到货验收》',
-        detail: expect.stringContaining('不代表其他分支或真实 HTTP 验收'),
+        detail: '已完成离线回放。',
       }),
     ]);
     expect(progress?.pending).toBeUndefined();
@@ -197,7 +197,7 @@ describe('projectModelingProgress', () => {
     complete('blocked', { documentRevision: 7, issues: [finding, finding] });
     expect(
       projectModelingProgress(message(turn.content()), 7)?.entries.filter(
-        ({ detail }) => detail === finding.message,
+        ({ title }) => title === finding.message,
       ),
     ).toHaveLength(1);
     complete('clean', {
@@ -211,11 +211,237 @@ describe('projectModelingProgress', () => {
     complete('old', { documentRevision: 6, issues: [finding] });
     const progress = projectModelingProgress(message(turn.content()), 7);
     expect(
-      progress?.entries.some(({ detail }) => detail === finding.message),
+      progress?.entries.some(({ title }) => title === finding.message),
     ).toBe(false);
-    expect(progress?.current.detail).toBe(
-      '仅表示本次检查没有发现阻塞，不等于故事已回放。',
+    expect(progress?.current).toMatchObject({
+      title: '一致性检查未发现阻塞',
+      status: 'done',
+    });
+    expect(progress?.current.detail).toBeUndefined();
+  });
+
+  const recheckReceipt = {
+    receiptId: 'write-receipt',
+    saveStatus: 'saved',
+    submittedRevision: 7,
+    check: { stage: 'recheck', checkedRevision: 7 },
+    checkStatus: 'no-blockers',
+    sensorBlockers: { blockCount: 0, issues: [] },
+  };
+  const recheck = (result: unknown) =>
+    tool('retry', 'run_sensors', { receiptId: 'write-receipt' }, result);
+  const replay = {
+    storyId: 'receiving',
+    documentRevision: 7,
+    totalSteps: 2,
+    kind: 'offline-replay',
+  };
+
+  it('supersedes a saved write warning with a verified recheck and credits only the replayed story', () => {
+    const write = tool('write', 'upsert_stories', stories, {
+      receiptId: 'write-receipt',
+      submittedRevision: 7,
+      saveStatus: 'saved',
+      check: {
+        stage: 'post-save',
+        checkedRevision: null,
+        reasonCode: 'missing-report',
+      },
+      checkStatus: 'unavailable',
+      sensorBlockers: { unavailable: true },
+      pendingReview: { disputes: [{ id: 'review', summary: '交货日期' }] },
+    });
+    expect(projectModelingProgress(message([write]), 7)?.current.status).toBe(
+      'attention',
     );
+    const progress = projectModelingProgress(
+      message([
+        write,
+        recheck({
+          ...recheckReceipt,
+          rehearsals: [
+            replay,
+            { ...replay, storyId: 'receiving-rejected', documentRevision: 6 },
+          ],
+        }),
+      ]),
+      7,
+    );
+    expect(
+      progress?.entries.filter(({ status }) => status === 'attention'),
+    ).toEqual([]);
+    expect(progress?.review).toEqual([
+      { kind: 'dispute', id: 'review', title: '交货日期' },
+    ]);
+    expect(
+      progress?.entries.filter(({ detail }) => detail === '已完成离线回放。'),
+    ).toEqual([
+      expect.objectContaining({
+        title: '保存故事演练《到货验收》',
+        target: { flowId: 'receiving', revision: 7 },
+      }),
+    ]);
+    expect(progress?.entries.filter(({ id }) => id === 'check')).toEqual([
+      expect.objectContaining({
+        title: '一致性检查未发现阻塞',
+        status: 'done',
+      }),
+    ]);
+  });
+
+  it.each([
+    ['missing submitted revision', { submittedRevision: undefined }],
+    [
+      'missing checked revision',
+      { check: { stage: 'recheck', checkedRevision: null } },
+    ],
+    [
+      'different checked revision',
+      { check: { stage: 'recheck', checkedRevision: 6 } },
+    ],
+    [
+      'superseded within the same revision',
+      { check: { ...recheckReceipt.check, reasonCode: 'receipt-superseded' } },
+    ],
+    ['missing nested report', { sensorBlockers: undefined }],
+    [
+      'invalid nested issue',
+      { sensorBlockers: { blockCount: 0, issues: [null] } },
+    ],
+    ['mismatched receipt ID', { receiptId: 'different-receipt' }],
+  ])(
+    'keeps a recheck with %s unverified, even with replay fields',
+    (_case, change) => {
+      const progress = projectModelingProgress(
+        message([
+          recheck({ ...recheckReceipt, ...change, rehearsals: [replay] }),
+        ]),
+        7,
+      );
+      expect(progress?.current).toMatchObject({
+        title: '一致性检查不可用',
+        status: 'attention',
+      });
+      expect(progress?.entries).toHaveLength(1);
+    },
+  );
+
+  it('keeps verified old rechecks stale and waits for the canvas revision while streaming', () => {
+    const content = [recheck({ ...recheckReceipt, rehearsals: [replay] })];
+    const stale = projectModelingProgress(message(content), 8);
+    expect(stale?.entries).toEqual([
+      { id: 'check:stale', title: '模型已更新，需重新检查', status: 'stale' },
+    ]);
+    const pending = projectModelingProgress(
+      message(content, { type: 'running' }),
+      6,
+    );
+    expect(pending?.current.status).toBe('active');
+    expect(pending?.summary).toBe('正在同步画布。');
+    expect(pending?.entries).toHaveLength(1);
+  });
+
+  it('keeps a concrete blocker actionable until a later verified recheck supersedes it', () => {
+    const blocker = '请确认付款方。';
+    const blocked = recheck({
+      ...recheckReceipt,
+      checkStatus: 'blocked',
+      sensorBlockers: { blockCount: 1, issues: [{ message: blocker }] },
+    });
+    const unverified = {
+      ...recheck({ ...recheckReceipt, checkStatus: 'unavailable' }),
+      toolCallId: 'missing-report',
+    };
+    const progress = projectModelingProgress(message([blocked, unverified]), 7);
+    expect(progress?.current).toMatchObject({
+      title: blocker,
+      status: 'attention',
+    });
+    const verified = { ...recheck(recheckReceipt), toolCallId: 'verified' };
+    expect(
+      projectModelingProgress(message([blocked, unverified, verified]), 7)
+        ?.current,
+    ).toMatchObject({
+      title: '一致性检查未发现阻塞',
+      status: 'done',
+    });
+  });
+
+  it('reports scenario completion without replay or delivery claims', () => {
+    const progress = projectModelingProgress(
+      message([
+        tool(
+          'scenario',
+          'evaluate_rule_or_scenario',
+          {},
+          {
+            mode: 'scenario',
+            steps: [{ status: 200, gaps: [] }],
+          },
+        ),
+      ]),
+      7,
+    );
+    expect(progress?.summary).toBe('推演完成');
+    expect(progress?.current.detail).toBeUndefined();
+  });
+
+  it('reports affected scenario steps and keeps transport failures out of progress', () => {
+    const mismatch = '【应付金额】计算值与填写的预期值不一致。';
+    const progress = projectModelingProgress(
+      message([
+        tool(
+          'scenario',
+          'evaluate_rule_or_scenario',
+          {},
+          {
+            mode: 'scenario',
+            steps: [
+              { status: 200, gaps: [mismatch, mismatch] },
+              {
+                status: 422,
+                gaps: ['HTTP 422。Missing path binding at /private/runtime.ts'],
+              },
+            ],
+          },
+        ),
+      ]),
+      7,
+    );
+    expect(progress?.current).toMatchObject({
+      title: '2 个推演步骤待核对',
+      detail: mismatch,
+      status: 'attention',
+    });
+  });
+
+  it('replaces an earlier sensor failure with a verified subsequent check', () => {
+    const failed = {
+      ...tool(
+        'failed',
+        'run_sensors',
+        {},
+        { error: 'HTTP 503 at /private/runtime.ts' },
+      ),
+      isError: true,
+    };
+    const progress = projectModelingProgress(
+      message([failed, recheck(recheckReceipt)]),
+      7,
+    );
+    expect(progress?.entries).toEqual([
+      expect.objectContaining({
+        title: '一致性检查未发现阻塞',
+        status: 'done',
+      }),
+    ]);
+    expect(
+      projectModelingProgress(message([recheck(recheckReceipt), failed]), 7)
+        ?.current,
+    ).toMatchObject({
+      title: '一致性检查不可用',
+      detail: '请稍后重试。',
+    });
   });
 
   it('only clears findings covered by a scoped check, and links only stable sensor references', () => {
@@ -259,14 +485,14 @@ describe('projectModelingProgress', () => {
       7,
     );
     expect(
-      progress?.entries.some(({ detail }) => detail === '待交数量不足。'),
+      progress?.entries.some(({ title }) => title === '待交数量不足。'),
     ).toBe(false);
     expect(
-      progress?.entries.find(({ detail }) => detail?.includes('库存不能为空。'))
+      progress?.entries.find(({ title }) => title.includes('库存不能为空。'))
         ?.target,
     ).toBeUndefined();
     expect(
-      progress?.entries.find(({ detail }) => detail === '缺少验收单。')?.target,
+      progress?.entries.find(({ title }) => title === '缺少验收单。')?.target,
     ).toEqual({ flowId: 'receiving', revision: 7 });
   });
 
@@ -395,11 +621,11 @@ describe('projectModelingProgress', () => {
       expect.arrayContaining([
         expect.objectContaining({
           title: '保存业务对象「预约单」',
-          detail: '模型变更已保存。',
+          detail: undefined,
         }),
         expect.objectContaining({
-          title: '保存业务对象「课包」',
-          detail: '模型没有变化。',
+          title: '保存业务对象「课包」 · 本次无新变更',
+          detail: undefined,
         }),
         expect.objectContaining({
           title: '一致性检查不可用',
@@ -407,7 +633,7 @@ describe('projectModelingProgress', () => {
         }),
       ]),
     );
-    expect(progress?.entries.some(({ detail }) => detail === '旧阻塞')).toBe(
+    expect(progress?.entries.some(({ title }) => title === '旧阻塞')).toBe(
       false,
     );
     const noReceipt = projectModelingProgress(
@@ -416,7 +642,8 @@ describe('projectModelingProgress', () => {
     );
     expect(noReceipt?.current).toMatchObject({
       status: 'attention',
-      detail: '没有可核对的保存回执。',
+      title: '保存故事演练 · 保存待确认',
+      detail: '请核对保存状态。',
     });
     const noChange = projectModelingProgress(
       message([
@@ -455,9 +682,7 @@ describe('projectModelingProgress', () => {
       7,
     );
     expect(progress?.summary).toBe('更新业务规则「验收数量上限」 · 已保存');
-    expect(progress?.current.detail).toBe(
-      '模型变更已保存。 建模依据：业务约定按待交数量核验。',
-    );
+    expect(progress?.current.detail).toBe('建模依据：业务约定按待交数量核验。');
     const unavailable = projectModelingProgress(
       message([
         tool(
@@ -551,7 +776,7 @@ describe('projectModelingProgress', () => {
       expect(running?.entries).toContainEqual(
         expect.objectContaining({
           status: 'active',
-          detail: '已收到写入回执，等待画布同步。',
+          detail: '正在同步画布。',
         }),
       );
       expect(running?.entries.some(({ target }) => target)).toBe(false);

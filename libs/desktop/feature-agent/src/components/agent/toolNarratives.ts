@@ -166,7 +166,6 @@ const narratives = {
     title: '推演业务场景',
     running: '正在推演业务场景与规则…',
     done: '推演完成',
-    summarize: (args) => (args.mode === 'rule' ? '规则试算' : undefined),
   },
   scan_model_health: {
     category: 'check',
@@ -183,8 +182,8 @@ const narratives = {
   run_sensors: {
     category: 'check',
     title: '业务一致性检查',
-    running: '正在检查业务口径与一致性…',
-    done: '通过',
+    running: '正在检查业务一致性…',
+    done: '检查完成',
   },
   get_api_diff: delivery('比对接口契约增量', '正在比对接口契约变化…', '已比对'),
   get_api_topology: delivery(
@@ -264,7 +263,7 @@ export function normalizeEvidenceToolName(rawName: string): string {
   return knownToolTokens.find(([, token]) => token.test(name))?.[0] ?? name;
 }
 
-const externalNarrative = read('处理业务请求', '正在处理业务请求…', '已完成');
+const externalNarrative = read('', '处理中…', '已处理');
 
 export function evidenceToolNarrative(toolName: string): ToolNarrative {
   return toolNarratives.get(toolName) ?? externalNarrative;

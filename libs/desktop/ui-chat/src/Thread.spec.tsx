@@ -604,12 +604,12 @@ describe('Thread', () => {
     fireEvent.click(reasoning);
     expect(await screen.findByText('对照台账')).toBeVisible();
     const toolGroup = screen.getByRole('button', {
-      name: '处理业务请求 · 已完成',
+      name: '已处理',
     });
     fireEvent.click(toolGroup);
     expect(
       view.container.querySelector('[data-status="ok"]'),
-    ).toHaveTextContent('处理业务请求 · 已完成');
+    ).toHaveTextContent('已处理');
     expect(screen.queryByText('run_sensors')).toBeNull();
   });
 });

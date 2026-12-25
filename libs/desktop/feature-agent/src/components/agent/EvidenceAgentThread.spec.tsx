@@ -46,6 +46,7 @@ describe('EvidenceAgentThread', () => {
       {
         toolName: 'run_sensors',
         result: JSON.stringify({
+          documentRevision: 7,
           issues: [
             { severity: 'warn', message: '需要确认交付日期' },
             { severity: 'block', message: '缺少约定的付款方' },
@@ -160,10 +161,10 @@ describe('EvidenceAgentThread', () => {
     ).toBeVisible();
   });
   it.each([
-    { issues: [], label: '通过', status: 'ok', expanded: false },
+    { issues: [], label: '未发现阻塞', status: 'ok', expanded: false },
     {
       issues: [{ severity: 'info', message: '需确认' }],
-      label: '0 错误 · 1 提醒',
+      label: '1 项提醒',
       status: 'warn',
       expanded: true,
     },
@@ -184,7 +185,7 @@ describe('EvidenceAgentThread', () => {
                     toolCallId: 'check',
                     toolName: 'run_sensors',
                     args: {},
-                    result: { issues },
+                    result: { documentRevision: 7, issues },
                   },
                 ],
               },
@@ -208,9 +209,26 @@ describe('EvidenceAgentThread', () => {
     [{ unavailable: true, blockCount: 0, issues: [] }, '结果不可用'],
     [{ unavailableSensors: ['check_fm'], issues: [] }, '结果不可用'],
     [{ passed: false, issues: [] }, '结果不可用'],
+    [{ issues: [] }, '结果不可用'],
+    [{ documentRevision: 7, issues: [{}] }, '结果不可用'],
     [
       { blockCount: 18, issues: [{ severity: 'block', message: '缺少凭证' }] },
       '18 项阻塞',
+    ],
+    [
+      {
+        documentRevision: 7,
+        blockCount: 2,
+        issues: [
+          {
+            severity: 'block',
+            code: 'SENSOR_UNAVAILABLE',
+            message: 'runner stack',
+          },
+          { severity: 'block', message: '缺少验收凭证' },
+        ],
+      },
+      '1 项阻塞',
     ],
   ] as const)(
     'does not equate a partial sensor result with passing checks: %s',
@@ -236,6 +254,93 @@ describe('EvidenceAgentThread', () => {
       ).toBeVisible();
     },
   );
+  it('reports receipt checks by verified revision and folds raw diagnostics into engineering details', async () => {
+    const receipt = {
+      receiptId: 'save',
+      submittedRevision: 7,
+      check: { stage: 'recheck', checkedRevision: 7 },
+      checkStatus: 'blocked',
+      sensorBlockers: {
+        blockCount: 1,
+        issues: [{ message: '缺少验收凭证。' }],
+      },
+      agentConclusion: 'raw runner trace at /private/diagnostic.log',
+    };
+    const conversation = toolConversation([
+      {
+        type: 'tool-call',
+        toolCallId: 'check',
+        toolName: 'run_sensors',
+        args: { receiptId: 'save' },
+        result: receipt,
+      },
+    ]);
+    const { rerender } = render(
+      <EvidenceAgentThread conversation={conversation} modelRevision={7} />,
+    );
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: '业务一致性检查 · 1 项阻塞',
+        expanded: false,
+      }),
+    );
+    expect(screen.getByText('缺少验收凭证。')).toBeVisible();
+    expect(screen.queryByText(/diagnostic\.log/)).toBeNull();
+    rerender(
+      <EvidenceAgentThread
+        conversation={conversation}
+        modelRevision={7}
+        engineeringLens
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '调用明细' }));
+    expect(screen.getByText(/diagnostic\.log/)).toBeVisible();
+    rerender(
+      <EvidenceAgentThread conversation={conversation} modelRevision={8} />,
+    );
+    const staleGroup = screen
+      .getAllByRole('button', { name: '业务一致性检查 · 模型已更新' })
+      .find((button) => button.dataset.slot === 'tool-group-trigger');
+    expect(staleGroup).toBeVisible();
+    expect(screen.queryByText('缺少验收凭证。')).toBeNull();
+  });
+
+  it.each([
+    [7, '未发现阻塞', false],
+    [6, '结果不可用', true],
+    [null, '结果不可用', true],
+  ] as const)(
+    'describes a recheck with checked revision %s',
+    async (checkedRevision, label, expanded) => {
+      render(
+        <EvidenceAgentThread
+          conversation={toolConversation([
+            {
+              type: 'tool-call',
+              toolCallId: 'check',
+              toolName: 'run_sensors',
+              args: { receiptId: 'save' },
+              result: {
+                receiptId: 'save',
+                submittedRevision: 7,
+                check: { stage: 'recheck', checkedRevision },
+                checkStatus: 'no-blockers',
+                sensorBlockers: { blockCount: 0, issues: [] },
+              },
+            },
+          ])}
+          modelRevision={7}
+        />,
+      );
+      expect(
+        await screen.findByRole('button', {
+          name: `业务一致性检查 · ${label}`,
+          expanded,
+        }),
+      ).toBeVisible();
+    },
+  );
+
   it('keeps a running tool visible and lets the user collapse its failure', async () => {
     const tool = {
       type: 'tool-call',
@@ -275,7 +380,16 @@ describe('EvidenceAgentThread', () => {
               id: 'reply',
               role: 'assistant',
               content: [
-                { ...tool, result: { success: false, error: '无效的引用' } },
+                {
+                  ...tool,
+                  result: {
+                    success: false,
+                    error: {
+                      reason: 'not_found',
+                      message: 'EntityRefError at /private/source.ts:42',
+                    },
+                  },
+                },
               ],
             },
           ],
@@ -288,7 +402,10 @@ describe('EvidenceAgentThread', () => {
         expanded: false,
       }),
     );
-    expect(screen.getByText('无效的引用')).toBeVisible();
+    expect(
+      screen.getByText('在当前模型中找不到目标，请重新选择。'),
+    ).toBeVisible();
+    expect(screen.queryByText(/EntityRefError/)).toBeNull();
     expect(screen.getByText('补全收货')).toBeVisible();
     fireEvent.click(group);
     expect(group).toHaveAttribute('aria-expanded', 'false');
@@ -310,7 +427,7 @@ describe('EvidenceAgentThread', () => {
                   toolCallId: 'first',
                   toolName: 'run_sensors',
                   args: {},
-                  result: { issues: [] },
+                  result: { documentRevision: 7, issues: [] },
                 },
                 {
                   type: 'tool-call',
@@ -331,7 +448,7 @@ describe('EvidenceAgentThread', () => {
       }),
     ).toBeVisible();
     expect(
-      screen.getByText('业务一致性检查 · 通过').closest('[data-status]'),
+      screen.getByText('业务一致性检查 · 未发现阻塞').closest('[data-status]'),
     ).toHaveAttribute('data-status', 'ok');
     expect(
       screen.getByText('保存业务对象 · 已取消').closest('[data-status]'),
@@ -441,8 +558,8 @@ describe('EvidenceAgentThread', () => {
         input: {
           stories: [{ kind: 'fulfillment', story: { title: '采购分批收货' } }],
         },
-        output: {},
-        title: '保存故事演练《采购分批收货》 · 已完成',
+        output: { saveStatus: 'saved' },
+        title: '保存故事演练《采购分批收货》 · 已保存',
       },
       {
         toolName: 'mcp__evidence_mcp__trace_evidence',
@@ -462,7 +579,7 @@ describe('EvidenceAgentThread', () => {
         toolName: 'mcp__external__unknown_tool',
         input: {},
         output: {},
-        title: '处理业务请求 · 已完成',
+        title: '已处理',
       },
     ];
     const turn = new AgentTurnMessages();
@@ -482,7 +599,7 @@ describe('EvidenceAgentThread', () => {
     );
     fireEvent.click(
       screen.getByRole('button', {
-        name: '完成 2 项建模调整，查阅 9 项上下文，完成交付核验',
+        name: '完成 2 项建模调整，查阅 8 项上下文，完成交付核验',
       }),
     );
     expect(container.querySelectorAll('[data-status="ok"]')).toHaveLength(

@@ -8,13 +8,23 @@ import { Badge } from '@evidence/desktop-ui-kit';
 import { isRecord } from '@evidence/schema';
 import { createContext, useContext } from 'react';
 import { readToolResult } from '../../state/readToolResult';
+import { scenarioOutcome } from '../../state/scenarioOutcome';
+import {
+  readSensorOutcome,
+  type SensorOutcome,
+} from '../../state/sensorOutcome';
+import { toolFailureDetail } from '../../state/toolFailureDetail';
 import {
   evidenceToolNarrative,
+  isEvidenceToolName,
   mutationTitle,
   normalizeEvidenceToolName,
 } from './toolNarratives';
 
-export const ToolEngineeringLens = createContext(false);
+export const ToolPresentation = createContext<{
+  engineeringLens: boolean;
+  revision?: number;
+}>({ engineeringLens: false });
 
 type Summary = { status: ToolCardStatus; label: string };
 
@@ -28,7 +38,7 @@ function executionSummary({
     return { status: 'error', label: '失败' };
   if (status.type === 'running') return { status: 'running', label: '' };
   if (status.type === 'requires-action')
-    return { status: 'warn', label: '等待处理' };
+    return { status: 'warn', label: '待处理' };
   return undefined;
 }
 
@@ -57,30 +67,20 @@ function modelChanges(result: Record<string, unknown> | undefined) {
   return [];
 }
 
-function sensorSummary(
-  issues: Record<string, unknown>[] | undefined,
-  report?: Record<string, unknown>,
-): Summary {
-  if (
-    !issues ||
-    report?.unavailable === true ||
-    (Array.isArray(report?.unavailableSensors) &&
-      report.unavailableSensors.length > 0)
-  )
+function sensorSummary(outcome: SensorOutcome, reminders: number): Summary {
+  if (outcome.kind === 'unavailable')
     return { status: 'warn', label: '结果不可用' };
-  const blocks =
-    typeof report?.blockCount === 'number'
-      ? report.blockCount
-      : issues.filter(({ severity }) => severity === 'block').length;
-  if (blocks) return { status: 'error', label: `${blocks} 项阻塞` };
-  if (report?.passed === false) return { status: 'warn', label: '结果不可用' };
-  if (issues.length)
-    return { status: 'warn', label: `0 错误 · ${issues.length} 提醒` };
-  return { status: 'ok', label: '通过' };
+  if (outcome.kind === 'blocked')
+    return {
+      status: 'error',
+      label: outcome.blockCount ? `${outcome.blockCount} 项阻塞` : '发现阻塞',
+    };
+  if (reminders) return { status: 'warn', label: `${reminders} 项提醒` };
+  return { status: 'ok', label: '未发现阻塞' };
 }
 
 function healthSummary(
-  issues: Record<string, unknown>[] | undefined,
+  issues: readonly Record<string, unknown>[] | undefined,
   matched: unknown,
 ): Summary {
   if (!issues) return { status: 'warn', label: '结果不可用' };
@@ -92,30 +92,70 @@ function healthSummary(
 
 function mutationSummary(
   changes: readonly Record<string, unknown>[],
-  undoable: unknown,
+  response: Record<string, unknown> | undefined,
 ): Summary {
+  if (response?.saveStatus === 'staged' || response?.saveStatus === 'unknown')
+    return { status: 'warn', label: '保存待确认' };
+  if (response?.saveStatus === 'unchanged' || response?.undoable === false)
+    return { status: 'ok', label: '无变更' };
   const counts = Object.entries(changeLabels).flatMap(([change, label]) => {
     const count = changes.filter((item) => item.change === change).length;
     return count ? [`${label} ${count}`] : [];
   });
-  return {
-    status: 'ok',
-    label: counts.join(' · ') || (undoable === false ? '无变更' : '已完成'),
-  };
+  if (counts.length) return { status: 'ok', label: counts.join(' · ') };
+  return response?.saveStatus === 'saved'
+    ? { status: 'ok', label: '已保存' }
+    : { status: 'warn', label: '保存待确认' };
 }
 
 function describeTool(
   part: Pick<ThreadToolPart, 'toolName' | 'args' | 'result'> &
-    Partial<Pick<ThreadToolPart, 'status' | 'isError'>>,
+    Partial<Pick<ThreadToolPart, 'status' | 'isError' | 'artifact'>>,
+  revision?: number,
 ) {
   const toolName = normalizeEvidenceToolName(part.toolName);
-  const narrative = evidenceToolNarrative(toolName);
+  const rawToolName =
+    isRecord(part.artifact) && typeof part.artifact.rawToolName === 'string'
+      ? part.artifact.rawToolName
+      : part.toolName;
+  const server = /\bmcp__([^/\s]+?)__/iu.exec(rawToolName)?.[1];
+  const known =
+    isEvidenceToolName(toolName) &&
+    (!server || /^evidence[-_]mcp$/iu.test(server));
+  const narrative = evidenceToolNarrative(known ? toolName : '');
   const result = readToolResult(part.result);
   const response = isRecord(result) ? result : undefined;
-  const issues = Array.isArray(response?.issues)
-    ? response.issues.filter(isRecord)
-    : undefined;
-  const changes = narrative.category === 'write' ? modelChanges(response) : [];
+  const toolError =
+    response?.success === false ||
+    Boolean(response?.error || response?.resolutionError) ||
+    (isRecord(part.result) && part.result.isError === true);
+  const sensor =
+    known && toolName === 'run_sensors' && !toolError
+      ? readSensorOutcome(
+          typeof part.args.receiptId === 'string' ||
+            (isRecord(response?.check) && response.check.stage === 'recheck')
+            ? 'recheck'
+            : 'direct',
+          response ?? {},
+          part.args.receiptId,
+        )
+      : undefined;
+  const stale =
+    revision !== undefined &&
+    sensor?.revision !== undefined &&
+    sensor.revision !== revision;
+  const issues = sensor
+    ? sensor.issues
+    : Array.isArray(response?.issues)
+      ? response.issues.filter(isRecord)
+      : undefined;
+  const changes =
+    narrative.category === 'write' &&
+    !toolError &&
+    response?.saveStatus !== 'staged' &&
+    response?.saveStatus !== 'unknown'
+      ? modelChanges(response)
+      : [];
   const toolTitle =
     narrative.category === 'write'
       ? mutationTitle(narrative.title, part.args, result, changes)
@@ -123,74 +163,102 @@ function describeTool(
   const execution =
     part.status &&
     executionSummary({ status: part.status, isError: part.isError });
+  const findings =
+    known && !execution && !toolError && !stale
+      ? checkFindings(toolName, issues ?? [], response)
+      : [];
   let summary: Summary;
+  let detail: string | undefined;
   if (execution) summary = execution;
-  else if (response?.success === false || typeof response?.error === 'string')
+  else if (part.isError || toolError)
     summary = { status: 'error', label: '失败' };
-  else if (toolName === 'run_sensors')
-    summary = sensorSummary(issues, response);
-  else if (toolName === 'scan_model_health')
+  else if (stale) summary = { status: 'warn', label: '模型已更新' };
+  else if (sensor) {
+    summary = sensorSummary(sensor, findings.length);
+    detail = sensor.unlistedCount
+      ? `另有 ${sensor.unlistedCount} 项阻塞，请检查完整模型。`
+      : sensor.detail;
+  } else if (known && toolName === 'scan_model_health')
     summary = healthSummary(issues, response?.matchedIssueCount);
   else if (narrative.category === 'write')
-    summary = mutationSummary(changes, response?.undoable);
-  else
+    summary = mutationSummary(changes, response);
+  else if (known && toolName === 'evaluate_rule_or_scenario') {
+    const outcome = scenarioOutcome(response ?? {});
+    summary = { status: outcome.detail ? 'warn' : 'ok', label: outcome.label };
+    detail = outcome.detail;
+  } else
     summary = {
       status:
-        toolName === 'run_stage_gate' && response?.passed === false
+        known && toolName === 'run_stage_gate' && response?.passed === false
           ? 'warn'
           : 'ok',
       label: narrative.summarize?.(part.args, result) ?? narrative.done,
     };
+  if (stale && !execution) detail = '请重新检查。';
+  else if (summary.status === 'error' && !findings.length && !detail)
+    detail = toolFailureDetail(response ?? {}, narrative.category === 'write');
   return {
-    toolName,
+    known,
     narrative,
-    issues,
+    findings,
     changes,
-    result,
     response,
+    rawToolName,
     summary,
+    detail,
+    checked: sensor && !stale && sensor.kind !== 'unavailable',
     title:
       summary.status === 'running'
         ? narrative.running
-        : `${toolTitle} · ${summary.label}`,
+        : !known
+          ? summary.status === 'error'
+            ? '处理失败'
+            : summary.label
+          : toolName === 'evaluate_rule_or_scenario' && !execution && !toolError
+            ? summary.label
+            : `${toolTitle} · ${summary.label}`,
   };
 }
 
-export function toolResultNeedsAttention(toolName: string, result: unknown) {
-  const { summary } = describeTool({ toolName, args: {}, result });
+export function toolResultNeedsAttention(
+  toolName: string,
+  result: unknown,
+  revision?: number,
+) {
+  const { summary } = describeTool({ toolName, args: {}, result }, revision);
   return summary.status === 'warn' || summary.status === 'error';
 }
 
 export function summarizeEvidenceToolGroup(
   parts: readonly ThreadToolPart[],
   active: boolean,
+  revision?: number,
 ) {
   if (active) {
     const index = parts.findLastIndex(
       ({ status }) => status.type === 'running',
     );
-    if (index < 0) return '正在处理业务请求…';
-    const { running } = evidenceToolNarrative(
-      normalizeEvidenceToolName(parts[index].toolName),
-    );
-    return running;
+    return index < 0 ? '处理中…' : describeTool(parts[index], revision).title;
   }
-  const tools = parts.map(describeTool);
+  const tools = parts.map((part) => describeTool(part, revision));
   if (tools.length === 1) return tools[0].title;
   const counts = { write: 0, read: 0, check: 0, delivery: 0 };
   let attention = 0;
   for (const [
     index,
     {
+      known,
       narrative: { category },
       summary: { status },
+      checked,
     },
   ] of tools.entries()) {
     if (status !== 'ok') attention++;
     if (
-      status === 'ok' ||
-      (parts[index].status.type === 'complete' &&
-        (category === 'check' || category === 'delivery'))
+      known &&
+      (status === 'ok' ||
+        checked ||
+        (parts[index].status.type === 'complete' && category === 'delivery'))
     )
       counts[category]++;
   }
@@ -206,7 +274,11 @@ export function summarizeEvidenceToolGroup(
   ]
     .filter(Boolean)
     .join('，');
-  return `${activities || '业务处理结束'}${attention ? ` · ${attention} 项需关注` : ''}`;
+  return (
+    [activities, attention ? `${attention} 项需关注` : '']
+      .filter(Boolean)
+      .join(' · ') || `${parts.length} 项操作`
+  );
 }
 
 type Finding = {
@@ -219,23 +291,26 @@ type Finding = {
 
 function checkFindings(
   toolName: string,
-  issues: Record<string, unknown>[],
+  issues: readonly Record<string, unknown>[],
   response: Record<string, unknown> | undefined,
 ): Finding[] {
-  if (toolName === 'run_sensors')
-    return Object.entries(severityBadges).flatMap(([severity, badge]) =>
-      issues.flatMap(({ issueId, message, severity: issueSeverity }, i) =>
-        severity === issueSeverity && typeof message === 'string'
-          ? [
-              {
-                key: typeof issueId === 'string' ? issueId : `${severity}-${i}`,
-                message,
-                badge,
-              },
-            ]
-          : [],
-      ),
-    );
+  if (toolName === 'run_sensors') {
+    const findings = new Map<string, Finding>();
+    for (const [severity, badge] of Object.entries(severityBadges)) {
+      for (const issue of issues) {
+        const message =
+          typeof issue.message === 'string' ? issue.message.trim() : '';
+        // Compact receipt reports already contain blocking findings only.
+        if (
+          message &&
+          (issue.severity ?? 'block') === severity &&
+          !findings.has(message)
+        )
+          findings.set(message, { key: message, message, badge });
+      }
+    }
+    return [...findings.values()];
+  }
   if (toolName === 'scan_model_health')
     return issues.flatMap(({ id, message, question, title }, i) => {
       const detail = message ?? question ?? title;
@@ -293,28 +368,21 @@ function ChangeBadges({
 }
 
 export function EvidenceToolCard(part: ToolCallMessagePartProps) {
-  const engineeringLens = useContext(ToolEngineeringLens);
+  const { engineeringLens, revision } = useContext(ToolPresentation);
   const {
-    toolName,
     title,
     summary,
     changes,
-    issues,
-    result,
+    findings,
     response,
     narrative,
-  } = describeTool(part);
-  const findings = checkFindings(toolName, issues ?? [], response);
+    rawToolName,
+    detail,
+  } = describeTool(part, revision);
   const rationale =
     narrative.category === 'write'
       ? (part.args.rationale ?? response?.rationale)
       : undefined;
-  const failed = summary.status === 'error' && findings.length === 0;
-  const error = typeof result === 'string' ? result : response?.error;
-  const rawToolName =
-    isRecord(part.artifact) && typeof part.artifact.rawToolName === 'string'
-      ? part.artifact.rawToolName
-      : part.toolName;
   return (
     <ToolCardShell
       title={title}
@@ -330,14 +398,12 @@ export function EvidenceToolCard(part: ToolCallMessagePartProps) {
       }
     >
       {typeof rationale === 'string' ||
-      failed ||
+      detail ||
       changes.length > 0 ||
       findings.length > 0 ? (
         <>
           {typeof rationale === 'string' && <p>{rationale}</p>}
-          {failed && (
-            <p>{typeof error === 'string' ? error : '这项操作未能完成。'}</p>
-          )}
+          {detail && <p>{detail}</p>}
           {changes.length > 0 && <ChangeBadges changes={changes} />}
           {findings.length > 0 && (
             <ul className="space-y-1">

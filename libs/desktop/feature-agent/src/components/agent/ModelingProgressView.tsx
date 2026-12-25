@@ -61,7 +61,9 @@ function Activity({
             </Button>
           )}
         </div>
-        {detail && <p className="mt-0.5 text-muted-foreground">{detail}</p>}
+        {detail && detail !== headline && (
+          <p className="mt-0.5 text-muted-foreground">{detail}</p>
+        )}
       </div>
     </div>
   );

@@ -545,6 +545,7 @@ function ScopedAgentComposer(
                 `${panelId}-body`,
                 <EvidenceAgentThread
                   conversation={agent}
+                  modelRevision={modelingContext?.revision}
                   compactToolGroup={compactToolGroup}
                   renderAssistantMessageFooter={(id) => {
                     const progress = progressByReply.get(id);

@@ -7,6 +7,13 @@ import {
   normalizeEvidenceToolName,
 } from '../components/agent/toolNarratives';
 import { readToolResult } from './readToolResult';
+import { scenarioOutcome } from './scenarioOutcome';
+import {
+  modelRevision as count,
+  readSensorOutcome,
+  type SensorOutcome,
+} from './sensorOutcome';
+import { toolFailureDetail } from './toolFailureDetail';
 
 export type ModelingEntry = {
   id: string;
@@ -37,10 +44,6 @@ const records = (value: unknown) =>
   Array.isArray(value) ? value.filter(isRecord) : [];
 const text = (value: unknown) =>
   typeof value === 'string' ? value.trim() || undefined : undefined;
-const count = (value: unknown) =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
-    ? value
-    : undefined;
 
 const reviewItems = (value: Fields): readonly ReviewItem[] => {
   const items = new Map<string, ReviewItem>();
@@ -67,80 +70,37 @@ type Check = {
   omitted?: number;
   kind: 'blocked' | 'no-blockers' | 'unavailable';
   findings: readonly Finding[];
+  detail?: string;
 };
 
-function checkOf(name: string, result: Fields): Check | undefined {
-  const sensors = name === 'run_sensors';
-  const report = sensors ? result : fields(result.sensorBlockers);
-  const status = result.checkStatus;
-  if (
-    !sensors &&
-    status !== 'blocked' &&
-    status !== 'no-blockers' &&
-    status !== 'unavailable'
-  )
-    return;
-  const issues = records(report.issues);
-  const unavailable =
-    status === 'unavailable' ||
-    report.unavailable === true ||
-    (Array.isArray(report.unavailableSensors) &&
-      report.unavailableSensors.length > 0);
-  const blockingIssues = issues.filter(
-    ({ severity }) => !sensors || severity === 'block',
-  );
-  const onlyUnavailable =
-    blockingIssues.length > 0 &&
-    blockingIssues.every(({ code }) => code === 'SENSOR_UNAVAILABLE');
-  const blocked =
-    status === 'blocked' ||
-    (count(report.blockCount) ?? 0) > 0 ||
-    blockingIssues.length > 0;
-  if (blocked && !onlyUnavailable && status !== 'unavailable') {
-    const findings = new Map<string, Finding>();
-    for (const issue of blockingIssues) {
-      if (issue.code === 'SENSOR_UNAVAILABLE') continue;
-      const detail = text(issue.message);
-      if (!detail) continue;
-      // The MCP mutation receipt omits issueId; use the public finding fields
-      // it shares with run_sensors so both receipts identify the same block.
-      const key = JSON.stringify([
-        issue.code,
-        issue.targetNodeId,
-        issue.contextRef,
-        detail,
-      ]);
-      // The frontier ID identifies a flow, but reports only the local step ID,
-      // which may be reused by multiple resolved occurrences in that flow.
-      const owner = text(issue.issueId)?.match(
-        /^audit_story_complexity:STORY_ACCEPTANCE_FRONTIER:([^#]+)#/u,
-      )?.[1];
-      findings.set(key, {
-        key,
-        detail,
-        contextRef: text(issue.contextRef),
-        flowId: owner && isDomainId(owner) ? owner : undefined,
-      });
-    }
-    return {
-      kind: 'blocked',
-      findings: [...findings.values()],
-      omitted: Math.max(
-        0,
-        (count(report.blockCount) ?? blockingIssues.length) - findings.size,
-      ),
-    };
+function progressCheck(outcome: SensorOutcome): Check {
+  const findings = new Map<string, Finding>();
+  for (const issue of outcome.issues) {
+    if (issue.severity !== undefined && issue.severity !== 'block') continue;
+    const detail = text(issue.message);
+    if (!detail) continue;
+    // Both receipt shapes share these fields, but only full reports include issueId.
+    const key = JSON.stringify([
+      issue.code,
+      issue.targetNodeId,
+      issue.contextRef,
+      detail,
+    ]);
+    const owner = text(issue.issueId)?.match(
+      /^audit_story_complexity:STORY_ACCEPTANCE_FRONTIER:([^#]+)#/u,
+    )?.[1];
+    findings.set(key, {
+      key,
+      detail,
+      contextRef: text(issue.contextRef),
+      flowId: owner && isDomainId(owner) ? owner : undefined,
+    });
   }
   return {
-    kind:
-      unavailable ||
-      onlyUnavailable ||
-      (sensors &&
-        (report.passed === false ||
-          (!Array.isArray(report.issues) && count(report.blockCount) !== 0)))
-        ? 'unavailable'
-        : 'no-blockers',
-    findings: [],
+    kind: outcome.kind,
+    findings: [...findings.values()],
+    omitted: outcome.unlistedCount,
+    detail: outcome.detail,
   };
 }
 
@@ -264,9 +224,8 @@ function appendCheckEntries(
   if (!checks.size && staleCheck) {
     entries.set('check:stale', {
       id: 'check:stale',
-      title: '检查结论已过期',
+      title: '模型已更新，需重新检查',
       status: 'stale',
-      detail: '请在当前故事修订重新检查。',
     });
   }
   const findings = new Map<string, Finding>();
@@ -296,14 +255,10 @@ function appendCheckEntries(
       id: scope ? `check:${scope}` : 'check',
       title: `${scope ? '所选范围' : ''}一致性检查${state}`,
       detail: resolvedByScope
-        ? '原阻塞已在后续范围检查中解除。'
-        : check.kind === 'blocked'
-          ? check.omitted
-            ? '另有 ' + check.omitted + ' 项阻塞未列出，请重新检查完整模型。'
-            : '还有业务规则或样本约束需要核对。'
-          : check.kind === 'no-blockers'
-            ? '仅表示本次检查没有发现阻塞，不等于故事已回放。'
-            : '没有完整的检查结论，请重新检查。',
+        ? undefined
+        : check.omitted
+          ? `另有 ${check.omitted} 项阻塞，请检查完整模型。`
+          : check.detail,
       status:
         resolvedByScope || check.kind === 'no-blockers' ? 'done' : 'attention',
     };
@@ -312,8 +267,7 @@ function appendCheckEntries(
   for (const { key, detail, flowId } of findings.values()) {
     entries.set(`finding:${key}`, {
       id: `finding:${key}`,
-      title: '需核对的业务问题',
-      detail,
+      title: detail,
       status: 'attention',
       target: flowId ? { flowId, revision } : undefined,
     });
@@ -338,10 +292,10 @@ export function projectModelingProgress(
   const storyLabels = new Map<string, string>();
   let staleCheck = false;
   let review: readonly ReviewItem[] | undefined;
-  let latestWrite: ModelingEntry | undefined;
+  let latestWrite: { entry: ModelingEntry; saved: boolean } | undefined;
   let hasSavedChange = false;
-  let latestWriteUnchanged = false;
-  let latestWriteConfirmed = false;
+  const replayByReceipt = new Map<string, ReadonlySet<string>>();
+  const writesByReceipt = new Map<string, Map<string, ModelingEntry>>();
 
   for (const { id, part } of toolCalls(message.content)) {
     const rawName = text(fields(part.artifact).rawToolName) ?? part.toolName;
@@ -360,38 +314,89 @@ export function projectModelingProgress(
     const args = fields(readToolResult(part.args ?? part.argsText));
     const resultValue = readToolResult(part.result);
     const result = fields(resultValue);
-    const receiptRevision = count(
-      write ? result.revision : result.documentRevision,
-    );
-    // A cancelled/failed review can roll back staged revisions, which may later be reused.
-    const current = receiptRevision === revision && !interruption;
-    const obsolete =
-      receiptRevision !== undefined && receiptRevision !== revision;
-    const awaitingCanvas =
-      running && receiptRevision !== undefined && receiptRevision > revision;
+    const sensorCall = name === 'run_sensors';
+    const recheck =
+      sensorCall &&
+      (typeof args.receiptId === 'string' ||
+        fields(result.check).stage === 'recheck');
     const failed =
       part.isError ||
       fields(part.result).isError === true ||
       result.success === false ||
       Boolean(result.error || result.resolutionError);
     const saved = write && !failed && result.saveStatus === 'saved';
+    const pending = part.result === undefined && !failed;
+    const sensorOutcome =
+      !failed && !pending && (sensorCall || (saved && result.checkStatus))
+        ? readSensorOutcome(
+            sensorCall ? (recheck ? 'recheck' : 'direct') : 'post-save',
+            result,
+            args.receiptId,
+          )
+        : undefined;
+    const receiptRevision =
+      sensorOutcome?.revision ??
+      (write
+        ? (count(result.submittedRevision) ?? count(result.revision))
+        : !recheck
+          ? count(result.documentRevision)
+          : undefined);
+    // A cancelled/failed review can roll back staged revisions, which may later be reused.
+    const current = receiptRevision === revision && !interruption;
+    const obsolete =
+      receiptRevision !== undefined && receiptRevision !== revision;
+    const awaitingCanvas =
+      running && receiptRevision !== undefined && receiptRevision > revision;
     const noChange =
       write &&
       !failed &&
-      result.undoable === false &&
-      (saved || result.success === true);
+      (result.saveStatus === 'unchanged' ||
+        (result.undoable === false &&
+          (saved ||
+            (result.saveStatus === undefined && result.success === true))));
     hasSavedChange ||= saved && current && !noChange;
-    const pending = part.result === undefined && !failed;
-    const check = !failed ? checkOf(name, result) : undefined;
+    const unverifiedCheck = sensorCall && receiptRevision === undefined;
+    const check: Check | undefined =
+      sensorCall && (failed || (sensorOutcome && unverifiedCheck))
+        ? {
+            kind: 'unavailable',
+            findings: [],
+            detail: failed
+              ? toolFailureDetail(result, false)
+              : (sensorOutcome?.detail ?? '请重新检查。'),
+          }
+        : sensorOutcome && progressCheck(sensorOutcome);
 
-    if (check && (saved || name === 'run_sensors')) {
-      if (current) {
-        const scope = name === 'run_sensors' ? text(args.scope) : undefined;
-        if (!scope) checks.clear();
-        checks.delete(scope);
-        checks.set(scope, check);
+    if (check && !interruption) {
+      const scope = sensorCall && !recheck ? text(args.scope) : undefined;
+      const previous = checks.get(scope);
+      if (current || unverifiedCheck) {
+        if (
+          sensorCall &&
+          check.kind === 'unavailable' &&
+          previous?.kind === 'blocked'
+        ) {
+          checks.set(scope, { ...previous, detail: check.detail });
+        } else {
+          if (!scope && check.kind !== 'unavailable') checks.clear();
+          checks.delete(scope);
+          checks.set(scope, check);
+        }
       } else if (obsolete && !awaitingCanvas) staleCheck = true;
-      if (name === 'run_sensors' && (current || (obsolete && !awaitingCanvas)))
+      if (recheck && current && check.kind !== 'unavailable') {
+        const receiptId = text(result.receiptId);
+        if (receiptId)
+          replayByReceipt.set(
+            receiptId,
+            check.kind === 'no-blockers'
+              ? storyRehearsals(result, revision)
+              : new Set(),
+          );
+      }
+      if (
+        sensorCall &&
+        (current || (obsolete && !awaitingCanvas) || unverifiedCheck)
+      )
         continue;
     }
     if (saved && current)
@@ -449,59 +454,59 @@ export function projectModelingProgress(
           ? `${narrative.title}《${storyLabel}》`
           : narrative.title;
     const subjects = write ? writtenStories(name, args) : undefined;
+    let entryTitle = title;
+    let outcomeLabel: string | undefined;
     let status: ModelingEntry['status'];
     let detail: string | undefined;
-    if (failed && result.stale === true) {
-      status = 'stale';
-      detail = '原定位已失效，请从当前故事重新选择。';
-    } else if (failed) {
-      status = 'attention';
-      detail = write
-        ? '这次操作没有确认写入；请核对输入后重试。'
-        : '未能取得结果；请核对对象后重试。';
+    if (failed) {
+      status = result.stale === true ? 'stale' : 'attention';
+      outcomeLabel = write ? '未确认保存' : '失败';
+      detail = toolFailureDetail(result, write);
     } else if (pending || (interruption && resultValue == null)) {
       status = running ? 'active' : 'interrupted';
-      detail = running
-        ? undefined
-        : '没有收到完成回执，不能确认这项操作的结果。';
+      detail = running ? undefined : '未收到结果。';
     } else if (awaitingCanvas && (saved || check)) {
       status = 'active';
-      detail = saved
-        ? '已收到写入回执，等待画布同步。'
-        : '已收到检查回执，等待画布同步。';
+      detail = '正在同步画布。';
     } else if (obsolete || (saved && interruption)) {
       status = 'stale';
-      detail = saved
-        ? '有写入回执，但未确认属于当前故事修订。请核对故事变化。'
-        : '结果属于其他修订，请在当前修订重新检查。';
+      detail = saved ? '请核对当前模型。' : '模型已更新，请重新检查。';
     } else if (noChange) {
       status = 'done';
-      detail = '模型没有变化。';
-    } else if (saved) {
+      outcomeLabel = hasSavedChange ? '本次无新变更' : '无模型变更';
+    } else if (saved && current) {
       status = 'done';
-      detail = current
-        ? '模型变更已保存。'
-        : '有写入回执，但缺少可核对的修订号。';
     } else if (
       write ||
-      name === 'run_sensors' ||
+      sensorCall ||
       resultValue == null ||
       resultValue === ''
     ) {
       status = 'attention';
-      detail = write
-        ? '没有可核对的保存回执。'
-        : '检查结果不可用，不能确认已通过。';
+      detail = write ? '请核对保存状态。' : '请重新检查。';
+      outcomeLabel = write
+        ? '保存待确认'
+        : sensorCall
+          ? '结果不可用'
+          : '暂无结果';
     } else if (name === 'scan_model_health') {
       const matched = count(result.matchedIssueCount);
       status = matched === 0 ? 'done' : 'attention';
-      detail =
+      const outcome =
         matched === undefined
-          ? '未取得可核对的体检结果。'
-          : `本次体检返回 ${matched} 项待澄清线索。`;
+          ? '结果不可用'
+          : matched === 0
+            ? '未发现待澄清项'
+            : `${matched} 项待澄清`;
+      entryTitle = `${title} · ${outcome}`;
+      if (matched === undefined) detail = '请重新体检。';
     } else if (name === 'evaluate_rule_or_scenario') {
-      status = 'done';
-      detail = '已返回推演结果；不等于离线故事回放或真实 HTTP 验收。';
+      const outcome = scenarioOutcome(result);
+      status = outcome.detail ? 'attention' : 'done';
+      entryTitle = storyLabel
+        ? `《${storyLabel}》${outcome.label}`
+        : outcome.label;
+      detail = outcome.detail;
     } else {
       status = 'done';
       const reported = narrative.summarize?.(args, resultValue);
@@ -518,9 +523,7 @@ export function projectModelingProgress(
       detail = `${detail ? `${detail} ` : ''}${saved ? '建模依据' : '拟定依据'}：${rationale}`;
     const rememberWrite = (entry: ModelingEntry) => {
       if (entry.status === 'done' && (saved || noChange)) {
-        latestWrite = entry;
-        latestWriteUnchanged = noChange;
-        latestWriteConfirmed = current && saved;
+        latestWrite = { entry, saved: saved && !noChange };
       }
     };
     const add = (entry: ModelingEntry) => {
@@ -529,14 +532,28 @@ export function projectModelingProgress(
       return entry;
     };
     if (!subjects?.size) {
-      const entry = add({ id, title, detail, status });
+      const entry = add({
+        id,
+        title: outcomeLabel ? `${entryTitle} · ${outcomeLabel}` : entryTitle,
+        detail,
+        status,
+      });
       rememberWrite(entry);
       continue;
     }
+    const writeReceiptId =
+      saved && current ? text(result.receiptId) : undefined;
     const replayed =
       saved && current && check?.kind === 'no-blockers'
         ? storyRehearsals(result, revision)
         : undefined;
+    if (writeReceiptId && replayed && !replayByReceipt.has(writeReceiptId))
+      replayByReceipt.set(writeReceiptId, replayed);
+    const receiptStories = writeReceiptId
+      ? new Map<string, ModelingEntry>()
+      : undefined;
+    if (writeReceiptId && receiptStories)
+      writesByReceipt.set(writeReceiptId, receiptStories);
     for (const {
       flowId,
       title: suppliedTitle,
@@ -554,13 +571,15 @@ export function projectModelingProgress(
           : undefined;
       const entry = add({
         id: baseId,
-        title: `${narrative.title}《${storyTitle}》`,
-        detail: replayed?.has(flowId)
-          ? `${detail} 此故事已完成离线回放，不代表其他分支或真实 HTTP 验收。`
-          : detail,
+        title: `${narrative.title}《${storyTitle}》${outcomeLabel ? ` · ${outcomeLabel}` : ''}`,
+        detail:
+          !writeReceiptId && replayed?.has(flowId)
+            ? [detail, '已完成离线回放。'].filter(Boolean).join(' ')
+            : detail,
         status,
         target,
       });
+      if (target) receiptStories?.set(flowId, entry);
       rememberWrite(entry);
       for (const step of steps) {
         const stepId = text(step.id);
@@ -608,32 +627,45 @@ export function projectModelingProgress(
   }
 
   appendCheckEntries(entries, checks, revision, staleCheck);
+  for (const [receiptId, stories] of replayByReceipt) {
+    const written = writesByReceipt.get(receiptId);
+    for (const flowId of stories) {
+      const entry = written?.get(flowId);
+      if (entry && entries.get(entry.id) === entry) {
+        entry.detail = [entry.detail, '已完成离线回放。']
+          .filter(Boolean)
+          .join(' ');
+      } else if (!written) {
+        const id = `replay:${flowId}`;
+        const title =
+          resolveLabel?.('story', flowId) ?? storyLabels.get(flowId);
+        entries.set(id, {
+          id,
+          title: title ? `《${title}》已完成离线回放` : '故事已完成离线回放',
+          status: 'done',
+          target: { flowId, revision },
+        });
+      }
+    }
+  }
   const rows = [...entries.values()];
   const active = rows.findLast(({ status }) => status === 'active');
   const attention = rows.findLast(({ status }) => status === 'attention');
   const current =
     active ??
     attention ??
-    latestWrite ??
+    latestWrite?.entry ??
     rows.findLast(({ status }) => status === 'done') ??
     rows.at(-1);
   if (!current) return;
   let summary = current.title;
   if (interruption === 'cancelled') summary = '本轮已停止';
   else if (interruption) summary = '本轮未完整结束';
-  else if (active) summary = `正在处理：${active.title}`;
+  else if (active) summary = active.detail ?? `正在${active.title}…`;
   else if (attention)
     summary =
       (hasSavedChange ? '已有变更保存 · ' : '需核对：') + attention.title;
-  else if (latestWrite) {
-    if (latestWriteUnchanged)
-      summary =
-        latestWrite.title +
-        (hasSavedChange ? ' · 本次无新变更' : ' · 无模型变更');
-    else if (latestWriteConfirmed) summary = latestWrite.title + ' · 已保存';
-    else summary = latestWrite.title + ' · 修订待核对';
-  } else if (current.status === 'stale')
-    summary = `需在当前修订核对：${current.title}`;
+  else if (latestWrite?.saved) summary = current.title + ' · 已保存';
   return {
     summary,
     current,

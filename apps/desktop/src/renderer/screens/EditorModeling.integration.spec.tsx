@@ -1978,7 +1978,7 @@ describe('Editor modeling and patch review', () => {
     const progress = within(
       await dock.findByRole('region', { name: '建模进展' }),
     );
-    expect(progress.getByText(/已完成离线回放/)).toBeVisible();
+    expect(progress.getByText('已完成离线回放。')).toBeVisible();
     fireEvent.click(progress.getByRole('button', { name: '查看故事' }));
     expect(
       await script.findByRole('heading', { name: story.title }),
