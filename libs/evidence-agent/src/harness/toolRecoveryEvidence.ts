@@ -20,6 +20,29 @@ export function lookupEvidence(tool: string, value: unknown, add: Evidence) {
       for (const item of items) addItem(kind, item, key);
   };
   switch (tool) {
+    case 'get_modeling_bootstrap_context':
+    case 'get_focus_context': {
+      const bootstrap = tool === 'get_modeling_bootstrap_context';
+      const focus = bootstrap ? object(payload?.focus) : payload;
+      addItem('entity', focus?.entity, true);
+      if (Array.isArray(focus?.storyCandidates)) {
+        for (const item of focus.storyCandidates) {
+          const candidate = object(item);
+          if (typeof candidate?.storyId !== 'string') continue;
+          if (candidate.type === 'story') add('story', candidate.storyId);
+          if (candidate.type === 'domainStory') add('flow', candidate.storyId);
+        }
+      }
+      if (bootstrap) {
+        const model = object(payload?.model);
+        addList('entity', model?.entities, true);
+        if (Array.isArray(model?.stories)) {
+          for (const item of model.stories)
+            addItem(object(item)?.type === 'story' ? 'story' : 'flow', item);
+        }
+      }
+      break;
+    }
     case 'inspect_story':
       addItem('story', payload?.story);
       addItem('journey', payload?.journey);

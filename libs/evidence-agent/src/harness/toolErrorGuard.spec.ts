@@ -117,6 +117,77 @@ it('blocks legacy reference guesses but not a corrected operation shape', async 
   expect(create).toHaveBeenCalledOnce();
 });
 
+it.each([
+  ['inspect_story', 'flow', 'payment', 'get_focus_context'],
+  ['upsert_entities', 'entity', 'evidence.contract', 'get_focus_context'],
+  ['inspect_story', 'flow', 'payment', 'get_modeling_bootstrap_context'],
+  [
+    'upsert_entities',
+    'entity',
+    'evidence.contract',
+    'get_modeling_bootstrap_context',
+  ],
+] as const)(
+  'reopens %s for a verified %s reference %s from %s',
+  async (operation, kind, actual, lookup) => {
+    const guard = new ToolErrorGuard();
+    const run = (ref: string) =>
+      guard.run(
+        operation,
+        kind === 'flow' ? { storyId: ref } : { entities: [{ ref }] },
+        undefined,
+        async () => ({
+          isError: ref !== actual,
+          content: [],
+          details:
+            ref === actual
+              ? undefined
+              : {
+                  error: {
+                    code: `${kind}.notFound`,
+                    reason: 'not_found',
+                    operation,
+                    target: { kind, reference: ref },
+                    message: 'Missing reference',
+                    actions: [],
+                  },
+                },
+        }),
+        { server: 'local', operation, readOnly: kind === 'flow' },
+      );
+    await run('wrong');
+    await run('another');
+    expect((await run(actual)).isError).toBe(true);
+    const focus = {
+      entity: { key: 'evidence.contract' },
+      storyCandidates: [{ type: 'story', storyId: 'payment' }],
+    };
+    const model = {
+      entities: [focus.entity],
+      stories: [{ type: 'story', id: 'payment' }],
+    };
+    const text = JSON.stringify(
+      lookup === 'get_focus_context' ? focus : { model },
+    );
+    for (const server of ['other', 'local']) {
+      await guard.run(
+        lookup,
+        {},
+        undefined,
+        async () => ({
+          details: undefined,
+          content: [{ type: 'text' as const, text }],
+        }),
+        { server, operation: lookup, readOnly: true },
+      );
+      if (server === 'other') expect((await run(actual)).isError).toBe(true);
+    }
+    expect(await run('guess')).toMatchObject({
+      details: { error: { code: 'agent.retry_limit' } },
+    });
+    expect((await run(actual)).isError).toBe(false);
+  },
+);
 it('keeps reads parallel and ignores cancellations and temporary failures for the retry budget', async () => {
   const guard = new ToolErrorGuard();
   const scope = {

@@ -57,6 +57,14 @@ When `isError` is `true`, read the `code`, `reason`, optional `target`, and sugg
 | `preflight_model_operator`    | Checks an `operator` and its normal `input` against the current model. Returns the first blocker with available field paths, candidates or review requirements. It neither writes nor grants approval. Submission validates again.                                                                                       |
 | `preview_openapi_contract`    | Projects the OpenAPI 3.1 contract in memory without writing release artifacts.                                                                                                                                                                                                                                           |
 
+#### Record fulfillment in an existing story
+
+For a selected document, `get_focus_context` returns `storyCandidates` with the stories and steps that reference it. Pass a candidate's `read.arguments` to `inspect_story`. A document may occur in multiple transactions. Check the step and parties before editing. To update an existing entity, pass its original business key or UUID in `entities[].ref` to `upsert_entities`.
+
+When adding an earlier event, call `inspect_story` with `{"type":"story","storyId":"payment","reviewFrom":"2026-05-01T00:00:00+08:00"}`. `timeReview.atOrAfter` lists local steps at or after that instant and `undatedStepIds` lists steps with no timestamp. The tool returns the whole story for review. If only the month is known, the start of the month can serve as a search boundary. The event date remains unconfirmed.
+
+A `storyFollowUp` in the `grow_fulfillment` receipt identifies new evidence missing from existing stories. When the user requests a story update and the fulfillment facts are available, use `storyId` and `steps.upsert` with `upsert_stories`. Check that write's receipt for replay results. Keep supporting documents as trace evidence. Passing model checks alone does not demonstrate that the new steps ran.
+
 #### Find a story or journey by business name
 
 - If you only know the title, call `search_model_flows`, for example with `{"query":"财务核算全程","type":"journey"}`. Omit `type` if unsure. Narrow the search with `contextRef` (context business key or UUID). Journeys are scoped by their root story's context.

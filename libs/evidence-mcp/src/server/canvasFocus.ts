@@ -21,6 +21,7 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import type { McpAppState } from '../types.js';
+import type { FlowCandidate } from './flowLookup.js';
 import { suggestNextQuestion } from './suggestNextQuestion.js';
 
 const operatorsByGap = {
@@ -59,6 +60,82 @@ type CanvasFocus =
   | { mode: 'relationship'; edgeRef: string }
   | { mode: 'gap_slot'; gapSlotFocus: GapSlotFocus }
   | { mode: 'story_review'; storyReviewFocus: StoryReviewFocus };
+
+const storyCandidateLimit = 10;
+const storyStepCandidateLimit = 10;
+
+type FocusStoryStep = {
+  stepId: string;
+  sequence: number;
+  activity: string;
+  asOf?: string;
+  instanceId?: string;
+  targetStepRef?: string;
+};
+
+type FocusStoryCandidate = Pick<FlowCandidate, 'type' | 'title' | 'read'> & {
+  storyId: string;
+  contextRef: string;
+  steps: FocusStoryStep[];
+  stepTotal: number;
+};
+
+function relatedStoryContext(document: DomainModelDocument, entityId: string) {
+  const storyCandidates: FocusStoryCandidate[] = [];
+  let storyCandidateTotal = 0;
+  for (const stories of [document.stories, document.domainStories]) {
+    if (!stories) continue;
+    for (const story of stories) {
+      let steps: FocusStoryStep[] | undefined;
+      let stepTotal = 0;
+      for (const [index, step] of story.steps.entries()) {
+        const fulfillment = 'workObjectRef' in step;
+        if ((fulfillment ? step.workObjectRef : step.entityRef) !== entityId)
+          continue;
+        stepTotal++;
+        if (storyCandidates.length === storyCandidateLimit) break;
+        if (stepTotal > storyStepCandidateLimit) continue;
+        const instanceId = step.values.id;
+        (steps ??= []).push({
+          stepId: step.id,
+          sequence: fulfillment ? step.sequence : index + 1,
+          activity: fulfillment ? step.activity : step.operation,
+          ...(step.asOf !== undefined && { asOf: step.asOf }),
+          ...(typeof instanceId === 'string' && instanceId && { instanceId }),
+          ...(!fulfillment &&
+            step.targetStepRef && {
+              targetStepRef: step.targetStepRef,
+            }),
+        });
+      }
+      if (!stepTotal) continue;
+      storyCandidateTotal++;
+      if (!steps) continue;
+      const fulfillment = story.type === 'story';
+      const type = fulfillment ? 'story' : 'domainStory';
+      storyCandidates.push({
+        type,
+        storyId: story.id,
+        title: story.title,
+        contextRef: fulfillment ? story.primaryContextRef : story.contextRef,
+        steps,
+        stepTotal,
+        read: {
+          tool: 'inspect_story',
+          arguments: {
+            storyId: story.id,
+            type,
+            includeResolvedSteps: false,
+            includeDrift: false,
+          },
+        },
+      });
+    }
+  }
+  return storyCandidateTotal
+    ? { storyCandidates, storyCandidateTotal }
+    : undefined;
+}
 
 export function canvasFocus(
   document: DomainModelDocument,
@@ -287,6 +364,7 @@ export function canvasFocus(
 
   const context = {
     selection,
+    ...(entity && !gapSlotFocus && relatedStoryContext(document, entity.id)),
     ...(gapSlotFocus &&
       gapFlow &&
       slot &&
