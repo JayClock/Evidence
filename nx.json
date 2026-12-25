@@ -1,7 +1,9 @@
 {
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "analytics": false,
-  "projectsAffectedByDependencyUpdates": "auto",
+  "pluginsConfig": {
+    "@nx/js": { "projectsAffectedByDependencyUpdates": "auto" }
+  },
   "namedInputs": {
     "default": ["{projectRoot}/**/*"],
     "production": [
