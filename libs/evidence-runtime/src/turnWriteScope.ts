@@ -39,7 +39,7 @@ const words = (names: string, flags = 'iu') =>
 const flowWords = words(typeNames, 'giu');
 const fieldWords = words(fieldNames);
 const editWords =
-  '只改|修改|改一下|修订|更新|编辑|调整|设置|设为|补充|追加|添加|增加|加上|加个|加一|补上|补一句|写入|写成|改成|改为|换成|替换|删除|移除|清空|edit|modify|change|update|amend|set|append|add|replace|remove|delete|clear|revise';
+  '只改|修改|改一下|修订|更新|编辑|调整|设置|设为|补充|追加|添加|增加|加上|加个|加一|补上|补个|补一|写入|写成|改成|改为|换成|替换|删除|移除|清空|edit|modify|change|update|amend|set|append|add|replace|remove|delete|clear|revise';
 const write = words(
   `${editWords}|创建|新增|建模|起草|建立|配置|保存|记录|确认|重命名|改名|create|draft|build|model|record|save|configure|implement|rename`,
 );
