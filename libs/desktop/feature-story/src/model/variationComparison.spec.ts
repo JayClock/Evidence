@@ -12,6 +12,7 @@ import {
   type StoryScene,
   projectVariationComparison,
 } from '@evidence/model-core';
+import { projectBusinessVariationComparison } from './variationComparison';
 
 const document = createDesktopStoryFixture();
 const baseFlow = storyFlow('base');
@@ -289,48 +290,42 @@ it('preserves the real procurement examples and the source of every amount', () 
   const quoted = projectModelStories(document, {
     targetFlowId: 'order-from-quotation',
   }).selected!;
-  const rows = projectVariationComparison({
-    rows: alignStoryVariations(direct.projection, quoted.projection),
+  const rows = projectBusinessVariationComparison({
+    base: direct.projection,
+    variant: quoted.projection,
     baseFlow: direct.flow,
     variantFlow: quoted.flow,
     document,
     bindings: [],
   });
-  expect(rows).toHaveLength(8);
-  expect(
-    rows.filter(({ classification }) => classification === 'single'),
-  ).toHaveLength(2);
-  expect(
-    rows.filter(({ classification }) => classification === 'changed'),
-  ).toHaveLength(0);
-  const directSigning = rows.find(
+  expect(rows).toHaveLength(7);
+  const signing = rows.find(
     ({ base }) => base?.target?.stepRef === 'direct-order#sign',
   )!;
-  const quotedSigning = rows.find(
-    ({ variant }) => variant?.target?.stepRef === 'order-from-quotation#sign',
-  )!;
-  expect(directSigning.variant).toBeUndefined();
-  expect(quotedSigning.base).toBeUndefined();
-  expect(
-    directSigning.fields.find(({ name }) => name === 'quantity')?.base,
-  ).toMatchObject({
-    canVisit: true,
-    field: { rawValue: 3 },
+  expect(signing).toMatchObject({
+    hasDifferences: true,
+    roleChanged: true,
+    credentialChanged: false,
+    sourceChanged: true,
+    variant: { target: { stepRef: 'order-from-quotation#sign' } },
+  });
+  expect(signing.variant?.sources).toEqual([
+    expect.objectContaining({
+      flowId: 'order-from-quotation',
+      stepRef: 'order-from-quotation-procurement-negotiation#quote',
+    }),
+  ]);
+  expect(signing.fields.find(({ name }) => name === 'quantity')).toMatchObject({
+    differences: ['value'],
+    base: { canVisit: true, field: { rawValue: 3 } },
+    variant: { canVisit: true, field: { rawValue: 12 } },
   });
   expect(
-    directSigning.fields.find(({ name }) => name === 'unit_price_minor')?.base
-      ?.field?.value,
-  ).toMatch(/15\.00/);
-  expect(
-    quotedSigning.fields.find(({ name }) => name === 'quantity')?.variant,
+    signing.fields.find(({ name }) => name === 'unit_price_minor'),
   ).toMatchObject({
-    canVisit: true,
-    field: { rawValue: 12 },
+    base: { field: { value: expect.stringMatching(/15\.00/) } },
+    variant: { field: { value: expect.stringMatching(/12\.50/) } },
   });
-  expect(
-    quotedSigning.fields.find(({ name }) => name === 'unit_price_minor')
-      ?.variant?.field?.value,
-  ).toMatch(/12\.50/);
   const payment = rows.find(
     ({ base, variant }) =>
       base?.target?.stepRef === 'direct-order#pay' &&
@@ -340,10 +335,70 @@ it('preserves the real procurement examples and the source of every amount', () 
     payment.fields.find(({ name }) => name === 'paid_minor'),
   ).toMatchObject({
     differences: ['value'],
-    base: { field: { rawValue: 4500 } },
-    variant: { field: { rawValue: 15000 } },
+    base: {
+      field: { rawValue: 4500 },
+      sources: [
+        { stepRef: 'direct-order#sign', fieldName: 'total_amount_minor' },
+      ],
+      rule: { id: 'rule.payment-total' },
+    },
+    variant: {
+      field: { rawValue: 15000 },
+      sources: [
+        {
+          stepRef: 'order-from-quotation#sign',
+          fieldName: 'total_amount_minor',
+        },
+      ],
+      rule: { id: 'rule.payment-total' },
+    },
   });
   expect(payment.reasons).toEqual([]);
-  expect(rows.filter(({ base }) => base).length).toBe(7);
-  expect(rows.filter(({ variant }) => variant).length).toBe(7);
+});
+
+it('aligns a changed credential only when its unique authored purpose matches within the business context', () => {
+  const projection = storySnapshot().projection;
+  const otherCredential = {
+    ...variant,
+    activity: {
+      ...variant.activity,
+      workObject: {
+        ...variant.activity.workObject,
+        entityId: 'other-credential',
+      },
+    },
+    documentCard: { ...variant.documentCard, statusLabel: '已拒绝' },
+  };
+  const compare = (variantScene: StoryScene, context: string) =>
+    projectBusinessVariationComparison({
+      base: { ...projection, scenes: [base] },
+      variant: { ...projection, scenes: [variantScene] },
+      baseFlow: {
+        ...baseFlow,
+        steps: baseFlow.steps.map((step) => ({
+          ...step,
+          contextRef: 'procurement',
+        })),
+      },
+      variantFlow: {
+        ...variantFlow,
+        steps: variantFlow.steps.map((step) => ({
+          ...step,
+          contextRef: context,
+        })),
+      },
+      document,
+      bindings,
+    });
+  const [row] = compare(otherCredential, 'procurement');
+  expect(row).toMatchObject({
+    hasDifferences: true,
+    credentialChanged: true,
+    resultChanged: true,
+    base: expect.anything(),
+    variant: expect.anything(),
+  });
+  expect(compare(otherCredential, 'unrelated').map(({ kind }) => kind)).toEqual(
+    ['variation_fork', 'variation_fork'],
+  );
 });

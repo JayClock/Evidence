@@ -1,4 +1,3 @@
-import { type VariationComparisonRow as Row } from '@evidence/model-core';
 import type { StoryReviewRequest } from '@evidence/schema';
 import {
   Button,
@@ -13,9 +12,11 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@evidence/desktop-ui-kit';
-import { Code, X } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Code, ListFilter, X } from 'lucide-react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
+  BusinessComparisonRow as Row,
+  ComparisonSource,
   VariationComparisonFilter,
   VariationComparisonRestoreState,
   VariationComparisonSelection,
@@ -114,6 +115,7 @@ export function VariationComparisonView({
   const back = useRef<HTMLButtonElement>(null);
   const select = useRef<HTMLButtonElement>(null);
   const retry = useRef<HTMLButtonElement>(null);
+  const differenceToggle = useRef<HTMLButtonElement>(null);
   const viewport = useRef<HTMLElement>(null);
   const pendingRestore = useRef(restoreState);
   const [filter, setFilter] = useState<VariationComparisonFilter>(
@@ -139,29 +141,39 @@ export function VariationComparisonView({
     originStepRef &&
     rows.find(({ base }) => base?.stepRef === originStepRef)?.key;
   const firstKey = sourceKey ?? rows[0]?.key;
-  const allSections = comparisonSections(rows);
-  const sections = allSections.filter(
-    (section) =>
-      filter === 'all' ||
-      ('row' in section ? section.row.classification : 'single') === filter,
+  const differenceOnly = filter === 'differences';
+  const allSections = useMemo(() => comparisonSections(rows), [rows]);
+  const differingRowKeys = useMemo(
+    () =>
+      rows.filter(({ hasDifferences }) => hasDifferences).map(({ key }) => key),
+    [rows],
   );
+  const sections = allSections.filter((section) => {
+    if (filter === 'all') return true;
+    if (differenceOnly)
+      return !('row' in section) || section.row.hasDifferences;
+    return (
+      ('row' in section ? section.row.classification : 'single') === filter
+    );
+  });
   const initial = allSections.find((section) =>
     'row' in section
       ? section.row.key === firstKey
-      : [...section.base, ...section.variant].some(
-          (row) => row.key === firstKey,
-        ),
+      : section.base.some(({ key }) => key === firstKey) ||
+        section.variant.some(({ key }) => key === firstKey),
   );
   const openRows =
     expanded.rows ??
-    (initial && !('row' in initial)
-      ? [initial.base, initial.variant].map(
-          (column) =>
-            (column.find((row) => row.key === firstKey) ?? column[0]).key,
-        )
-      : firstKey
-        ? [firstKey]
-        : []);
+    (differenceOnly
+      ? differingRowKeys
+      : initial && !('row' in initial)
+        ? [initial.base, initial.variant].map(
+            (column) =>
+              (column.find(({ key }) => key === firstKey) ?? column[0]).key,
+          )
+        : firstKey
+          ? [firstKey]
+          : []);
   const ready = !!variantId && resultAvailable && !loading && !error;
   const unverifiedCount = rows.filter(
     ({ classification }) => classification === 'unverified',
@@ -212,18 +224,23 @@ export function VariationComparisonView({
       (item) =>
         item.dataset['variationSide'] === saved.selected.side &&
         item.dataset['variationField'] === saved.selected.fieldName &&
-        item.dataset['variationAction'] === saved.selected.action,
+        item.dataset['variationAction'] === saved.selected.action &&
+        item.dataset['variationSource'] === saved.selected.sourceStepRef &&
+        item.dataset['variationSourceField'] === saved.selected.sourceFieldName,
     );
     const step = actions.find(
       (item) =>
         item.dataset['variationSide'] === saved.selected.side &&
         !item.dataset['variationField'] &&
+        !item.dataset['variationSource'] &&
         item.dataset['variationAction'] === saved.selected.action,
     );
     if (!original) {
       setRestoreMessage(
         step
-          ? '原字段已无法定位，可查看这一步。'
+          ? saved.selected.sourceStepRef
+            ? '原来源已无法定位，可查看这一步。'
+            : '原字段已无法定位，可查看这一步。'
           : '原对照位置已变化，请重新选择步骤。',
       );
     }
@@ -231,6 +248,7 @@ export function VariationComparisonView({
       original ??
       step ??
       selected?.querySelector<HTMLElement>('[data-variation-row-toggle]') ??
+      (saved.filter === 'differences' ? differenceToggle.current : null) ??
       container.querySelector<HTMLElement>('[data-state="on"][role="radio"]') ??
       back.current
     )?.focus({ preventScroll: true });
@@ -241,11 +259,12 @@ export function VariationComparisonView({
     side: VariationComparisonSide,
     fieldName?: string,
     action?: 'glossary',
+    source?: ComparisonSource,
   ) => {
     const entry = row[side];
+    const target = source ?? entry?.target;
     const container = viewport.current;
-    if (!entry?.target || !variantId || !container) return;
-    const { target } = entry;
+    if (!target || !variantId || !container) return;
     const elements = rowElements(container);
     const viewportTop = container.getBoundingClientRect().top;
     const anchor =
@@ -257,6 +276,10 @@ export function VariationComparisonView({
       side,
       fieldName,
       ...(action && { action }),
+      ...(source && {
+        sourceStepRef: source.stepRef,
+        sourceFieldName: source.fieldName,
+      }),
     };
     const restoreState = {
       baseStoryId,
@@ -273,7 +296,7 @@ export function VariationComparisonView({
       },
     } satisfies VariationComparisonRestoreState;
     if (action === 'glossary') {
-      if (entry.conceptEntityId)
+      if (entry?.conceptEntityId)
         onViewConcept?.(
           entry.conceptEntityId,
           fieldName,
@@ -284,9 +307,10 @@ export function VariationComparisonView({
     }
     if (
       !onVisit({
-        ...target,
+        flowId: target.flowId,
+        stepRef: target.stepRef,
         side,
-        fieldName,
+        fieldName: source ? source.fieldName : fieldName,
         variantStoryId: variantId,
         restoreState,
       })
@@ -302,6 +326,7 @@ export function VariationComparisonView({
       titles={titles}
       source={row.key === sourceKey}
       engineering={localEngineering}
+      differenceOnly={differenceOnly}
       expanded={openRows.includes(row.key)}
       systemExpanded={expanded.system.includes(row.key)}
       visitError={visitError?.rowKey === row.key ? visitError : undefined}
@@ -318,6 +343,9 @@ export function VariationComparisonView({
         }))
       }
       onVisit={(side, fieldName) => visit(row, side, fieldName)}
+      onLocateSource={(side, source, fieldName) =>
+        visit(row, side, fieldName, undefined, source)
+      }
       onViewConcept={
         onViewConcept &&
         ((side, fieldName) => visit(row, side, fieldName, 'glossary'))
@@ -388,37 +416,51 @@ export function VariationComparisonView({
             )}
           </div>
           {variantId && (
-            <p className="text-xs text-muted-foreground">
-              对照两例的业务责任、履约约定和示例值。
-            </p>
-          )}
-          {variantId && (
             <div className="flex flex-wrap items-center justify-between gap-2">
               {ready && (
-                <ToggleGroup
-                  type="single"
-                  aria-label="对照范围"
-                  value={filter}
-                  className="max-w-full flex-wrap bg-transparent p-0"
-                  onValueChange={(value) => {
-                    if (value) setFilter(value as VariationComparisonFilter);
-                  }}
-                >
-                  {filters.map((id) => (
-                    <ToggleGroupItem
-                      key={id}
-                      value={id}
-                      className="h-control border border-transparent data-[state=on]:border-border data-[state=on]:shadow-none"
-                    >
-                      {id === 'all' ? '全部' : classificationLabels[id]}{' '}
-                      {id === 'all'
-                        ? rows.length
-                        : rows.filter(
-                            ({ classification }) => classification === id,
-                          ).length}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    ref={differenceToggle}
+                    type="button"
+                    size="sm"
+                    variant={differenceOnly ? 'default' : 'outline'}
+                    aria-pressed={differenceOnly}
+                    onClick={() => {
+                      setFilter(differenceOnly ? 'all' : 'differences');
+                      setExpanded((state) => ({ ...state, rows: undefined }));
+                    }}
+                  >
+                    <ListFilter aria-hidden="true" data-icon="inline-start" />
+                    只看差异 {differingRowKeys.length}
+                  </Button>
+                  <ToggleGroup
+                    type="single"
+                    aria-label="对照范围"
+                    value={differenceOnly ? '' : filter}
+                    className="max-w-full flex-wrap bg-transparent p-0"
+                    onValueChange={(value) => {
+                      if (!value) return;
+                      setFilter(value as (typeof filters)[number]);
+                      if (differenceOnly)
+                        setExpanded((state) => ({ ...state, rows: undefined }));
+                    }}
+                  >
+                    {filters.map((id) => (
+                      <ToggleGroupItem
+                        key={id}
+                        value={id}
+                        className="h-control border border-transparent data-[state=on]:border-border data-[state=on]:shadow-none"
+                      >
+                        {id === 'all' ? '全部' : classificationLabels[id]}{' '}
+                        {id === 'all'
+                          ? rows.length
+                          : rows.filter(
+                              ({ classification }) => classification === id,
+                            ).length}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </div>
               )}
               <Button
                 size="sm"
@@ -463,7 +505,13 @@ export function VariationComparisonView({
               )}
             </div>
           )}
-          {ready && unverifiedCount > 0 && (
+          {ready && differenceOnly && rows.length > differingRowKeys.length && (
+            <p role="status" className="text-xs text-muted-foreground">
+              已收起 {rows.length - differingRowKeys.length}{' '}
+              步共同上下文，查看全部可展开。
+            </p>
+          )}
+          {ready && unverifiedCount > 0 && !differenceOnly && (
             <p className="text-xs text-muted-foreground">
               有 {unverifiedCount} 步待核对，在「全部」中查看。
             </p>
@@ -498,12 +546,18 @@ export function VariationComparisonView({
         })}
         {ready && sections.length === 0 && (
           <Empty>
-            <EmptyTitle>此范围没有对应步骤</EmptyTitle>
+            <EmptyTitle>
+              {differenceOnly ? '两例暂无已知差异' : '此范围没有对应步骤'}
+            </EmptyTitle>
             {filter !== 'all' && (
               <Button
                 size="xs"
                 variant="outline"
-                onClick={() => setFilter('all')}
+                onClick={() => {
+                  setFilter('all');
+                  if (differenceOnly)
+                    setExpanded((state) => ({ ...state, rows: undefined }));
+                }}
               >
                 查看全部
               </Button>

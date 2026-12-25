@@ -1,9 +1,6 @@
-import type {
-  VariationComparisonField,
-  VariationComparisonRow as Row,
-  DocumentCardField,
-} from '@evidence/model-core';
+import { storyRoleLabel, type DocumentCardField } from '@evidence/model-core';
 import {
+  ACCEPTANCE_STATUS_LABELS,
   Button,
   Card,
   Collapsible,
@@ -13,9 +10,13 @@ import {
 } from '@evidence/desktop-ui-kit';
 import { BookOpen, ChevronDown } from 'lucide-react';
 import type {
+  BusinessComparisonField,
+  BusinessComparisonRow as Row,
+  ComparisonSource,
   VariationComparisonSelection,
   VariationComparisonSide,
 } from '../../model/variationComparison';
+import { ReceiptSourceLabel } from './ValueProvenancePopover';
 
 export const classificationLabels = {
   changed: '变化点',
@@ -50,6 +51,51 @@ const originLabels = {
 };
 const sides = ['base', 'variant'] as const;
 const pairLayout = 'grid grid-cols-1 @min-[480px]:grid-cols-2';
+const highlighted = 'bg-info-subtle text-foreground';
+
+function SourceButton({
+  source,
+  side,
+  title,
+  fieldName,
+  fieldLabel,
+  onClick,
+}: {
+  source: ComparisonSource;
+  side: VariationComparisonSide;
+  title: string;
+  fieldName?: string;
+  fieldLabel?: string;
+  onClick: () => void;
+}) {
+  const sourceLabel = [source.label, source.fieldLabel]
+    .filter(Boolean)
+    .join(' · ');
+  const accessibleLabel = [
+    title,
+    sourceLabel,
+    fieldLabel && `${fieldLabel}的来源`,
+    '定位来源',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <Button
+      type="button"
+      size="xs"
+      variant="ghost"
+      className="h-auto max-w-full justify-start px-0 text-left whitespace-normal text-primary hover:text-primary hover:underline"
+      aria-label={accessibleLabel}
+      data-variation-side={side}
+      data-variation-field={fieldName}
+      data-variation-source={source.stepRef}
+      data-variation-source-field={source.fieldName}
+      onClick={onClick}
+    >
+      {sourceLabel}
+    </Button>
+  );
+}
 
 function FieldValue({ field }: { field: DocumentCardField }) {
   return field.rawValue === null
@@ -66,14 +112,20 @@ function ComparisonField({
   titles,
   engineering,
   onVisit,
+  onLocateSource,
   onViewConcept,
 }: {
-  pair: VariationComparisonField;
+  pair: BusinessComparisonField;
   independent: boolean;
   row: Row;
   titles: Record<VariationComparisonSide, string>;
   engineering: boolean;
   onVisit: (side: VariationComparisonSide, fieldName?: string) => void;
+  onLocateSource: (
+    side: VariationComparisonSide,
+    source: ComparisonSource,
+    fieldName?: string,
+  ) => void;
   onViewConcept?: (side: VariationComparisonSide, fieldName?: string) => void;
 }) {
   return (
@@ -90,7 +142,14 @@ function ComparisonField({
         if (independent && !row[side]) return null;
         const record = pair[side];
         const field = record?.field;
-        const showOrigin = engineering || pair.differences.includes('origin');
+        const showOrigin =
+          engineering || independent || pair.differences.length > 0;
+        const otherField = pair[side === 'base' ? 'variant' : 'base']?.field;
+        const showActual =
+          field?.rawValue !== undefined &&
+          (pair.differences.includes('reference') ||
+            (pair.differences.includes('value') &&
+              field.value === otherField?.value));
         return (
           <div
             key={side}
@@ -145,6 +204,13 @@ function ComparisonField({
                       )}
                     </>
                   )}
+                  {showActual && (
+                    <span className="font-mono text-muted-foreground">
+                      {typeof field.rawValue === 'string'
+                        ? field.rawValue
+                        : JSON.stringify(field.rawValue)}
+                    </span>
+                  )}
                   {field.unit &&
                     (engineering || pair.differences.includes('unit')) && (
                       <span className="text-muted-foreground">
@@ -158,9 +224,41 @@ function ComparisonField({
                     <span className="text-muted-foreground">
                       {originLabels[field.origin]}
                       {field.isReference && ' · 单据引用'}
-                      {field.explanation && ` · ${field.explanation}`}
+                      {field.explanation &&
+                        !record.rule &&
+                        !field.derivation &&
+                        ` · ${field.explanation}`}
                     </span>
                   )}
+                  {(record.rule || field.derivation) && (
+                    <span className="text-muted-foreground">
+                      规则 · {field.derivation?.ruleLabel ?? record.rule?.label}
+                      {field.derivation?.formula && (
+                        <span className="block">
+                          {field.derivation.formula}
+                        </span>
+                      )}
+                      {engineering && record.rule && (
+                        <code className="block">{record.rule.expression}</code>
+                      )}
+                    </span>
+                  )}
+                  {field.source && !record.sources.length && (
+                    <span className="text-muted-foreground">
+                      <ReceiptSourceLabel source={field.source} />
+                    </span>
+                  )}
+                  {record.sources.map((source) => (
+                    <SourceButton
+                      key={JSON.stringify([source.stepRef, source.fieldName])}
+                      source={source}
+                      side={side}
+                      title={titles[side]}
+                      fieldName={pair.name}
+                      fieldLabel={pair.label}
+                      onClick={() => onLocateSource(side, source, pair.name)}
+                    />
+                  ))}
                 </>
               )}
               {onViewConcept && record?.canViewConcept && (
@@ -192,12 +290,14 @@ export function VariationComparisonRow({
   source,
   independent,
   engineering,
+  differenceOnly,
   expanded,
   systemExpanded,
   visitError,
   onExpand,
   onExpandSystem,
   onVisit,
+  onLocateSource,
   onViewConcept,
 }: {
   row: Row;
@@ -205,21 +305,43 @@ export function VariationComparisonRow({
   source: boolean;
   independent: boolean;
   engineering: boolean;
+  differenceOnly: boolean;
   expanded: boolean;
   systemExpanded: boolean;
   visitError?: VariationComparisonSelection;
   onExpand: (open: boolean) => void;
   onExpandSystem: (open: boolean) => void;
   onVisit: (side: VariationComparisonSide, fieldName?: string) => void;
+  onLocateSource: (
+    side: VariationComparisonSide,
+    source: ComparisonSource,
+    fieldName?: string,
+  ) => void;
   onViewConcept?: (side: VariationComparisonSide, fieldName?: string) => void;
 }) {
   const { base, variant, fields } = row;
   const title =
     base?.scene.documentCard.title ?? variant?.scene.documentCard.title;
   const otherTitle = variant?.scene.documentCard.title;
-  const submitted = fields.filter(({ group }) => group === 'submitted');
-  const system = fields.filter(({ group }) => group === 'system');
-  const renderField = (pair: VariationComparisonField) => (
+  const fieldDifferences = fields.filter(
+    ({ differences }) => differences.length > 0,
+  );
+  const displayedFields =
+    differenceOnly && base && variant ? fieldDifferences : fields;
+  const submitted = displayedFields.filter(
+    ({ group }) => group === 'submitted',
+  );
+  const system = displayedFields.filter(({ group }) => group === 'system');
+  const rowChanges = [
+    ...(row.roleChanged ? ['角色变化'] : []),
+    ...(row.credentialChanged ? ['凭证变化'] : []),
+    ...(fieldDifferences.length
+      ? [`${fieldDifferences.length} 项字段差异`]
+      : []),
+    ...(row.sourceChanged ? ['来源变化'] : []),
+    ...(row.resultChanged ? ['结果变化'] : []),
+  ];
+  const renderField = (pair: BusinessComparisonField) => (
     <ComparisonField
       key={pair.key}
       pair={pair}
@@ -228,6 +350,7 @@ export function VariationComparisonRow({
       titles={titles}
       engineering={engineering}
       onVisit={onVisit}
+      onLocateSource={onLocateSource}
       onViewConcept={onViewConcept}
     />
   );
@@ -261,6 +384,9 @@ export function VariationComparisonRow({
                 <span className="text-muted-foreground wrap-anywhere">
                   {titles[base ? 'base' : 'variant']}
                 </span>
+              )}
+              {rowChanges.length > 0 && (
+                <span className="text-info">{rowChanges.join(' · ')}</span>
               )}
               {source && (
                 <span className="text-muted-foreground">来源步骤</span>
@@ -329,13 +455,39 @@ export function VariationComparisonRow({
                       <p className="text-muted-foreground">无对应步骤</p>
                     ) : (
                       <>
-                        <p>
+                        <p className="text-muted-foreground">
                           第 {scene.localStepIndex ?? scene.stepIndex} 步
                           {scene.instanceLabel && ` · ${scene.instanceLabel}`} ·{' '}
-                          {scene.activity.actor.roleLabel}
                           {scene.activity.actionPhrase}
+                        </p>
+                        <p
+                          className={cn(
+                            'rounded-sm',
+                            row.roleChanged && highlighted,
+                          )}
+                        >
+                          角色 · {storyRoleLabel(scene.activity.actor)}
                           {scene.activity.recipient &&
-                            ` · ${scene.activity.recipient.roleLabel}`}
+                            ` → ${storyRoleLabel(scene.activity.recipient)}`}
+                          {scene.activity.workObject.playedRoles.length > 0 && (
+                            <span>
+                              {' · 凭证承担 '}
+                              {scene.activity.workObject.playedRoles
+                                .map(({ roleLabel }) => roleLabel)
+                                .join('、')}
+                            </span>
+                          )}
+                        </p>
+                        <p
+                          className={cn(
+                            'rounded-sm',
+                            row.credentialChanged && highlighted,
+                          )}
+                        >
+                          凭证 · {scene.activity.workObject.entityLabel}
+                          {engineering &&
+                            scene.documentCard.referenceCode &&
+                            ` · ${scene.documentCard.referenceCode}`}
                         </p>
                         {scene.activity.fulfillment?.requests.map(
                           ({
@@ -347,11 +499,14 @@ export function VariationComparisonRow({
                           }) => (
                             <p
                               key={JSON.stringify([viaRole?.roleId, stepIndex])}
-                              className="text-muted-foreground"
+                              className={cn(
+                                'text-muted-foreground',
+                                row.roleChanged && highlighted,
+                              )}
                             >
                               {[
-                                rightHolder?.roleLabel,
-                                obligor?.roleLabel,
+                                rightHolder && storyRoleLabel(rightHolder),
+                                obligor && storyRoleLabel(obligor),
                                 action,
                                 viaRole?.roleLabel,
                               ]
@@ -368,12 +523,67 @@ export function VariationComparisonRow({
                               ` · ${scene.expectation.deadlineNotice}`}
                           </p>
                         )}
-                        {item.calculation && (
-                          <p className="font-semibold tabular-nums">
-                            {item.calculation}
+                        <div
+                          className={cn(
+                            'rounded-sm',
+                            row.resultChanged && highlighted,
+                          )}
+                        >
+                          <p>
+                            结果 · {scene.documentCard.statusLabel}
+                            {scene.acceptanceStatus &&
+                              (engineering || row.resultChanged) &&
+                              ` · ${ACCEPTANCE_STATUS_LABELS[scene.acceptanceStatus]}`}
                           </p>
+                          {item.result && !item.calculation && (
+                            <p className="font-semibold tabular-nums">
+                              {item.result.label} ·{' '}
+                              <FieldValue field={item.result} />
+                            </p>
+                          )}
+                          {item.calculation && (
+                            <p className="font-semibold tabular-nums">
+                              {item.calculation}
+                            </p>
+                          )}
+                          {scene.documentCard.businessChanges?.map((change) => (
+                            <p
+                              key={JSON.stringify([
+                                change.entityRef,
+                                change.instanceId,
+                                change.field,
+                              ])}
+                              className="tabular-nums"
+                            >
+                              {change.entityLabel} · {change.fieldLabel} ·{' '}
+                              {change.beforeLabel} → {change.afterLabel}
+                              {change.unit && ` ${change.unit}`}
+                            </p>
+                          ))}
+                        </div>
+                        {(row.sourceChanged || item.sources.length > 0) && (
+                          <div
+                            className={cn(
+                              'flex flex-wrap items-baseline gap-x-2 rounded-sm',
+                              row.sourceChanged && highlighted,
+                            )}
+                          >
+                            <span>凭证来源</span>
+                            {item.sources.length === 0 && (
+                              <span>无前序凭证</span>
+                            )}
+                            {item.sources.map((source) => (
+                              <SourceButton
+                                key={source.stepRef}
+                                source={source}
+                                side={side}
+                                title={titles[side]}
+                                onClick={() => onLocateSource(side, source)}
+                              />
+                            ))}
+                          </div>
                         )}
-                        {engineering && (
+                        {(engineering || row.reasons.includes('operation')) && (
                           <p className="font-mono text-muted-foreground">
                             {item?.route
                               ? `${item.route.method} ${item.route.path} · ${item.route.operationId}`
@@ -402,9 +612,11 @@ export function VariationComparisonRow({
                         )}
                         {visitError?.side === side && (
                           <p role="status" className="text-warning">
-                            {visitError.fieldName
-                              ? '目标字段已变化，可查看这一步。'
-                              : '目标步骤已变化，请重新选择。'}
+                            {visitError.sourceStepRef
+                              ? '原来源已无法定位，可查看这一步。'
+                              : visitError.fieldName
+                                ? '目标字段已变化，可查看这一步。'
+                                : '目标步骤已变化，请重新选择。'}
                           </p>
                         )}
                       </>
@@ -414,7 +626,8 @@ export function VariationComparisonRow({
               })}
             </div>
             {submitted.map(renderField)}
-            {system.length > 0 && (
+            {differenceOnly && system.map(renderField)}
+            {!differenceOnly && system.length > 0 && (
               <Collapsible
                 className="border-t border-border"
                 open={systemExpanded}

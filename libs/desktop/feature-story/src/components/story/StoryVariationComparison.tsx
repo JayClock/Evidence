@@ -1,6 +1,4 @@
 import {
-  projectVariationComparison,
-  alignStoryVariations,
   variationExamples,
   variationRouteBindings,
   type FlowScenarioTrace,
@@ -9,6 +7,7 @@ import { useMemo, useState } from 'react';
 import type { CanvasAiIntent } from '@evidence/desktop-contracts/canvas';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import {
+  projectBusinessVariationComparison,
   type VariationComparisonRestoreState,
   type VariationComparisonVisitTarget,
 } from '../../model/variationComparison';
@@ -100,8 +99,9 @@ export function StoryVariationComparison({
       currentAnalysis?.storyFlows ?? [],
       currentAnalysis?.candidateRoutes ?? [],
     );
-    return projectVariationComparison({
-      rows: alignStoryVariations(base, variant),
+    return projectBusinessVariationComparison({
+      base,
+      variant,
       baseFlow,
       variantFlow,
       document: source.document,

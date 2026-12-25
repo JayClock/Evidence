@@ -114,7 +114,7 @@ const documentWithCandidates = () => {
 const region = () =>
   within(screen.getByRole('region', { name: '双例同屏对照' }));
 
-it('shows the eight real procurement rows and compares the two payment values in one field row', async () => {
+it('aligns real signing roles, shows only differences, and restores the exact source link', async () => {
   const source = import.meta.glob<string>(
     '../../../../../evidence-model-core/tests/fixtures/regression/commodity-rfp/.evidence/model/**/*.json',
     { eager: true, query: '?raw', import: 'default' },
@@ -139,31 +139,43 @@ it('shows the eight real procurement rows and compares the two payment values in
     before: direct.projection,
     after: quoted.projection,
   });
-  render(
-    <StoryVariationComparison
-      {...props}
-      source={{ ...props.source, document, compare }}
-      flows={[direct.flow, quoted.flow]}
-      baseStoryId={direct.flow.flowId}
-      variantStoryId={quoted.flow.flowId}
-      originStepRef="direct-order#pay"
-    />,
-    { wrapper: storyQueryTestProvider() },
-  );
-  await region().findByRole('radio', { name: '全部 8', checked: true });
-  expect(region().getAllByRole('article')).toHaveLength(8);
-  expect(region().getAllByRole('button', { name: /单侧步骤/ })).toHaveLength(2);
+  const input = {
+    ...props,
+    source: { ...props.source, document, compare },
+    flows: [direct.flow, quoted.flow],
+    baseStoryId: direct.flow.flowId,
+    variantStoryId: quoted.flow.flowId,
+    originStepRef: 'direct-order#pay',
+  };
+  const wrapper = storyQueryTestProvider();
+  const view = render(<StoryVariationComparison {...input} />, { wrapper });
+  await region().findByRole('radio', { name: '全部 7', checked: true });
+  expect(region().getAllByRole('article')).toHaveLength(7);
+  expect(region().queryByRole('button', { name: /单侧步骤/ })).toBeNull();
+  const onlyDifferences = region().getByRole('button', { name: /只看差异/ });
+  fireEvent.click(onlyDifferences);
+  expect(onlyDifferences).toHaveAttribute('aria-pressed', 'true');
+  const signingRow = region()
+    .getByRole('button', { name: /商品订单合同.*角色变化/ })
+    .closest('article');
+  assert(signingRow);
+  expect(within(signingRow).getByText(/角色 · 采购方/)).toBeVisible();
+  expect(within(signingRow).getByText(/角色 · 询价方/)).toBeVisible();
+  expect(
+    within(signingRow).queryByRole('group', { name: '商品货号' }),
+  ).toBeNull();
 
   const paymentRow = region()
-    .getByRole('button', { name: /货款支付回执/ })
+    .getByRole('button', { name: /货款支付回执.*来源步骤/ })
     .closest('article');
   assert(paymentRow);
   const payment = within(paymentRow);
-  fireEvent.click(payment.getByRole('button', { name: /系统字段/ }));
   const amount = payment.getByRole('group', { name: '已付货款' });
   expect(amount).toHaveClass('bg-info-subtle');
   expect(within(amount).getByText('值不同')).toBeVisible();
-  const [base, variant] = within(amount).getAllByRole('button');
+  const [base, variant] = within(amount).getAllByRole('button', {
+    name: /查看字段/,
+  });
   assert(base && variant);
   expect(base).toHaveTextContent('¥45.00');
   expect(variant).toHaveTextContent('¥150.00');
@@ -175,6 +187,72 @@ it('shows the eight real procurement rows and compares the two payment values in
       fieldName: 'paid_minor',
     }),
   );
+  expect(within(amount).getAllByText('规则 · 按合同总价支付货款')).toHaveLength(
+    2,
+  );
+  const sourceName = /经询价报价签约.*商品订单合同.*定位来源/;
+  fireEvent.click(within(amount).getByRole('button', { name: sourceName }));
+  const visit = props.onVisit.mock.lastCall?.[0] as
+    | Parameters<ComponentProps<typeof StoryVariationComparison>['onVisit']>[0]
+    | undefined;
+  assert(visit);
+  expect(visit).toMatchObject({
+    side: 'variant',
+    flowId: 'order-from-quotation',
+    stepRef: 'order-from-quotation#sign',
+    fieldName: 'total_amount_minor',
+    restoreState: {
+      filter: 'differences',
+      selected: {
+        fieldName: 'paid_minor',
+        sourceStepRef: 'order-from-quotation#sign',
+        sourceFieldName: 'total_amount_minor',
+      },
+    },
+  });
+  view.unmount();
+  render(
+    <StoryVariationComparison {...input} restoreState={visit.restoreState} />,
+    { wrapper },
+  );
+  await region().findByRole('button', { name: /只看差异/, pressed: true });
+  const restoredAmount = region().getByRole('group', { name: '已付货款' });
+  expect(
+    within(restoredAmount).getByRole('button', { name: sourceName }),
+  ).toHaveFocus();
+  fireEvent.click(region().getByRole('button', { name: /只看差异/ }));
+  expect(
+    region().getByRole('radio', { name: '全部 7', checked: true }),
+  ).toBeVisible();
+});
+
+it('keeps identical business steps available as context when there are no known differences', async () => {
+  const { props, compare } = documentWithCandidates();
+  const original = compare.getMockImplementation()!;
+  compare.mockImplementation(async (input) => {
+    const pair = await original(input);
+    const [base] = pair.before!.scenes;
+    const [variant] = pair.after!.scenes;
+    return {
+      before: pair.before,
+      after: {
+        ...pair.after!,
+        scenes: [{ ...variant!, documentCard: base!.documentCard }],
+      },
+    };
+  });
+  render(<StoryVariationComparison {...props} />, {
+    wrapper: storyQueryTestProvider(),
+  });
+  const filter = await region().findByRole('button', { name: '只看差异 0' });
+  expect(region().getByRole('article')).toBeVisible();
+  fireEvent.click(filter);
+  expect(region().queryByRole('article')).toBeNull();
+  expect(region().getByText('两例暂无已知差异')).toBeVisible();
+  expect(region().getByText(/已收起 1 步共同上下文/)).toBeVisible();
+  fireEvent.click(region().getByRole('button', { name: '查看全部' }));
+  expect(region().getByRole('article')).toBeVisible();
+  expect(filter).toHaveAttribute('aria-pressed', 'false');
 });
 
 it('opens the right-side field with its own occurrence and restores the same glossary button', async () => {
