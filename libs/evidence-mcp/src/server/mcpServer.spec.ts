@@ -342,6 +342,102 @@ describe('createEvidenceMcpServer', () => {
     expect(appClient.commitOperator).toHaveBeenCalledOnce();
   });
 
+  it('lets an agent recover a missing ID through the catalog and continue with an exact typed read', async () => {
+    const appClient = client();
+    const { document, summary } = await appClient.getDomainModel({});
+    const story = createPaymentStory();
+    const journey = {
+      type: 'journey' as const,
+      id: 'finance-flow',
+      title: '财务核算全程',
+      rootStoryId: story.id,
+      roleBindings: [],
+      prerequisiteBindings: [],
+    };
+    document.stories = [story];
+    document.journeys = [journey];
+    vi.mocked(appClient.getDomainModel).mockResolvedValue({
+      document,
+      summary,
+    });
+    vi.mocked(appClient.getDomainModel).mockClear();
+    const server = createEvidenceMcpServer({ appClient });
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const mcp = new Client({ name: 'agent-test', version: '0.0.1' });
+    connected = mcp;
+    await mcp.connect(clientTransport);
+
+    const { tools } = await mcp.listTools();
+    expect(
+      tools.find(({ name }) => name === TOOL_NAMES.searchModelFlows),
+    ).toMatchObject({
+      annotations: { readOnlyHint: true },
+      inputSchema: {
+        properties: {
+          query: { type: 'string' },
+          type: { enum: ['story', 'journey', 'domainStory', 'readStory'] },
+        },
+      },
+    });
+    const malformed = await mcp.callTool({
+      name: TOOL_NAMES.searchModelFlows,
+      arguments: { id: 'finance-flow', query: journey.title },
+    });
+    expect(malformed.isError).toBe(true);
+    expect(appClient.getDomainModel).not.toHaveBeenCalled();
+
+    const missing = await mcp.callTool({
+      name: TOOL_NAMES.inspectStory,
+      arguments: { storyId: 'guessed-flow', type: 'journey' },
+    });
+    expect(missing).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'flow.notFound',
+          target: { kind: 'flow', reference: 'guessed-flow' },
+        },
+      },
+      content: [{ text: expect.stringContaining('search_model_flows') }],
+    });
+    const catalog = await mcp.callTool({
+      name: TOOL_NAMES.searchModelFlows,
+      arguments: { type: 'journey' },
+    });
+    const [text] = catalog.content as { type: 'text'; text: string }[];
+    const result = JSON.parse(text!.text);
+    expect(result).toMatchObject({
+      status: 'directory',
+      total: 1,
+      candidates: [{ id: journey.id, type: 'journey', title: journey.title }],
+    });
+    const read = await mcp.callTool({
+      name: TOOL_NAMES.searchModelFlows,
+      arguments: { query: journey.title, type: 'journey' },
+    });
+    const [exact] = read.content as { type: 'text'; text: string }[];
+    const selection = JSON.parse(exact!.text);
+    expect(selection).toMatchObject({
+      status: 'exact',
+      candidates: [
+        { id: journey.id, match: { kind: 'exact', field: 'title' } },
+      ],
+    });
+    const candidate = selection.candidates[0].read;
+    const detail = await mcp.callTool({
+      name: candidate.tool,
+      arguments: candidate.arguments,
+    });
+    expect(detail.content).toEqual([
+      { type: 'text', text: JSON.stringify({ journey }) },
+    ]);
+    expect(appClient.commitOperator).not.toHaveBeenCalled();
+    expect(appClient.readModelDiagnostics).not.toHaveBeenCalled();
+    expect(appClient.runStageGate).not.toHaveBeenCalled();
+  });
+
   it('rejects malformed shared operator input over the real MCP transport before loading or patching', async () => {
     const appClient = client();
     const server = createEvidenceMcpServer({ appClient });

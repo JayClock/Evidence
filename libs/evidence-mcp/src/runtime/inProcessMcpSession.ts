@@ -133,6 +133,10 @@ export function createInProcessMcpSession(options: SessionOptions) {
     request: McpPatchInput,
     expectedRevision: number,
     source: 'agent' | 'mcp' = 'mcp',
+    validateChanges?: (
+      before: DomainModelDocument,
+      after: DomainModelDocument,
+    ) => { error: string; code: string } | undefined,
   ): McpSessionCommit {
     if (!snapshot || snapshot.revision !== expectedRevision)
       return rejected('画布修订版本已变化，请重试。', 'transaction.stale');
@@ -144,6 +148,8 @@ export function createInProcessMcpSession(options: SessionOptions) {
         options.maintainReads,
       );
       const { transaction, document, operatorResult } = prepared;
+      const rejection = validateChanges?.(snapshot.document, document);
+      if (rejection) return rejected(rejection.error, rejection.code);
       const diagnostics = strictValidateDomainModel(document).issues.map(
         (issue) => ({
           severity: 'block' as const,

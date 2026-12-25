@@ -3,9 +3,34 @@ import { isRuleClockBinding, type RuleAST } from '@evidence/schema';
 import { extractRuleAttributeAccesses } from '../validation/traceability.js';
 import type { DomainGraph } from '../model/graph.js';
 
-export interface RuleFact {
+export interface RuleBindingCandidate {
   readonly entityRef: string;
+  readonly instanceId?: string;
+  readonly stepRef?: string;
+}
+
+export interface RuleFact extends RuleBindingCandidate {
   readonly values: Readonly<Record<string, unknown>>;
+}
+
+export class RuleBindingError extends Error {
+  readonly candidates: readonly RuleBindingCandidate[];
+
+  constructor(
+    readonly ruleRef: string,
+    readonly alias: string,
+    readonly entityRef: string,
+    sources: readonly RuleBindingCandidate[],
+  ) {
+    super(
+      `${ruleRef}: binding '${alias}' requires one '${entityRef}' example, found ${sources.length}.`,
+    );
+    this.candidates = sources.map(({ entityRef, instanceId, stepRef }) => ({
+      entityRef,
+      ...(instanceId !== undefined && { instanceId }),
+      ...(stepRef !== undefined && { stepRef }),
+    }));
+  }
 }
 
 export interface RuleEvaluationContext {
@@ -18,6 +43,10 @@ export interface RuleExecutionOutcome {
   label: string;
   value?: unknown;
   error?: string;
+  bindingError?: Pick<
+    RuleBindingError,
+    'ruleRef' | 'alias' | 'entityRef' | 'candidates'
+  >;
 }
 
 export function matchesRuleBinding(
@@ -64,22 +93,16 @@ export function resolveRuleBindings(
         );
       continue;
     }
-    const sources = facts
-      .filter(({ entityRef }) =>
-        matchesRuleBinding(graph, entityRef, binding.ref),
-      )
-      .map((fact) => fact.values);
-    if (mode === 'preview') {
-      if (binding.cardinality !== 'many' && sources.length !== 1) return;
-      if (!sources.length) return; // Preview skips rules not yet ready.
-      bindings[alias] = binding.cardinality === 'many' ? sources : sources[0];
-    } else if (binding.cardinality === 'many') bindings[alias] = sources;
-    else if (sources.length === 1) bindings[alias] = sources[0];
+    const sources = facts.filter(({ entityRef }) =>
+      matchesRuleBinding(graph, entityRef, binding.ref),
+    );
+    if (mode === 'preview' && !sources.length) return;
+    if (binding.cardinality === 'many')
+      bindings[alias] = sources.map(({ values }) => values);
+    else if (sources.length === 1) bindings[alias] = sources[0]!.values;
+    else if (mode === 'preview') return;
     else if (!sources.length && mode.has(binding.ref)) bindings[alias] = null;
-    else
-      throw new Error(
-        `${rule.id}: binding '${alias}' requires one '${binding.ref}' example, found ${sources.length}.`,
-      );
+    else throw new RuleBindingError(rule.id, alias, binding.ref, sources);
   }
   return mode === 'preview'
     ? { bindings, asOf }
@@ -101,6 +124,14 @@ export function executeRule(
     return {
       ...identity,
       error: error instanceof Error ? error.message : String(error),
+      ...(error instanceof RuleBindingError && {
+        bindingError: {
+          ruleRef: error.ruleRef,
+          alias: error.alias,
+          entityRef: error.entityRef,
+          candidates: error.candidates,
+        },
+      }),
     };
   }
 }

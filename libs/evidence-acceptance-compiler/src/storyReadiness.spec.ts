@@ -5,6 +5,7 @@ import {
 } from '@evidence/api/delivery';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { createDomainGraph } from '@evidence/model-core';
+import { acceptancePlanSchema } from './acceptancePlanSchema.js';
 import { projectCompiledExample } from './compiledExamples.js';
 import { projectAcceptanceTests } from './projectSuite.js';
 import { AcceptanceCompileError } from './storyCompiler.js';
@@ -119,6 +120,98 @@ it('derives a modeling-ready prefix across consecutive missing rehearsal samples
     modelingReadyPrefixLength: 2,
     frontierCategory: 'example',
   });
+});
+
+it('identifies legal parameter sources and aliases on the acceptance frontier', () => {
+  const model = createAcceptanceModel();
+  const story = model.stories[0]!;
+  model.readStories = [];
+  const [sign, request, confirmation] = story.steps;
+  model.stories.unshift({
+    ...story,
+    id: 'request-history',
+    steps: [sign!, request!],
+  });
+  story.prerequisites = [{ storyId: 'request-history', alias: 'original' }];
+  story.steps = [
+    {
+      ...confirmation!,
+      basedOn: ['typo#requested'],
+      pathParameters: {
+        salesPaymentRequestId: { stepRef: 'typo#requested', jsonpath: '$.id' },
+      },
+    },
+  ];
+  const readiness = projectAcceptanceTests(
+    model,
+    undefined,
+    story.id,
+    undefined,
+    { isolatePrefixes: true },
+  ).storyReadiness[0]!;
+  const exported = acceptancePlanSchema.shape.data.shape.storyReadiness.parse(
+    JSON.parse(JSON.stringify([readiness])),
+  );
+  expect(exported[0]?.steps.at(-1)?.ownGaps).toEqual(
+    readiness.steps.at(-1)?.ownGaps,
+  );
+  expect(readiness.steps.at(-1)?.ownGaps).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        bindingDiagnostic: expect.objectContaining({
+          location: expect.objectContaining({
+            storyId: story.id,
+            stepId: confirmation!.id,
+          }),
+          allowedBasedOn: ['original#signed', 'original#requested'],
+          allowedPathParameters: [
+            {
+              name: 'paymentRequestId',
+              entityRef: request!.workObjectRef,
+              sources: [{ stepRef: 'original#requested', jsonpath: '$.id' }],
+            },
+          ],
+          candidates: expect.arrayContaining([
+            expect.objectContaining({
+              entityRef: request!.workObjectRef,
+              occurrences: [
+                expect.objectContaining({
+                  storyId: 'request-history',
+                  stepRef: 'original#requested',
+                  prerequisiteAlias: 'original',
+                }),
+              ],
+              references: ['original#requested'],
+            }),
+          ]),
+          issues: expect.arrayContaining([
+            expect.objectContaining({
+              code: 'invalid_reference',
+              reference: 'typo#requested',
+            }),
+            expect.objectContaining({
+              code: 'unknown_path_parameter',
+              parameter: 'salesPaymentRequestId',
+            }),
+          ]),
+        }),
+      }),
+    ]),
+  );
+  const corrected = story.steps[0]!;
+  corrected.basedOn = ['original#requested'];
+  corrected.pathParameters = {
+    paymentRequestId: { stepRef: 'original#requested', jsonpath: '$.id' },
+  };
+  const result = projectAcceptanceTests(model, undefined, story.id, undefined, {
+    isolatePrefixes: true,
+  });
+  expect(result.storyReadiness[0]?.fullyReady).toBe(true);
+  const flow = result.flows.find(({ id }) => id === story.id)!;
+  const emitted = flow.steps.find(({ ref }) => ref === 'original#requested')!;
+  const confirmed = flow.steps.find(({ ref }) => ref === 'payment#confirmed')!;
+  expect(confirmed.dependencies).toContain(emitted.ref);
+  expect(emitted.captures[confirmed.parameters.paymentRequestId!]).toBe('$.id');
 });
 
 // Regression for 8ce8d7fec.

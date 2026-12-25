@@ -9,6 +9,16 @@ export {
   summarizeDomainModel,
 } from './model/contextSlice.js';
 export { projectRehearsalFacts } from './trace/rehearsalFacts.js';
+export {
+  indexStoryBindings,
+  storyEvidenceEdges,
+  storyEvidenceLocation,
+  storyReferenceIssues,
+  type StoryBindingDiagnostic,
+  type StoryEvidenceEdge,
+  type StoryEvidenceLocation,
+  type StoryReferenceIssue,
+} from './trace/storyBindings.js';
 export { storyStepInstanceId } from './trace/storyStepInstanceId.js';
 export {
   deriveContextMapGraph,
@@ -234,6 +244,7 @@ export {
   matchesRuleBinding,
   resolveRuleBindings,
   type RuleEvaluationContext,
+  RuleBindingError,
   type RuleExecutionOutcome,
   type RuleFact,
 } from './trace/ruleEvaluation.js';

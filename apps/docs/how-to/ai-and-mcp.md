@@ -73,6 +73,8 @@ Evidence 不访问 `pi-agent/acp-agents/` 或其中的 `installed.json`。如果
 2. **重启或重载客户端 MCP**：确认 `evidence-desktop` 状态就绪，列出可用工具后，用 `get_focus_context` 获取画布上下文；仅在工作区不明确时调用 `get_app_state`。找实体 UUID 时用 `search_model_entities`，查看故事或试算时分别用 `inspect_story` 和 `evaluate_rule_or_scenario`。
 3. Cursor 通过 Streamable HTTP 和 Bearer 令牌直连。Claude Desktop 用 Electron 的 Node 模式启动随包 CLI，参数为 `mcp --stdio --bridge`。自定义客户端可运行 `evidence mcp --stdio --bridge`，通过环境变量 `EVIDENCE_MCP_HTTP_URL` 和 `EVIDENCE_MCP_BEARER_TOKEN` 传入本次授权的地址和令牌。桌面每次重启都会轮换端口和令牌，请重新确认注册并重载客户端。客户端配置和 `userData/mcp-backups` 中的私有备份可能包含凭据，请勿提交、记录或截图分享。
 
+演练中若规则无法唯一绑定凭证，查看失败步骤的 `bindingDiagnostic`。用 `binding` 核对规则别名，再看 `candidates` 中的实例 ID、来源步骤和引用路径。同一凭证经多条路径传递仍是同一实例；金额和时间相同的两笔回款不能合并。按业务事实从 `allowedBasedOn` 和 `allowedPathParameters` 中选择引用，修改后重新演练。
+
 ### 迁移已有客户端
 
 旧的 `headless.js --mcp-stdio` 和 `--acp-builtin` 启动器已移除。自定义命令请手动迁至 `evidence mcp --stdio --bridge` 或 `evidence acp --stdio`。MCP 注册文件由注册菜单逐项预览并确认，配置已被修改时请先核对差异。回退应用时，桌面与随包 CLI 要一起回退。

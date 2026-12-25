@@ -67,6 +67,19 @@ export interface ResolvedStoryFixture extends StoryFixtureAST {
   dependsOn: string[];
 }
 
+// Keep authored spelling and the scoped resolver off the serialized trace.
+const referenceOrigins = new WeakMap<
+  ResolvedStoryStep | ResolvedStoryFixture,
+  {
+    authored: StoryStepAST | StoryFixtureAST;
+    resolve: (ref: string) => string;
+  }
+>();
+
+export const storyReferenceOrigin = (
+  source: ResolvedStoryStep | ResolvedStoryFixture,
+) => referenceOrigins.get(source);
+
 function canonicalPathParameters(
   resolveRef: (ref: string) => string,
   pathParameters: StoryStepAST['pathParameters'],
@@ -152,6 +165,7 @@ function expand(
       } else sharedSeeds.set(authoredId, seed);
     }
     fixtures.push(seed);
+    referenceOrigins.set(seed, { authored: fixture, resolve });
     dependenciesByRef.set(seed.ref, [
       ...seed.dependsOn,
       ...Object.values(seed.pathParameters ?? {}).map(({ stepRef }) => stepRef),
@@ -208,7 +222,7 @@ function expand(
         ]);
       // Without replay identities, traversing ancestors cannot change any value.
       const ids = replayIdByRef.size ? idsFor(owner.ref, values.id) : undefined;
-      return {
+      const result = {
         ...copy,
         ...owner,
         sequence: index + 1,
@@ -219,6 +233,8 @@ function expand(
         }),
         ...(pathParameters && { pathParameters }),
       };
+      referenceOrigins.set(result, { authored: step, resolve });
+      return result;
     },
   );
   return {

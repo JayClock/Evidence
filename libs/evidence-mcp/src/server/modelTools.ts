@@ -36,6 +36,7 @@ import {
   storyInspectionParameters,
 } from './modelQueries.js';
 import { caughtToolFailure, toolFailure } from './toolRecovery.js';
+import { flowSearchTool, searchModelFlows } from './flowLookup.js';
 export type {
   ModelPatchRequest,
   ModelPatchResult,
@@ -63,6 +64,7 @@ export const MODEL_TOOL_NAMES = {
   searchModelEntities: 'search_model_entities',
   getAggregateTree: 'get_aggregate_tree',
   listDomainStories: 'list_domain_stories',
+  searchModelFlows: flowSearchTool.name,
   inspectStory: 'inspect_story',
   evaluateRuleOrScenario: 'evaluate_rule_or_scenario',
   ...(Object.fromEntries(
@@ -783,10 +785,15 @@ export const createModelTools = (
       },
     }),
     define({
+      ...flowSearchTool,
+      run: async (input) =>
+        json(searchModelFlows(await ports.loadDocument(), input)),
+    }),
+    define({
       name: MODEL_TOOL_NAMES.inspectStory,
-      label: '查看领域故事',
+      label: '查看故事或旅程',
       description:
-        '省略 storyId 时返回故事摘要、分叉树和当前问题计数；指定时返回原始故事、解析后的步骤和前提数据、结构和派生诊断。可关闭解析或诊断。',
+        '用 storyId 和 type 精确读取；领域故事和查阅故事返回原始记录。兼容仅用 storyId 查看履约故事或旅程，以及省略 storyId 返回原目录、分叉树和当前问题计数。可关闭解析或诊断。只有名称或 ID 未命中时，改用 search_model_flows 按业务标题检索或列目录，不猜 ID。',
       parameters: storyInspectionParameters,
       readOnly: true,
       run: async (input) =>

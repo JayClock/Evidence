@@ -2,6 +2,7 @@ import { createInteractiveScenarioSession } from '@evidence/fulfillment';
 import {
   createPaymentStory,
   createCatalogModel,
+  createFinanceReplayFixture,
   createProcurementModel,
 } from '@evidence/model-core/testing';
 import {
@@ -516,6 +517,7 @@ describe('shared model tool registry', () => {
       names.searchModelEntities,
       names.getAggregateTree,
       names.listDomainStories,
+      names.searchModelFlows,
       names.inspectStory,
       names.evaluateRuleOrScenario,
     ])
@@ -525,7 +527,7 @@ describe('shared model tool registry', () => {
       });
     expect(
       tools.filter(({ annotations }) => annotations.readOnlyHint),
-    ).toHaveLength(9);
+    ).toHaveLength(10);
   });
 
   it('queries a compact entity index by name, label or key and combines filters before limiting', async () => {
@@ -670,6 +672,43 @@ describe('shared model tool registry', () => {
     expect(commitOperator).not.toHaveBeenCalled();
   });
 
+  it('saves and executes the cumulative payment example advertised by grow_fulfillment', async () => {
+    const { tool } = setup(createProcurementModel());
+    const { description } = tool(names.grow_fulfillment);
+    const expression = description.match(/`([^`]+\.sum\(\)[^`]*)`/)?.[1];
+    assert(expression, description);
+    const ruleId = 'rule.payment-completed';
+    const saved = await tool(names.mutate_rules).run({
+      upsert: [{ ruleId, patch: { expression } }],
+    });
+    expect(saved.isError, saved.text).toBeUndefined();
+
+    const expired_at = '2026-07-08T10:00:00Z';
+    const first = {
+      confirmed_at: '2026-07-01T09:00:00Z',
+      paid_minor_units: 40,
+    };
+    const second = { confirmed_at: expired_at, paid_minor_units: 60 };
+    const paid = async (confirmations: (typeof first)[]) => {
+      const result = await tool(names.evaluateRuleOrScenario).run({
+        mode: 'rule',
+        ruleId,
+        inputs: {
+          request: { expired_at, requested_minor_units: 100 },
+          confirmations,
+        },
+      });
+      return result.value;
+    };
+    expect(await paid([])).toMatchObject({ execution: { value: false } });
+    expect(await paid([first, second])).toMatchObject({
+      execution: { value: true },
+    });
+    expect(
+      await paid([first, { ...second, confirmed_at: '2026-07-08T10:00:01Z' }]),
+    ).toMatchObject({ execution: { value: false } });
+  });
+
   it('traces rule references and rehearses rules or stories without writing', async () => {
     const model = createProcurementModel();
     model.stories.push(createPaymentStory());
@@ -734,6 +773,171 @@ describe('shared model tool registry', () => {
     await expect(evaluate.run({ ...rule, ruleId: 'absent' })).rejects.toThrow(
       'absent',
     );
+    expect(commitOperator).not.toHaveBeenCalled();
+  });
+
+  it('traces shared and independent originals through the authored MCP journey without guessing', async () => {
+    const shared = createFinanceReplayFixture('shared');
+    const sharedTool = setup(shared.model).tool(names.evaluateRuleOrScenario);
+    const input = { mode: 'scenario', storyId: 'accounting' };
+    const call = 'caller/@accounting-call/';
+    const left = `${call}left#forward`;
+    const right = `${call}right#forward`;
+    const handoff = `${call}finance#handoff`;
+    const original = `${call}payment#confirm`;
+    const second = `${call}payment#second`;
+    expect((await sharedTool.run(input)).value).toMatchObject({
+      steps: [
+        { ref: `${call}payment#sign` },
+        { ref: `${call}payment#request` },
+        { ref: original, evidence: { instanceId: expect.any(String) } },
+        {
+          ref: left,
+          evidence: {
+            dependencies: [
+              { toStepRef: original, reference: 'payment#confirm' },
+            ],
+          },
+        },
+        {
+          ref: right,
+          evidence: {
+            dependencies: [
+              { toStepRef: original, reference: 'payment#confirm' },
+            ],
+          },
+        },
+        {
+          ref: handoff,
+          status: 201,
+          values: { recognized_minor_units: 40 },
+          evidence: {
+            dependencies: [{ toStepRef: left }, { toStepRef: right }],
+          },
+          gaps: [],
+        },
+        { ref: `${call}finance#return`, status: 201 },
+      ],
+    });
+
+    const fixture = createFinanceReplayFixture('independent');
+    fixture.handoff.basedOn.push('payment#confirm');
+    const { tool, commitOperator, session } = setup(fixture.model);
+    const evaluate = tool(names.evaluateRuleOrScenario);
+    const before = structuredClone(fixture.model);
+    const result = (await evaluate.run(input)).value;
+    expect((await evaluate.run(input)).value).toEqual(result);
+    const receiptValues = {
+      paid_minor_units: 40,
+      confirmed_at: '2026-01-01T00:30:00Z',
+    };
+    expect(result).toMatchObject({
+      steps: [
+        { ref: `${call}payment#sign` },
+        { ref: `${call}payment#request` },
+        { ref: original, values: receiptValues },
+        { ref: second, values: receiptValues },
+        { ref: left },
+        { ref: right },
+        {
+          ref: handoff,
+          status: 422,
+          rejectedByRuleRef: fixture.financeRule,
+          bindingDiagnostic: {
+            journeyId: 'accounting',
+            location: {
+              storyId: 'finance',
+              stepId: 'handoff',
+              stepRef: handoff,
+              prerequisiteAlias: call,
+              callStack: [
+                { parentStoryId: 'caller', slotStepId: 'finance-slot' },
+              ],
+            },
+            binding: {
+              ruleRef: fixture.financeRule,
+              alias: 'receipts',
+              entityRef: fixture.confirmationRef,
+              matchedCount: 2,
+            },
+            allowedBasedOn: expect.arrayContaining([
+              'left#forward',
+              'right#forward',
+              'payment#confirm',
+              'payment#second',
+            ]),
+            allowedPathParameters: [
+              {
+                name: 'contractId',
+                sources: [{ stepRef: 'payment#sign', jsonpath: '$.id' }],
+              },
+            ],
+            candidates: [
+              {
+                entityRef: fixture.confirmationRef,
+                instanceId: expect.any(String),
+                occurrences: [{ stepRef: original, storyId: 'payment' }],
+                references: ['payment#confirm'],
+                paths: [
+                  { fromStepRef: handoff, toStepRef: original },
+                  { fromStepRef: left, toStepRef: original },
+                  { fromStepRef: handoff, toStepRef: left },
+                ],
+              },
+              {
+                entityRef: fixture.confirmationRef,
+                instanceId: expect.any(String),
+                occurrences: [{ stepRef: second, storyId: 'payment' }],
+                references: ['payment#second'],
+                paths: [
+                  { fromStepRef: right, toStepRef: second },
+                  { fromStepRef: handoff, toStepRef: right },
+                ],
+              },
+            ],
+          },
+        },
+        { ref: `${call}finance#return`, status: 422 },
+      ],
+    });
+    assert(
+      result &&
+        typeof result === 'object' &&
+        'steps' in result &&
+        Array.isArray(result.steps),
+    );
+    const receipts = result.steps.filter(
+      ({ ref }) => ref === original || ref === second,
+    );
+    expect(receipts[0]?.evidence.instanceId).not.toBe(
+      receipts[1]?.evidence.instanceId,
+    );
+    const corrected = structuredClone(fixture.model);
+    corrected.stories.find(({ id }) => id === 'finance')!.steps[0]!.basedOn = [
+      'payment#second',
+    ];
+    expect(
+      (await setup(corrected).tool(names.evaluateRuleOrScenario).run(input))
+        .value,
+    ).toMatchObject({
+      steps: [
+        { ref: `${call}payment#sign` },
+        { ref: `${call}payment#request` },
+        { ref: original },
+        { ref: second },
+        { ref: left },
+        { ref: right },
+        {
+          ref: handoff,
+          status: 201,
+          values: { recognized_minor_units: 40 },
+          gaps: [],
+          evidence: { dependencies: [{ toStepRef: second }] },
+        },
+        { ref: `${call}finance#return`, status: 201 },
+      ],
+    });
+    expect(session.getDocument()).toEqual(before);
     expect(commitOperator).not.toHaveBeenCalled();
   });
 
