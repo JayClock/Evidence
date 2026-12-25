@@ -106,38 +106,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Try the single-use Mac runner
-        id: local
-        continue-on-error: true
+      - name: Build on the single-use Mac runner
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_CLI: ${{ needs.verify.outputs.cli }}
           PREVIEW_VERSION: ${{ (inputs.draft || inputs.skip_publish_release) && needs.verify.outputs.version || '' }}
         run: node .github/scripts/release/local-mac.mjs
       - uses: actions/upload-artifact@v4
-        if: steps.local.outcome == 'success'
         id: upload
-        continue-on-error: true
         with:
           name: darwin-arm64
           path: apps/desktop/out/release/darwin-arm64/
           if-no-files-found: error
           overwrite: true
-
-  hosted-mac:
-    needs: [verify, prepare-release, local-mac]
-    permissions:
-      actions: read
-      contents: read
-    if: >-
-      !cancelled() && needs.verify.result == 'success' && needs.prepare-release.result == 'success' &&
-      !needs.local-mac.outputs.artifact
-    uses: ./.github/workflows/desktop-mac.yml
-    with:
-      hosted: true
-      cli: ${{ needs.verify.outputs.cli }}
-      preview_version: ${{ (inputs.draft || inputs.skip_publish_release) && needs.verify.outputs.version || '' }}
-    secrets: inherit
 
   build-and-publish:
     needs: [verify, prepare-release]
@@ -212,15 +193,21 @@ jobs:
           fi
       - name: Install Windows setup and open the application
         if: runner.os == 'Windows'
-        timeout-minutes: 5
+        timeout-minutes: 14
         shell: pwsh
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
         run: |
           $setup = Get-Item 'apps/desktop/out/release/win32-x64/*.exe'
-          $install = Start-Process $setup.FullName -ArgumentList '-s' -PassThru -Wait
-          if ($install.ExitCode -ne 0) { throw "Setup exited with $($install.ExitCode)" }
+          $install = Start-Process $setup.FullName -ArgumentList '--silent' -PassThru
+          if (!$install.WaitForExit(600000) -or $install.ExitCode -ne 0) {
+            Get-ChildItem "$env:LOCALAPPDATA\SquirrelTemp\*.log", "$env:TEMP\Squirrel*.log" -ErrorAction SilentlyContinue |
+              ForEach-Object { Get-Content $_.FullName -Tail 40 }
+            if (!$install.HasExited) { throw "Setup timed out ($($install.MainWindowTitle))" }
+            throw "Setup exited with $($install.ExitCode)"
+          }
+          Write-Host 'Setup completed successfully'
           $exe = Get-Item "$env:LOCALAPPDATA\evidence_modeling\app-*\evidence-modeling.exe"
           node apps/desktop/tests/packaged-smoke.mjs --installed-dir $exe.DirectoryName
       - name: Install Debian package and open the application
@@ -243,10 +230,8 @@ jobs:
           rm -f "$RUNNER_TEMP/desktop.pfx"
 
   finalize-release:
-    needs: [verify, build-and-publish, local-mac, hosted-mac]
-    if: >-
-      !cancelled() && needs.verify.result == 'success' && needs.build-and-publish.result == 'success' &&
-      (needs.local-mac.outputs.artifact != '' || needs.hosted-mac.result == 'success')
+    needs: [verify, build-and-publish, local-mac]
+    if: needs.local-mac.outputs.artifact != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write

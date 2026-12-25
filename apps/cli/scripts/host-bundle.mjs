@@ -195,7 +195,9 @@ export async function deployHost(source, target) {
         recursive: true,
         filter: (file) =>
           path.basename(file) !== 'node_modules' &&
-          !/^\.env(?:\.|$)/.test(path.basename(file)),
+          !/^\.env(?:\.|$)/.test(path.basename(file)) &&
+          // Nested declaration files can exceed Squirrel's MAX_PATH on install.
+          !/(?:\.d\.[cm]?ts|\.map)$/.test(file),
       });
       for (const key of Object.keys({
         ...item.dependencies,
