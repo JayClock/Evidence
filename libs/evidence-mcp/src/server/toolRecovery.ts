@@ -192,9 +192,3 @@ export function caughtToolFailure(
   }
   return toolFailure(operation, { error: message, code, target });
 }
-
-export const failureText = (failure: ToolFailure) =>
-  [
-    failure.message,
-    ...failure.actions.map((action) => action.instruction),
-  ].join('\n');

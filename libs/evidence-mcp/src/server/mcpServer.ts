@@ -16,7 +16,7 @@ import {
   type EvidenceTool,
   type EvidenceToolResult,
 } from './toolset.js';
-import { caughtToolFailure, failureText, toolFailure } from './toolRecovery.js';
+import { caughtToolFailure, toolFailure } from './toolRecovery.js';
 
 const toCallToolResult = (
   operation: string,
@@ -51,11 +51,11 @@ const toCallToolResult = (
 };
 
 const errorResult = (operation: string, error: unknown): CallToolResult => {
-  const failure = caughtToolFailure(operation, error);
+  const structuredContent = { error: caughtToolFailure(operation, error) };
   return {
     isError: true,
-    structuredContent: { error: failure },
-    content: [{ type: 'text', text: failureText(failure) }],
+    structuredContent,
+    content: [{ type: 'text', text: JSON.stringify(structuredContent) }],
   };
 };
 
