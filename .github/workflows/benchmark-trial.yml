@@ -1,0 +1,16 @@
+name: Nx benchmark trial
+on:
+  push:
+    branches: [ci/nx-benchmark-trial]
+permissions:
+  contents: read
+jobs:
+  trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [scope, cache, full]
+    uses: ./.github/workflows/ci-benchmark.yml
+    with:
+      scenario: ${{ matrix.scenario }}
+      candidate: optimized
