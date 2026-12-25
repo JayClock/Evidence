@@ -16,8 +16,6 @@
       "inputs": [
         "production",
         "^production",
-        "{workspaceRoot}/apps/cli/src/**/*",
-        "{workspaceRoot}/apps/cli/scripts/**/*",
         "{workspaceRoot}/pnpm-lock.yaml",
         { "runtime": "node -p \"process.platform + '-' + process.arch\"" }
       ],
