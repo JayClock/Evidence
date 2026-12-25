@@ -35,6 +35,7 @@ export function storyStepScope(
     }
   };
   include(step.nodeId);
+  include(step.workObjectRef);
   if (participant) {
     include(participant.actorNodeId);
     include(participant.recipientNodeId);

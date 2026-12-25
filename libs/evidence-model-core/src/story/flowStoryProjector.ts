@@ -28,7 +28,9 @@ import {
   businessDate,
   documentReferenceOf,
   storyDocumentReferences,
+  storyReceiptSourceOf,
 } from './storyDocument.js';
+import { summarizeStoryReceiptFields } from './storyReceiptSummary.js';
 import {
   indexStoryReview,
   projectDisputeEvidenceChain,
@@ -42,6 +44,7 @@ import type {
   StoryFulfillmentRequest,
   NextStepExpectation,
   StoryActSummary,
+  StoryReceiptSource,
   StoryScene,
   StoryRoleRef,
 } from './types.js';
@@ -569,6 +572,10 @@ function projectStoryFactsWithGraph(
   }
 
   const referenceLabel = storyDocumentReferences(ordered, exact);
+  const fixturesByRef = new Map(
+    (trace.fixtures ?? []).map((fixture) => [fixture.ref, fixture]),
+  );
+  const receiptSources = new Map<string, StoryReceiptSource>();
   const priorScenes = new Map<number, StoryScene>();
   const scenes = ordered
     .map((step): StoryScene => {
@@ -739,7 +746,18 @@ function projectStoryFactsWithGraph(
             step,
             graph,
             (ref) => referenceLabel(step, ref),
-            { actorLabel: actor.roleLabel, verb: step.activity, isBreach },
+            {
+              actorLabel: actor.roleLabel,
+              verb: step.activity,
+              isBreach,
+              sourceOf: (ref) => {
+                const fixture = fixturesByRef.get(ref);
+                return (
+                  receiptSources.get(ref) ??
+                  (fixture && { title: fixture.entityLabel })
+                );
+              },
+            },
           ),
           ...(statusLabel !== undefined && { statusLabel }),
           ...(step.businessChanges && {
@@ -749,6 +767,17 @@ function projectStoryFactsWithGraph(
         ...(expectation ? { expectation } : {}),
       };
       priorScenes.set(scene.stepIndex, scene);
+      const receiptSource = storyReceiptSourceOf(step);
+      const { primary } = summarizeStoryReceiptFields(scene.documentCard);
+      receiptSources.set(
+        step.ref,
+        primary
+          ? {
+              ...receiptSource,
+              highlight: { label: primary.label, value: primary.value },
+            }
+          : receiptSource,
+      );
       return scene;
     })
     .filter(({ origin }) => trace.journey || origin === 'local');

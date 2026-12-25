@@ -127,7 +127,7 @@ export function CompanionGraphPane({
               )}
               {onRangeChange && (
                 <span className="text-xs tabular-nums text-muted-foreground">
-                  {range === 'step' && stepIndex !== undefined
+                  {stepIndex !== undefined
                     ? `第 ${stepIndex} / ${stepCount} 步`
                     : `共 ${stepCount} 步`}
                 </span>
@@ -148,6 +148,7 @@ export function CompanionGraphPane({
                   size="xs"
                   variant={following ? 'ghost' : 'outline'}
                   title={following ? '暂停自动跟随' : '恢复自动跟随'}
+                  aria-pressed={following}
                   onClick={() => onFollowChange(!following)}
                 >
                   <Crosshair aria-hidden data-icon="inline-start" />

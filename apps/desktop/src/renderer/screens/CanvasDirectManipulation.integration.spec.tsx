@@ -583,7 +583,9 @@ describe('direct manipulation in the desktop editor', () => {
     render(editor);
     await readyCanvas();
     fireEvent.click(
-      screen.getByRole('button', { name: '选择关系：交付确认回应交付请求' }),
+      await screen.findByRole('button', {
+        name: '选择关系：交付确认回应交付请求',
+      }),
     );
     fireEvent.click(
       intentBar().getByRole('menuitem', { name: '澄清关系约束' }),
@@ -602,9 +604,9 @@ describe('direct manipulation in the desktop editor', () => {
       target: { value: '再核对终点基数' },
     });
     await waitFor(() =>
-      expect(form.getByRole('button', { name: '发送' })).toBeEnabled(),
+      expect(form.getByRole('button', { name: '发送建模请求' })).toBeEnabled(),
     );
-    fireEvent.click(form.getByRole('button', { name: '发送' }));
+    fireEvent.click(form.getByRole('button', { name: '发送建模请求' }));
     await waitFor(() =>
       expect(api.calls.prompt.map((turn) => turn.focus)).toEqual(
         Array(2).fill({ kind: 'relationship', edgeId, inquiry: 'trace' }),

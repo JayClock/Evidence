@@ -131,6 +131,10 @@ export {
   type StoryStepDiff,
 } from './story/storyProjectionDiff.js';
 export { storyRoleLabel } from './story/storyRoleLabel.js';
+export {
+  summarizeStoryReceipt,
+  summarizeStoryReceiptFields,
+} from './story/storyReceiptSummary.js';
 export { synthesizeStructuralFlows } from './trace/structuralWalkthrough.js';
 export {
   rehearsalPrefixPrompt,
@@ -160,6 +164,9 @@ export type {
   StoryPrerequisiteFacts,
   StoryRole,
   StoryRoleRef,
+  StoryReceiptDerivation,
+  StoryReceiptOperand,
+  StoryReceiptSource,
   StoryScene,
 } from './story/types.js';
 

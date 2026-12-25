@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 
-import { isFulfillmentRequest } from '@evidence/schema';
+import { isFulfillmentRequest, type RuleAST } from '@evidence/schema';
 import { expect, it } from 'vitest';
 
 import { readModelRoot } from '../../tests/support/modelRoot.js';
@@ -20,6 +20,7 @@ import {
   projectStoryFacts,
 } from './flowStoryProjector.js';
 import { applyStoryAnalysis } from './storyAnalysis.js';
+import { summarizeStoryReceipt } from './storyReceiptSummary.js';
 import type { FlowReadinessInput } from './flowProgress.js';
 import { rehearsalRangeOf } from './flowProgress.js';
 import {
@@ -397,6 +398,7 @@ it.each([
       value: '¥39.00',
       rawValue: 3900,
       unit: '人民币分（凭证以元展示）',
+      isMoney: true,
       emphasis: 'highlight',
       origin: 'submitted',
     },
@@ -665,6 +667,7 @@ it('keeps unmodeled values in a compact receipt and omits an unknown actor', () 
   expect(card).toEqual({
     title: '付款申请单',
     referenceCode: 'PAY-1',
+    businessReferenceCode: 'PAY-1',
     statusLabel: '已提交',
     isBreach: false,
     submittedFields: [
@@ -903,6 +906,57 @@ it('groups interleaved calls by Journey instance without reordering playback', a
   expect(acts.find(({ root }) => root)).toMatchObject({
     storyId: 'monthly-author-royalty',
   });
+  const request = projection.scenes.find(
+    ({ stepId }) => stepId === 'request-royalty',
+  )!;
+  const summary = summarizeStoryReceipt(request);
+  expect(summary.primary).toMatchObject({
+    label: '盈余实付分成金额',
+    value: '¥8.40',
+  });
+  expect(summary.roles).toEqual([
+    { label: '经办方', value: expect.stringContaining('签约作者') },
+    { label: '接收方', value: expect.stringContaining('平台签约方') },
+  ]);
+  const outputs = Object.fromEntries(
+    request.documentCard.systemFields.map((field) => [field.name, field]),
+  );
+  expect(outputs.gross_royalty_minor).toMatchObject({
+    value: '¥23.40',
+    derivation: {
+      numericFormula: '(7800 × 3000) ÷ 10000',
+      operands: expect.arrayContaining([
+        expect.objectContaining({
+          label: '分成比例基点',
+          value: '3000 基点（30%）',
+          source: expect.objectContaining({ title: '作者创作协议书' }),
+        }),
+      ]),
+    },
+  });
+  expect(outputs.advance_offset_minor).toMatchObject({
+    value: '¥15.00',
+    derivation: {
+      numericFormula: '若 2340 > 1500，取 1500；否则取 2340',
+      operands: expect.arrayContaining([
+        expect.objectContaining({
+          value: '¥15.00',
+          source: expect.objectContaining({ title: '预付稿费支付凭证' }),
+        }),
+      ]),
+    },
+  });
+  expect(outputs.net_payout_minor?.derivation?.numericFormula).toBe(
+    '若 2340 > 1500，取 2340 − 1500；否则取 0',
+  );
+  const payments = request.documentCard.sources?.filter(
+    ({ title }) => title === '订阅款到账确认',
+  );
+  expect(payments?.map(({ instanceLabel }) => instanceLabel)).toEqual([
+    '第一位订阅读者',
+    '第二位订阅读者',
+  ]);
+  expect(request.documentCard.businessReferenceCode).toBeUndefined();
   for (const act of acts) {
     expect(act.stepIndexes).toEqual([...act.stepIndexes].sort((a, b) => a - b));
     expect(act.keyReceipts.length).toBeGreaterThan(0);
@@ -912,4 +966,82 @@ it('groups interleaved calls by Journey instance without reordering playback', a
   expect(
     acts.flatMap(({ stepIndexes }) => stepIndexes).sort((a, b) => a - b),
   ).toEqual(trace.steps.map(({ sequence }) => sequence));
+});
+
+it('explains a money result from the matching stage and includes only receipts within the period', async () => {
+  const { document: model } = await readModelRoot(
+    fileURLToPath(
+      new URL(
+        '../../tests/fixtures/regression/column-subscription/.evidence/model',
+        import.meta.url,
+      ),
+    ),
+  );
+  const request = model.stories.find(
+    ({ id }) => id === 'monthly-author-royalty',
+  )!.steps[0]!;
+  request.values = { ...request.values, period_start: '2026-08-11T00:00:00Z' };
+  const entity = model.entities.find(({ id }) => id === request.workObjectRef)!;
+  const payment = model.entities.find(
+    ({ key }) => key === 'confirmation.subscription-payment',
+  )!;
+  const salesExpression =
+    'bills.filter(b, b.confirmed_at >= period.period_start && b.confirmed_at < period.period_end).map(b, b.paid_minor).sum()';
+  for (const [attribute, label, calculation] of [
+    ['period_sales', '本期到账', salesExpression],
+    ['period_payout', '应付稿酬', `(${salesExpression}) - 3300`],
+  ] as const) {
+    const id = `rule.${attribute}`;
+    entity.attributes!.push({
+      name: attribute,
+      label,
+      meaning: label,
+      valueType: 'money',
+      required: true,
+      derivedByRuleRef: id,
+    });
+    model.rules.push({
+      type: 'rule',
+      id,
+      kind: 'derivation',
+      label,
+      description: label,
+      resultType: 'money',
+      expression: `{"currency":dyn("CNY"), "minorUnits":dyn(${calculation})}`,
+      bindings: {
+        period: { ref: entity.id },
+        bills: { ref: payment.id, cardinality: 'many' },
+      },
+      target: { entityRef: entity.id, attribute },
+    } satisfies RuleAST);
+  }
+  const { projection } = createStoryIndex(model).read(
+    'journey-monthly-royalty',
+  );
+  const scene = projection.scenes.find(
+    ({ stepId }) => stepId === 'request-royalty',
+  )!;
+  const payout = scene.documentCard.systemFields.find(
+    ({ name }) => name === 'period_payout',
+  );
+  const sales = scene.documentCard.systemFields.find(
+    ({ name }) => name === 'period_sales',
+  );
+  expect(payout).toMatchObject({
+    value: '¥6.00',
+    derivation: {
+      dependsOn: ['period_sales'],
+      formula: '本期到账 − 3300',
+      numericFormula: '3900 − 3300',
+    },
+  });
+  expect(sales?.derivation?.filter).toContain('确认时间 ≥ 结算周期起始时间');
+  expect(
+    sales?.derivation?.operands
+      .filter(({ label }) => label === '到账金额')
+      .map(({ included, source }) => [source?.instanceLabel, included]),
+  ).toEqual([
+    ['第一位订阅读者', false],
+    ['第二位订阅读者', true],
+  ]);
 });

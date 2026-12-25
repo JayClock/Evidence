@@ -722,6 +722,112 @@ describe('CanvasViewport', () => {
     ).toBeInTheDocument();
   });
 
+  it('links whole-story cards and paths while preserving the manual viewport', () => {
+    const doc = createDesktopStoryFixture();
+    const story = doc.stories[0]!;
+    const flow = computeFlowHighlight({
+      graph,
+      layout,
+      story,
+      resolvedSteps: resolveStorySteps(doc, story.id),
+    })!;
+    const request = flow.orderedSteps[1]!;
+    const confirmationReference = 'relation.confirmation-references-request';
+    const participant = flow.stepParticipants.get(3)!;
+    const stepParticipants = new Map(flow.stepParticipants);
+    stepParticipants.set(3, {
+      ...participant,
+      roleifyEdgeIds: [...participant.roleifyEdgeIds, confirmationReference],
+    });
+    const onSelectStep = vi.fn();
+    const summaries = new Map([
+      [2, [{ name: 'total', label: '应付总额', value: '¥1,200.00' }]],
+    ]);
+    const fieldPath = {
+      nodeIds: new Set([request.nodeId!, flow.orderedSteps[0]!.nodeId!]),
+      edgeIds: new Set(['relation.delivery-references-contract']),
+      contextIds: new Set<string>(),
+    };
+    const view = (
+      active: number,
+      range: 'step' | 'story' = 'story',
+      receiptEvidencePath?: typeof fieldPath,
+    ) => (
+      <CanvasViewport
+        graph={graph}
+        document={doc}
+        layout={layout}
+        selection={{ kind: 'none' }}
+        viewMode="simplified"
+        companionFlowControls
+        storyRange={range}
+        storySummaries={summaries}
+        receiptEvidencePath={receiptEvidencePath}
+        flowHighlight={applySimulationToFlowHighlight(
+          { ...flow, stepParticipants },
+          {
+            activeStep: active,
+            blockedScenes: new Set(),
+            breachedStep: null,
+            triggeredRuleCount: 0,
+            forksByStep: new Map(),
+          },
+        )}
+        activeFlowStep={active}
+        playback={{
+          cameraMode: 'manual',
+          onCameraModeChange: vi.fn(),
+          onSelectFork: vi.fn(),
+        }}
+        onSelectFlowStep={onSelectStep}
+        focusRequest={null}
+        zoomCommand={null}
+        onSelectNode={vi.fn()}
+        onSelectEdge={vi.fn()}
+        onClearSelection={vi.fn()}
+      />
+    );
+    const { container, rerender } = render(view(1));
+    const requestCard = container.querySelector(
+      `[data-node-id="${request.nodeId}"]`,
+    )!;
+    const requestNode = requestCard.closest('.react-flow__node');
+    const initial = viewportTransform(container);
+    expect(requestCard).toHaveAccessibleDescription('应付总额：¥1,200.00');
+    fireEvent.keyDown(requestCard, { key: 'Enter' });
+    expect(onSelectStep).toHaveBeenLastCalledWith(2);
+
+    rerender(view(2));
+    expect(requestCard).toHaveAttribute('aria-current', 'step');
+    const edge = container.querySelector(
+      `[data-edge-id="${confirmationReference}"]`,
+    )!;
+    fireEvent.click(edge);
+    expect(onSelectStep).toHaveBeenLastCalledWith(3);
+
+    rerender(view(3));
+    expect(edge).toHaveAttribute('data-evidence-path', 'true');
+    expect(edge.querySelector('polyline[stroke="white"]')).toBeInTheDocument();
+    expect(requestCard).toHaveAttribute('data-evidence-path', 'true');
+    expect(requestCard).toHaveStyle({ opacity: '1' });
+    expect(requestCard).not.toHaveAttribute('aria-current');
+    expect(requestCard.closest('.react-flow__node')).toBe(requestNode);
+    expect(viewportTransform(container)).toBe(initial);
+
+    rerender(view(3, 'story', fieldPath));
+    expect(edge).not.toHaveAttribute('data-evidence-path');
+    expect(
+      container.querySelector(
+        '[data-edge-id="relation.delivery-references-contract"]',
+      ),
+    ).toHaveAttribute('data-evidence-path', 'true');
+    expect(viewportTransform(container)).toBe(initial);
+
+    rerender(view(3, 'step'));
+    rerender(view(3));
+    expect(viewportTransform(container)).toBe(initial);
+  });
+
   it('follows only the latest hidden step and skips unchanged reopens', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);

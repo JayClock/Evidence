@@ -90,6 +90,7 @@ import {
   projectLiveChainEdges,
   type CanvasFlowEdge,
   type CanvasFlowNode,
+  type ConvertLayoutInput,
 } from './useReactFlowAdapter';
 export interface CanvasViewportMemory {
   current: {
@@ -149,8 +150,10 @@ interface CanvasViewportProps {
   scopeGroups?: DomainGraphLayout['contextGroups'];
   suspendFlowShortcuts?: boolean;
   companionFlowControls?: boolean;
+  selectStoryOnActivate?: boolean;
   storyRange?: 'step' | 'story';
-  readingSummary?: string;
+  storySummaries?: ConvertLayoutInput['storySummaries'];
+  receiptEvidencePath?: ConvertLayoutInput['activeStoryPath'];
   readingRouteLabel?: string;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   /** One camera target per completed agent turn, independent of selection. */
@@ -314,21 +317,34 @@ const CanvasSurface = ({
   onScopeChange,
   suspendFlowShortcuts = false,
   companionFlowControls = false,
+  selectStoryOnActivate = companionFlowControls,
   storyRange = 'story',
-  readingSummary,
+  storySummaries,
+  receiptEvidencePath,
   readingRouteLabel,
   frameRequest,
   onSelectNode,
   onSelectEdge,
   onClearSelection,
 }: CanvasViewportProps) => {
-  const stepScope = useMemo(
+  const activeStoryPath = useMemo(
     () =>
-      storyRange === 'step'
+      companionFlowControls || storyRange === 'step'
         ? storyStepScope(modelLayout, flowHighlight, activeFlowStep)
         : null,
-    [storyRange, modelLayout, flowHighlight, activeFlowStep],
+    [
+      companionFlowControls,
+      storyRange,
+      modelLayout,
+      flowHighlight,
+      activeFlowStep,
+    ],
   );
+  const stepScope = storyRange === 'step' ? activeStoryPath : null;
+  const focusedReceiptPath =
+    companionFlowControls && flowHighlight && storyRange === 'story'
+      ? receiptEvidencePath
+      : null;
   const [detailFlowId, setDetailFlowId] = useState<string>();
   const readingStep = useMemo(
     () =>
@@ -516,6 +532,11 @@ const CanvasSurface = ({
         selection,
         flowHighlight,
         activeFlowStep: displayedStep,
+        activeStoryPath:
+          companionFlowControls && !reading
+            ? (focusedReceiptPath ?? activeStoryPath)
+            : null,
+        storySummaries,
         focusNodeId,
         highlightedNodeIds: highlight.nodeIds,
         highlightedEdgeIds: highlight.edgeIds,
@@ -535,6 +556,11 @@ const CanvasSurface = ({
       selection,
       flowHighlight,
       displayedStep,
+      companionFlowControls,
+      reading,
+      activeStoryPath,
+      focusedReceiptPath,
+      storySummaries,
       focusNodeId,
       highlight,
       scope,
@@ -675,9 +701,12 @@ const CanvasSurface = ({
     };
     if (companionFlowControls) {
       if (previous) {
-        if (previous.key !== key) boardViews.current.clear();
+        if (previous.key !== key) {
+          boardViews.current.delete('reading');
+          boardViews.current.delete('detail');
+        }
         if (previous.board !== board) {
-          if (previous.key === key)
+          if (previous.key === key || previous.board === 'model')
             boardViews.current.set(previous.board, getViewport());
           const saved = boardViews.current.get(board);
           if (saved && (cameraMode === 'manual' || board === 'model')) {
@@ -695,9 +724,11 @@ const CanvasSurface = ({
               previous.height !== viewportHeight)) ||
           (previous.key !== key && activeFlowStep === null) ||
           (previous.layout.nodes.length === 0 && layout.nodes.length > 0)
-        )
+        ) {
           fitContentBounds(0);
-        return;
+          return;
+        }
+        if (board !== 'model' || previous.key !== key) return;
       }
       // The mounted companion keeps its transform across collapse and lens changes.
     }
@@ -1127,11 +1158,11 @@ const CanvasSurface = ({
       reading: reading
         ? {
             receiptId: reading.receiptId,
-            summary: readingSummary,
             routeLabel: readingRouteLabel,
           }
         : undefined,
       explicitStoryNavigation: companionFlowControls,
+      selectStoryOnActivate,
       onSelectFork: playback?.onSelectFork,
       activeFlowId: flowHighlight?.storyId,
       entityToStories: playback?.entityToStories,
@@ -1156,9 +1187,9 @@ const CanvasSurface = ({
     [
       graph,
       reading,
-      readingSummary,
       readingRouteLabel,
       companionFlowControls,
+      selectStoryOnActivate,
       playback?.onSelectFork,
       flowHighlight?.storyId,
       playback?.entityToStories,
@@ -1211,6 +1242,7 @@ const CanvasSurface = ({
         companionFlowControls ? (stepScope ? 'step' : 'story') : undefined
       }
       data-reading-step={reading ? (activeFlowStep ?? undefined) : undefined}
+      data-receipt-evidence={!!focusedReceiptPath || undefined}
       data-camera-mode={companionFlowControls ? cameraMode : undefined}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented || !xray) return;

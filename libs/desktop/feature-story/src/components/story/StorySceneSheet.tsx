@@ -1,9 +1,23 @@
 import { type RenameSemanticTerm } from './SemanticTermChip';
 import { PictogramTerms } from './PictogramSentenceRow';
-import { originLabel, ValueProvenancePopover } from './ValueProvenancePopover';
-import { ArrowRight, BookOpen, CodeXml, FileText, Route } from 'lucide-react';
+import {
+  originLabel,
+  ReceiptCalculation,
+  ReceiptSourceLabel,
+  ValueProvenancePopover,
+} from './ValueProvenancePopover';
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronDown,
+  CodeXml,
+  FileText,
+  Route,
+} from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import {
+  stableTopologicalOrder,
+  summarizeStoryReceipt,
   type DocumentCardField,
   type FlowGapSlot,
   type StoryBusinessChange,
@@ -33,93 +47,114 @@ function ReceiptFields({
   onSelectField,
   isBreach,
   diff,
+  featured = false,
+  engineering = false,
 }: {
   fields: readonly DocumentCardField[];
   selectedField?: string;
   onSelectField?: (fieldName: string) => void;
   isBreach: boolean;
   diff?: StoryStepDiff;
+  featured?: boolean;
+  engineering?: boolean;
 }) {
   return (
-    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(104px,100%),1fr))] gap-1">
-      {fields.map(
-        ({ name, label, value, explanation, isReference, origin }) => {
-          const change =
-            diff && Object.hasOwn(diff.fieldDiffs, name)
-              ? diff.fieldDiffs[name]
-              : undefined;
-          const caption = (
-            <span
-              className={cn(
-                'whitespace-pre-wrap wrap-anywhere text-[15px] font-semibold tabular-nums text-foreground',
-                origin === 'derived' && 'text-[17px] text-primary',
-                origin === 'derived' && isBreach && 'text-warning',
-                isReference && 'text-primary',
-                change && 'bg-warning-subtle text-warning',
-              )}
-            >
-              {change?.before !== undefined && (
-                <>
-                  <del className="text-muted-foreground">{change.before}</del>{' '}
-                  →{' '}
-                </>
-              )}
-              {value === '' ? '（空字符串）' : value}
-            </span>
-          );
-          return (
-            <div
-              key={name}
-              data-story-field={name}
-              tabIndex={-1}
-              aria-current={selectedField === name ? 'true' : undefined}
-              className="relative min-w-0 rounded-md px-2 py-1 aria-current:bg-accent"
-            >
-              <dt className="flex flex-wrap items-center gap-1 wrap-anywhere text-muted-foreground">
-                {label}
-                {origin === 'derived' && (
-                  <span className="font-serif text-primary" title="规则派生">
-                    ƒₓ
-                  </span>
-                )}
-                {explanation && origin === 'referenced' && (
-                  <ValueProvenancePopover
-                    label={label}
-                    origin={origin}
-                    explanation={explanation}
-                  />
-                )}
-              </dt>
-              <dd>
-                {onSelectField ? (
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    className="h-auto max-w-full justify-start px-0 text-start whitespace-normal before:absolute before:inset-0 before:rounded-md before:content-['']"
-                    aria-label={`${label} ${value === '' ? '（空字符串）' : value}`}
-                    aria-pressed={selectedField === name}
-                    onClick={() => onSelectField(name)}
-                  >
-                    {caption}
-                  </Button>
-                ) : (
-                  caption
-                )}
-              </dd>
-            </div>
-          );
-        },
+    <dl
+      className={cn(
+        !featured &&
+          'grid grid-cols-[repeat(auto-fit,minmax(min(124px,100%),1fr))] gap-2',
       )}
+    >
+      {fields.map((field) => {
+        const { name, label, value, isReference, origin } = field;
+        const change =
+          diff && Object.hasOwn(diff.fieldDiffs, name)
+            ? diff.fieldDiffs[name]
+            : undefined;
+        const caption = (
+          <span
+            className={cn(
+              'whitespace-pre-wrap wrap-anywhere text-sm font-semibold tabular-nums text-foreground',
+              featured && 'text-3xl tracking-tight text-primary',
+              featured && isBreach && 'text-warning',
+              isReference && 'text-primary',
+              change && 'bg-warning-subtle text-warning',
+            )}
+          >
+            {change?.before !== undefined && (engineering || !isReference) && (
+              <>
+                <del className="text-muted-foreground">{change.before}</del>{' '}
+                →{' '}
+              </>
+            )}
+            {value === '' ? '（空字符串）' : value}
+          </span>
+        );
+        return (
+          <div
+            key={name}
+            data-story-field={name}
+            tabIndex={-1}
+            aria-current={selectedField === name ? 'true' : undefined}
+            className="min-w-0 rounded-md px-2 py-1 aria-current:bg-accent"
+          >
+            <dt className="flex flex-wrap items-center gap-x-1 wrap-anywhere font-medium text-muted-foreground">
+              {label}
+              <ValueProvenancePopover
+                field={field}
+                onOpen={() => {
+                  if (selectedField !== name) onSelectField?.(name);
+                }}
+              />
+            </dt>
+            <dd>
+              {onSelectField ? (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  className="h-auto max-w-full justify-start px-0 text-start whitespace-normal"
+                  aria-label={`${label} ${value === '' ? '（空字符串）' : value}`}
+                  aria-pressed={selectedField === name}
+                  onClick={() => onSelectField(name)}
+                >
+                  {caption}
+                </Button>
+              ) : (
+                caption
+              )}
+            </dd>
+            {featured && (
+              <dd className="pt-1 text-xs text-muted-foreground">
+                {originLabel[origin]}
+              </dd>
+            )}
+          </div>
+        );
+      })}
     </dl>
   );
 }
 
-function BusinessChangesTable({
+export function BusinessChangesTable({
   changes,
+  engineering,
 }: {
   changes: readonly StoryBusinessChange[];
+  engineering: boolean;
 }) {
   const captionId = useId();
+  const instances = new Map<string, Map<string, number>>();
+  if (!engineering) {
+    for (const { entityRef, instanceId } of changes) {
+      let ordinals = instances.get(entityRef);
+      if (!ordinals) {
+        ordinals = new Map();
+        instances.set(entityRef, ordinals);
+      }
+      if (!ordinals.has(instanceId))
+        ordinals.set(instanceId, ordinals.size + 1);
+    }
+  }
   return (
     <div
       role="region"
@@ -155,9 +190,15 @@ function BusinessChangesTable({
               <TableRow key={JSON.stringify([entityRef, instanceId, field])}>
                 <TableHead scope="row" className="h-auto py-1 align-top">
                   {entityLabel}
-                  <span className="block font-normal text-muted-foreground">
-                    {instanceId}
-                  </span>
+                  {engineering ? (
+                    <span className="block font-normal text-muted-foreground">
+                      {instanceId}
+                    </span>
+                  ) : (instances.get(entityRef)?.size ?? 0) > 1 ? (
+                    <span className="block font-normal text-muted-foreground">
+                      第 {instances.get(entityRef)?.get(instanceId)} 个实例
+                    </span>
+                  ) : null}
                 </TableHead>
                 <TableCell>
                   {fieldLabel}
@@ -185,7 +226,7 @@ export const StorySceneSheet = ({
   compact = false,
   selectedField,
   onSelectField,
-  engineering = true,
+  engineering = false,
   added,
   diff,
   actions,
@@ -225,11 +266,38 @@ export const StorySceneSheet = ({
     submittedBy,
     businessChanges,
   } = documentCard;
-  const fields = [...submittedFields, ...systemFields];
-  const activeField = fields.find(({ name }) => name === selectedField);
-  const keyRule = fields.find(
-    ({ origin, explanation }) => origin === 'derived' && explanation,
+  const fields = [...submittedFields, ...systemFields].filter(
+    ({ internalIdentifier }) => engineering || !internalIdentifier,
   );
+  const activeField = fields.find(({ name }) => name === selectedField);
+  const { primary, roles } = summarizeStoryReceipt(scene);
+  const derived = fields.filter(
+    (
+      field,
+    ): field is DocumentCardField &
+      Required<Pick<DocumentCardField, 'derivation'>> =>
+      field.derivation !== undefined,
+  );
+  const byName = new Map(derived.map((field) => [field.name, field]));
+  const successors = new Map(
+    derived.map((field) => [field, new Set<typeof field>()]),
+  );
+  for (const field of derived) {
+    for (const name of field.derivation.dependsOn) {
+      const dependency = byName.get(name);
+      if (dependency) successors.get(dependency)?.add(field);
+    }
+  }
+  const calculations = stableTopologicalOrder(
+    successors,
+    (a, b) => a.derivation.order - b.derivation.order,
+  );
+  const intermediate = calculations.filter(
+    (field) => field !== primary && field.isMoney,
+  );
+  const referenceCode = engineering
+    ? documentCard.referenceCode
+    : documentCard.businessReferenceCode;
   const prose =
     onSelectField && narrative.status === 'baseline'
       ? narrative.prose.replace(`${timing.displayDate}，`, '')
@@ -250,20 +318,18 @@ export const StorySceneSheet = ({
   const timeText = [timing.displayDate, timing.relativeTime]
     .filter(Boolean)
     .join(' · ');
-  const submitted = submittedFields.filter((field) => field !== timingField);
-  const derived = compact
-    ? systemFields.filter(
-        (field) => field !== timingField && field.origin === 'derived',
-      )
-    : [];
-  const otherSystemFields = systemFields.filter(
-    (field) => field !== timingField && !derived.includes(field),
+  const detailFields = fields.filter(
+    (field) =>
+      field !== timingField &&
+      field !== primary &&
+      !intermediate.some((item) => item === field),
   );
-  const primaryFields = [
-    ...submitted.filter(({ rawValue }) => typeof rawValue === 'string'),
-    ...submitted.filter(({ rawValue }) => typeof rawValue !== 'string'),
-    ...derived,
-  ];
+  const primaryFields = detailFields.filter(
+    ({ origin }) => origin === 'submitted',
+  );
+  const otherSystemFields = detailFields.filter(
+    ({ origin }) => origin !== 'submitted',
+  );
   const slots = scene.gapSlots ?? [];
   const acceptance =
     !compact && engineering && scene.acceptanceStatus
@@ -278,14 +344,12 @@ export const StorySceneSheet = ({
     scene.stepIndex >= exampleGapRange.fromStep &&
     scene.stepIndex <= exampleGapRange.toStep;
   const deletedFields =
-    diff &&
-    Object.entries(diff.fieldDiffs).filter(
-      ([name, { after }]) =>
-        after === '' &&
-        ![...submittedFields, ...systemFields].some(
-          (field) => field.name === name,
-        ),
-    );
+    engineering && diff
+      ? Object.entries(diff.fieldDiffs).filter(
+          ([name, { after }]) =>
+            after === '' && !fields.some((field) => field.name === name),
+        )
+      : undefined;
   return (
     <Card
       className={cn(
@@ -297,7 +361,7 @@ export const StorySceneSheet = ({
       )}
     >
       {(!compact ||
-        scene.prerequisiteAlias ||
+        (engineering && scene.prerequisiteAlias) ||
         added ||
         diff?.narrationChanged ||
         (acceptance && scene.acceptanceStatus !== 'compiled')) && (
@@ -312,7 +376,7 @@ export const StorySceneSheet = ({
               />
             </h3>
           )}
-          {scene.prerequisiteAlias && (
+          {engineering && scene.prerequisiteAlias && (
             <div className="flex flex-wrap items-baseline gap-1.5">
               <Badge variant="outline">{scene.prerequisiteAlias}</Badge>
               {scene.instanceLabel && (
@@ -349,52 +413,23 @@ export const StorySceneSheet = ({
         )}
       >
         <article aria-label="业务单据">
-          <header className="flex min-h-[43px] flex-wrap items-center gap-x-2 gap-y-1 border-b border-dashed border-border px-3.5 py-1.5 text-xs">
-            <h4
-              className="flex min-w-0 items-center gap-2 wrap-anywhere font-semibold"
-              title={[documentCard.title, documentCard.referenceCode]
-                .filter(Boolean)
-                .join(' · ')}
-            >
-              <FileText
-                aria-hidden="true"
-                className="size-3.5 shrink-0 text-primary"
-              />
-              <span>
-                {compact ? (
-                  <>
-                    <span aria-hidden="true">凭证示例</span>
-                    <span className="sr-only">《{documentCard.title}》</span>
-                  </>
-                ) : (
-                  `《${documentCard.title}》`
-                )}
-                {documentCard.referenceCode && (
-                  <span
-                    className={cn(
-                      'font-normal text-muted-foreground tabular-nums',
-                      compact && 'sr-only',
-                    )}
-                  >
-                    {' '}
-                    · {documentCard.referenceCode}
-                  </span>
-                )}
-                {activity.workObject.playedRoles.length > 0 && (
-                  <span className="wrap-anywhere text-muted-foreground">
-                    （扮演
-                    {activity.workObject.playedRoles
-                      .map(({ roleLabel }) => `《${roleLabel}》`)
-                      .join('、')}
-                    ）
-                  </span>
-                )}
-              </span>
-            </h4>
-            {!compact ||
-            isBreach ||
-            modelingSlots.length > 0 ||
-            exampleSlots.length > 0 ? (
+          <header className="grid gap-2 border-b border-dashed border-border px-3.5 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="flex min-w-0 items-start gap-2 wrap-anywhere text-sm font-semibold">
+                <FileText
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-primary"
+                />
+                <span>
+                  《{documentCard.title}》
+                  {referenceCode && (
+                    <span className="font-normal text-muted-foreground tabular-nums">
+                      {' '}
+                      · {referenceCode}
+                    </span>
+                  )}
+                </span>
+              </h4>
               <Badge
                 variant={
                   isBreach || modelingSlots.length
@@ -411,59 +446,104 @@ export const StorySceneSheet = ({
                     : '待补示例单据'
                   : documentCard.statusLabel}
               </Badge>
-            ) : (
-              <span className="sr-only">{documentCard.statusLabel}</span>
-            )}
-            {onViewConcept && (
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                title="查词典"
-                aria-label={`查词典 · 凭证示例 · ${documentCard.title}`}
-                onClick={onViewConcept}
-              >
-                <BookOpen aria-hidden="true" data-icon="inline-start" />
-                查词典
-              </Button>
-            )}
-            {timing.rawIso && (
-              <div
-                data-story-field={timeFieldName}
-                data-story-field-alias={timingField ? 'asOf' : undefined}
-                tabIndex={-1}
-                aria-current={timeSelected || undefined}
-                className="ms-auto text-muted-foreground tabular-nums"
-              >
-                {onSelectField ? (
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    className="h-auto px-1 whitespace-normal"
-                    title={timingField?.label}
-                    aria-label={
-                      timingField
-                        ? `${timingField.label} ${timeText}`
-                        : undefined
-                    }
-                    aria-pressed={timeSelected}
-                    onClick={() => onSelectField(timeFieldName)}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <dl className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
+                {roles.map(({ label, value }) => (
+                  <div
+                    key={label}
+                    className="flex flex-wrap items-baseline gap-x-1 wrap-anywhere"
                   >
-                    <time dateTime={timing.rawIso}>{timeText}</time>
-                  </Button>
-                ) : (
-                  <time dateTime={timing.rawIso}>{timeText}</time>
+                    <dt>{label}</dt>
+                    <dd className="font-medium text-foreground">{value}</dd>
+                  </div>
+                ))}
+                {activity.workObject.playedRoles.length > 0 && (
+                  <div className="flex flex-wrap items-baseline gap-x-1 wrap-anywhere">
+                    <dt>凭证用途</dt>
+                    <dd className="font-medium text-foreground">
+                      {activity.workObject.playedRoles
+                        .map(({ roleLabel }) => roleLabel)
+                        .join('、')}
+                    </dd>
+                  </div>
                 )}
-              </div>
-            )}
+              </dl>
+              {onViewConcept && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  title="查词典"
+                  aria-label={`查词典 · 凭证示例 · ${documentCard.title}`}
+                  onClick={onViewConcept}
+                >
+                  <BookOpen aria-hidden="true" data-icon="inline-start" />
+                  查词典
+                </Button>
+              )}
+              {timing.rawIso && (
+                <div
+                  data-story-field={timeFieldName}
+                  data-story-field-alias={timingField ? 'asOf' : undefined}
+                  tabIndex={-1}
+                  aria-current={timeSelected || undefined}
+                  className="ms-auto text-muted-foreground tabular-nums"
+                >
+                  {onSelectField ? (
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      className="h-auto px-1 whitespace-normal"
+                      title={timingField?.label}
+                      aria-label={
+                        timingField
+                          ? `${timingField.label} ${timeText}`
+                          : undefined
+                      }
+                      aria-pressed={timeSelected}
+                      onClick={() => onSelectField(timeFieldName)}
+                    >
+                      <time dateTime={timing.rawIso}>{timeText}</time>
+                    </Button>
+                  ) : (
+                    <time dateTime={timing.rawIso}>{timeText}</time>
+                  )}
+                </div>
+              )}
+            </div>
           </header>
+          {primary && primary !== timingField && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-2.5 py-2.5">
+              <ReceiptFields
+                fields={[primary]}
+                selectedField={selectedField}
+                onSelectField={onSelectField}
+                isBreach={isBreach}
+                featured
+                diff={diff}
+                engineering={engineering}
+              />
+              {intermediate.length > 0 && (
+                <ReceiptFields
+                  fields={intermediate}
+                  selectedField={selectedField}
+                  onSelectField={onSelectField}
+                  isBreach={isBreach}
+                  diff={diff}
+                  engineering={engineering}
+                />
+              )}
+            </div>
+          )}
           {primaryFields.length > 0 && (
-            <div className="grid min-h-[104px] content-center px-1.5 py-3">
-              <h5 className="sr-only">
+            <div className="grid content-center px-1.5 py-2.5">
+              <h5 className="px-2 text-xs font-medium text-muted-foreground">
                 本次提交内容{submittedBy && `（${submittedBy}）`}
               </h5>
               <ReceiptFields
                 fields={primaryFields}
+                engineering={engineering}
                 selectedField={selectedField}
                 onSelectField={onSelectField}
                 isBreach={isBreach}
@@ -495,6 +575,7 @@ export const StorySceneSheet = ({
               <CollapsibleContent className="pt-1.5">
                 <ReceiptFields
                   fields={otherSystemFields}
+                  engineering={engineering}
                   selectedField={selectedField}
                   onSelectField={onSelectField}
                   isBreach={isBreach}
@@ -511,8 +592,71 @@ export const StorySceneSheet = ({
                 : '尚无示例填报明细。'}
             </p>
           )}
+          {calculations.length > 0 && (
+            <details
+              className="group/calculation border-t border-dashed border-border px-3.5 py-2"
+              onToggle={({ currentTarget }) => {
+                if (
+                  currentTarget.open &&
+                  primary &&
+                  primary.name !== selectedField
+                )
+                  onSelectField?.(primary.name);
+              }}
+            >
+              <summary className="flex min-h-control-xs cursor-pointer list-none items-center justify-between gap-2 rounded-md text-xs font-medium text-primary focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                查看核算依据
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 group-open/calculation:rotate-180"
+                />
+              </summary>
+              <ol className="grid gap-3 py-2 text-xs">
+                {calculations.map((field) => (
+                  <li
+                    key={field.name}
+                    className="rounded-md border border-border px-3 py-2.5"
+                  >
+                    <ReceiptCalculation
+                      field={field}
+                      summarizeInputs={field.derivation.dependsOn.length > 0}
+                    />
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+          {documentCard.sources?.length ? (
+            <details className="group/sources border-t border-dashed border-border px-3.5 py-2 text-xs">
+              <summary className="flex min-h-control-xs cursor-pointer list-none items-center justify-between gap-2 rounded-md font-medium text-primary focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                依据凭证（{documentCard.sources.length} 张）
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 group-open/sources:rotate-180"
+                />
+              </summary>
+              <ul className="grid gap-1.5 py-2 text-muted-foreground">
+                {documentCard.sources.map((source, index) => (
+                  <li
+                    key={index}
+                    className="flex flex-wrap justify-between gap-x-2 gap-y-0.5"
+                  >
+                    <ReceiptSourceLabel source={source} />
+                    {source.highlight && (
+                      <span className="font-medium tabular-nums text-foreground">
+                        {source.highlight.label} · {source.highlight.value}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
           {businessChanges?.length ? (
-            <BusinessChangesTable changes={businessChanges} />
+            <BusinessChangesTable
+              changes={businessChanges}
+              engineering={engineering}
+            />
           ) : null}
           {!!deletedFields?.length && (
             <ul
@@ -578,30 +722,19 @@ export const StorySceneSheet = ({
               )}
             </div>
           )}
-          {onSelectField && (
-            <div className="flex min-h-[39px] items-start gap-2 border-t border-border bg-surface px-3.5 py-2.5 text-xs text-secondary-foreground">
-              {keyRule && (
-                <span aria-hidden="true" className="font-serif text-primary">
-                  ƒₓ
-                </span>
-              )}
-              <p aria-live="polite" className="min-w-0 flex-1 wrap-anywhere">
-                {activeField
-                  ? `${activeField.label} · 来源：${activeField.explanation ?? originLabel[activeField.origin]}${activeField.unit ? ` · 单位：${activeField.unit}` : ''}`
-                  : selectedField === 'asOf'
-                    ? '演练时点 · 来源：本步样例记录，按记录时区展示'
-                    : (documentCard.calculation ??
-                      keyRule?.explanation ??
-                      '凭证按本步样例与前置单据展示。')}
-              </p>
-              {activeField && (
-                <ValueProvenancePopover
-                  label={activeField.label}
-                  origin={activeField.origin}
-                  explanation={activeField.explanation}
-                />
-              )}
-            </div>
+          {(activeField ||
+            selectedField === 'asOf' ||
+            (!calculations.length && documentCard.calculation)) && (
+            <p
+              aria-live="polite"
+              className="border-t border-border bg-surface px-3.5 py-2.5 text-xs wrap-anywhere text-secondary-foreground"
+            >
+              {activeField
+                ? `${activeField.label} · 来源：${activeField.explanation ?? originLabel[activeField.origin]}${activeField.unit ? ` · 单位：${activeField.unit}` : ''}`
+                : selectedField === 'asOf'
+                  ? '演练时点 · 来源：本步样例记录，按记录时区展示'
+                  : documentCard.calculation}
+            </p>
           )}
         </article>
       </Card>

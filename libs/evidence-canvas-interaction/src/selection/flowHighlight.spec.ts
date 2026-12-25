@@ -1,5 +1,9 @@
 import { assert, describe, expect, it } from 'vitest';
-import { createDomainGraph, resolveStorySteps } from '@evidence/model-core';
+import {
+  createDomainGraph,
+  resolveStorySteps,
+  resolveStoryTraces,
+} from '@evidence/model-core';
 import {
   createEmptyDomainModel,
   type DomainModelDocument,
@@ -10,6 +14,7 @@ import {
 import {
   collapseContextProjection,
   computeFlowHighlight,
+  computeReceiptEvidencePath,
   applySimulationToFlowHighlight,
   computeFulfillmentLayout,
   rectContainsRect,
@@ -148,6 +153,89 @@ function highlight(...args: Parameters<typeof projectFlow>) {
   assert.isNotNull(result);
   return result;
 }
+
+it('highlights the exact field lineage through reused cards and intermediate results', () => {
+  const doc = model();
+  story(doc, 'lineage', [
+    'request',
+    'unlinked',
+    'confirmation',
+    'bank.start',
+    'request',
+    'bank.middle',
+  ]);
+  const graph = createDomainGraph(doc);
+  const layout = computeFulfillmentLayout(graph);
+  const base = resolveStoryTraces(doc)[0]!;
+  const [request, unrelated, confirmation, transfer, otherRequest, later] =
+    base.steps;
+  const requestedValue = {
+    ref: request!.ref,
+    entityRef: 'request',
+    attribute: 'amount',
+  };
+  const receipt = {
+    ...confirmation!,
+    basedOn: [request!.ref],
+    receiptFields: {
+      amount: { kind: 'reference' as const, source: requestedValue },
+    },
+  };
+  const result = {
+    ...transfer!,
+    basedOn: [receipt.ref, otherRequest!.ref],
+    receiptFields: {
+      net: {
+        kind: 'derivation' as const,
+        ruleRef: 'calculate-net',
+        operands: [
+          { ...requestedValue, binding: 'request', value: 3900 },
+          {
+            ref: receipt.ref,
+            entityRef: receipt.entityId,
+            attribute: 'amount',
+            binding: 'confirmation',
+            value: 3900,
+          },
+        ],
+      },
+      other: {
+        kind: 'reference' as const,
+        source: {
+          ref: unrelated!.ref,
+          entityRef: unrelated!.entityId,
+          attribute: 'amount',
+        },
+      },
+    },
+  };
+  const trace = {
+    ...base,
+    steps: [request!, unrelated!, receipt, result, otherRequest!, later!],
+  };
+  const path = computeReceiptEvidencePath({
+    graph,
+    layout,
+    trace,
+    step: result,
+    field: 'net',
+  });
+  expect(path?.nodeIds).toEqual(
+    new Set(['request', 'confirmation', 'bank.start']),
+  );
+  expect(path?.edgeIds).toEqual(
+    new Set(['confirmation-request', 'bank.start-confirmation']),
+  );
+  expect(
+    computeReceiptEvidencePath({
+      graph,
+      layout,
+      trace,
+      step: result,
+      field: 'submitted',
+    }),
+  ).toBeNull();
+});
 
 describe('computeFlowHighlight', () => {
   it('follows a signing arrow from proposal to contract with either endpoint folded', () => {

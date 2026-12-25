@@ -19,6 +19,34 @@ import type { projectDisputeEvidenceChain } from './storyReview.js';
 export type DocumentCardFieldOrigin = 'submitted' | 'derived' | 'referenced';
 export type DocumentCardFieldEmphasis = 'normal' | 'number' | 'highlight';
 
+export interface StoryReceiptSource {
+  readonly title: string;
+  readonly date?: string;
+  readonly instanceLabel?: string;
+  readonly referenceCode?: string;
+  readonly highlight?: { readonly label: string; readonly value: string };
+}
+
+export interface StoryReceiptOperand {
+  readonly label: string;
+  readonly value: string;
+  readonly inputValue?: string;
+  readonly source?: StoryReceiptSource;
+  readonly included?: boolean;
+}
+
+export interface StoryReceiptDerivation {
+  readonly order: number;
+  readonly dependsOn: readonly string[];
+  readonly ruleLabel: string;
+  readonly ruleDescription?: string;
+  readonly formula?: string;
+  readonly numericFormula?: string;
+  readonly filter?: string;
+  readonly operands: readonly StoryReceiptOperand[];
+  readonly consumedByDerivation?: true;
+}
+
 /** The recorded value and its business provenance on a receipt. */
 export interface DocumentCardField {
   readonly name: string;
@@ -30,6 +58,10 @@ export interface DocumentCardField {
   readonly unit?: string;
   readonly emphasis?: DocumentCardFieldEmphasis;
   readonly explanation?: string;
+  readonly internalIdentifier?: true;
+  readonly isMoney?: true;
+  readonly source?: StoryReceiptSource & { readonly fieldLabel?: string };
+  readonly derivation?: StoryReceiptDerivation;
 }
 
 export type StoryStateChangeSource =
@@ -72,6 +104,9 @@ export interface StoryDocumentCard {
   readonly title: string;
   readonly calculation?: string;
   readonly referenceCode?: string;
+  readonly businessReferenceCode?: string;
+  readonly instanceIdentifier?: string;
+  readonly sources?: readonly StoryReceiptSource[];
   readonly statusLabel: string;
   readonly isBreach: boolean;
   readonly submittedBy?: string;

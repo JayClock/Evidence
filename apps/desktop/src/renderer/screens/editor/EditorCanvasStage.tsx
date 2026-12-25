@@ -1,6 +1,7 @@
 import { Button } from '@evidence/desktop-ui-kit';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
+import { computeReceiptEvidencePath } from '@evidence/canvas-interaction';
 import { FloatingCanvasDock } from './FloatingCanvasDock';
 import {
   CanvasSelectionActions,
@@ -11,10 +12,12 @@ import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
-import type {
-  DiagnosticIndex,
-  SensorIssue,
-  StoryScene,
+import {
+  summarizeStoryReceipt,
+  type DiagnosticIndex,
+  type DocumentCardField,
+  type SensorIssue,
+  type StoryScene,
 } from '@evidence/model-core';
 import type { EditorPlayback } from './useEditorPlayback';
 
@@ -34,6 +37,8 @@ export const EditorCanvasStage = ({
   storyLocationAction,
   onGraphStep,
   readingScene,
+  storyScenes,
+  activeField,
   readingRouteLabel,
   onNavigateGraphStory,
   diagnosticsAvailable,
@@ -54,6 +59,8 @@ export const EditorCanvasStage = ({
   routeLabels?: ReadonlyMap<string, string>;
   storyLocationAction?: ReactNode;
   readingScene?: StoryScene;
+  storyScenes?: ReadonlyMap<number, StoryScene>;
+  activeField?: string;
   readingRouteLabel?: string;
   onGraphStep: (sequence: number | null) => void;
   onNavigateGraphStory: (
@@ -75,24 +82,64 @@ export const EditorCanvasStage = ({
     focusedContractId,
   } = navigation;
   const { graphChanges, dispatchIntent, modelActionsBlocked } = modeling;
-  const receipt = readingScene?.documentCard;
-  const submitted = receipt?.submittedFields.filter(
-    (field) =>
-      field.emphasis === 'number' ||
-      (field.unit && typeof field.rawValue === 'number'),
-  );
-  const derived = receipt?.systemFields.find(
-    (field) => field.origin === 'derived',
-  );
-  const fallback = receipt?.submittedFields.find(
-    (field) => field.value && !field.isReference,
-  );
-  const readingSummary = [
-    submitted?.[0]?.value ?? (!derived ? fallback?.value : undefined),
-    derived?.value ?? submitted?.[1]?.value,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const storySummaries = useMemo(() => {
+    const summaries = new Map<number, readonly DocumentCardField[]>();
+    const summarize = (scene: StoryScene, sequence: number) => {
+      const { highlights } = summarizeStoryReceipt(scene);
+      const { entityId } = scene.activity.workObject;
+      const fields = highlights.length
+        ? highlights
+        : [
+            ...scene.documentCard.submittedFields,
+            ...scene.documentCard.systemFields,
+          ].filter(
+            (field) =>
+              !field.internalIdentifier &&
+              state.graph.attribute(entityId, field.name)?.keyData,
+          );
+      summaries.set(sequence, fields.slice(0, 2));
+    };
+    storyScenes?.forEach(summarize);
+    if (
+      readingScene &&
+      storyScenes?.get(readingScene.stepIndex) !== readingScene
+    )
+      summarize(readingScene, readingScene.stepIndex);
+    return summaries;
+  }, [readingScene, storyScenes, state.graph]);
+  const { activeFlowId, stale, step } = playback.story;
+  const { selectedFlowId, activeFlowStep } = surfaces;
+  const receiptEvidencePath = useMemo(() => {
+    if (
+      stale ||
+      !activeField ||
+      !step ||
+      activeFlowId !== selectedFlowId ||
+      step.sequence !== activeFlowStep
+    )
+      return null;
+    const trace = playback.localFlows.find(
+      ({ flowId }) => flowId === activeFlowId,
+    );
+    if (!trace) return null;
+    return computeReceiptEvidencePath({
+      graph: state.graph,
+      ...state.canvas,
+      trace,
+      step,
+      field: activeField,
+    });
+  }, [
+    activeField,
+    activeFlowId,
+    activeFlowStep,
+    playback.localFlows,
+    selectedFlowId,
+    stale,
+    step,
+    state.canvas,
+    state.graph,
+  ]);
   const engineering = canvasLens === 'engineering';
   return (
     <div
@@ -171,6 +218,9 @@ export const EditorCanvasStage = ({
           viewMode="simplified"
           suspendFlowShortcuts
           companionFlowControls
+          selectStoryOnActivate={
+            !engineering && navigation.flowHighlight?.source !== 'structural'
+          }
           selection={state.selection}
           visible={surfaces.layout.companionGraphOpen}
           playback={{
@@ -183,7 +233,8 @@ export const EditorCanvasStage = ({
           activeFlowStep={surfaces.activeFlowStep}
           previewFlowStep={surfaces.previewFlowStep}
           storyRange={navigation.storyRange}
-          readingSummary={readingSummary || undefined}
+          storySummaries={storySummaries}
+          receiptEvidencePath={receiptEvidencePath}
           readingRouteLabel={engineering ? readingRouteLabel : undefined}
           onSelectFlowStep={onGraphStep}
           onPreviewFlowStep={surfaces.setPreviewFlowStep}

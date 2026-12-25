@@ -142,6 +142,7 @@ export function deriveValues(
   facts: readonly RuleFact[],
   values: Record<string, unknown>,
   outcomes: RuleExecutionOutcome[],
+  onDerived?: (rule: RuleAST, input: ExampleRuleInputs) => void,
 ) {
   let pending = graph
     .rules()
@@ -177,11 +178,14 @@ export function deriveValues(
         });
         continue;
       }
-      const outcome = executeRule(graph, rule, () =>
-        resolveRuleBindings(graph, rule, facts, candidate.emittedAt),
-      );
+      let input: ExampleRuleInputs | undefined;
+      const outcome = executeRule(graph, rule, () => {
+        input = resolveRuleBindings(graph, rule, facts, candidate.emittedAt);
+        return input;
+      });
       if (outcome.error) failed.set(rule, outcome);
       else {
+        if (input) onDerived?.(rule, input);
         values[rule.target!.attribute] = outcome.value;
         outcomes.push(outcome);
       }

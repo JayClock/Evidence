@@ -27,6 +27,7 @@ import {
   type DomainGraph,
   type SensorSeverity,
   type DiagnosticIndex,
+  type DocumentCardField,
 } from '@evidence/model-core';
 import { NODE_STRATEGY_MANIFEST } from './nodes';
 
@@ -44,6 +45,9 @@ export interface EntityNodeData extends Record<string, unknown> {
   summary: CardSummary;
   flowOverlay?: FlowNodeOverlay;
   fallbackSteps: FlowHighlightResult['orderedSteps'];
+  storyStep?: number;
+  storySummary?: readonly Pick<DocumentCardField, 'name' | 'label' | 'value'>[];
+  onEvidencePath?: boolean;
   stepMuted: boolean;
   selected: boolean;
   primarySelected: boolean;
@@ -74,6 +78,7 @@ export interface FulfillmentEdgeData extends Record<string, unknown> {
   flowOverlay?: FlowEdgeOverlay;
   chain?: LiveChainEdge;
   activeVisit?: FlowEdgeOverlay['badges'][number];
+  onEvidencePath?: boolean;
   stepMuted: boolean;
   label: string;
   hiddenLabels?: readonly string[];
@@ -125,6 +130,14 @@ export interface ConvertLayoutInput {
   focusNodeId?: string | null;
   flowHighlight?: FlowHighlightResult | null;
   activeFlowStep?: number | null;
+  activeStoryPath?: Pick<
+    ContextScope,
+    'nodeIds' | 'contextIds' | 'edgeIds'
+  > | null;
+  storySummaries?: ReadonlyMap<
+    number,
+    NonNullable<EntityNodeData['storySummary']>
+  >;
   hiddenLabels?: ReadonlyMap<string, readonly string[]>;
 }
 
@@ -152,6 +165,8 @@ export const convertLayoutToReactFlow = ({
   focusNodeId = primaryNodeIdOf(selection),
   flowHighlight = null,
   activeFlowStep = null,
+  activeStoryPath = null,
+  storySummaries,
   hiddenLabels,
 }: ConvertLayoutInput): {
   nodes: CanvasFlowNode[];
@@ -165,11 +180,27 @@ export const convertLayoutToReactFlow = ({
     flowHighlight?.orderedSteps.map((step) => [step.sequence, step]),
   );
 
+  const storyStepByNode = new Map<
+    string,
+    FlowHighlightResult['orderedSteps'][number]
+  >();
+  for (const step of stepsBySequence.values()) {
+    if (step.progressState === 'blocked') continue;
+    const remember = (id: string) => {
+      if (!storyStepByNode.has(id) || step.sequence === activeFlowStep)
+        storyStepByNode.set(id, step);
+    };
+    remember(step.workObjectRef);
+    if (step.collapsedContextId && step.nodeId) remember(step.nodeId);
+  }
+
   // Parents first: React Flow adopts a child only once its parent is known.
   for (const group of layout.contextGroups) {
-    const highlighted = (
-      flowHighlight?.contextIds ?? highlightedContextIds
-    ).has(group.contextId);
+    const related = (flowHighlight?.contextIds ?? highlightedContextIds).has(
+      group.contextId,
+    );
+    const highlighted =
+      activeStoryPath?.contextIds.has(group.contextId) ?? related;
     const outOfScope = scope !== null && !scope.contextIds.has(group.contextId);
 
     nodes.push({
@@ -200,7 +231,7 @@ export const convertLayoutToReactFlow = ({
           negotiationCount: graph.negotiationRounds(group.contextId).length,
         }),
         highlighted,
-        dimmed: dimUnrelated && !highlighted,
+        dimmed: dimUnrelated && !related && !highlighted,
         outOfScope,
       },
     });
@@ -209,9 +240,12 @@ export const convertLayoutToReactFlow = ({
   for (const node of layout.nodes) {
     const outOfScope = scope !== null && !scope.nodeIds.has(node.nodeId);
     const flowOverlay = flowHighlight?.nodeOverlays.get(node.nodeId);
-    const highlighted = flowHighlight
+    const onEvidencePath = activeStoryPath?.nodeIds.has(node.nodeId);
+    const related = flowHighlight
       ? !!flowOverlay
       : highlightedNodeIds.has(node.nodeId);
+    const highlighted = onEvidencePath ?? related;
+    const storyStep = storyStepByNode.get(node.nodeId);
 
     nodes.push({
       id: node.nodeId,
@@ -264,16 +298,25 @@ export const convertLayoutToReactFlow = ({
                 (sequence) => stepsBySequence.get(sequence)!,
               )
             : [],
+        storyStep: storyStep?.sequence,
+        storySummary:
+          storyStep?.workObjectRef === node.nodeId
+            ? storySummaries?.get(storyStep.sequence)
+            : undefined,
+        onEvidencePath,
         stepMuted:
           !overlay?.marks.has(node.nodeId) &&
           !!flowOverlay &&
-          !flowOverlay.participantRole &&
-          (flowOverlay.progressState
-            ? flowOverlay.progressState !== 'active'
-            : activeFlowStep !== null &&
-              !flowOverlay.sequences.includes(activeFlowStep)),
+          (onEvidencePath === undefined
+            ? !flowOverlay.participantRole &&
+              (flowOverlay.progressState
+                ? flowOverlay.progressState !== 'active'
+                : activeFlowStep !== null &&
+                  !flowOverlay.sequences.includes(activeFlowStep))
+            : !onEvidencePath),
         dimmed:
           dimUnrelated &&
+          !related &&
           !highlighted &&
           !selectedNodes.has(node.nodeId) &&
           !overlay?.marks.has(node.nodeId),
@@ -303,9 +346,11 @@ export const convertLayoutToReactFlow = ({
     const activeVisit = flowOverlay?.badges.find(
       (b) => b.sequence === activeFlowStep,
     );
-    const highlighted = flowHighlight
+    const onEvidencePath = activeStoryPath?.edgeIds.has(edge.relationshipId);
+    const related = flowHighlight
       ? !!flowOverlay
       : selected || incident || highlightedEdgeIds.has(edge.relationshipId);
+    const highlighted = onEvidencePath ?? related;
     const hoverRole =
       flowHighlight || !incident || edge.kind === 'role_refs'
         ? null
@@ -327,7 +372,8 @@ export const convertLayoutToReactFlow = ({
       selectable: false,
       focusable: false,
       // Muted crossings must paint below the current step's white casing.
-      zIndex: activeVisit ? 6 : highlighted || reviewChange ? 5 : 2,
+      zIndex:
+        activeVisit || onEvidencePath ? 6 : highlighted || reviewChange ? 5 : 2,
       data: {
         edge,
         selected,
@@ -341,13 +387,16 @@ export const convertLayoutToReactFlow = ({
             }),
         flowOverlay,
         activeVisit,
+        onEvidencePath,
         stepMuted:
           !reviewChange &&
           !!flowOverlay &&
-          !flowOverlay.participantLink &&
-          (flowOverlay.progressState
-            ? flowOverlay.progressState !== 'active'
-            : activeFlowStep !== null && !activeVisit),
+          (onEvidencePath === undefined
+            ? !flowOverlay.participantLink &&
+              (flowOverlay.progressState
+                ? flowOverlay.progressState !== 'active'
+                : activeFlowStep !== null && !activeVisit)
+            : !onEvidencePath),
         label:
           edge.kind === 'signs' && relationship
             ? `《${graph.getEntity(edge.sourceRef)?.label}》→ 签约创建 →《${graph.getEntity(edge.targetRef)?.label}》`
@@ -369,7 +418,7 @@ export const convertLayoutToReactFlow = ({
           (!flowHighlight ||
             !!hiddenLabels?.get(edge.relationshipId)?.length) &&
           hoveredEdgeId === edge.relationshipId,
-        dimmed: dimUnrelated && !highlighted && !reviewChange,
+        dimmed: dimUnrelated && !related && !highlighted && !reviewChange,
         outOfScope: scope !== null && !scope.edgeIds.has(edge.relationshipId),
         diagnosticSeverity: severity,
         reviewChange,

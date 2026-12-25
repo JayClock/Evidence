@@ -26,7 +26,7 @@ import { Button, Card, DisclosureContent, cn } from '@evidence/desktop-ui-kit';
 import type { Assumption } from '@evidence/schema';
 import { AssumptionCard } from './AssumptionCard';
 import { StoryFieldReview, storyReviewFieldName } from './StoryFieldReview';
-import { StorySceneSheet } from './StorySceneSheet';
+import { BusinessChangesTable, StorySceneSheet } from './StorySceneSheet';
 import { PictogramSentenceRow } from './PictogramSentenceRow';
 import { StoryLensSlot } from './StoryLensSlot';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
@@ -281,6 +281,15 @@ export function StoryScriptView({
         const open = expandedStep === scene.stepIndex;
         const id = `${contentId}-${scene.stepIndex}`;
         const selectedField = fieldAt(key);
+        const {
+          instanceIdentifier,
+          referenceCode,
+          businessReferenceCode,
+          businessChanges,
+        } = scene.documentCard;
+        const engineeringIdentifier =
+          instanceIdentifier ??
+          (referenceCode !== businessReferenceCode ? referenceCode : undefined);
         const { entityId } = scene.activity.workObject;
         const stepRef = scene.stepRef;
         const viewConcept =
@@ -360,6 +369,7 @@ export function StoryScriptView({
             )}
             <StoryFieldReview
               scene={scene}
+              engineering={!!engineering}
               selectedField={activeField}
               onViewConcept={viewConcept}
               hasConceptField={canViewField}
@@ -412,7 +422,9 @@ export function StoryScriptView({
             {act && act !== previousAct && (
               <h3 className="flex flex-wrap items-center justify-between gap-1 pt-2 text-sm font-semibold">
                 {act.storyTitle}
-                {act.alias ? ` [${act.alias}]` : ''}
+                {act.alias && (engineering || !act.instanceLabel)
+                  ? ` [${act.alias}]`
+                  : ''}
                 {act.instanceLabel ? ` · ${act.instanceLabel}` : ''}
               </h3>
             )}
@@ -518,7 +530,6 @@ export function StoryScriptView({
                             scene={scene}
                             compact
                             sharedModelingGaps
-                            engineering
                             diff={diff?.modifiedSteps.get(key)}
                             added={diff?.addedStepKeys.has(key)}
                             selectedField={selectedField}
@@ -561,6 +572,21 @@ export function StoryScriptView({
                           ))
                         }
                       />
+                      {engineering && (
+                        <>
+                          {engineeringIdentifier && (
+                            <p className="px-1 text-xs wrap-anywhere text-muted-foreground">
+                              凭证实例 · <code>{engineeringIdentifier}</code>
+                            </p>
+                          )}
+                          {!!businessChanges?.length && (
+                            <BusinessChangesTable
+                              changes={businessChanges}
+                              engineering
+                            />
+                          )}
+                        </>
+                      )}
                     </div>
                     {open &&
                       (renderWhatIf?.(scene, actions) || (

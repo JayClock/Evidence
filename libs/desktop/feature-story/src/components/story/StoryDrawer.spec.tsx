@@ -581,9 +581,9 @@ describe('StoryDrawer', () => {
       }),
     ).toBeVisible();
     expect(
-      within(screen.getByRole('article', { name: '业务单据' })).getByRole(
-        'heading',
-        { name: /扮演《验收凭据》/ },
+      within(screen.getByRole('article', { name: '业务单据' })).getByText(
+        '验收凭据',
+        { exact: true },
       ),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: /模型定义/ })).toBeNull();
@@ -671,7 +671,11 @@ describe('StoryDrawer', () => {
         .getByRole('button', { name: /^签署时间/ })
         .closest('header'),
     ).toContainElement(receipt().getByRole('time'));
-    expect(receipt().queryByRole('term')).toBeNull();
+    expect(
+      receipt()
+        .getAllByRole('term')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['经办方', '接收方']);
     expect(
       receipt().queryByRole('heading', { name: /本次提交内容|系统自动核定/ }),
     ).toBeNull();
@@ -680,6 +684,78 @@ describe('StoryDrawer', () => {
       fireEvent.click(screen.getByRole('button', { name: '下一步' })),
     );
     expect(receipt().getByText('尚无示例填报明细。')).toBeVisible();
+  });
+
+  it('puts the result first and discloses its evaluated rule, inputs and source receipt', async () => {
+    const model = createDesktopStoryFixture();
+    const [signed, request] = model.stories[0]!.steps;
+    const contract = model.entities.find(
+      ({ id }) => id === signed!.workObjectRef,
+    )!;
+    const receiptEntity = model.entities.find(
+      ({ id }) => id === request!.workObjectRef,
+    )!;
+    const measure = {
+      meaning: '单位为人民币分',
+      valueType: 'int',
+      required: true,
+    } as const;
+    contract.attributes!.push({ ...measure, name: 'advance', label: '预付款' });
+    receiptEntity.attributes!.push(
+      { ...measure, name: 'gross', label: '毛分成' },
+      {
+        ...measure,
+        name: 'net',
+        label: '盈余实付分成金额',
+        derivedByRuleRef: 'rule.net',
+      },
+    );
+    signed!.values = {
+      ...signed!.values,
+      id: 'agreement-internal-fixture',
+      advance: 1500,
+    };
+    request!.values = {
+      ...request!.values,
+      id: 'request-internal-fixture',
+      gross: 2340,
+    };
+    model.rules.push({
+      type: 'rule',
+      id: 'rule.net',
+      label: '扣除预付抵扣后核算分成',
+      description: '毛分成减去预付款。',
+      kind: 'derivation',
+      bindings: {
+        request: { ref: receiptEntity.id },
+        contract: { ref: contract.id },
+      },
+      expression: 'request.gross - contract.advance',
+      resultType: 'int',
+      target: { entityRef: receiptEntity.id, attribute: 'net' },
+    });
+    await setup({ model, initialFlow: resolveStoryTraces(model)[0] });
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: '下一步' })),
+    );
+    const receipt = within(screen.getByRole('article', { name: '业务单据' }));
+    expect(
+      receipt.getByRole('button', { name: '盈余实付分成金额 ¥8.40' }),
+    ).toBeVisible();
+    expect(receipt.getByText('接收方')).toBeVisible();
+    expect(
+      screen.getByRole('article', { name: '业务单据' }),
+    ).not.toHaveTextContent('request-internal-fixture');
+    fireEvent.click(
+      receipt.getByRole('button', { name: '查看盈余实付分成金额的数值来源' }),
+    );
+    const provenance = within(
+      screen.getByRole('dialog', { name: /盈余实付分成金额/ }),
+    );
+    expect(provenance.getByText('扣除预付抵扣后核算分成')).toBeVisible();
+    expect(provenance.getByText(/2340 − 1500/)).toBeVisible();
+    expect(provenance.getByText(/采购协议/)).toBeVisible();
+    expect(provenance.getByText('¥15.00（1500 分）')).toBeVisible();
   });
 
   it('collapses only the system values of the current receipt', async () => {
@@ -729,8 +805,12 @@ describe('StoryDrawer', () => {
     fireEvent.click(
       card.getByRole('button', { name: '查看合同金额的数值来源' }),
     );
-    expect(screen.getByText('引自《采购协议》')).toBeVisible();
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    const source = screen.getByRole('dialog', { name: /合同金额/ });
+    expect(within(source).getByText('引自《采购协议》')).toBeVisible();
+    expect(
+      card.getByRole('button', { name: '合同金额 500', pressed: true }),
+    ).toBeVisible();
+    fireEvent.keyDown(source, { key: 'Escape' });
     fireEvent.click(card.getByRole('button', { name: '收起', expanded: true }));
     expect(card.queryByText('合同金额')).toBeNull();
     expect(card.getByText('截止时间')).toBeVisible();
@@ -1196,6 +1276,7 @@ it('keeps all journey acts visible while focusing a different step', async () =>
               ...step,
               ref: `sub${index + 1}#${step.stepId}`,
               prerequisiteAlias: `sub${index + 1}`,
+              instanceLabel: `订阅读者 ${index + 1}`,
               origin: 'prerequisite',
             }
           : step,
@@ -1206,18 +1287,16 @@ it('keeps all journey acts visible while focusing a different step', async () =>
     .getAllByRole('heading', { level: 3 })
     .filter(({ textContent }) => textContent !== whatIfName);
   expect(headings.map(({ textContent }) => textContent)).toEqual([
-    expect.stringContaining('[sub1]'),
-    expect.stringContaining('[sub2]'),
-    expect.not.stringContaining('[sub2]'),
+    expect.stringContaining('订阅读者 1'),
+    expect.stringContaining('订阅读者 2'),
+    expect.not.stringContaining('订阅读者'),
   ]);
   expect(screen.getByRole('article', { name: '业务单据' })).toBeVisible();
   const secondStep = screen.getByRole('button', { name: /发起.*交付请求/ });
   await act(async () => fireEvent.click(secondStep));
   expect(secondStep).toHaveAttribute('aria-expanded', 'true');
   expect(currentStep()).toHaveAttribute('data-story-step', '2');
-  expect(
-    screen.getAllByText('sub2').filter((element) => element.closest('header')),
-  ).toHaveLength(1);
+  expect(screen.queryByText(/\[sub[12]\]/)).toBeNull();
 });
 
 it('labels a reusable fragment on its receipt', async () => {

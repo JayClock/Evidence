@@ -44,6 +44,8 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     flowActive,
     isPlaying,
     onSelectEdge,
+    selectStoryOnActivate,
+    onSelectFlowStep,
     onQuickMutate,
     onDispatchIntent,
     viewMode,
@@ -121,15 +123,18 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     flowOverlay,
     stepMuted,
     activeVisit,
+    onEvidencePath,
     reviewChange,
   } = data;
 
   const midpoint = pointOnRoute(edge.points, 0.5);
   const direction = activeVisit ?? flowOverlay;
-  const sideLink = flowOverlay?.participantLink;
+  const sideLink =
+    onEvidencePath && activeVisit ? undefined : flowOverlay?.participantLink;
   const contextLink = sideLink === 'context_link';
   const progress = flowOverlay?.progressState;
-  const activeSegment = !reading && !!flowOverlay && !sideLink && !stepMuted;
+  const activeSegment =
+    !reading && !sideLink && (onEvidencePath ?? (!!flowOverlay && !stepMuted));
   const route =
     !reading && direction?.reversed ? [...edge.points].reverse() : edge.points;
   const points = route.map((point) => `${point.x},${point.y}`).join(' ');
@@ -165,29 +170,45 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           ? FLOW_HIGHLIGHT_STYLES.frozenStroke
           : direction
             ? FLOW_HIGHLIGHT_STYLES[direction.role]
-            : hoverRole
-              ? EDGE_STYLES[hoverRole]
-              : edge.kind === 'role_refs'
-                ? EDGE_STYLES.role_refs
-                : backgroundStroke;
+            : onEvidencePath
+              ? FLOW_HIGHLIGHT_STYLES.primary
+              : hoverRole
+                ? EDGE_STYLES[hoverRole]
+                : edge.kind === 'role_refs'
+                  ? EDGE_STYLES.role_refs
+                  : backgroundStroke;
   const opacity =
     outOfScope || (flowActive && dimmed)
       ? FLOW_HIGHLIGHT_STYLES.dimOpacity
-      : sideLink
-        ? contextLink
-          ? FLOW_HIGHLIGHT_STYLES.actorMember
-          : 1
-        : progress
-          ? FLOW_HIGHLIGHT_STYLES[progress]
-          : stepMuted
-            ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
-            : dimmed && !hovered
-              ? 0.16
-              : 1;
+      : onEvidencePath === false && stepMuted && progress !== 'blocked'
+        ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
+        : sideLink
+          ? contextLink
+            ? FLOW_HIGHLIGHT_STYLES.actorMember
+            : 1
+          : onEvidencePath && progress !== 'blocked'
+            ? 1
+            : progress
+              ? FLOW_HIGHLIGHT_STYLES[progress]
+              : stepMuted
+                ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
+                : dimmed && !hovered
+                  ? 0.16
+                  : 1;
   const interactive = !outOfScope;
   const paintedStroke = reviewChange ? OVERLAY_COLOR[reviewChange] : stroke;
   const selectable = interactive && data.modeled;
-  const quick = selectable && data.modeled ? onQuickMutate : undefined;
+  const step =
+    selectStoryOnActivate && !reading
+      ? activeVisit && activeVisit.progressState !== 'blocked'
+        ? activeVisit.sequence
+        : flowOverlay?.badges.find(
+            ({ progressState }) => progressState !== 'blocked',
+          )?.sequence
+      : undefined;
+  const pathClickable = interactive && step !== undefined;
+  const actionable = selectable || pathClickable;
+  const quick = selectable ? onQuickMutate : undefined;
   const editableCardinality =
     !!quick && data.canSetCardinality && viewMode !== 'simplified';
   const showUnset = editableCardinality && data.selected;
@@ -200,6 +221,10 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         )
       : null;
   const select = () => onSelectEdge(edge.relationshipId);
+  const activate = () => {
+    if (pathClickable) onSelectFlowStep(step);
+    if (selectable) select();
+  };
   const cycle = (end: 'source' | 'target') =>
     quick?.updateCardinality({
       relationshipId: edge.relationshipId,
@@ -219,39 +244,44 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       data-hover-role={hoverRole ?? undefined}
       data-flow-role={direction?.role}
       data-flow-progress={progress}
+      data-evidence-path={onEvidencePath || undefined}
       data-participant-link={sideLink}
       opacity={
         reading || reviewChange || (flowActive && data.selected && interactive)
           ? 1
           : opacity
       }
-      tabIndex={selectable || (interactive && hiddenLabels) ? 0 : undefined}
-      role={selectable ? 'button' : undefined}
+      tabIndex={actionable || (interactive && hiddenLabels) ? 0 : undefined}
+      role={actionable ? 'button' : undefined}
       aria-pressed={selectable ? data.selected : undefined}
       aria-label={
         hiddenLabels
           ? `${label}：${hiddenLabels.join('、')}`
-          : `选择关系：${label}`
+          : selectable
+            ? `选择关系：${label}`
+            : pathClickable
+              ? `前往故事步骤 ${step}：${label}`
+              : label
       }
       className="focus-visible:outline-2 focus-visible:outline-primary"
       onClick={
-        selectable
+        actionable
           ? (event) => {
               event.stopPropagation();
               event.currentTarget.focus();
-              select();
+              activate();
             }
           : undefined
       }
       onKeyDown={
-        selectable
+        actionable
           ? (event) => {
               if (
                 event.target === event.currentTarget &&
                 (event.key === 'Enter' || event.key === ' ')
               ) {
                 event.preventDefault();
-                select();
+                activate();
               }
             }
           : undefined
@@ -268,7 +298,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           ...(reviewChange ? [OVERLAY_LABEL[reviewChange]] : []),
         ].join(' · ')}
       </title>
-      {selectable && (
+      {actionable && (
         <polyline
           points={points}
           fill="none"

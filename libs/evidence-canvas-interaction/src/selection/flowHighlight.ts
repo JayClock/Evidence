@@ -2,6 +2,7 @@ import {
   resolveStoryFixtures,
   type FlowSegmentRole,
   type FlowScenarioTrace,
+  type FlowStepTrace,
   type DomainGraph,
   type ResolvedStoryStep,
 } from '@evidence/model-core';
@@ -17,6 +18,7 @@ import {
 import type { CollapsedContextProjection } from '../engine/collapseContextProjection.js';
 import { boundsOfRects, type Rect } from '../geometry.js';
 import type { DomainGraphLayout, LayoutEdge } from '../layout/types.js';
+import type { ContextScope } from './contextScope.js';
 
 import {
   collectFlowParticipants,
@@ -236,6 +238,95 @@ function routeFinder(
     }
     return [];
   };
+}
+
+/** Follow evaluated references and rule operands, including inputs to intermediate fields. */
+export function computeReceiptEvidencePath({
+  graph,
+  layout,
+  projection,
+  trace,
+  step,
+  field,
+}: {
+  graph: DomainGraph;
+  layout: DomainGraphLayout;
+  projection?: CollapsedContextProjection;
+  trace: FlowScenarioTrace;
+  step: FlowStepTrace;
+  field: string;
+}): Pick<ContextScope, 'nodeIds' | 'contextIds' | 'edgeIds'> | null {
+  if (!step.receiptFields?.[field]) return null;
+  const nodeIds = new Set<string>();
+  const edgeIds = new Set<string>();
+  const contextIds = new Set<string>();
+  const include = (id: string) => {
+    const node = layout.nodeById.get(id);
+    if (!node) return;
+    nodeIds.add(id);
+    if (node.contextId) contextIds.add(node.contextId);
+  };
+  const role = trace.kind === 'breach_branch' ? 'breach' : 'primary';
+  const findRoute = routeFinder(graph, layout, projection);
+  const paint = (path: readonly Hop[]) => {
+    for (const { edge } of path) {
+      edgeIds.add(edge.relationshipId);
+      include(edge.sourceRef);
+      include(edge.targetRef);
+    }
+  };
+  const facts = new Map(trace.steps.map((fact) => [fact.ref, fact]));
+  facts.set(step.ref, step);
+  const seen = new Map<string, Set<string>>();
+  const pending = [{ step, field }];
+  while (pending.length) {
+    const { step: target, field: name } = pending.pop()!;
+    let fields = seen.get(target.ref);
+    if (!fields) seen.set(target.ref, (fields = new Set()));
+    if (fields.has(name)) continue;
+    fields.add(name);
+    include(target.entityId);
+    const evidence = target.receiptFields?.[name];
+    if (!evidence) continue;
+    const sources =
+      evidence.kind === 'reference' ? [evidence.source] : evidence.operands;
+    for (const { ref, entityRef, attribute } of sources) {
+      include(entityRef);
+      const fact = facts.get(ref);
+      if (fact) pending.push({ step: fact, field: attribute });
+      if (ref === target.ref || entityRef === target.entityId) continue;
+      const direct = findRoute(entityRef, target.entityId, role);
+      if (direct.length) {
+        paint(direct);
+        continue;
+      }
+
+      // A distant operand can be carried through one or more authored steps.
+      // Use a causal route to its exact occurrence, even when a card is reused.
+      const successor = new Map<string, FlowStepTrace | null>([
+        [target.ref, null],
+      ]);
+      for (const current of successor.keys()) {
+        if (current === ref) break;
+        const downstream = facts.get(current);
+        if (!downstream) continue;
+        for (const parent of downstream.basedOn)
+          if (!successor.has(parent)) successor.set(parent, downstream);
+      }
+      let from = entityRef;
+      for (
+        let next = successor.get(ref);
+        next;
+        next = successor.get(next.ref)
+      ) {
+        paint(findRoute(from, next.entityId, role));
+        from = next.entityId;
+      }
+    }
+  }
+  return nodeIds.size > 1 || edgeIds.size
+    ? { nodeIds, edgeIds, contextIds }
+    : null;
 }
 
 export function computeFlowHighlight({

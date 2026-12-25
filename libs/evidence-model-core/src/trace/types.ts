@@ -47,6 +47,25 @@ export interface StepFingerprintInput {
   readonly derivedAssertions?: Readonly<Record<string, unknown>>;
 }
 
+interface StoryReceiptSourceTrace {
+  readonly ref: string;
+  readonly entityRef: string;
+  readonly attribute: string;
+}
+
+export type StoryReceiptFieldTrace =
+  | { readonly kind: 'reference'; readonly source: StoryReceiptSourceTrace }
+  | {
+      readonly kind: 'derivation';
+      readonly ruleRef: string;
+      readonly expressionKey?: string;
+      readonly operands: readonly (StoryReceiptSourceTrace & {
+        readonly binding: string;
+        readonly value: unknown;
+        readonly included?: boolean;
+      })[];
+    };
+
 export interface FlowStepTrace extends StepFingerprintInput {
   /** Identity in the authoring story, including for inherited steps. */
   readonly storyId: string;
@@ -64,6 +83,7 @@ export interface FlowStepTrace extends StepFingerprintInput {
   readonly narration?: string;
   readonly acceptanceStatus?: FlowStepStatus;
   readonly businessChanges?: readonly StoryBusinessChange[];
+  readonly receiptFields?: Readonly<Record<string, StoryReceiptFieldTrace>>;
   readonly gaps: readonly string[];
 }
 

@@ -58,6 +58,7 @@ export {
 } from './selection/contextScope.js';
 export {
   computeFlowHighlight,
+  computeReceiptEvidencePath,
   applySimulationToFlowHighlight,
   type FlowForkChip,
   type FlowSimulationSnapshot,

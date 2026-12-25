@@ -161,7 +161,7 @@ it('traces a derived receipt amount through the contract and leaves it out of th
     Array.from(receipt.querySelectorAll('dl [data-story-field]'), (cell) =>
       cell.getAttribute('data-story-field'),
     ),
-  ).toEqual(['sku', 'quantity', 'unit_price_minor', 'total_amount_minor']);
+  ).toEqual(['total_amount_minor', 'quantity', 'unit_price_minor', 'sku']);
   expect(
     within(receipt).getByRole('time').closest('header'),
   ).toBeInTheDocument();
@@ -1476,7 +1476,7 @@ describe('Editor modeling and patch review', () => {
     const composer = screen.getByLabelText<HTMLTextAreaElement>('业务场景');
     expect(composer.value).toContain('实付 190 分。');
     expect(api.calls.prompt).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    fireEvent.click(screen.getByRole('button', { name: '发送建模请求' }));
     await waitFor(() =>
       expect(api.calls.prompt[1]?.focus).toMatchObject({
         kind: 'canvas',
@@ -1591,7 +1591,7 @@ describe('Editor modeling and patch review', () => {
         ).toBeNull(),
       );
       if (when === 'after') {
-        fireEvent.click(screen.getByRole('button', { name: '发送' }));
+        fireEvent.click(screen.getByRole('button', { name: '发送建模请求' }));
         await waitFor(() =>
           expect(
             screen.queryByRole('button', { name: '移除对话对象' }),
@@ -1680,7 +1680,7 @@ describe('Editor modeling and patch review', () => {
         ),
       );
     const send = () =>
-      fireEvent.click(screen.getByRole('button', { name: '发送' }));
+      fireEvent.click(screen.getByRole('button', { name: '发送建模请求' }));
     const instructionForm = within(
       screen.getByRole('form', { name: 'AI 指令' }),
     );
@@ -1716,7 +1716,7 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.prompt[0]?.focus).not.toHaveProperty('storyReviewFocus');
 
     await stage(await openList());
-    const sendButton = screen.getByRole('button', { name: '发送' });
+    const sendButton = screen.getByRole('button', { name: '发送建模请求' });
     act(() => {
       fireEvent.click(sendButton);
       fireEvent.click(sendButton);
@@ -1825,7 +1825,7 @@ describe('Editor modeling and patch review', () => {
     };
     const view = render(<EditorScreen rootPath="/models/procurement" />);
     await stage('原工作区的待发意见');
-    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    fireEvent.click(screen.getByRole('button', { name: '发送建模请求' }));
     await waitFor(() => expect(original.calls.prompt).toHaveLength(1));
 
     const replacement = open('/models/procurement-next', 'new-editor');
@@ -1837,7 +1837,7 @@ describe('Editor modeling and patch review', () => {
     });
     expect(composer.value).toContain('新工作区的待发意见');
     expect(replacement.calls.prompt).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    fireEvent.click(screen.getByRole('button', { name: '发送建模请求' }));
     await waitFor(() => expect(replacement.calls.prompt).toHaveLength(1));
     expect(replacement.calls.prompt[0]?.focus).toMatchObject({
       kind: 'canvas',
@@ -2420,7 +2420,7 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.abort).toEqual(['/models/procurement']);
     await act(async () => finish());
     expect(input).toHaveValue('核对付款期限');
-    expect(form.getByRole('button', { name: '发送' })).toBeEnabled();
+    expect(form.getByRole('button', { name: '发送建模请求' })).toBeEnabled();
   });
 
   it('returns from the glossary and focuses the canvas input with Cmd+Shift+K', async () => {
@@ -2453,7 +2453,7 @@ describe('Editor modeling and patch review', () => {
     fireEvent.keyDown(window, { key: '/' });
     const input = screen.getByLabelText('业务场景');
     fireEvent.change(input, { target: { value: '追补一份交接记录' } });
-    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    fireEvent.click(screen.getByRole('button', { name: '发送建模请求' }));
     await waitFor(() =>
       expect(
         within(screen.getByRole('region', { name: 'AI 指令' })).getByRole(
@@ -3306,12 +3306,12 @@ describe('Editor modeling and patch review', () => {
         selector: 'strong',
       }),
     ).toBeVisible();
-    const answer = async (text: string) => {
+    const answer = async (text: string, buttonName = '发送建模请求') => {
       const form = within(screen.getByRole('form', { name: 'AI 指令' }));
       fireEvent.change(form.getByRole('textbox', { name: '业务场景' }), {
         target: { value: text },
       });
-      const send = form.getByRole('button', { name: '发送' });
+      const send = form.getByRole('button', { name: buttonName });
       await waitFor(() => expect(send).toBeEnabled());
       fireEvent.click(send);
     };
@@ -3364,13 +3364,13 @@ describe('Editor modeling and patch review', () => {
     );
     const card = await story.findByRole('article', { name: '业务单据' });
     expect(card).toBeVisible();
-    expect(within(card).getAllByRole('definition')).toHaveLength(1);
+    expect(card.querySelectorAll('dl [data-story-field]')).toHaveLength(1);
     expect(
       within(card).getByRole('time').closest('header'),
     ).toBeInTheDocument();
     expect(within(card).getByText('2026年4月1日 10:00 UTC')).toBeVisible();
     expect(within(card).getByText('2026年4月1日 12:00 UTC')).toBeVisible();
-    expect(card.querySelector('details')).toBeNull();
+    expect(within(card).queryByText('查看核算依据')).toBeNull();
     fireEvent.click(
       story.getByRole('button', {
         name: '如果违约或超时',
@@ -3390,7 +3390,7 @@ describe('Editor modeling and patch review', () => {
     const dock = screen.getByRole('region', { name: '画布 AI 对话' });
     expect(dock).toHaveTextContent(example);
     expect(dock).toHaveTextContent(confirmedPayment);
-    await answer(exceptionStory);
+    await answer(exceptionStory, '发送推演请求');
     await waitFor(() =>
       expect(api.calls.persistence).toHaveLength(persistedBefore + 1),
     );

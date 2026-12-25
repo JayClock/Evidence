@@ -103,7 +103,8 @@ it.each([
       table.getAllByRole('columnheader').map((header) => header.textContent),
     ).toEqual(['业务对象', '字段', '变化前', '变化后']);
     for (const [entityLabel, instanceId, field, before, after] of examples) {
-      const row = table.getByRole('row', { name: new RegExp(instanceId) });
+      const row = table.getByRole('cell', { name: before }).closest('tr')!;
+      expect(row).not.toHaveTextContent(instanceId);
       expect(within(row).getByRole('rowheader')).toHaveTextContent(entityLabel);
       expect(
         within(row).getByRole('cell', { name: new RegExp(field) }),

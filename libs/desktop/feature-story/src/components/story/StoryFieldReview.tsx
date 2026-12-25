@@ -12,16 +12,24 @@ import {
   PopoverTrigger,
 } from '@evidence/desktop-ui-kit';
 
-function fieldGroups(scene: StoryScene) {
+function fieldGroups(scene: StoryScene, engineering = true) {
   return [
     {
       title: '本次提交',
-      fields: scene.documentCard.submittedFields,
+      fields: engineering
+        ? scene.documentCard.submittedFields
+        : scene.documentCard.submittedFields.filter(
+            ({ internalIdentifier }) => !internalIdentifier,
+          ),
       receipt: true,
     },
     {
       title: '系统核定 / 带出',
-      fields: scene.documentCard.systemFields,
+      fields: engineering
+        ? scene.documentCard.systemFields
+        : scene.documentCard.systemFields.filter(
+            ({ internalIdentifier }) => !internalIdentifier,
+          ),
       receipt: true,
     },
     {
@@ -54,6 +62,7 @@ type FieldAction = { id: FieldActionId; field: string };
 
 export function StoryFieldReview({
   scene,
+  engineering = false,
   selectedField,
   openRequested,
   onRequestHandled,
@@ -67,6 +76,7 @@ export function StoryFieldReview({
   onDispute,
 }: {
   scene: StoryScene;
+  engineering?: boolean;
   selectedField?: string;
   openRequested?: boolean;
   onRequestHandled: () => void;
@@ -89,7 +99,7 @@ export function StoryFieldReview({
   const previousField = useRef<string>(undefined);
   const fieldAction = useRef<FieldAction>(undefined);
   const handoffFocus = useRef<FieldAction>(undefined);
-  const groups = fieldGroups(scene);
+  const groups = fieldGroups(scene, engineering);
   const hasFields = groups.some(({ fields }) => fields.length);
   const actions = {
     source: onViewSource,

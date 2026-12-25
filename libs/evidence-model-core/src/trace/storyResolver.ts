@@ -356,7 +356,7 @@ export function resolveStoryTraces(
     }
   }
   return entries.map(({ story, flowId, title, journey, resolved }) => {
-    const rehearsal = projectRehearsalFacts(domainGraph, resolved);
+    const rehearsal = projectRehearsalFacts(domainGraph, resolved, true);
     const fixtures = resolved.fixtures.map((fixture): FlowFixtureTrace => {
       const entity = entities.get(fixture.workObjectRef);
       if (!isDomainParticipant(entity, entities))
@@ -404,9 +404,11 @@ export function resolveStoryTraces(
         values: step.values,
         derivedAssertions: step.expect,
       };
+      const { values, receiptFields } = rehearsal.get(step.ref)!;
       return {
         ...input,
-        values: rehearsal.get(step.ref)!.values,
+        values,
+        ...(receiptFields && { receiptFields }),
         sequence: step.sequence,
         storyId: step.storyId,
         stepId: step.id,

@@ -125,6 +125,7 @@ export const useCanvasNavigation = (
     token: number;
   } | null>(null);
   useEffect(() => {
+    setRangeChoice(undefined);
     if (selectedFlowId) {
       setFocusRequest(null);
       setZoomCommand(null);
@@ -298,6 +299,7 @@ export const useCanvasNavigation = (
       state.graph,
       state.session,
       setSelectedScope,
+      setStoryRange,
     ],
   );
 

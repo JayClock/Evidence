@@ -1,5 +1,5 @@
 import { Building2, FileText, UserRound } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { canonicalStepRef } from '@evidence/schema';
 import {
   Button,
@@ -62,6 +62,7 @@ export function EntityNodeShell({
     onFoldContext,
     flowActive,
     explicitStoryNavigation,
+    selectStoryOnActivate,
     activeFlowStep,
     onSelectFlowStep,
     onSelectFork,
@@ -82,6 +83,9 @@ export function EntityNodeShell({
     dimmed,
     outOfScope,
     stepMuted,
+    storyStep,
+    storySummary,
+    onEvidencePath,
     fallbackSteps,
   } = data;
   const descriptor = getNodeDescriptor(nodeType);
@@ -91,6 +95,10 @@ export function EntityNodeShell({
   const flowDimmed = flowActive && dimmed;
   const token = presentation.token;
   const readingReceipt = reading?.receiptId === entity.id;
+  const summaryId = useId();
+  const showStorySummary =
+    !!storySummary?.length &&
+    (reading ? readingReceipt : viewMode !== 'standard');
   const routeLabel =
     readingReceipt && reading?.routeLabel
       ? reading.routeLabel
@@ -162,10 +170,27 @@ export function EntityNodeShell({
     ? () => onPreviewFlowStep(currentStep ?? null)
     : undefined;
   const clearPreview = canPreview ? () => onPreviewFlowStep(null) : undefined;
+  const progress = flowOverlay?.progressState;
+  const frozen = progress === 'blocked';
+  const flowOpacity =
+    (onEvidencePath || (explicitStoryNavigation && selected)) && !frozen
+      ? 1
+      : onEvidencePath === false && stepMuted && !frozen
+        ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
+        : flowNodeOpacity(flowOverlay, stepMuted);
   const decorationOpacity = flowDimmed
     ? FLOW_HIGHLIGHT_STYLES.dimOpacity
-    : flowNodeOpacity(flowOverlay, stepMuted);
+    : flowOpacity;
   const onSelect = (id: string, additive: boolean) => {
+    if (
+      (selectStoryOnActivate || readingReceipt) &&
+      storyStep !== undefined &&
+      !additive
+    ) {
+      onSelectFlowStep(storyStep);
+      if (!reading && capabilities.selectable) onSelectNode(id, false);
+      return;
+    }
     if (!explicitStoryNavigation && currentStep !== undefined && !additive) {
       onSelectFlowStep(currentStep);
       if (
@@ -196,8 +221,6 @@ export function EntityNodeShell({
       : participantRole === 'recipient'
         ? FLOW_HIGHLIGHT_STYLES.recipientRing
         : undefined;
-  const progress = flowOverlay?.progressState;
-  const frozen = progress === 'blocked';
   // The flow already uses box-shadow, so draw its selection outside that stroke.
   const selectionClass = flowOverlay
     ? 'outline-2 outline-offset-2 outline-primary'
@@ -227,9 +250,34 @@ export function EntityNodeShell({
   const activate = (event: { metaKey: boolean; ctrlKey: boolean }) => {
     const additive = event.metaKey || event.ctrlKey;
     onSelect(entity.id, additive);
-    if (readingReceipt && !additive && activeFlowStep !== null)
-      onSelectFlowStep(activeFlowStep);
   };
+
+  const receiptSummary = showStorySummary && (
+    <div
+      id={summaryId}
+      data-node-story-summary=""
+      className={cn(
+        'min-w-0 self-stretch text-foreground tabular-nums',
+        reading && 'mt-2 border-t border-dashed pt-2 text-[13px]',
+      )}
+      style={reading ? { borderColor: token.borderMuted } : undefined}
+    >
+      {storySummary?.map(({ name, label, value }, index) => (
+        <p
+          key={name}
+          className={cn(
+            'flex justify-center',
+            index === 0 && 'font-semibold',
+            !reading && 'text-[11px]',
+          )}
+          title={`${label || name}：${value}`}
+        >
+          <span className="min-w-0 truncate">{label || name}：</span>
+          <span className="max-w-[72%] shrink-0 truncate">{value}</span>
+        </p>
+      ))}
+    </div>
+  );
 
   const card = (
     <div
@@ -238,6 +286,12 @@ export function EntityNodeShell({
       tabIndex={interactive ? 0 : -1}
       aria-disabled={outOfScope || undefined}
       aria-label={`${entity.label}（${entityKindLabel(entity)}）${canJump ? `，${storyCount} 个关联故事或旅程` : ''}`}
+      aria-current={
+        storyStep !== undefined && storyStep === activeFlowStep
+          ? 'step'
+          : undefined
+      }
+      aria-describedby={showStorySummary ? summaryId : undefined}
       aria-expanded={canJump ? jumpOpen : undefined}
       aria-pressed={capabilities.selectable ? selected : undefined}
       title={standard && capabilities.inspectable ? entity.id : undefined}
@@ -247,6 +301,7 @@ export function EntityNodeShell({
       data-category={entity.category}
       data-flow-role={flowOverlay?.role}
       data-flow-progress={progress}
+      data-evidence-path={onEvidencePath || undefined}
       data-chain-status={status}
       data-participant-role={participantRole}
       data-node-shape={descriptor.shape === 'pill' ? 'card' : descriptor.shape}
@@ -271,7 +326,7 @@ export function EntityNodeShell({
             ? canJump && !outOfScope
               ? 'var(--story-portal-opacity, 0.2)'
               : FLOW_HIGHLIGHT_STYLES.dimOpacity
-            : flowNodeOpacity(flowOverlay, stepMuted),
+            : flowOpacity,
         boxShadow: readingReceipt
           ? `0 0 0 5px ${token.tint}`
           : !reading && flowColor && !frozen && progress !== 'upcoming'
@@ -399,15 +454,7 @@ export function EntityNodeShell({
               {entity.label}
             </span>
           </div>
-          {readingReceipt && reading.summary && (
-            <p
-              className="mt-2 truncate border-t border-dashed pt-2 text-center text-[13px] font-medium tabular-nums"
-              style={{ borderColor: token.borderMuted }}
-              title={reading.summary}
-            >
-              {reading.summary}
-            </p>
-          )}
+          {receiptSummary}
         </div>
       ) : (
         <>
@@ -428,7 +475,7 @@ export function EntityNodeShell({
                   {compact ? ` · ${summary.totalAttributes} 字段` : ''}
                 </span>
               )}
-              {!compact && children}
+              {receiptSummary || (!compact && children)}
               {!compact && badges}
             </div>
           )}
@@ -534,7 +581,7 @@ export function EntityNodeShell({
         <div
           className="absolute -top-2 -left-2 z-2"
           style={{
-            opacity: flowNodeOpacity(flowOverlay, stepMuted),
+            opacity: flowOpacity,
           }}
         >
           {sequenceBadge}
