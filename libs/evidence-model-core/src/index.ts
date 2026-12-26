@@ -69,6 +69,7 @@ export {
   resolveStory,
   resolveJourney,
   computeStepHash,
+  storyReplaySource,
   type ResolvedStoryStep,
   type ResolvedStoryFixture,
 } from './trace/storyResolver.js';

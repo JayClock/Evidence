@@ -44,10 +44,12 @@ export {
 export * from './scenario/capabilityExamples.js';
 export {
   evaluateScenario,
-  createInteractiveScenarioSession,
-  exampleInputs,
   type ScenarioEvaluation,
 } from './scenario/scenarioStudio.js';
+export {
+  createInteractiveScenarioSession,
+  exampleInputs,
+} from './scenario/storyReplay.js';
 export { deriveValues as deriveExampleValues } from '@evidence/model-core';
 
 export {

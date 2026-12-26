@@ -80,6 +80,20 @@ export const storyReferenceOrigin = (
   source: ResolvedStoryStep | ResolvedStoryFixture,
 ) => referenceOrigins.get(source);
 
+// Execution needs the authored inputs and captures, independently of the read projection.
+const replaySteps = new WeakMap<FlowStepTrace, ResolvedStoryStep>();
+const replayFixtures = new WeakMap<FlowFixtureTrace, ResolvedStoryFixture>();
+
+export function storyReplaySource(
+  trace: FlowStepTrace,
+): ResolvedStoryStep | undefined;
+export function storyReplaySource(
+  trace: FlowFixtureTrace,
+): ResolvedStoryFixture | undefined;
+export function storyReplaySource(trace: FlowStepTrace | FlowFixtureTrace) {
+  return 'stepId' in trace ? replaySteps.get(trace) : replayFixtures.get(trace);
+}
+
 function canonicalPathParameters(
   resolveRef: (ref: string) => string,
   pathParameters: StoryStepAST['pathParameters'],
@@ -363,7 +377,7 @@ export function resolveStoryTraces(
         throw new Error(
           `Unknown fixture work object '${fixture.workObjectRef}' at '${fixture.ref}'`,
         );
-      return {
+      const trace: FlowFixtureTrace = {
         storyId: fixture.storyId,
         fixtureId: fixture.id,
         ref: fixture.ref,
@@ -381,6 +395,8 @@ export function resolveStoryTraces(
         ],
         values: fixture.values,
       };
+      replayFixtures.set(trace, fixture);
+      return trace;
     });
     const steps = resolved.steps.map((step): FlowStepTrace => {
       const entity = entities.get(step.workObjectRef);
@@ -405,7 +421,7 @@ export function resolveStoryTraces(
         derivedAssertions: step.expect,
       };
       const { values, receiptFields } = rehearsal.get(step.ref)!;
-      return {
+      const trace: FlowStepTrace = {
         ...input,
         values,
         ...(receiptFields && { receiptFields }),
@@ -427,6 +443,8 @@ export function resolveStoryTraces(
         narration: step.narration,
         gaps: stepGaps(entity.id),
       };
+      replaySteps.set(trace, step);
+      return trace;
     });
     return {
       source: 'authored',

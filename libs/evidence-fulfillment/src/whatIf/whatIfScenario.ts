@@ -6,23 +6,19 @@ import {
 } from '@evidence/schema';
 import { evaluateRuleOnExample, validateTypedValue } from '@evidence/cel';
 import {
-  createInteractiveScenarioSession,
-  exampleInputs,
-} from '../scenario/scenarioStudio.js';
-import {
-  storyStepInstanceId,
+  resolveJourney,
+  resolveStory,
+  storyReplaySource,
   type DomainGraph,
   type FlowScenarioTrace,
   type FlowStepTrace,
+  type ResolvedStoryFixture,
+  type ResolvedStoryStep,
   whatIfRulesForStep,
 } from '@evidence/model-core';
 import { fieldFor } from '../delivery/fieldOrigin.js';
-import type { DispatchResult, FulfillmentRuntime } from '../runtime/types.js';
-import { buildRouteAddresses } from '../delivery/routeAddressing.js';
-import {
-  indexStoryRoutes,
-  selectStepRoute,
-} from '../delivery/storyRouteSelection.js';
+import type { DispatchResult } from '../runtime/types.js';
+import { createStoryReplay, exampleInputs } from '../scenario/storyReplay.js';
 
 export interface WhatIfExpectedItem {
   readonly id: string;
@@ -106,7 +102,8 @@ export interface WhatIfCompletionGap {
   readonly deadline: string;
 }
 
-export type WhatIfTraceInput = Pick<FlowScenarioTrace, 'steps' | 'fixtures'>;
+export type WhatIfTraceInput = Pick<FlowScenarioTrace, 'steps' | 'fixtures'> &
+  Partial<Pick<FlowScenarioTrace, 'flowId' | 'source'>>;
 
 const stepRef = (step: FlowStepTrace) => step.ref;
 
@@ -240,64 +237,60 @@ export function createWhatIfScenario(
           attr.name !== 'id' &&
           fieldFor(attr, graph, entityId).reason === 'caller',
       );
-  const model = graph.document;
-  const addresses = buildRouteAddresses(model, graph);
-  const emptyRuntime = createInteractiveScenarioSession(
-    model,
-    currentClock,
-    graph,
-    addresses,
-  );
+  const { document: model } = graph;
+  let authoredSources:
+    | {
+        steps: ReadonlyMap<string, ResolvedStoryStep>;
+        fixtures: ReadonlyMap<string, ResolvedStoryFixture>;
+      }
+    | undefined;
+  // Copied and serialized projections recover the authored captures by flow ID.
+  const readAuthoredSources = () => {
+    if (authoredSources) return authoredSources;
+    const { flowId } = trace;
+    if (!flowId || trace.source === 'structural') return undefined;
+    const journey = model.journeys.some(({ id }) => id === flowId);
+    if (!journey && !model.stories.some(({ id }) => id === flowId))
+      return undefined;
+    const authored = (journey ? resolveJourney : resolveStory)(model, flowId);
+    authoredSources = {
+      steps: new Map(authored.steps.map((step) => [step.ref, step])),
+      fixtures: new Map(
+        authored.fixtures.map((fixture) => [fixture.ref, fixture]),
+      ),
+    };
+    return authoredSources;
+  };
+  const sourceOfStep = (step: FlowStepTrace): ResolvedStoryStep =>
+    storyReplaySource(step) ??
+    readAuthoredSources()?.steps.get(step.ref) ?? {
+      ...step,
+      id: step.stepId,
+      workObjectRef: step.entityId,
+      basedOn: [...step.basedOn],
+    };
+  const emptyReplay = createStoryReplay(graph, currentClock);
   const seedFixtures = (
-    runtime: FulfillmentRuntime,
+    replay: typeof emptyReplay,
     fixtures: WhatIfTraceInput['fixtures'],
   ) => {
-    const emitted = new Map<string, string>();
     for (const fixture of fixtures) {
-      const fact = runtime.seedDomainFact({
-        entityRef: fixture.entityId,
-        instanceId: storyStepInstanceId(fixture.ref, fixture.values),
-        parentRefs: fixture.dependsOn.map((ref) => emitted.get(ref) ?? ref),
-        values: fixture.values,
-      });
-      emitted.set(fixture.ref, fact.instanceId);
+      replay.seedFixture(
+        storyReplaySource(fixture) ??
+          readAuthoredSources()?.fixtures.get(fixture.ref) ?? {
+            ...fixture,
+            id: fixture.fixtureId,
+            workObjectRef: fixture.entityId,
+            dependsOn: [...fixture.dependsOn],
+          },
+      );
     }
-    return emitted;
   };
-  const { commands } = indexStoryRoutes(model, addresses);
-  const preceding = new Map(
-    trace.steps.map((step) => [stepRef(step), step.entityId]),
-  );
-  const dispatchStep = (
-    runtime: FulfillmentRuntime,
-    emitted: Map<string, string>,
-    step: FlowStepTrace,
-    values: Readonly<Record<string, unknown>> = step.values,
-  ) => {
-    const candidates = selectStepRoute(
-      step,
-      commands.get(step.entityId) ?? [],
-      preceding,
-    );
-    const route = candidates.length === 1 ? candidates[0] : undefined;
-    runtime.advanceClock(step.asOf!);
-    const result = runtime.dispatch({
-      entityRef: step.entityId,
-      ...(route && { routeId: route.id }),
-      asOf: step.asOf,
-      actingRoleRef: step.actorRef,
-      parentInstanceIds: step.basedOn.map((ref) => emitted.get(ref) ?? ref),
-      injectedInstanceId: storyStepInstanceId(stepRef(step), values),
-      ...exampleInputs(graph, step.entityId, values, route),
-    });
-    if (result.ok) emitted.set(stepRef(step), result.instance.instanceId);
-    return result;
-  };
-  const baseRuntime = emptyRuntime.fork();
-  const baseEmitted = seedFixtures(baseRuntime, upstreamFixtures);
+  const baseReplay = emptyReplay.fork();
+  seedFixtures(baseReplay, upstreamFixtures);
   for (const step of upstream) {
-    const result = dispatchStep(baseRuntime, baseEmitted, step);
-    if (!result.ok) throw new Error(`${stepRef(step)}: ${result.message}`);
+    const { result } = baseReplay.dispatchStep(sourceOfStep(step));
+    if (!result.ok) throw new Error(`${step.ref}: ${result.message}`);
   }
   // Complete explicitly proposed field trials with declared caller inputs from a
   // matching story receipt. Never import future receipts into the causal snapshot.
@@ -310,10 +303,11 @@ export function createWhatIfScenario(
     const sample = replayable.find(
       (step) => step.entityId === entityRef && followsCurrent(step),
     );
+    const values = sample && sourceOfStep(sample).values;
     const inputs: Record<string, unknown> = {};
     for (const attr of inputsOf(entityRef))
-      if (attr.required && sample && Object.hasOwn(sample.values, attr.name))
-        inputs[attr.name] = sample.values[attr.name];
+      if (attr.required && values && Object.hasOwn(values, attr.name))
+        inputs[attr.name] = values[attr.name];
     return {
       confirmedAt: currentClock,
       downstreamValues: { [entityRef]: { ...inputs, [name]: value } },
@@ -429,10 +423,9 @@ export function createWhatIfScenario(
     )
       throw new Error('Hypothesis clock precedes its dependency facts.');
 
-    const runtime = branch ? emptyRuntime.fork() : baseRuntime.fork();
-    const emitted = branch
-      ? seedFixtures(runtime, branch.history.fixtures)
-      : new Map(baseEmitted);
+    const session = (branch ? emptyReplay : baseReplay).fork();
+    if (branch) seedFixtures(session, branch.history.fixtures);
+    const { runtime, instances: emitted } = session;
     const ref = stepRef(current);
     const attempts: (DispatchResult & {
       entityRef: string;
@@ -441,11 +434,13 @@ export function createWhatIfScenario(
     })[] = [];
     if (branch) {
       for (const step of dependencies) {
-        const values =
+        const source = sourceOfStep(step);
+        const { result: outcome } = session.dispatchStep(
+          source,
           step.ref === branch.source.ref
-            ? { ...step.values, ...branch.values }
-            : step.values;
-        const outcome = dispatchStep(runtime, emitted, step, values);
+            ? { ...source.values, ...branch.values }
+            : undefined,
+        );
         if (followsCurrent(step)) {
           attempts.push({
             ...outcome,
@@ -459,10 +454,11 @@ export function createWhatIfScenario(
         }
       }
     } else {
-      const result = dispatchStep(runtime, emitted, current, {
-        ...current.values,
-        ...hypothesis.values,
-      });
+      const source = sourceOfStep(current);
+      const { result } = session.dispatchStep(
+        source,
+        hypothesis.values && { ...source.values, ...hypothesis.values },
+      );
       if (!result.ok)
         throw new WhatIfDispatchError(
           current,
