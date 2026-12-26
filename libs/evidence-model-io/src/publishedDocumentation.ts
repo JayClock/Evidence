@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { digestBytes, isRecord } from '@evidence/schema';
-import { readWorkspaceFile, workspacePaths } from './workspace.js';
+import { readWorkspaceFile, workspacePaths } from './workspaceFiles.js';
 
 export const offlineDocumentationPolicy =
   "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'";

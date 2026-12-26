@@ -11,15 +11,17 @@ import path from 'node:path';
 import { createEmptyDomainModel } from '@evidence/schema';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
-  checkWorkspacePath,
   findWorkspace,
   initializeWorkspace,
   openWorkspace,
+} from './workspace.js';
+import {
+  checkWorkspacePath,
   readWorkspaceFile,
   resolveWorkspaceDirectory,
   verifyContainedPath,
   workspacePaths,
-} from './workspace.js';
+} from './workspaceFiles.js';
 
 let root: string;
 beforeEach(async () => {

@@ -37,24 +37,26 @@ export {
 } from './adapters/modelRoot.js';
 
 export {
-  workspacePaths,
   modelDirectoryExists,
   createWorkspaceRoot,
-  WORKSPACE_RELATIVE_PATHS,
   configForModelDirectory,
+  openWorkspace,
+  findWorkspace,
+  initializeWorkspace,
+} from './workspace.js';
+export {
+  workspacePaths,
+  WORKSPACE_RELATIVE_PATHS,
   checkWorkspacePath,
   verifyContainedPath,
   readWorkspaceJson,
   readAcceptanceManifestText,
   resolveWorkspaceDirectory,
-  openWorkspace,
-  findWorkspace,
-  initializeWorkspace,
   entryAt,
   directoryHasEntries,
   readWorkspaceFile,
   writeWorkspaceFile,
-} from './workspace.js';
+} from './workspaceFiles.js';
 export {
   verifyDirectoryOutput,
   type DirectoryVerifyResult,

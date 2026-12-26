@@ -7,7 +7,7 @@ import {
   readWorkspaceFile,
   workspacePaths,
   writeWorkspaceFile,
-} from './workspace.js';
+} from './workspaceFiles.js';
 
 export {
   DEFAULT_WORKSPACE_CONFIG,
