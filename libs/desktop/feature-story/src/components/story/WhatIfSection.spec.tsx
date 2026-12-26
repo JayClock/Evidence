@@ -84,6 +84,7 @@ it('switches request instances, hides hypotheses until ready, and distinguishes 
       playback={{
         ...playback,
         activeEvaluation: undefined,
+        selectedWhatIfTrigger: trigger.id,
         evaluationError: '规则计算失败',
       }}
       capability={{ status: 'eligible', triggers: [trigger] }}
@@ -92,4 +93,6 @@ it('switches request instances, hides hypotheses until ready, and distinguishes 
   expect(screen.getByRole('alert')).toHaveTextContent(
     '当前示例无法计算全部判定规则',
   );
+  fireEvent.click(screen.getByRole('button', { name: '重新推演' }));
+  expect(selectTrigger).toHaveBeenCalledExactlyOnceWith(trigger);
 });

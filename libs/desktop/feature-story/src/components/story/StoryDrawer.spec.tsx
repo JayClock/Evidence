@@ -858,7 +858,6 @@ describe('StoryDrawer', () => {
     const panel = screen.getByRole('region', {
       name: '如果违约或超时',
     });
-    expect(panel.parentElement).toHaveClass('bg-surface');
     fireEvent.click(
       within(panel).getByRole('button', { name: '和 AI 一起续写异常分支' }),
     );
@@ -873,14 +872,13 @@ describe('StoryDrawer', () => {
     const card = within(panel).getByRole('button', { name: /^到期仍未/ });
     fireEvent.click(card);
     await act(async () => undefined);
-    expect(panel.parentElement).toHaveClass('bg-warning-subtle');
+    expect(card).toHaveAttribute('aria-pressed', 'true');
     expect(
       within(panel).getByRole('button', { name: '恢复正常流' }),
     ).toBeVisible();
     fireEvent.click(card);
     await act(async () => undefined);
     expect(card).toHaveAttribute('aria-pressed', 'false');
-    expect(panel.parentElement).toHaveClass('bg-surface');
     expect(
       within(panel).queryByRole('heading', { name: '后续故事中断' }),
     ).toBeNull();

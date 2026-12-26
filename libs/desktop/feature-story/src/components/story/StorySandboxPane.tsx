@@ -1,16 +1,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
-import {
-  Button,
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-  cn,
-} from '@evidence/desktop-ui-kit';
+import { Collapsible, CollapsibleContent } from '@evidence/desktop-ui-kit';
 import type { FlowStepTrace } from '@evidence/model-core';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { WhatIfSection } from './WhatIfSection';
+import { TrialDisclosure } from './StoryTrialControls';
 import { BusinessRegressionSet } from './BusinessRegressionSet';
 
 export const StorySandboxPane = ({
@@ -38,7 +32,7 @@ export const StorySandboxPane = ({
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   onConfigureAi?: () => void;
 }) => {
-  const { step, whatIfCapability: capability, activeEvaluation } = playback;
+  const { step, whatIfCapability: capability } = playback;
   const headingId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(focusRequested);
@@ -105,56 +99,24 @@ export const StorySandboxPane = ({
         setOpen(next);
         if (!next) playback.resetSceneTrial();
       }}
-      className={cn(
-        'min-w-0 rounded-b-[inherit] border-t',
-        activeEvaluation
-          ? 'border-warning-border bg-warning-subtle'
-          : 'border-border bg-surface',
-      )}
+      className="min-w-0 rounded-b-[inherit] border-t border-border bg-surface"
     >
       <div className="flex min-h-[41px] flex-wrap items-center justify-between gap-1 px-3">
         {actions}
         <h3 id={headingId} className="ms-auto *:touch-target">
-          <CollapsibleTrigger asChild>
-            <Button
-              ref={trigger}
-              variant="ghost"
-              size="xs"
-              className="group h-auto min-h-control-xs text-start whitespace-normal"
-            >
-              如果违约或超时
-              {open && (
-                <ChevronDown
-                  aria-hidden="true"
-                  className="size-3.5 rotate-180"
-                />
-              )}
-            </Button>
-          </CollapsibleTrigger>
+          <TrialDisclosure ref={trigger}>如果违约或超时</TrialDisclosure>
         </h3>
       </div>
       <CollapsibleContent asChild>
         <section
           aria-labelledby={headingId}
-          className="flex min-w-0 flex-col gap-3 px-3 pb-3"
+          className="@container/trial flex min-w-0 flex-col gap-2 px-3 pb-3 text-control leading-normal wrap-anywhere text-secondary-foreground"
         >
-          {(activeEvaluation ||
-            playback.pendingWhatIfTrigger ||
-            playback.evaluationError) && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              className="self-end"
-              onClick={() => {
-                playback.resetSceneTrial();
-                trigger.current?.focus();
-              }}
-            >
-              恢复正常流
-            </Button>
-          )}
           <WhatIfSection
+            onReset={() => {
+              playback.resetSceneTrial();
+              trigger.current?.focus();
+            }}
             playback={playback}
             capability={capability}
             availableForks={availableForks}

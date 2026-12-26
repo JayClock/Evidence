@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { Button } from '@evidence/desktop-ui-kit';
+import { Circle, CircleCheck, RotateCcw } from 'lucide-react';
+import { Badge, Button } from '@evidence/desktop-ui-kit';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import type { WhatIfTrigger } from '@evidence/fulfillment';
 import type { FlowStepTrace } from '@evidence/model-core';
@@ -7,6 +8,7 @@ import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import type { StoryFork } from '../../state/storyForks';
 import type { WhatIfCapability } from '../../state/whatIfCapability';
 import { SaveBusinessCounterexample } from './SaveBusinessCounterexample';
+import { TrialError } from './StoryTrialControls';
 
 function TriggerCard({
   trigger,
@@ -18,6 +20,7 @@ function TriggerCard({
   onSelect: StoryPlaybackController['selectWhatIfTrigger'];
 }) {
   const id = useId();
+  const Indicator = selected ? CircleCheck : Circle;
   return (
     <Button
       type="button"
@@ -25,13 +28,21 @@ function TriggerCard({
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-summary`}
       variant="outline"
-      className="h-auto min-h-12 min-w-0 flex-col items-start gap-0.5 px-2 py-1.5 text-start wrap-anywhere whitespace-normal aria-pressed:border-primary aria-pressed:bg-accent"
+      className="h-auto min-h-14 min-w-0 justify-between gap-2.5 px-3 py-2 text-start wrap-anywhere whitespace-normal aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary"
       onClick={() => onSelect(trigger)}
     >
-      <strong id={`${id}-title`}>{trigger.label}</strong>
-      <span id={`${id}-summary`} className="text-muted-foreground">
-        {trigger.triggerSummary}
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <strong id={`${id}-title`} className="text-control-md font-semibold">
+          {trigger.label}
+        </strong>
+        <span id={`${id}-summary`} className="text-secondary-foreground">
+          {trigger.triggerSummary}
+        </span>
       </span>
+      <Indicator
+        aria-hidden="true"
+        className={selected ? 'size-4' : 'size-4 text-border-strong'}
+      />
     </Button>
   );
 }
@@ -67,7 +78,9 @@ function AgreedOutcomes({
       aria-label="已约定的异常处置"
       className="flex flex-col gap-2 border-t border-border pt-2"
     >
-      <h4 className="font-semibold">已约定的异常处置</h4>
+      <h4 className="text-control-md font-semibold text-foreground">
+        已约定的异常处置
+      </h4>
       <ul className="flex min-w-0 flex-col gap-2">
         {[
           ...entries,
@@ -89,7 +102,7 @@ function AgreedOutcomes({
                   <Button
                     type="button"
                     size="xs"
-                    className="h-auto min-h-6 max-w-full whitespace-normal"
+                    className="h-auto max-w-full wrap-anywhere whitespace-normal"
                     onClick={() => onPlayBranch(flow.flowId, step)}
                   >
                     查看分支「{flow.flowTitle}」
@@ -100,7 +113,7 @@ function AgreedOutcomes({
                   <Button
                     type="button"
                     size="xs"
-                    className="h-auto min-h-6 max-w-full whitespace-normal"
+                    className="h-auto max-w-full wrap-anywhere whitespace-normal"
                     onClick={() => onOpenEntity(entity.id)}
                   >
                     在画布查看「{entity.label}」
@@ -120,6 +133,7 @@ export function WhatIfSection({
   onDiscussWhatIf,
   onConfigureAi,
   onSelectRequest,
+  onReset = playback.resetSceneTrial,
   ...outcomes
 }: OutcomeProps & {
   playback: StoryPlaybackController;
@@ -128,6 +142,7 @@ export function WhatIfSection({
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   onConfigureAi?: () => void;
   onSelectRequest?: (request: FlowStepTrace) => void;
+  onReset?: () => void;
 }) {
   const { activeEvaluation, blockedScenes, isWhatIfRequest } = playback;
   const openEnded = capability?.status === 'eligible' && !activeEvaluation;
@@ -148,28 +163,35 @@ export function WhatIfSection({
       ({ expectedItems }) => expectedItems.map(({ label }) => label),
     ),
   );
+  const expectation = scene?.expectation;
+  if (expectation) expectedItems.add(expectation.expectedWorkObject);
   const requests = playback.whatIfRequests.filter(
     ({ ref }) => ref !== playback.step?.ref,
   );
   const { activeFlowId, businessRegression, step } = playback;
   const failedAttempts =
     activeEvaluation?.attempts?.filter(({ ok }) => !ok) ?? [];
-  const businessResult = failedAttempts.some(
-    ({ rejectionRuleId }) => !rejectionRuleId,
-  )
-    ? '执行失败'
-    : failedAttempts.length
-      ? '规则拒收'
-      : activeEvaluation?.breached
-        ? '判定违约'
-        : activeEvaluation?.unevaluatedRules?.length
-          ? '判定未完成'
-          : '未判定违约';
+  const businessResult =
+    !activeEvaluation ||
+    activeEvaluation.trigger.mode ===
+      'structural' ? null : failedAttempts.length ? (
+      <Badge variant="destructive">
+        {failedAttempts.some(({ rejectionRuleId }) => !rejectionRuleId)
+          ? '执行失败'
+          : '规则拒收'}
+      </Badge>
+    ) : activeEvaluation.breached ? (
+      <Badge variant="destructive">判定违约</Badge>
+    ) : activeEvaluation.unevaluatedRules?.length ? (
+      <Badge variant="warning">判定未完成</Badge>
+    ) : (
+      <Badge variant="secondary">未判定违约</Badge>
+    );
   return (
     <>
       {onSelectRequest && requests.length > 0 && (
         <fieldset className="flex min-w-0 flex-col gap-1.5">
-          <legend className="font-semibold">
+          <legend className="text-control-md font-semibold text-foreground">
             {isWhatIfRequest ? '切换履约申请' : '选择履约申请'}
           </legend>
           {requests.map((request) => {
@@ -185,7 +207,7 @@ export function WhatIfSection({
                 type="button"
                 size="xs"
                 variant="outline"
-                className="h-auto justify-start whitespace-normal"
+                className="h-auto justify-start text-start wrap-anywhere whitespace-normal"
                 onClick={() => onSelectRequest(request)}
               >
                 {(act?.alias ?? request.instanceLabel) &&
@@ -202,31 +224,51 @@ export function WhatIfSection({
       {!isWhatIfRequest && requests.length === 0 && (
         <p>此流程中没有可定位的履约申请。</p>
       )}
-      {isWhatIfRequest && !capability && (
-        <p role="status">
-          {playback.stepError
-            ? '无法加载本步推演。请重试故事。'
-            : '正在加载本步推演…'}
-        </p>
-      )}
-      {conditions.map(({ id, label, description }) => (
-        <p key={id} className="text-muted-foreground">
-          守约条件 · {label}
-          {description && ` · ${description}`}
-        </p>
-      ))}
-      {expectedItems.size > 0 && (
-        <p className="text-muted-foreground">
-          所需凭证 · {[...expectedItems].join('、')}
-        </p>
-      )}
-      {scene?.expectation && (
-        <p className="text-muted-foreground">
-          守约条件 · {scene.expectation.assignedToRoleLabel}提供《
-          {scene.expectation.expectedWorkObject}》
-          {scene.expectation.deadlineNotice &&
-            ` · ${scene.expectation.deadlineNotice}`}
-        </p>
+      {isWhatIfRequest &&
+        !capability &&
+        (playback.stepError ? (
+          <TrialError
+            title="加载失败"
+            action="重试读取"
+            onRetry={playback.retry}
+          >
+            无法加载本步推演。
+          </TrialError>
+        ) : (
+          <p role="status">正在加载本步推演…</p>
+        ))}
+      {(conditions.length > 0 || expectedItems.size > 0) && (
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3 rounded-control bg-background p-3 [&_dt]:text-control-xs [&_dt]:font-medium [&_dt]:text-muted-foreground [&_dd]:mt-1 [&_dd]:text-control-md [&_dd]:font-semibold [&_dd]:text-foreground">
+          {expectation?.deadlineNotice && (
+            <div>
+              <dt>履约期限</dt>
+              <dd>{expectation.deadlineNotice}</dd>
+            </div>
+          )}
+          {expectedItems.size > 0 && (
+            <div>
+              <dt>所需凭证</dt>
+              <dd>{[...expectedItems].join('、')}</dd>
+            </div>
+          )}
+          {expectation && (
+            <div>
+              <dt>履约方</dt>
+              <dd>{expectation.assignedToRoleLabel}</dd>
+            </div>
+          )}
+          {conditions.length > 0 && (
+            <div className="col-span-full">
+              <dt>守约条件</dt>
+              {conditions.map(({ id, label, description }) => (
+                <dd key={id}>
+                  {label}
+                  {description && ` · ${description}`}
+                </dd>
+              ))}
+            </div>
+          )}
+        </dl>
       )}
       {capability?.status === 'story_only' && (
         <p className="text-muted-foreground">
@@ -236,38 +278,58 @@ export function WhatIfSection({
       {capability?.status === 'eligible' && (
         <fieldset className="min-w-0">
           <legend className="sr-only">选择一种异常假设</legend>
-          <div className="flex flex-col gap-1.5">
+          <div className="mb-2 flex min-h-control-xs flex-wrap items-center justify-between gap-1">
+            <h4 className="text-control-md font-semibold text-foreground">
+              选择异常假设
+            </h4>
+            {selectedTrigger ? (
+              <Button type="button" variant="ghost" size="xs" onClick={onReset}>
+                <RotateCcw aria-hidden="true" className="size-3.5" />
+                恢复正常流
+              </Button>
+            ) : (
+              <span className="text-control-xs text-muted-foreground">
+                选择后查看对后续步骤的影响
+              </span>
+            )}
+          </div>
+          <div className="flex flex-col gap-2">
             {triggers.map((trigger) => (
-              <div key={trigger.id} className="flex flex-col gap-1.5">
-                <TriggerCard
-                  trigger={trigger}
-                  selected={trigger.id === selectedTrigger?.id}
-                  onSelect={playback.selectWhatIfTrigger}
-                />
-              </div>
+              <TriggerCard
+                key={trigger.id}
+                trigger={trigger}
+                selected={trigger.id === selectedTrigger?.id}
+                onSelect={playback.selectWhatIfTrigger}
+              />
             ))}
           </div>
         </fieldset>
       )}
       {playback.pendingWhatIfTrigger && <p role="status">正在推演…</p>}
-      {playback.evaluationError && (
-        <p role="alert">
-          当前示例无法计算全部判定规则。执行失败 · {playback.evaluationError}
-        </p>
+      {playback.evaluationError && selectedTrigger && (
+        <TrialError
+          title="推演失败"
+          action="重新推演"
+          onRetry={() => playback.selectWhatIfTrigger(selectedTrigger)}
+        >
+          当前示例无法计算全部判定规则。{playback.evaluationError}
+        </TrialError>
       )}
       {activeEvaluation && (
         <section
           aria-label="后续故事中断"
-          className="border-t border-border pt-2"
+          className="flex flex-col gap-2 border-t border-border pt-2"
         >
-          <h4 className="font-semibold">后续故事中断</h4>
+          <div className="flex flex-wrap items-center gap-2">
+            <h4 className="text-control-md font-semibold text-foreground">
+              后续故事中断
+            </h4>
+            {businessResult}
+          </div>
           {activeEvaluation.trigger.mode === 'structural' && (
             <p className="text-muted-foreground">
               仅标出受影响环节，尚未校验具体金额、时点或条件规则。
             </p>
-          )}
-          {activeEvaluation.trigger.mode !== 'structural' && (
-            <p>业务结果 · {businessResult}</p>
           )}
           {failedAttempts.map(
             (
@@ -301,7 +363,7 @@ export function WhatIfSection({
           )}
           {activeEvaluation.unevaluatedRules?.map(
             ({ ruleId, label, reason }) => (
-              <p key={ruleId} className="text-muted-foreground">
+              <p key={ruleId} className="text-warning">
                 {label} · 未执行判定 · {reason}
               </p>
             ),
@@ -370,6 +432,7 @@ export function WhatIfSection({
               )}
               <Button
                 type="button"
+                size="xs"
                 variant={openEnded ? 'outline' : 'default'}
                 disabled={!onDiscussWhatIf || !!playback.pendingWhatIfTrigger}
                 onClick={() => {
