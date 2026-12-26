@@ -461,10 +461,11 @@ export function DeliverySheet<Finding extends PreflightFinding>({
         ({ id }) => id === initialStoryId,
       );
       if (
+        model &&
         !domainStory &&
-        !model?.stories.some(({ id }) => id === initialStoryId) &&
-        !model?.journeys.some(({ id }) => id === initialStoryId) &&
-        !model?.readStories.some(({ id }) => id === initialStoryId)
+        !model.stories.some(({ id }) => id === initialStoryId) &&
+        !model.journeys.some(({ id }) => id === initialStoryId) &&
+        !model.readStories.some(({ id }) => id === initialStoryId)
       )
         return;
       const domainStep = domainStory?.steps.find(
