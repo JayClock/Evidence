@@ -63,7 +63,7 @@ export function activeChainStepOf({
   const sequence = target?.sequence ?? activeBinding?.sequence;
   const ref = target?.ref ?? activeBinding?.ref;
   const targetReadiness = readiness?.steps.find(
-    ({ stepSequence }) => stepSequence === sequence,
+    ({ stepKey }) => stepKey === ref,
   );
   const frontier = progress?.frontierStepSequence;
   const atOrBeyondFrontier = targetReadiness
@@ -75,11 +75,12 @@ export function activeChainStepOf({
         sequence >= frontier
       );
   // A different occurrence of the same object is never a substitute for a pinned step.
-  const step = !atOrBeyondFrontier
-    ? ref
-      ? snapshot?.steps.find((step) => step.ref === ref)
-      : snapshot?.steps[0]
-    : undefined;
+  const step =
+    !atOrBeyondFrontier && snapshot && snapshot.flowId === flowId
+      ? ref
+        ? snapshot.steps.find((step) => step.ref === ref)
+        : snapshot.steps[0]
+      : undefined;
   const readinessKind: ChainReadiness = step
     ? 'executable'
     : !flowId

@@ -202,7 +202,7 @@ describe('editor story navigation', () => {
       model,
       from,
       flowId: journey.flowId,
-      sequence: second.sequence,
+      stepRef: second.ref,
       apply,
     });
     expect(apply).not.toHaveBeenCalled();
@@ -212,13 +212,58 @@ describe('editor story navigation', () => {
       model,
       from: actor.getSnapshot().context.cursor,
       flowId: journey.flowId,
-      sequence: second.sequence,
+      stepRef: second.ref,
       apply,
     });
     expect(apply).toHaveBeenCalledExactlyOnceWith({
       type: 'step',
       sequence: second.sequence,
     });
+  });
+
+  it('accepts a same-story step by ref and rejects an unrelated or repeated commit', () => {
+    const { actor, apply, authored, first, journey, model, second } =
+      setupNavigation();
+    const from = actor.getSnapshot().context.cursor;
+    const accepted = vi.fn();
+    const event = { type: 'STEP', model, from, apply, accepted } as const;
+    actor.send({
+      ...event,
+      flowId: journey.flowId,
+      stepRef: authored.steps[0]!.ref,
+    });
+    actor.send({
+      ...event,
+      flowId: authored.flowId,
+      stepRef: authored.steps[0]!.ref,
+    });
+    expect(accepted).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
+    actor.send({ ...event, flowId: journey.flowId, stepRef: second.ref });
+    actor.send({ ...event, flowId: journey.flowId, stepRef: first.ref });
+    expect(accepted).toHaveBeenCalledOnce();
+    expect(apply).toHaveBeenCalledExactlyOnceWith({
+      type: 'step',
+      sequence: second.sequence,
+    });
+    expect(actor.getSnapshot().context.cursor?.entry.stepKey).toBe(second.ref);
+    expect(actor.getSnapshot().context.past).toEqual([]);
+
+    apply.mockClear();
+    const focus = {
+      ...event,
+      from: actor.getSnapshot().context.cursor,
+      flowId: journey.flowId,
+      stepRef: second.ref,
+    };
+    actor.send(focus);
+    expect(apply).not.toHaveBeenCalled();
+    actor.send({ ...focus, focus: true });
+    expect(apply).toHaveBeenCalledExactlyOnceWith({
+      type: 'step',
+      sequence: second.sequence,
+    });
+    expect(actor.getSnapshot().context.past).toEqual([]);
   });
 
   it('keeps the same ref through renumbering and discards it when the sequence is reused', () => {
@@ -258,7 +303,7 @@ describe('editor story navigation', () => {
       model,
       from: previous,
       flowId: journey.flowId,
-      sequence: first.sequence,
+      stepRef: first.ref,
       apply,
     });
     expect(locate(previous.request!, renumbered)).toBe(false);

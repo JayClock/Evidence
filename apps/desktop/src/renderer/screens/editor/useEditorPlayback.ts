@@ -199,14 +199,18 @@ export const useEditorPlayback = (
       : undefined;
   }, [model, revision, session]);
   const cursor = navigation?.cursor;
+  const pinnedStep =
+    cursor &&
+    cursor.entry.flowId === selectedFlowId &&
+    selectedFlow &&
+    navigation?.model?.workspace.rootPath === workspace
+      ? exactStoryStep(model, selectedFlow, cursor.entry.stepKey)
+      : undefined;
   const activeFlowStep =
     cursor &&
     navigation?.model !== model &&
     cursor.entry.flowId === selectedFlowId
-      ? selectedFlow && navigation?.model?.workspace.rootPath === workspace
-        ? (exactStoryStep(model, selectedFlow, cursor.entry.stepKey)
-            ?.sequence ?? null)
-        : null
+      ? (pinnedStep?.sequence ?? null)
       : surfaceStep;
   const locate = useCallback(
     (location: StoryLocation, explicitNull = false) => {
@@ -225,18 +229,34 @@ export const useEditorPlayback = (
     },
     [apply, currentActor, model],
   );
-  const onPositionChange = useCallback(
-    (flowId: string, sequence: number) => {
+  const commitStep = useCallback(
+    (
+      flowId: string,
+      stepRef: string | null,
+      options?: { followFlow?: boolean; focus?: boolean },
+    ) => {
+      let committed = false;
       currentActor()?.send({
         type: 'STEP',
         model,
         from: cursor,
         flowId,
-        sequence,
+        stepRef,
+        ...options,
         apply,
+        accepted: () => {
+          committed = true;
+        },
       });
+      return committed;
     },
     [apply, currentActor, cursor, model],
+  );
+  const onPositionChange = useCallback(
+    (flowId: string, stepRef: string | null) => {
+      commitStep(flowId, stepRef, { followFlow: true });
+    },
+    [commitStep],
   );
   const story = useStoryPlayback({
     api: window.evidenceAPI.story,
@@ -404,30 +424,24 @@ export const useEditorPlayback = (
         return;
       }
       if (sequence !== null && blockedScenes.has(sequence)) {
-        if (canvasLens === 'business') selectFlowStep(activeFlowStep);
+        if (canvasLens === 'business')
+          commitStep(selectedFlow.flowId, cursor.entry.stepKey ?? null, {
+            focus: true,
+          });
         return;
       }
-      current.send({
-        type: 'STEP',
-        model,
-        from: cursor,
-        flowId: selectedFlow.flowId,
-        sequence,
-        apply,
-      });
+      if (sequence === null || fact)
+        commitStep(selectedFlow.flowId, fact?.ref ?? null);
     },
     [
-      activeFlowStep,
-      apply,
       blockedScenes,
       canvasLens,
+      commitStep,
       currentActor,
       cursor,
       localFlows,
-      model,
       navigateStory,
       selectedFlow,
-      selectFlowStep,
     ],
   );
   const anchor = selectedFlow?.forkedFrom;
@@ -513,7 +527,9 @@ export const useEditorPlayback = (
     story,
     controls,
     simulation,
+    activeStepRef: pinnedStep?.ref,
     chooseStep,
+    commitStep,
     navigateStory,
     locate,
     entityToStories,

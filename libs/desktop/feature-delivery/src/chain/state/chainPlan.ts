@@ -20,14 +20,14 @@ export function chainPlanOf({
   rootPath,
   revision,
   story,
-  sequence,
+  stepRef,
   domain,
 }: {
   analysis: LiveDeliveryPreview | null;
   rootPath: string;
   revision: number;
   story?: Pick<FlowScenarioTrace, 'flowId' | 'steps' | 'journey'>;
-  sequence: number | null;
+  stepRef?: string;
   domain?: {
     story?: Pick<AggregateStory, 'id' | 'steps'>;
     stepRef?: string;
@@ -38,7 +38,7 @@ export function chainPlanOf({
   );
   const flowId = domain ? domain.story?.id : storyFlow?.storyId;
   const activeWork =
-    story?.steps.find((step) => step.sequence === sequence) ??
+    story?.steps.find(({ ref }) => ref === stepRef) ??
     story?.steps.find(({ origin }) => story.journey || origin === 'local');
   const domainStory = domain?.story;
   const domainTargets = domainStory?.steps.map(

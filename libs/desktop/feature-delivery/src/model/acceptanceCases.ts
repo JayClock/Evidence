@@ -15,6 +15,7 @@ import { uniqueMatch } from '@evidence/model-core';
 import {
   canonicalStepRef,
   groupDefinedBy,
+  type AggregateStory,
   type DomainModelDocument,
 } from '@evidence/schema';
 import type {
@@ -84,13 +85,147 @@ export const acceptanceCaseKey = ({
   caseId,
 }: AcceptanceCaseSelection) => JSON.stringify([storyId, stepRef, caseId]);
 
+const domainAcceptanceBindings = (
+  story?: Pick<AggregateStory, 'id' | 'steps'>,
+  steps?: readonly DomainAcceptanceStep[],
+) =>
+  groupDefinedBy(
+    steps ??
+      story?.steps.map((step, index) => ({
+        ref: canonicalStepRef(story.id, step.id),
+        sequence: index + 1,
+        routeId: `route.${step.operation}.${step.entityRef}`,
+      })) ??
+      [],
+    ({ ref }) => ref,
+  );
+
+const negativeCasesById = new WeakMap<
+  DeliveryOccurrenceIndex,
+  ReadonlyMap<string, { routeId: string; item: RouteNegativeCase } | null>
+>();
+
+function negativeCaseById(index: DeliveryOccurrenceIndex, caseId: string) {
+  let cases = negativeCasesById.get(index);
+  if (!cases) {
+    const entries = new Map<
+      string,
+      { routeId: string; item: RouteNegativeCase } | null
+    >();
+    for (const [routeId, cases] of index.cases) {
+      for (const [id, matches] of cases) {
+        const item = uniqueMatch(matches);
+        entries.set(id, item && !entries.has(id) ? { routeId, item } : null);
+      }
+    }
+    cases = entries;
+    negativeCasesById.set(index, cases);
+  }
+  return cases.get(caseId);
+}
+
+function resolveCaseOccurrence(
+  index: DeliveryOccurrenceIndex,
+  selection: DeliveryOccurrenceTarget,
+  domainSteps?: ReadonlyMap<string, readonly DomainAcceptanceStep[]>,
+) {
+  if (selection.caseId !== undefined) {
+    const match = negativeCaseById(index, selection.caseId);
+    if (match === null) return { kind: 'ambiguous' } as const;
+    if (!match || match.routeId !== selection.routeId)
+      return { kind: 'missing-case' } as const;
+  }
+  return resolveDeliveryOccurrence(index, selection, domainSteps);
+}
+
+/** The current projection supplies the display ordinal and route for a stable occurrence. */
+export function resolveDeliveryStepDebug(
+  analysis: LiveDeliveryPreview,
+  revision: number,
+  flowId: string,
+  selection: Omit<ChainStepOpenIntent, 'routeId' | 'sequence'> & {
+    routeId?: string;
+    sequence?: number;
+    caseId?: string;
+  },
+  domainStories?: readonly AggregateStory[],
+) {
+  if (analysis.revision !== revision) return;
+  const { stepRef, mode, caseId } = selection;
+  const index = indexDeliveryOccurrences(analysis);
+  const domainMatches = domainStories?.filter(({ id }) => id === flowId);
+  const domainStory = uniqueMatch(domainMatches);
+  const flows = index.flows.get(flowId);
+  if (
+    (domainMatches?.length ?? 0) > 1 ||
+    (flows?.length ?? 0) > 1 ||
+    (domainStory && flows?.length)
+  )
+    return;
+  const domain = domainStory && domainAcceptanceBindings(domainStory);
+  const binding = domainStory
+    ? uniqueMatch(domain?.get(stepRef))
+    : index.storyCall(flowId, stepRef)?.step;
+  const routeId = binding?.routeId;
+  if (
+    !binding ||
+    !routeId ||
+    !index.routes.has(routeId) ||
+    (selection.routeId !== undefined && selection.routeId !== routeId) ||
+    (selection.sequence !== undefined &&
+      selection.sequence !== binding.sequence)
+  )
+    return;
+
+  const target = { storyId: flowId, stepRef, routeId };
+  let intent: ChainStepOpenIntent;
+  let negativeCase: RouteNegativeCase | undefined;
+  if (mode === 'negative') {
+    if (!caseId) return;
+    const match = negativeCaseById(index, caseId);
+    if (!match) return;
+    const resolution = resolveDeliveryOccurrence(
+      index,
+      { ...target, routeId: match.routeId, caseId },
+      domain,
+    );
+    if (resolution.kind !== 'found') return;
+    negativeCase = match.item;
+    intent = { mode, stepRef, sequence: resolution.sequence, routeId, caseId };
+  } else {
+    if (mode === 'positive') {
+      const resolution = resolveDeliveryOccurrence(index, target, domain);
+      if (
+        resolution.kind === 'ambiguous' ||
+        resolution.kind === 'mismatch' ||
+        resolution.kind === 'read-only'
+      )
+        return;
+      // Positive inspection also shows readiness guidance for an uncompiled step.
+    }
+    intent = { mode, stepRef, sequence: binding.sequence, routeId };
+  }
+  const domainStep = domainStory?.steps[binding.sequence - 1];
+  return {
+    intent,
+    negativeCase,
+    domain:
+      domainStory && domainStep
+        ? {
+            contextRef: domainStory.contextRef,
+            entityRef: domainStep.entityRef,
+          }
+        : undefined,
+  };
+}
+
 function resolveTarget(
   index: DeliveryOccurrenceIndex,
   selection: DeliveryOccurrenceTarget,
   receipts?: AcceptanceReceipts | null,
   domainSteps?: ReadonlyMap<string, readonly DomainAcceptanceStep[]>,
 ): TargetResult {
-  const resolution = resolveDeliveryOccurrence(index, selection, domainSteps);
+  const resolution = resolveCaseOccurrence(index, selection, domainSteps);
   if (resolution.kind !== 'found')
     return { unavailableReason: gapLabel(resolution) };
   const { flowId: storyId, stepRef, route, sequence } = resolution;
@@ -212,15 +347,9 @@ export function acceptanceCasesOf(
     const domainStory = domainStories.get(id);
     const domain = flow
       ? undefined
-      : groupDefinedBy(
-          (id === storyId ? domainSteps : undefined) ??
-            domainStory?.steps.map((step, index) => ({
-              ref: canonicalStepRef(id, step.id),
-              sequence: index + 1,
-              routeId: `route.${step.operation}.${step.entityRef}`,
-            })) ??
-            [],
-          ({ ref }) => ref,
+      : domainAcceptanceBindings(
+          domainStory,
+          id === storyId ? domainSteps : undefined,
         );
     if (domain?.size) domainBindings.set(id, domain);
     const bound = index.storySteps.get(id);

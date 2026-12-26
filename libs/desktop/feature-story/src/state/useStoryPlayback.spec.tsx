@@ -65,7 +65,7 @@ const setup = (enabled = true, initialFlows?: readonly FlowScenarioTrace[]) => {
       flows?: readonly FlowScenarioTrace[];
       flowId?: string;
       stepSequence?: number | null;
-      onPositionChange?: (flowId: string, sequence: number) => void;
+      onPositionChange?: (flowId: string, stepRef: string | null) => void;
     }
   >(
     (props) => {
@@ -245,12 +245,18 @@ describe('story playback', () => {
     );
     expect(hook.result.current.step).toBeUndefined();
     await act(async () => hook.result.current.jumpToStep(2));
-    expect(props.onPositionChange).toHaveBeenCalledWith(flow.flowId, 2);
+    expect(props.onPositionChange).toHaveBeenCalledWith(
+      flow.flowId,
+      flow.steps[1]!.ref,
+    );
     hook.rerender({ ...props, stepSequence: 2 });
     expect(hook.result.current.step?.sequence).toBe(2);
     expect(read).toHaveBeenCalledOnce();
     await act(async () => hook.result.current.next());
-    expect(props.onPositionChange).toHaveBeenLastCalledWith(flow.flowId, 3);
+    expect(props.onPositionChange).toHaveBeenLastCalledWith(
+      flow.flowId,
+      flow.steps[2]!.ref,
+    );
     hook.rerender({ ...props, stepSequence: 3 });
     expect(hook.result.current.canNext).toBe(false);
     hook.rerender({ ...props, stepSequence: null });
@@ -271,7 +277,10 @@ describe('story playback', () => {
     await tick(0);
     const first = hook.result.current;
     act(() => first.next());
-    expect(onPositionChange).toHaveBeenCalledExactlyOnceWith(flow.flowId, 2);
+    expect(onPositionChange).toHaveBeenCalledExactlyOnceWith(
+      flow.flowId,
+      flow.steps[1]!.ref,
+    );
     expect(hook.result.current.step?.ref).toBe(flow.steps[0]!.ref);
     onPositionChange.mockClear();
 
@@ -297,7 +306,10 @@ describe('story playback', () => {
 
     const reopened = hook.result.current;
     act(() => reopened.next());
-    expect(onPositionChange).toHaveBeenCalledExactlyOnceWith(flow.flowId, 2);
+    expect(onPositionChange).toHaveBeenCalledExactlyOnceWith(
+      flow.flowId,
+      flow.steps[1]!.ref,
+    );
     hook.unmount();
     act(() => reopened.next());
     expect(onPositionChange).toHaveBeenCalledTimes(1);

@@ -208,7 +208,7 @@ it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
           stale: false,
           story: flow,
           flows,
-          sequence: requestStep.sequence,
+          stepRef: requestStep.ref,
           focusEntity,
         }),
       { initialProps: { open: false }, wrapper: StrictMode },

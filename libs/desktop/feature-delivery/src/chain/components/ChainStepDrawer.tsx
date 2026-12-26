@@ -18,6 +18,10 @@ import type { ChainSession } from '../state/useChainSession';
 import type { ActiveChainTarget } from '../state/chainPlan';
 import type { BusinessStoryProjection } from '@evidence/model-core';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import type { AggregateStory } from '@evidence/schema';
+import { indexDeliveryOccurrences } from '@evidence/acceptance-compiler';
+import { uniqueMatch } from '@evidence/model-core';
+import { resolveDeliveryStepDebug } from '../../model/acceptanceCases';
 import {
   NegativeCasesTable,
   type NegativeCasesView,
@@ -155,10 +159,10 @@ export function ChainStepDrawer({
   targets: liveTargets = [],
   selectStep,
   domain,
+  domainStory,
   stale,
   projection,
   entityLabel,
-  onJumpToStep,
   onGenerateScenario,
   onRehearsalPrefix,
   onOpenCentralContract,
@@ -184,15 +188,15 @@ export function ChainStepDrawer({
   chooseFlow: (id: string) => void;
   target?: ActiveChainTarget;
   targets?: readonly ActiveChainTarget[];
-  selectStep: (target: ActiveChainTarget) => void;
+  selectStep: (flowId: string, stepRef: string) => void;
   domain?: boolean;
+  domainStory?: AggregateStory;
   stale: boolean;
   projection?: Pick<
     BusinessStoryProjection,
     'flowId' | 'prefixProgress' | 'gapSlots'
   >;
   entityLabel: EntityLabel;
-  onJumpToStep: ChainGuidance['onJumpToStep'];
   onGenerateScenario?: ChainGuidance['onGenerateScenario'];
   onRehearsalPrefix?: ChainGuidance['onRehearsalPrefix'];
   onOpenCentralContract?: () => void;
@@ -341,45 +345,56 @@ export function ChainStepDrawer({
           ? `${prefixLabel}，当前步骤位于验收前沿之后`
           : undefined;
   const cases =
-    step && analysis
-      ? Object.values(analysis.preview.negativeDefenses)
-          .flatMap((items) => items ?? [])
-          .filter(({ id }) => step.caseIds.includes(id))
+    step && analysis && flowId && !stale
+      ? step.caseIds.flatMap((caseId) => {
+          const target = resolveDeliveryStepDebug(
+            analysis,
+            revision,
+            flowId,
+            {
+              mode: 'negative',
+              stepRef: step.ref,
+              routeId: step.routeId,
+              caseId,
+            },
+            domainStory ? [domainStory] : undefined,
+          );
+          return target?.negativeCase ? [target.negativeCase] : [];
+        })
       : [];
+  const occurrences = analysis && indexDeliveryOccurrences(analysis);
   const binding =
-    target &&
-    analysis?.storyFlows
-      .find(({ storyId }) => storyId === flowId)
-      ?.steps.find(
-        ({ ref, sequence, workObjectRef }) =>
-          ref === target.ref &&
-          sequence === target.sequence &&
-          workObjectRef === target.entityId,
-      );
-  const compiled = analysis?.acceptanceFlows
-    ?.find(({ id }) => id === flowId)
-    ?.steps.find(({ ref }) => ref === target?.ref);
+    flowId && target
+      ? occurrences?.storyCall(flowId, target.ref)?.step
+      : undefined;
+  const sample =
+    analysis && flowId && target && !stale
+      ? resolveDeliveryStepDebug(
+          analysis,
+          revision,
+          flowId,
+          {
+            mode: 'sample',
+            stepRef: target.ref,
+            sequence: target.sequence,
+            routeId: glossaryPreview?.routeId,
+          },
+          domainStory ? [domainStory] : undefined,
+        )
+      : undefined;
+  const sampleEntity = sample?.domain?.entityRef ?? binding?.workObjectRef;
   const routeId =
-    glossaryPreview?.routeId ??
-    binding?.routeId ??
-    (compiled &&
-      analysis?.candidateRoutes.find(
-        ({ method, path }) =>
-          method === compiled.method && path === compiled.path,
-      )?.id) ??
-    (target && opening?.stepRef === target.ref ? opening.routeId : undefined) ??
-    step?.routeId;
+    target?.entityId === sampleEntity ? sample?.intent.routeId : undefined;
+  const compiled =
+    flowId && target && occurrences
+      ? uniqueMatch(occurrences.compiledSteps.get(flowId)?.get(target.ref))
+      : undefined;
   // Use the authored binding or the exact active compiled domain request for lookup.
-  const lookupRouteId = binding?.routeId ?? (domain && compiled && routeId);
-  const lookupRoute =
-    lookupRouteId &&
-    (analysis?.reviewRoutes.find(({ id }) => id === lookupRouteId) ??
-      analysis?.candidateRoutes.find(({ id }) => id === lookupRouteId));
+  const lookupRouteId =
+    domain && compiled?.occurrence?.routeId !== routeId ? undefined : routeId;
+  const lookupRoute = lookupRouteId && occurrences?.routes.get(lookupRouteId);
   const executionContext =
-    step &&
-    (analysis?.candidateRoutes.find(({ id }) => id === step.routeId)
-      ?.contextRef ??
-      analysis?.reviewRoutes.find(({ id }) => id === step.routeId)?.contextRef);
+    step && occurrences?.routes.get(step.routeId)?.contextRef;
   const localSimulation =
     chain.target.mode === 'stub'
       ? true
@@ -449,9 +464,7 @@ export function ChainStepDrawer({
           .filter(({ name }) => Object.hasOwn(step.inputs!, name))
           .map(({ name }) => fieldLookup(name))
       : undefined;
-  const index = targets.findIndex(
-    ({ ref, sequence }) => ref === target?.ref && sequence === target.sequence,
-  );
+  const index = targets.findIndex(({ ref }) => ref === target?.ref);
   const starting = chain.busy && !chain.snapshot && !chain.error;
   const originalTarget = report?.rows.find(
     ({ ref }) => ref === report.targetRef,
@@ -476,7 +489,10 @@ export function ChainStepDrawer({
     atOrBeyondFrontier,
     frontierGaps,
     previousReadyStep,
-    onJumpToStep,
+    onJumpToStep: (sequence: number) => {
+      const step = targets.find((item) => item.sequence === sequence);
+      if (flowId && step) selectStep(flowId, step.ref);
+    },
     onRehearsalPrefix,
     onGenerateScenario,
   };
@@ -561,15 +577,14 @@ export function ChainStepDrawer({
             {!!targets.length && (
               <SelectField
                 aria-label="联调步骤"
-                value={index < 0 ? '' : String(index)}
+                value={index < 0 ? '' : target?.ref}
                 className="h-control-md min-w-24 flex-[1.25] border-border shadow-xs"
-                onValueChange={(value) => {
-                  const next = targets[Number(value)];
-                  if (next) selectStep(next);
+                onValueChange={(stepRef) => {
+                  if (flowId) selectStep(flowId, stepRef);
                 }}
               >
                 {targets.map((item, position) => (
-                  <SelectItem key={item.sequence} value={String(position)}>
+                  <SelectItem key={item.ref} value={item.ref}>
                     {String(position + 1).padStart(2, '0')} ·{' '}
                     {entityLabel(item.entityId)}
                   </SelectItem>
@@ -691,7 +706,7 @@ export function ChainStepDrawer({
           (stale ||
             glossaryPreview.revision !== revision ||
             analysis?.revision !== revision ||
-            binding?.routeId !== routeId) ? (
+            !routeId) ? (
             <p role="status">此联调来源已失效，请返回概念词典。</p>
           ) : target && routeId ? (
             <ChainStepSample
@@ -862,7 +877,7 @@ export function ChainStepDrawer({
             disabled={index <= 0}
             onClick={() => {
               const previous = targets[index - 1];
-              if (previous) selectStep(previous);
+              if (flowId && previous) selectStep(flowId, previous.ref);
             }}
           >
             <ChevronLeft aria-hidden="true" /> 上一步
@@ -877,7 +892,7 @@ export function ChainStepDrawer({
             disabled={index < 0 || index >= targets.length - 1}
             onClick={() => {
               const next = targets[index + 1];
-              if (next) selectStep(next);
+              if (flowId && next) selectStep(flowId, next.ref);
             }}
           >
             下一步 <ChevronRight aria-hidden="true" />

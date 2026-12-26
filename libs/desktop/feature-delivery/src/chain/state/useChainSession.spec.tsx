@@ -626,7 +626,11 @@ it('retains the instructed target and marks unattempted downstream steps after f
   });
   expect(hook.result.current.report?.rows[1]?.receipt).toBeUndefined();
   expect(api.invoke).toHaveBeenCalledOnce();
-  expect(focusEntity).toHaveBeenCalledExactlyOnceWith(step.entityId, step.ref);
+  expect(focusEntity).toHaveBeenCalledExactlyOnceWith(
+    initial.flowId,
+    step.ref,
+    step.entityId,
+  );
 });
 
 it.each([

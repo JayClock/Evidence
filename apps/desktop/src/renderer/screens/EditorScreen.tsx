@@ -74,6 +74,7 @@ import {
   ChainStepDrawer,
   DeliverySheet,
   repairIntent,
+  resolveDeliveryStepDebug,
   useDeliveryChain,
   useDeliveryHub,
   useDeliveryFindings,
@@ -639,6 +640,7 @@ const EditorWorkspace = ({
   }, [domain, domainStories, surfaces]);
   const [chainMode, setChainMode] =
     useState<ChainStepOpenIntent['mode']>('positive');
+  const chainOpeningVersion = useRef(0);
   const [chainOpening, setChainOpening] = useState<{
     intent: ChainStepOpenIntent;
     revision: number;
@@ -657,110 +659,72 @@ const EditorWorkspace = ({
       fallbackSelector,
     );
   };
-  const openStepDebug = (
-    intent: ChainStepOpenIntent,
+  const resolveStepDebug = (
     flowId: string,
+    selection: Parameters<typeof resolveDeliveryStepDebug>[3],
+  ) =>
+    deliveryDebugAnalysis
+      ? resolveDeliveryStepDebug(
+          deliveryDebugAnalysis,
+          state.persistenceRevision,
+          flowId,
+          selection,
+          state.document.domainStories,
+        )
+      : undefined;
+  const openStepDebug = (
+    flowId: string,
+    selection: Parameters<typeof resolveDeliveryStepDebug>[3],
     fallbackSelector?: string,
   ) => {
-    if (externalConflict || !currentAnalysis) return;
-    const domainStory = state.document.domainStories?.find(
-      ({ id }) => id === flowId,
-    );
-    const domainStep = domainStory?.steps[intent.sequence - 1];
-    if (domainStory) {
+    if (
+      !deliveryDebugAnalysis ||
+      latestDeliveryDebugAnalysis.current !== deliveryDebugAnalysis ||
+      state.session.revision() !== deliveryDebugAnalysis.revision
+    )
+      return false;
+    const target = resolveStepDebug(flowId, selection);
+    if (!target) return false;
+    const { intent, domain: destination } = target;
+    if (destination) {
+      if (domain?.contextRef !== destination.contextRef)
+        surfaces.openDomain(destination.contextRef, flowId);
+      surfaces.selectDomainStep(flowId, destination.entityRef, intent.stepRef);
+    } else if (domain || flowId !== selectedFlowId) {
       if (
-        !domainStep ||
-        canonicalStepRef(flowId, domainStep.id) !== intent.stepRef ||
-        `route.${domainStep.operation}.${domainStep.entityRef}` !==
-          intent.routeId ||
-        !currentAnalysis.candidateRoutes.some(({ id }) => id === intent.routeId)
+        !playback.locate({
+          flowId,
+          stepKey: intent.stepRef,
+          engineering: true,
+          source: 'receipt',
+        })
       )
-        return;
-    } else {
-      const binding = currentAnalysis.storyFlows
-        .find(({ storyId }) => storyId === flowId)
-        ?.steps.find(({ ref }) => ref === intent.stepRef);
-      if (
-        binding?.routeId !== intent.routeId ||
-        binding.sequence !== intent.sequence
-      )
-        return;
+        return false;
+    } else if (!playback.commitStep(flowId, intent.stepRef, { focus: true })) {
+      return false;
     }
-    if (intent.mode === 'negative') {
-      const defenses = Object.values(
-        currentAnalysis.preview.negativeDefenses,
-      ).flatMap(
-        (items) => items?.filter(({ id }) => id === intent.caseId) ?? [],
-      );
-      const defense = defenses.length === 1 ? defenses[0] : undefined;
-      const origin =
-        defense?.origin === 'derived'
-          ? defense.derivation
-          : defense?.counterexample;
-      if (
-        origin?.sourceFlowId !== flowId ||
-        origin.sourceStepRef !== intent.stepRef ||
-        defense?.sourceOccurrence?.routeId !== intent.routeId ||
-        defense.occurrence?.flowId !== intent.caseId
-      )
-        return;
-    }
-    if (domainStory && domainStep) {
-      if (domain?.contextRef !== domainStory.contextRef)
-        surfaces.openDomain(domainStory.contextRef, flowId);
-      surfaces.selectDomainStep(flowId, domainStep.entityRef, intent.stepRef);
-    } else {
-      const step = playback.localFlows
-        .find((flow) => flow.flowId === flowId)
-        ?.steps.find(
-          ({ ref, sequence }) =>
-            ref === intent.stepRef && sequence === intent.sequence,
-        );
-      if (!step) return;
-      if (domain || flowId !== selectedFlowId) {
-        if (
-          !playback.locate({
-            flowId,
-            stepKey: step.ref,
-            engineering: true,
-            source: 'receipt',
-          })
-        )
-          return;
-      } else {
-        surfaces.selectFlowStep(step.sequence);
-      }
-    }
-    setChainOpening((previous) => ({
+    setChainOpening({
       intent,
       flowId,
-      revision: currentAnalysis.revision,
-      version: (previous?.version ?? 0) + 1,
-    }));
+      revision: deliveryDebugAnalysis.revision,
+      version: ++chainOpeningVersion.current,
+    });
     openChain(intent.mode, fallbackSelector);
     return true;
   };
   const openChainDebug = () => {
     const fallback = '[data-workbench-trigger="commands"]';
-    const flow = currentAnalysis?.storyFlows.find(
-      ({ storyId }) => storyId === selectedFlowId,
-    );
-    const step = flow?.steps.find(
-      ({ sequence }) => sequence === surfaces.activeFlowStep,
-    );
-    if (!domain && flow && step?.routeId) {
+    if (
+      !domain &&
+      selectedFlowId &&
+      playback.activeStepRef &&
       openStepDebug(
-        {
-          mode: 'positive',
-          stepRef: step.ref,
-          sequence: step.sequence,
-          routeId: step.routeId,
-        },
-        flow.storyId,
+        selectedFlowId,
+        { mode: 'positive', stepRef: playback.activeStepRef },
         fallback,
-      );
+      )
+    )
       return;
-    }
     setChainOpening(undefined);
     openChain('positive', fallback);
   };
@@ -799,7 +763,7 @@ const EditorWorkspace = ({
       { kind: 'debug', flowId, intent },
       () =>
         latestDeliveryDebugAnalysis.current === deliveryDebugAnalysis &&
-        !!openStepDebug(intent, flowId, '[data-workbench-trigger="delivery"]'),
+        openStepDebug(flowId, intent, '[data-workbench-trigger="delivery"]'),
     );
   };
   const chainOwner = JSON.stringify([
@@ -831,6 +795,41 @@ const EditorWorkspace = ({
     surfaces.chainDebugOpen,
     surfaces.chainSessionOpen,
   ]);
+  const selectChainLocation = (
+    flowId: string,
+    stepRef: string,
+    expectedEntityId?: string,
+  ) => {
+    if (domain) {
+      if (
+        state.session.revision() !== state.persistenceRevision ||
+        flowId !== lifecycle?.id
+      )
+        return false;
+      const step = lifecycle.steps.find(
+        ({ id }) => canonicalStepRef(flowId, id) === stepRef,
+      );
+      if (
+        !step ||
+        (expectedEntityId !== undefined && step.entityRef !== expectedEntityId)
+      )
+        return false;
+      surfaces.selectDomainStep(flowId, step.entityRef, stepRef);
+      return true;
+    }
+    if (flowId !== activeStory?.flowId) return false;
+    const step = activeStory.steps.find(({ ref }) => ref === stepRef);
+    if (
+      !step ||
+      (expectedEntityId !== undefined && step.entityId !== expectedEntityId)
+    )
+      return false;
+    if (activeStory.journey || step.origin === 'local') {
+      if (!playback.commitStep(flowId, stepRef, { focus: true })) return false;
+    } else if (expectedEntityId === undefined) return false;
+    focusNode(step.entityId);
+    return true;
+  };
   const {
     chain,
     chainTarget,
@@ -858,7 +857,7 @@ const EditorWorkspace = ({
     rootPath: project.rootPath,
     revision: state.persistenceRevision,
     story: activeStory,
-    sequence: surfaces.activeFlowStep,
+    stepRef: playback.activeStepRef,
     domain: domain ? { story: lifecycle, stepRef: domain.stepRef } : undefined,
     navigationVersion: surfaces.stepFocusVersion,
     visible:
@@ -868,28 +867,12 @@ const EditorWorkspace = ({
       !glossaryPreview &&
       !tool.leavingGlossary,
     mode: chainMode,
-    focusEntity: (id, ref) => {
-      if (!surfaces.chainDebugOpen) return;
-      if (domain && lifecycle) {
-        if (
-          lifecycle.steps.some((step) => `${lifecycle.id}#${step.id}` === ref)
-        )
-          surfaces.selectDomainStep(lifecycle.id, id, ref);
-      } else {
-        const step = activeStory?.steps.find((step) => step.ref === ref);
-        if (step) surfaces.selectFlowStep(step.sequence);
-        focusNode(id);
-      }
+    focusEntity: (flowId, ref, id) => {
+      if (surfaces.chainDebugOpen) selectChainLocation(flowId, ref, id);
     },
   });
-  const selectChainStep = (target: NonNullable<typeof chainTarget>) => {
-    setChainOpening(undefined);
-    if (domain && lifecycle)
-      surfaces.selectDomainStep(lifecycle.id, target.entityId, target.ref);
-    else {
-      surfaces.selectFlowStep(target.sequence);
-      focusNode(target.entityId);
-    }
+  const selectChainStep = (flowId: string, stepRef: string) => {
+    if (selectChainLocation(flowId, stepRef)) setChainOpening(undefined);
   };
   const deliverySync = currentAnalysis?.savedDelivery ?? syncStatus;
   const generateScenario = (storyId: string | null) => {
@@ -1117,7 +1100,11 @@ const EditorWorkspace = ({
     item: Pick<GlossaryOccurrence, 'flowId' | 'stepKey'>,
   ) => {
     const step = glossary.binding(item);
-    if (!step?.routeId || !deliveryDebugAnalysis) return;
+    const target =
+      step &&
+      resolveStepDebug(item.flowId, { mode: 'sample', stepRef: item.stepKey });
+    if (!target || !step || !deliveryDebugAnalysis) return;
+    const { stepRef, sequence, routeId } = target.intent;
     handoffTool(
       'glossary',
       {
@@ -1125,11 +1112,11 @@ const EditorWorkspace = ({
         preview: {
           flowId: item.flowId,
           target: {
-            ref: step.ref,
-            sequence: step.sequence,
+            ref: stepRef,
+            sequence,
             entityId: step.workObjectRef,
           },
-          routeId: step.routeId,
+          routeId,
           revision: deliveryDebugAnalysis.revision,
         },
       },
@@ -1302,26 +1289,22 @@ const EditorWorkspace = ({
   const graphFlow = currentAnalysis?.storyFlows.find(
     ({ storyId }) => storyId === selectedFlowId,
   );
-  const graphDebugStep = graphFlow?.steps.find(
-    ({ sequence }) => sequence === surfaces.activeFlowStep,
-  );
-  const graphDebugRoute = graphDebugStep?.routeId;
+  const graphDebugStep =
+    graphFlow && playback.activeStepRef
+      ? resolveStepDebug(graphFlow.storyId, {
+          mode: 'positive',
+          stepRef: playback.activeStepRef,
+        })?.intent
+      : undefined;
+  const graphDebugRoute = graphFlow?.steps.find(
+    ({ ref }) => ref === playback.activeStepRef,
+  )?.routeId;
   const currentGraphRoute = currentAnalysis?.candidateRoutes.find(
     ({ id }) => id === graphDebugRoute,
   );
   const readingRouteLabel = currentGraphRoute
     ? `${currentGraphRoute.method.toUpperCase()} ${currentGraphRoute.path}`
     : undefined;
-  const openGraphDebug = (stepRef: string) => {
-    const target = graphFlow?.steps.find((step) => step.ref === stepRef);
-    const routeId = target?.routeId;
-    if (graphFlow && target && routeId)
-      openStepDebug(
-        { mode: 'positive', stepRef, routeId, sequence: target.sequence },
-        graphFlow.storyId,
-        '[data-workbench-trigger="companion"]',
-      );
-  };
   const [diagnosticOrigin, setDiagnosticFocus] = useState<{
     request: number;
     flowId: string;
@@ -1366,35 +1349,12 @@ const EditorWorkspace = ({
       | NonNullable<HealthFinding['story']>
       | undefined,
   ): ChainStepOpenIntent | undefined => {
-    if (!target || target.sequence === undefined) return;
-    const { flowId, sequence } = target;
-    const binding = deliveryDebugAnalysis?.storyFlows
-      .find(({ storyId }) => storyId === flowId)
-      ?.steps.find(
-        (step) =>
-          step.sequence === sequence &&
-          ('stepId' in target
-            ? step.stepId === target.stepId &&
-              (target.ownerId === undefined || step.storyId === target.ownerId)
-            : step.ref === target.stepRef),
-      );
-    if (!binding?.routeId) return;
-    const flow = playback.localFlows.find((flow) => flow.flowId === flowId);
-    if (
-      !flow?.steps.some(
-        (step) =>
-          step.ref === binding.ref &&
-          step.sequence === sequence &&
-          (flow.journey || step.origin === 'local'),
-      )
-    )
-      return;
-    return {
+    if (!target?.stepRef) return;
+    return resolveStepDebug(target.flowId, {
       mode: 'positive',
-      stepRef: binding.ref,
-      sequence,
-      routeId: binding.routeId,
-    };
+      stepRef: target.stepRef,
+      sequence: target.sequence,
+    })?.intent;
   };
   const focusedDebugIntent = diagnosticDebugIntent(
     diagnosticFocus && { ...diagnosticFocus, sequence: focusedDeliveryStep },
@@ -1516,15 +1476,12 @@ const EditorWorkspace = ({
               stepRouteId &&
               deliveryDebugAnalysis
             ? () => {
-                void openStepDebug(
-                  {
-                    mode: 'positive',
-                    stepRef: story.step!.ref,
-                    sequence: story.step!.sequence,
-                    routeId: stepRouteId,
-                  },
-                  selectedFlowId,
-                );
+                openStepDebug(selectedFlowId, {
+                  mode: 'positive',
+                  stepRef: story.step!.ref,
+                  sequence: story.step!.sequence,
+                  routeId: stepRouteId,
+                });
               }
             : openChainDebug,
         'view.search-flows': () => {
@@ -2157,12 +2114,8 @@ ${intent.prompt}`,
               routes={currentAnalysis?.candidateRoutes}
               exportedRoutes={currentAnalysis?.reviewRoutes}
               revision={currentAnalysis?.revision ?? state.persistenceRevision}
-              onOpenChainDebug={
-                externalConflict
-                  ? undefined
-                  : (intent, owningStoryId) =>
-                      openStepDebug(intent, owningStoryId)
-              }
+              resolveChainDebug={resolveStepDebug}
+              onOpenChainDebug={externalConflict ? undefined : openStepDebug}
             />
           )}
           {comparison && (
@@ -2436,7 +2389,9 @@ ${intent.prompt}`,
                   : undefined
               }
               selectedFlowId={selectedFlowId}
-              selectFlowStep={surfaces.selectFlowStep}
+              selectFlowStep={(flowId, stepRef) =>
+                playback.commitStep(flowId, stepRef, { focus: true })
+              }
               activeFlowStep={surfaces.activeFlowStep}
               stepFocusVersion={surfaces.stepFocusVersion}
               engineering={engineering}
@@ -2590,13 +2545,8 @@ ${intent.prompt}`,
                     .join('\n'),
                 });
               }}
-              onOpenChainDebug={
-                externalConflict
-                  ? undefined
-                  : (intent) => {
-                      if (selectedFlowId) openStepDebug(intent, selectedFlowId);
-                    }
-              }
+              resolveChainDebug={resolveStepDebug}
+              onOpenChainDebug={externalConflict ? undefined : openStepDebug}
               stageActions={
                 <>
                   {openComparison &&
@@ -2834,9 +2784,18 @@ ${intent.prompt}`,
                 activeTarget: chainTarget,
                 focusStep: chain.focusStep,
                 openStep:
-                  externalConflict || !graphFlow
-                    ? undefined
-                    : (step) => openGraphDebug(step.ref),
+                  deliveryDebugAnalysis && graphFlow
+                    ? (step) =>
+                        openStepDebug(
+                          graphFlow.storyId,
+                          {
+                            mode: 'positive',
+                            stepRef: step.ref,
+                            routeId: step.routeId,
+                          },
+                          '[data-workbench-trigger="companion"]',
+                        )
+                    : undefined,
               }}
               domainFocus={
                 domain && (
@@ -2875,8 +2834,13 @@ ${intent.prompt}`,
                   : undefined
               }
               onOpenStepDebug={
-                !externalConflict && graphDebugStep && graphDebugRoute
-                  ? () => openGraphDebug(graphDebugStep.ref)
+                graphFlow && graphDebugStep
+                  ? () =>
+                      openStepDebug(
+                        graphFlow.storyId,
+                        graphDebugStep,
+                        '[data-workbench-trigger="companion"]',
+                      )
                   : undefined
               }
               onNavigateGraphStory={(flowId, sequence, label) => {
@@ -2972,6 +2936,7 @@ ${intent.prompt}`,
             openChain(mode);
           }}
           domain={!!domain}
+          domainStory={lifecycle}
           stale={glossaryPreview ? !deliveryDebugAnalysis : story.stale}
           projection={
             !story.stale && story.analysis.kind === 'ready'
@@ -2983,7 +2948,6 @@ ${intent.prompt}`,
             setChainOpening(undefined);
             playback.selectFlow(id);
           }}
-          onJumpToStep={surfaces.selectFlowStep}
           onOpenCentralContract={chainTarget ? openCentralContract : undefined}
           returnAction={
             (glossaryPreview || tool.visit?.target.kind === 'debug') &&

@@ -58,6 +58,7 @@ export function StepEngineeringXRay({
   diagnostics,
   negativeCases,
   readOnly,
+  resolveDebug,
   onOpenDebug,
   onOpenDomain,
   onOpenDiagnostics,
@@ -85,6 +86,9 @@ export function StepEngineeringXRay({
   diagnostics?: readonly SensorIssue[];
   negativeCases?: readonly RouteNegativeCase[];
   readOnly?: boolean;
+  resolveDebug?: (
+    intent: ChainStepOpenIntent,
+  ) => ChainStepOpenIntent | undefined;
   onOpenDebug?: (intent: ChainStepOpenIntent) => void;
   onOpenDomain?: (contextRef: string) => void;
   onOpenDiagnostics?: () => void;
@@ -186,12 +190,29 @@ export function StepEngineeringXRay({
       ({ storyId, atStepId }) =>
         storyId === scene.storyId && atStepId === scene.stepId,
     );
-  const openDebug = (mode: ChainStepOpenIntent['mode'], caseId?: string) => {
-    if (!route) return;
-    const target = { stepRef, sequence: scene.stepIndex, routeId: route.id };
-    if (mode === 'negative') {
-      if (caseId) onOpenDebug?.({ ...target, mode, caseId });
-    } else onOpenDebug?.({ ...target, mode });
+  const debugBinding = route && {
+    stepRef,
+    sequence: scene.stepIndex,
+    routeId: route.id,
+  };
+  const sample =
+    debugBinding && resolveDebug?.({ ...debugBinding, mode: 'sample' });
+  const positive =
+    debugBinding && resolveDebug?.({ ...debugBinding, mode: 'positive' });
+  const negativeTargets = new Map<string, ChainStepOpenIntent>();
+  if (debugBinding && resolveDebug && onOpenDebug) {
+    for (const { id } of negativeCases ?? []) {
+      const intent = resolveDebug({
+        ...debugBinding,
+        mode: 'negative',
+        caseId: id,
+      });
+      if (intent) negativeTargets.set(id, intent);
+    }
+  }
+  const openNegative = (caseId: string) => {
+    const intent = negativeTargets.get(caseId);
+    if (intent) onOpenDebug?.(intent);
   };
   const forbiddenFields = negativeCases?.filter(
     (item) =>
@@ -203,7 +224,8 @@ export function StepEngineeringXRay({
       rule={rule}
       examples={countersFor(rule)}
       cases={negativeCases}
-      onOpen={onOpenDebug && openDebug}
+      targets={negativeTargets}
+      onOpen={openNegative}
     />
   );
   const renderRule = (rule: RuleAST) =>
@@ -437,11 +459,11 @@ export function StepEngineeringXRay({
                   className="flex flex-wrap items-center gap-1 text-warning tabular-nums"
                 >
                   {item.title} · 预期 HTTP {item.status}
-                  {onOpenDebug && (
+                  {negativeTargets.has(item.id) && (
                     <Button
                       size="xs"
                       variant="outline"
-                      onClick={() => openDebug('negative', item.id)}
+                      onClick={() => openNegative(item.id)}
                     >
                       查看负向用例
                     </Button>
@@ -566,14 +588,15 @@ export function StepEngineeringXRay({
               ?.filter(
                 (item) =>
                   item.origin === 'derived' &&
-                  item.derivation.rule.startsWith('auth.'),
+                  item.derivation.rule.startsWith('auth.') &&
+                  negativeTargets.has(item.id),
               )
               .map((item) => (
                 <Button
                   key={item.id}
                   size="xs"
                   variant="outline"
-                  onClick={() => openDebug('negative', item.id)}
+                  onClick={() => openNegative(item.id)}
                 >
                   {item.title} · HTTP {item.status}
                 </Button>
@@ -617,18 +640,18 @@ export function StepEngineeringXRay({
             <Button
               size="xs"
               variant="ghost"
-              disabled={!route}
+              disabled={!sample}
               className="text-primary"
-              onClick={() => openDebug('sample')}
+              onClick={() => sample && onOpenDebug(sample)}
             >
               <CodeXml aria-hidden="true" className="size-3.5" /> 请求与响应
             </Button>
             <Button
               size="xs"
               variant="ghost"
-              disabled={!route}
+              disabled={!positive}
               className="text-primary"
-              onClick={() => openDebug('positive')}
+              onClick={() => positive && onOpenDebug(positive)}
             >
               <Play aria-hidden="true" className="size-3.5" /> 联调此步
             </Button>
@@ -648,12 +671,14 @@ function RuleCounterexamples({
   rule,
   examples,
   cases,
+  targets,
   onOpen,
 }: {
   rule: StepRule;
   examples: RuleAST['counterexamples'];
   cases?: readonly RouteNegativeCase[];
-  onOpen?: (mode: 'negative', caseId: string) => void;
+  targets: ReadonlyMap<string, ChainStepOpenIntent>;
+  onOpen: (caseId: string) => void;
 }) {
   const rejection = ruleRejectionContract(rule.kind);
   return examples?.map((example) => {
@@ -674,11 +699,11 @@ function RuleCounterexamples({
             {JSON.stringify(example.inputs)}
           </code>
         )}
-        {available && onOpen && (
+        {available && targets.has(available.id) && (
           <Button
             size="xs"
             variant="outline"
-            onClick={() => onOpen('negative', available.id)}
+            onClick={() => onOpen(available.id)}
           >
             查看负向用例
           </Button>

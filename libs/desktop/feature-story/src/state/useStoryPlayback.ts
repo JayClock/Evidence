@@ -76,7 +76,7 @@ export interface StoryPlaybackOptions {
   /** When supplied, the editor owns the cursor. A null step is the flow overview. */
   flowId?: string | null;
   stepSequence?: number | null;
-  onPositionChange?: (flowId: string, sequence: number) => void;
+  onPositionChange?: (flowId: string, stepRef: string | null) => void;
 }
 
 export interface StoryPlaybackController {
@@ -323,7 +323,7 @@ export const useStoryPlayback = ({
       const next = localSteps[nextIndex];
       if (next && flow && isCurrentTarget()) {
         if (controlled) {
-          onPositionChange?.(flow.flowId, next.sequence);
+          onPositionChange?.(flow.flowId, next.ref);
           return;
         }
         actor.send({
@@ -413,7 +413,7 @@ export const useStoryPlayback = ({
             candidate.entityId === entityId,
         );
         if (!at) return false;
-        if (controlled) onPositionChange?.(flow.flowId, at.sequence);
+        if (controlled) onPositionChange?.(flow.flowId, at.ref);
         else
           actor.send({
             type: 'move',
@@ -565,7 +565,7 @@ export const useStoryPlayback = ({
       if (!start) return;
     }
     if (controlled) {
-      onPositionChange?.(flowId, start?.sequence ?? 1);
+      onPositionChange?.(flowId, start?.ref ?? null);
       return;
     }
     actor.send({

@@ -106,7 +106,7 @@ interface StoryDrawerProps {
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   activeReviewStep?: number;
   stepFocusVersion?: number;
-  onReviewStep?: (sequence: number) => void;
+  onReviewStep?: (flowId: string, stepRef: string) => boolean;
   diff?: StoryProjectionDiff;
   assumptions?: readonly Assumption[];
   onResolveAssumption?: (resolution: {
@@ -275,8 +275,8 @@ export const StoryDrawer = ({
   } = viewState ?? localView;
   const [localCommentListFlow, setCommentListFlow] = useState<string>();
   const [stepJump, setStepJump] = useState<{
-    flowId?: string;
-    sequence: number;
+    flowId: string;
+    stepRef: string;
   }>();
   const [challenge, setChallenge] = useState<{
     flowId: string;
@@ -383,7 +383,6 @@ export const StoryDrawer = ({
     assumptions,
     disputes,
   ]);
-  const selectStep = onReviewStep ?? playback.jumpToStep;
   const [localWhatIfStep, setLocalWhatIfStep] = useState<string>();
   const title = flowTitle ?? projection?.storyTitle;
   const kind = storyBadge ? STORY_ROLE_BADGES[storyBadge] : undefined;
@@ -474,14 +473,25 @@ export const StoryDrawer = ({
       )
     : undefined;
   const pendingStep =
-    stepJump?.flowId === activeFlowId && stepJump?.sequence === activeStep
+    stepJump &&
+    stepJump.flowId === activeFlowId &&
+    stepJump.stepRef === step?.ref
       ? stepJump
       : undefined;
-  const jumpSequence = reviewScene?.stepIndex ?? pendingStep?.sequence;
+  const jumpSequence = reviewScene?.stepIndex ?? (pendingStep && activeStep);
+  const selectStep = (sequence: number) => {
+    const target = scenes.find(({ stepIndex }) => stepIndex === sequence);
+    if (!activeFlowId || !target) return;
+    const stepRef = storyProjectionStepKey(target);
+    if (onReviewStep) {
+      if (!onReviewStep(activeFlowId, stepRef)) return;
+    } else playback.jumpToStep(sequence);
+    return { flowId: activeFlowId, stepRef };
+  };
   const jumpToScene = (sequence: number) => {
     transport.stop();
-    selectStep(sequence);
-    setStepJump({ flowId: activeFlowId, sequence });
+    const selected = selectStep(sequence);
+    if (selected) setStepJump(selected);
   };
   useLayoutEffect(() => {
     if (

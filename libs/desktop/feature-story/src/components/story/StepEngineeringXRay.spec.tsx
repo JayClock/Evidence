@@ -14,6 +14,7 @@ import {
   storyFlow,
 } from '@evidence/desktop-testing/story';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
+import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 
 it('shows the projected rejection for each counterexample on the story step', () => {
   const model = createDesktopStoryFixture();
@@ -94,6 +95,7 @@ it('confirms a source change against its revision, retains failed edits, and emi
     binding: { route, selectedForExport: false },
     lockRequestInput,
     onDraft,
+    resolveDebug: (intent: ChainStepOpenIntent) => intent,
     onOpenDebug,
   };
   const view = render(<StepEngineeringXRay {...props} />);

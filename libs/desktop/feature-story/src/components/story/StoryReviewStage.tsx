@@ -119,6 +119,7 @@ export const StoryReviewStage = ({
   rehearsalInterruption,
   interactionInterruption,
   quickMutate,
+  resolveChainDebug,
   onOpenChainDebug,
   onOpenDiagnostics,
   onOpenDeliveryRoute,
@@ -160,7 +161,7 @@ export const StoryReviewStage = ({
   checkpoint?: TurnCheckpoint;
   onRevertRename?: () => void;
   selectedFlowId: string | null;
-  selectFlowStep: (sequence: number) => void;
+  selectFlowStep: (flowId: string, stepRef: string) => boolean;
   activeFlowStep: number | null;
   stepFocusVersion: number;
   engineering: boolean;
@@ -213,7 +214,11 @@ export const StoryReviewStage = ({
   rehearsalInterruption?: number;
   interactionInterruption?: number;
   quickMutate?: CanvasQuickMutatorActions;
-  onOpenChainDebug?: (intent: ChainStepOpenIntent) => void;
+  resolveChainDebug?: (
+    flowId: string,
+    intent: ChainStepOpenIntent,
+  ) => { intent: ChainStepOpenIntent } | undefined;
+  onOpenChainDebug?: (flowId: string, intent: ChainStepOpenIntent) => void;
   onOpenDiagnostics?: () => void;
   onOpenDeliveryRoute?: (routeId: string) => void;
   exampleProgress?: { exampleReady?: number; total: number };
@@ -473,7 +478,16 @@ export const StoryReviewStage = ({
             }
             lockRequestInput={quickMutate?.lockRequestInput}
             onDraft={onFieldDraft}
-            onOpenDebug={onOpenChainDebug}
+            resolveDebug={
+              matched && !story.stale && selectedFlowId && resolveChainDebug
+                ? (intent) => resolveChainDebug(selectedFlowId, intent)?.intent
+                : undefined
+            }
+            onOpenDebug={
+              selectedFlowId && onOpenChainDebug
+                ? (intent) => onOpenChainDebug(selectedFlowId, intent)
+                : undefined
+            }
             onOpenDiagnostics={onOpenDiagnostics}
             onOpenDeliveryRoute={onOpenDeliveryRoute}
             onOpenDomain={domainOpen ? undefined : openDomain}

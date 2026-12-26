@@ -27,6 +27,7 @@ export type HealthFinding = {
     flowId: string;
     sequence: number;
     stepId: string;
+    stepRef?: string;
     ownerId?: string;
   };
   ruleId?: string;
@@ -231,11 +232,11 @@ export function modelHealthFindings({
     const bound = analysis?.storyFlows.find(
       ({ storyId }) => storyId === flow.storyId,
     );
-    for (const { ownGaps } of flow.steps)
+    for (const { ownGaps, stepKey } of flow.steps)
       for (const gap of ownGaps) {
         const ownerId =
-          bound?.steps.find(({ sequence }) => sequence === gap.stepSequence)
-            ?.storyId ?? flow.storyId;
+          bound?.steps.find(({ ref }) => ref === stepKey)?.storyId ??
+          flow.storyId;
         const field = graph
           .getEntity(gap.entityId)
           ?.attributes?.find(({ name }) => name === gap.fieldName);
@@ -259,6 +260,7 @@ export function modelHealthFindings({
             flowId: flow.storyId,
             sequence: gap.stepSequence,
             stepId: gap.stepId,
+            stepRef: stepKey,
             ownerId,
           },
           entityId: gap.entityId,

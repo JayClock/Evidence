@@ -74,7 +74,6 @@ it('starts a bound flow only after the preview confirms an executable prefix', (
     rootPath: '/model',
     revision: 1,
     story: { flowId, steps: [] },
-    sequence: null,
   };
   expect(chainPlanOf({ ...input, analysis: preview }).request).toBeUndefined();
   expect(
@@ -92,7 +91,6 @@ it('rejects an old preview even when it contains a runnable flow', () => {
       rootPath: '/model',
       revision: 2,
       story: { flowId, steps: [] },
-      sequence: null,
     }).request,
   ).toBeUndefined();
 });

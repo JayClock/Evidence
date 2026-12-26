@@ -8,6 +8,7 @@ import { createDesktopFixture } from '@evidence/desktop-testing';
 import { reviewRoute } from '@evidence/desktop-testing/liveDelivery';
 import { expect, it, vi } from 'vitest';
 import { DomainBoundaryZoomView } from './DomainBoundaryZoomView';
+import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 
 const graph = createDomainGraph(createDesktopFixture());
 const makeStory = (
@@ -51,6 +52,8 @@ it('shows only the selected story and uses stable story and step references', as
     onOpenSource: vi.fn(),
     onSelectStory: vi.fn(),
     onSelectStep: vi.fn(),
+    resolveChainDebug: (flowId: string, intent: ChainStepOpenIntent) =>
+      flowId === 'quote' ? { intent } : undefined,
     onOpenChainDebug: vi.fn(),
     engineering: false,
   };
@@ -103,15 +106,12 @@ it('shows only the selected story and uses stable story and step references', as
   );
   expect(props.onOpenChainDebug).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: '联调此步' }));
-  expect(props.onOpenChainDebug).toHaveBeenCalledExactlyOnceWith(
-    {
-      mode: 'positive',
-      stepRef: 'quote#sign',
-      sequence: 1,
-      routeId: 'quote-route',
-    },
-    'quote',
-  );
+  expect(props.onOpenChainDebug).toHaveBeenCalledExactlyOnceWith('quote', {
+    mode: 'positive',
+    stepRef: 'quote#sign',
+    sequence: 1,
+    routeId: 'quote-route',
+  });
   view.rerender(
     <DomainBoundaryZoomView {...props} stories={[]} sources={[source]} />,
   );

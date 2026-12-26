@@ -20,6 +20,7 @@ import { acceptanceReceipts } from '../../model/acceptanceReceipts';
 import {
   acceptanceCasesOf,
   resolveAcceptanceTarget,
+  resolveDeliveryStepDebug,
 } from '../../model/acceptanceCases';
 import {
   contractRows,
@@ -544,6 +545,75 @@ it('resolves expanded rows and compiled occurrences without choosing by route, a
   ).toBeUndefined();
 });
 
+it('opens the same exact negative target as the acceptance list and rejects old revisions and wrong sources', () => {
+  const analysis = acceptanceFixture();
+  const { revision } = analysis;
+  const selection = {
+    mode: 'negative',
+    stepRef: 'late#3',
+    caseId: derivedCase.id,
+  } as const;
+  const expected = resolveAcceptanceTarget(analysis, {
+    storyId: 'late',
+    stepRef: selection.stepRef,
+    routeId: 'refund',
+    caseId: selection.caseId,
+  }).target?.intent;
+  expect(expected).toMatchObject({ stepRef: 'late#3', sequence: 4 });
+  expect(
+    resolveDeliveryStepDebug(analysis, revision, 'late', selection)?.intent,
+  ).toEqual(expected);
+  expect(
+    resolveDeliveryStepDebug(analysis, revision, 'late', {
+      ...selection,
+      stepRef: 'late#1',
+    }),
+  ).toBeUndefined();
+  expect(
+    resolveDeliveryStepDebug(analysis, revision, 'purchase', selection),
+  ).toBeUndefined();
+  expect(
+    resolveDeliveryStepDebug(analysis, revision, 'late', {
+      ...selection,
+      routeId: 'ship',
+    }),
+  ).toBeUndefined();
+  expect(
+    resolveDeliveryStepDebug(analysis, revision + 1, 'late', selection),
+  ).toBeUndefined();
+
+  const reordered = {
+    ...analysis,
+    revision: revision + 1,
+    storyFlows: analysis.storyFlows.map((flow) =>
+      flow.storyId === 'late'
+        ? {
+            ...flow,
+            steps: flow.steps
+              .map((step) =>
+                step.ref === 'late#3'
+                  ? { ...step, sequence: 3 }
+                  : step.ref === 'late#1'
+                    ? { ...step, sequence: 4 }
+                    : step,
+              )
+              .toSorted((left, right) => left.sequence - right.sequence),
+          }
+        : flow,
+    ),
+  };
+  expect(
+    resolveDeliveryStepDebug(reordered, reordered.revision, 'late', selection)
+      ?.intent,
+  ).toMatchObject({ stepRef: 'late#3', sequence: 3 });
+  expect(
+    resolveDeliveryStepDebug(reordered, reordered.revision, 'late', {
+      ...selection,
+      sequence: 4,
+    }),
+  ).toBeUndefined();
+});
+
 it('does not bind a wrong negative source occurrence in either browse or execution', () => {
   const analysis = acceptanceFixture();
   const changedCase = {
@@ -580,6 +650,13 @@ it('does not bind a wrong negative source occurrence in either browse or executi
   expect(resolveAcceptanceTarget(tampered, target)).toEqual({
     unavailableReason: '反例缺少可验证的来源步骤。',
   });
+  expect(
+    resolveDeliveryStepDebug(tampered, tampered.revision, 'late', {
+      mode: 'negative',
+      stepRef: 'late#3',
+      caseId: derivedCase.id,
+    }),
+  ).toBeUndefined();
 });
 
 it.each([

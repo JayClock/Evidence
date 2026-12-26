@@ -62,7 +62,7 @@ export function useChainSession({
   navigationVersion?: number;
   mode?: 'sample' | 'positive' | 'negative';
   visible?: boolean;
-  focusEntity: (entityId: string, stepRef: string) => void;
+  focusEntity: (flowId: string, stepRef: string, entityId: string) => void;
 }) {
   const [connection, configure] = useState<{ target: ChainTarget }>({
     target: stub,
@@ -191,12 +191,16 @@ export function useChainSession({
   );
   const focusStep = useCallback(
     (ref: string, entityId: string) => {
-      if (!visible || focusDestination.current.focusScope !== focusScope)
+      if (
+        !input ||
+        !visible ||
+        focusDestination.current.focusScope !== focusScope
+      )
         return;
       setFocus({ ref, scope: focusScope });
-      focusDestination.current.focusEntity(entityId, ref);
+      focusDestination.current.focusEntity(input.flowId, ref, entityId);
     },
-    [focusScope, visible],
+    [focusScope, input, visible],
   );
 
   const runTo = useCallback(

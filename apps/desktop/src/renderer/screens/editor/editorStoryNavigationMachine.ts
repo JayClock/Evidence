@@ -19,7 +19,6 @@ type Cursor = {
   entry: NavigationEntry;
   request?: StoryLocationRequest;
   awaitingView?: true;
-  canReuse: boolean;
 };
 
 type Workspace = { rootPath: string; persistenceId: string; revision: number };
@@ -117,7 +116,10 @@ type NavigationEvent = Input &
         type: 'STEP';
         from: Cursor | undefined;
         flowId: string;
-        sequence: number | null;
+        stepRef: string | null;
+        followFlow?: boolean;
+        focus?: boolean;
+        accepted?: () => void;
       }
     | {
         type: 'RESTORE';
@@ -130,6 +132,7 @@ type NavigationEvent = Input &
 type NavigationContext = {
   model?: NavigationModel;
   cursor?: Cursor;
+  canReuse: boolean;
   past: readonly NavigationEntry[];
   future: readonly NavigationEntry[];
   remembered: ReadonlyMap<string, string>;
@@ -226,12 +229,8 @@ function visit(
   return {
     next: {
       nonce,
-      ...withCursor(context, {
-        entry,
-        request,
-        awaitingView: true,
-        canReuse: true,
-      }),
+      canReuse: true,
+      ...withCursor(context, { entry, request, awaitingView: true }),
     },
     change,
   };
@@ -264,7 +263,7 @@ export const editorStoryNavigationMachine = setup({
       context.cursor === event.from,
   },
 }).createMachine({
-  context: { ...emptyHistory, nonce: 0 },
+  context: { ...emptyHistory, nonce: 0, canReuse: false },
   on: {
     SYNC: {
       actions: enqueueActions(({ context, event, enqueue }) => {
@@ -347,9 +346,21 @@ export const editorStoryNavigationMachine = setup({
           item: request?.item,
           viaLabel: sameHandle ? pinned?.entry.viaLabel : undefined,
         };
+        // Closing a source modal changes reuse eligibility while its pending
+        // handoff still owns the same selection.
+        const cursor =
+          !modelChanged &&
+          pinned &&
+          !pinned.awaitingView &&
+          pinned.request === request &&
+          pinned.entry.stepKey === entry.stepKey &&
+          pinned.entry.lens === entry.lens
+            ? pinned
+            : { entry, request };
         enqueue.assign({
           ...next,
-          ...withCursor(next, { entry, request, canReuse: view.canReuse }),
+          canReuse: view.canReuse,
+          ...withCursor(next, cursor),
         });
         if (sequence !== view.sequence)
           enqueue(() => apply({ type: 'step', sequence }));
@@ -388,7 +399,8 @@ export const editorStoryNavigationMachine = setup({
           location.fieldName !== undefined;
         enqueue(accepted);
         if (
-          current?.canReuse &&
+          current &&
+          context.canReuse &&
           !moves &&
           (!targetsDetail || current.awaitingView) &&
           current.entry.fieldName === location.fieldName &&
@@ -422,14 +434,16 @@ export const editorStoryNavigationMachine = setup({
     STEP: {
       guard: 'currentCursor',
       actions: enqueueActions(({ context, event, enqueue }) => {
-        const { flowId, sequence, model, apply } = event;
+        const { flowId, stepRef, model, apply, accepted } = event;
         const current = context.cursor!;
+        const changesFlow = flowId !== current.entry.flowId;
+        if (changesFlow && !event.followFlow) return;
         const flow = flowOf(model, flowId);
         if (!flow) return;
-        const ref = flow.steps.find((step) => step.sequence === sequence)?.ref;
-        const step = exactStoryStep(model, flow, ref);
-        if (sequence !== null && !step) return;
-        if (flowId !== current.entry.flowId) {
+        const step = exactStoryStep(model, flow, stepRef ?? undefined);
+        if (stepRef !== null && !step) return;
+        if (accepted) enqueue(() => accepted());
+        if (changesFlow) {
           const { next, change } = visit(
             context,
             model,
@@ -444,10 +458,9 @@ export const editorStoryNavigationMachine = setup({
           enqueue(() => apply(change));
           return;
         }
-        if (current.entry.stepKey === step?.ref) return;
+        if (current.entry.stepKey === step?.ref && !event.focus) return;
         enqueue.assign(
           withCursor(context, {
-            canReuse: current.canReuse,
             entry: {
               flowId,
               stepKey: step?.ref,
@@ -456,7 +469,9 @@ export const editorStoryNavigationMachine = setup({
             },
           }),
         );
-        enqueue(() => apply({ type: 'step', sequence }));
+        enqueue(() =>
+          apply({ type: 'step', sequence: step?.sequence ?? null }),
+        );
       }),
     },
     RESTORE: {
