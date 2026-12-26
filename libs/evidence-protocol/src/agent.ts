@@ -1,3 +1,4 @@
+import { StoryReviewRequestSchema } from '@evidence/model-session/contracts';
 import { z } from 'zod';
 import type {
   CommittedOperatorTransaction,
@@ -9,7 +10,6 @@ import {
   DomainIdSchema,
   EntityIdSchema,
   StoryStepIdSchema,
-  StoryReviewRequestSchema,
   isDomainModelDocumentShape,
   type DomainModelDocument,
 } from '@evidence/schema';

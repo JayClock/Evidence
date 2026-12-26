@@ -1,11 +1,9 @@
+import type { StoryReviewRequest } from '@evidence/model-session/contracts';
 import type { StoryReviewFocus } from '@evidence/desktop-contracts/agentIpc';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 import { useMemo, useState } from 'react';
-import {
-  createEmptyDomainModel,
-  type StoryReviewRequest,
-} from '@evidence/schema';
+import { createEmptyDomainModel } from '@evidence/schema';
 import { executeOperator } from '@evidence/model-session';
 import {
   createDomainGraph,

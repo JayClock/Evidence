@@ -70,7 +70,7 @@ export const AssumptionSchema = z
 export type Assumption = z.infer<typeof AssumptionSchema>;
 
 const proofField = z.union([AttributeNameSchema, z.literal('asOf')]);
-const DisputeFieldTargetSchema = z.strictObject({
+export const DisputeFieldTargetSchema = z.strictObject({
   targetStepRef: StoryReviewTargetSchema.required(),
   fieldName: proofField,
 });
@@ -101,54 +101,3 @@ export const DisputePlaybackSchema = z.strictObject({
   status: z.enum(['pending_review', 'accepted', 'gap_reported']),
 });
 export type DisputePlayback = z.infer<typeof DisputePlaybackSchema>;
-
-export const AssumptionResolutionSchema = z.discriminatedUnion('action', [
-  z.strictObject({
-    id: DomainIdSchema,
-    action: z.enum(['confirm', 'dismiss', 'reopen']),
-  }),
-  z.strictObject({
-    id: DomainIdSchema,
-    action: z.literal('select_alternative'),
-    alternativeId: DomainIdSchema,
-  }),
-  z.strictObject({
-    id: DomainIdSchema,
-    action: z.literal('override'),
-    choice: text,
-  }),
-]);
-export type AssumptionResolution = z.infer<typeof AssumptionResolutionSchema>;
-
-export const VariationKindSchema = z.enum([
-  'pre_contract',
-  'roleify_and_invert_dependency',
-]);
-
-export const StoryReviewRequestSchema = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('assumption'),
-    resolution: AssumptionResolutionSchema,
-  }),
-  z
-    .strictObject({
-      kind: z.literal('dispute'),
-      disputeId: DomainIdSchema.optional(),
-      targetStepRef: StoryReviewTargetSchema.required().optional(),
-      fieldName: proofField.optional(),
-    })
-    .refine(
-      ({ disputeId, targetStepRef, fieldName }) =>
-        disputeId
-          ? !targetStepRef && !fieldName
-          : !!targetStepRef && !!fieldName,
-      'Choose an existing dispute or specify a step and field.',
-    ),
-  z.strictObject({
-    kind: z.literal('variation'),
-    storyId: DomainIdSchema,
-    variationKind: VariationKindSchema,
-    comparisonFlowId: DomainIdSchema.optional(),
-  }),
-]);
-export type StoryReviewRequest = z.infer<typeof StoryReviewRequestSchema>;

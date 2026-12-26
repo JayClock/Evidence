@@ -1,3 +1,7 @@
+import type {
+  AssumptionResolution,
+  StoryReviewRequest,
+} from '@evidence/model-session/contracts';
 import { randomUUID } from 'node:crypto';
 import {
   buildFmCheckReport,
@@ -18,9 +22,7 @@ import {
   equalJsonData,
   isJsonValue,
   type Assumption,
-  type AssumptionResolution,
   type DomainModelDocument,
-  type StoryReviewRequest,
 } from '@evidence/schema';
 
 import { separateQuestions } from './followUps.js';

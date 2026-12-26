@@ -1,12 +1,14 @@
-import { modelOperatorLabel } from './operatorLabels.js';
 import {
   AssumptionResolutionSchema,
+  VariationKindSchema,
+} from './operators/storyReviewInputs.js';
+import { modelOperatorLabel } from './operatorLabels.js';
+import {
   AssumptionSchema,
   DisputePlaybackSchema,
   DomainIdSchema,
   DomainJourneyASTSchema,
   DomainStoryASTSchema,
-  VariationKindSchema,
 } from '@evidence/schema';
 import { z } from 'zod';
 import { UpsertEntitiesInputSchema } from './mutations/batchEntities.js';
@@ -221,3 +223,4 @@ export {
   type FlowRenameRequest,
   type RoleifyConfirmationIntent,
 } from './operators/inputSchemas.js';
+export * from './operators/storyReviewInputs.js';

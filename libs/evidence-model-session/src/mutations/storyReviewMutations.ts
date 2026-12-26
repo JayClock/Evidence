@@ -1,3 +1,4 @@
+import type { AssumptionResolution } from '../operators/storyReviewInputs.js';
 import { current } from 'immer';
 import {
   createDomainGraph,
@@ -8,7 +9,6 @@ import {
   canonicalStepRef,
   equalJsonData,
   type Assumption,
-  type AssumptionResolution,
   type DisputePlayback,
   type DomainModelDocument,
 } from '@evidence/schema';

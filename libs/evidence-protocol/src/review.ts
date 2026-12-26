@@ -1,6 +1,6 @@
+import { AssumptionResolutionSchema } from '@evidence/model-session/contracts';
 import { z } from 'zod';
 import {
-  AssumptionResolutionSchema,
   DomainIdSchema,
   EntityIdSchema,
   isJsonValue,
