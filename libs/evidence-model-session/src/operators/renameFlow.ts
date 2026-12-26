@@ -1,3 +1,4 @@
+import type { FlowRenameCommit, FlowRenameRequest } from './inputSchemas.js';
 import { current, produce } from 'immer';
 import {
   assertValidDomainModel,
@@ -7,8 +8,6 @@ import {
   resolveJourneyLineage,
   type DomainJourneyAST,
   type DomainModelDocument,
-  type FlowRenameCommit,
-  type FlowRenameRequest,
 } from '@evidence/schema';
 import { ModelMutationError } from '../mutations/errors.js';
 

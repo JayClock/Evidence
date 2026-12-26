@@ -6,8 +6,6 @@ import {
   DomainIdSchema,
   DomainJourneyASTSchema,
   DomainStoryASTSchema,
-  FlowRenameCommitSchema,
-  RoleifyConfirmationIntentSchema,
   VariationKindSchema,
 } from '@evidence/schema';
 import { z } from 'zod';
@@ -29,7 +27,11 @@ import {
 import { UpdateModelManifestInputSchema } from './mutations/manifest.js';
 import { EntityRefSchema } from './mutations/resolveRef.js';
 import { TraceEvidenceInputSchema } from './mutations/traceEvidence.js';
-import { nonEmptyText } from './operators/inputSchemas.js';
+import {
+  nonEmptyText,
+  FlowRenameCommitSchema,
+  RoleifyConfirmationIntentSchema,
+} from './operators/inputSchemas.js';
 import { RenameUbiquitousTermInputSchema } from './operators/renameUbiquitousTerm.js';
 export { previewFlowRename } from './operators/renameFlow.js';
 
@@ -211,3 +213,11 @@ export {
 export { StoryReviewFocusSchema } from './selection/storyReviewFocus.js';
 export { describeSelectionContext } from './selection/selectionContext.js';
 export type * from './index.js';
+export {
+  FlowRenameCommitSchema,
+  FlowRenameRequestSchema,
+  RoleifyConfirmationIntentSchema,
+  type FlowRenameCommit,
+  type FlowRenameRequest,
+  type RoleifyConfirmationIntent,
+} from './operators/inputSchemas.js';

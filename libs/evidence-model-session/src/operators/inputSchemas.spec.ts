@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { RoleifyConfirmationIntentSchema } from '../index.js';
+import { RoleifyConfirmationIntentSchema } from './inputSchemas.js';
 
-describe('shared operator schemas', () => {
+describe('RoleifyConfirmationIntentSchema', () => {
   it('uses an existing confirmation and a new or existing socket', () => {
     const base = {
       targetConfirmationRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',

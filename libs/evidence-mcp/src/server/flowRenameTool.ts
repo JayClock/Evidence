@@ -1,11 +1,9 @@
 import {
   previewFlowRename,
   ModelMutationError,
-} from '@evidence/model-session/contracts';
-import {
-  DomainModelValidationError,
   FlowRenameCommitSchema,
-} from '@evidence/schema';
+} from '@evidence/model-session/contracts';
+import { DomainModelValidationError } from '@evidence/schema';
 import type { z } from 'zod';
 import type { ModelToolPorts, ModelToolResult } from './modelTools.js';
 import { caughtToolFailure } from './toolRecovery.js';

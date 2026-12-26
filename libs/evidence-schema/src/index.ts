@@ -61,13 +61,6 @@ export {
   type JsonPatchOperation,
 } from './primitives/jsonPatch.js';
 
-export {
-  FlowRenameCommitSchema,
-  FlowRenameRequestSchema,
-  type FlowRenameCommit,
-  type FlowRenameRequest,
-} from './contracts/flowRename.js';
-
 // L1 Model AST
 export * from './model/readStory.js';
 export {
@@ -273,10 +266,6 @@ export {
 export { ruleTriggerIssues } from './validation/validateRuleTrigger.js';
 
 // L4 External Contracts
-export {
-  RoleifyConfirmationIntentSchema,
-  type RoleifyConfirmationIntent,
-} from './contracts/operatorToolInputs.js';
 export * from './contracts/workspacePolicy.js';
 export * from './contracts/implementationQuery.js';
 export * from './protocol/problem.js';

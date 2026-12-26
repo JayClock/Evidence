@@ -1,13 +1,15 @@
 import {
+  FlowRenameCommitSchema,
+  type FlowRenameRequest,
+} from '@evidence/model-session/contracts';
+import {
   createPaymentStory,
   createProcurementModel,
 } from '@evidence/model-core/testing';
 import {
-  FlowRenameCommitSchema,
   resolveJourneyLineage,
   strictValidateDomainModel,
   type DomainModelDocument,
-  type FlowRenameRequest,
 } from '@evidence/schema';
 import { expect, it, vi } from 'vitest';
 import { createEvidenceTools, TOOL_NAMES } from '../server/toolset.js';

@@ -143,7 +143,7 @@ Every query is side-effect-free so the canvas, inspector, ledger, and gate senso
 
 ### 3.5 External Collaboration Contracts & Published JSON Schemas
 
-- **Evidence roleification intent** `RoleifyConfirmationIntentSchema` describes cross-contract evidence roleification. `@evidence/model-session` defines the input contracts for growth and trace operators.
+- `@evidence/model-session/contracts` provides operator inputs for evidence roleification, flow renaming, growth and tracing, including `RoleifyConfirmationIntentSchema`, `FlowRenameRequestSchema` and `FlowRenameCommitSchema`.
 
 If an older workspace stores source material or excerpts, back up the workspace, then remove `sourceDocument` from `.evidence/model/model.json` and `sourceSnippet` from entity JSON files. Strict validation rejects these retired fields. Business field sources and derivation rules are unchanged.
 

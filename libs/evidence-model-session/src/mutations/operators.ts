@@ -1,8 +1,8 @@
+import type { RoleifyConfirmationIntent } from '../operators/inputSchemas.js';
 import {
   isFulfillmentConfirmation,
   type EntityCreation,
   type DomainModelDocument,
-  type RoleifyConfirmationIntent,
 } from '@evidence/schema';
 
 import {

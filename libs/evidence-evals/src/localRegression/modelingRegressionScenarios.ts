@@ -1,8 +1,8 @@
+import { FlowRenameCommitSchema } from '@evidence/model-session/contracts';
 import { TOOL_NAMES } from '@evidence/mcp';
 import { createFinanceReplayFixture } from '@evidence/model-core/testing';
 import {
   DomainJourneyASTSchema,
-  FlowRenameCommitSchema,
   equalJsonData,
   type DomainModelDocument,
   type DomainStoryAST,
