@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { archetypes, catalogVersion, patterns } from './catalog.js';
+import {
+  archetypes,
+  catalogVersion,
+  clarificationRules,
+  patterns,
+} from './catalog.js';
 
 // The catalog is compiled code. Validate once in CI, never on a user's query.
 const text = z.string().trim().min(1);
@@ -14,6 +19,13 @@ const entry = {
 const schema = z
   .strictObject({
     catalogVersion: z.int().positive(),
+    clarificationRules: z.array(
+      z.strictObject({
+        terms: z.array(text).min(1),
+        question: text,
+        conflictQuestion: text,
+      }),
+    ),
     patterns: z
       .array(
         z.strictObject({
@@ -41,6 +53,7 @@ const schema = z
           example: text,
           assumption: text,
           patternIds: z.array(id),
+          excludeWhenDenied: z.array(id).min(1).optional(),
         }),
       )
       .min(1),
@@ -71,15 +84,26 @@ const schema = z
       references(related, ['patterns', index, 'related']);
     });
     catalog.archetypes.forEach(
-      ({ archetypeId, example, patternIds }, index) => {
+      ({ archetypeId, example, patternIds, excludeWhenDenied }, index) => {
         unique(ids, archetypeId, ['archetypes', index, 'archetypeId']);
         unique(examples, example, ['archetypes', index, 'example']);
         references(patternIds, ['archetypes', index, 'patternIds']);
+        const seen = new Set<string>();
+        excludeWhenDenied?.forEach((key, i) => {
+          const path = ['archetypes', index, 'excludeWhenDenied', i];
+          unique(seen, key, path);
+          if (!patternIds.includes(key))
+            context.addIssue({
+              code: 'custom',
+              path,
+              message: `Unrelated pattern ${key}`,
+            });
+        });
       },
     );
   });
 
-const catalog = { catalogVersion, archetypes, patterns };
+const catalog = { catalogVersion, archetypes, patterns, clarificationRules };
 
 it('accepts only one level of composition, with independent one-hop question links', () => {
   schema.parse(catalog);
@@ -125,6 +149,18 @@ it.each<[string, (draft: typeof catalog) => void]>([
     'archetypes.0.patternIds.0',
     ({ archetypes }) => {
       archetypes[0].patternIds = [archetypes[0].archetypeId];
+    },
+  ],
+  [
+    'archetypes.0.excludeWhenDenied.0',
+    ({ archetypes }) => {
+      archetypes[0].excludeWhenDenied = ['async-fulfillment'];
+    },
+  ],
+  [
+    'clarificationRules.0.conflictQuestion',
+    ({ clarificationRules }) => {
+      clarificationRules[0].conflictQuestion = '';
     },
   ],
   [

@@ -241,6 +241,22 @@ it('keeps related questions separate from evidence and exposes only role candida
   expect(matchBusinessPatterns('无需有效期，设备询价').questions).toEqual([]);
 });
 
+it('excludes only spines requiring a denied step', () => {
+  const result = matchBusinessPatterns('采购无需报价，零售不需要条件退款');
+  expect(result.matches.map((item) => item.archetypeId)).toEqual([
+    'retail-order',
+  ]);
+  expect(result.patterns).toEqual([]);
+});
+
+it('asks about conflicting deposit terms without suggesting a refund', () => {
+  const result = matchBusinessPatterns('普通客户交押金，会员免押金');
+  expect(result.questions).toEqual(['是否需要收取押金，分别适用于哪些情形？']);
+  expect(result.patterns).toEqual([]);
+  expect(matchBusinessPatterns('no deposit').questions).toEqual([]);
+  expect(matchBusinessPatterns('押金不需要了。').questions).toEqual([]);
+});
+
 it('deduplicates repeated signals, preserves original case and breaks ties by business ID', () => {
   const first = matchBusinessPatterns('RFQ 货运 保险 迭代');
   const repeated = matchBusinessPatterns(

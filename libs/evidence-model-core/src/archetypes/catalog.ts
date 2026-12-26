@@ -24,7 +24,18 @@ interface Archetype extends Entry {
   assumption: string;
   /** Composition is strictly archetype → pattern. */
   patternIds: string[];
+  /** A denied step excludes this spine. Silence is not a denial. */
+  excludeWhenDenied?: string[];
 }
+
+/** Standalone prompts never contribute evidence or a candidate. */
+export const clarificationRules = [
+  {
+    terms: ['押金', 'deposit'],
+    question: '押金由谁收取和保管，依据什么记录处理？',
+    conflictQuestion: '是否需要收取押金，分别适用于哪些情形？',
+  },
+];
 
 export const patterns: Pattern[] = [
   {
@@ -243,6 +254,7 @@ export const archetypes: Archetype[] = [
     assumption: '以报价还是签单为价格依据',
     reason: '可对照采购中的定价与签约环节。',
     patternIds: ['request-quote', 'direct-contract', 'validity-window'],
+    excludeWhenDenied: ['request-quote'],
   },
   {
     archetypeId: 'freight-transport',
