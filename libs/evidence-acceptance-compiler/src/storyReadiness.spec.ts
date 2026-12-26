@@ -51,6 +51,75 @@ it('exports only the contiguous prefix, then advances past a waiting step when t
   expect(complete?.frontierCategory).toBeUndefined();
 });
 
+it.each([
+  ['9223372036854775807', 'HTTP request field'],
+  ['10', 'HTTP request field'],
+  [Number.MAX_SAFE_INTEGER + 1, 'invalid input'],
+])(
+  'identifies a quantity of %s as unavailable for an HTTP example',
+  (quantity, reason) => {
+    const model = createAcceptanceModel();
+    const story = model.stories[0]!;
+    story.steps[1]!.values.quantity = quantity;
+    const readiness = projectAcceptanceTests(
+      model,
+      undefined,
+      story.id,
+      undefined,
+      { isolatePrefixes: true },
+    ).storyReadiness[0]!;
+    expect(readiness).toMatchObject({
+      compiledPrefixLength: 1,
+      frontierCategory: 'example',
+    });
+    expect(readiness.steps[1]?.ownGaps).toContainEqual(
+      expect.objectContaining({
+        kind: 'invalid_example_attribute',
+        fieldName: 'quantity',
+        message: expect.stringContaining(reason),
+      }),
+    );
+  },
+);
+
+it('publishes safe JSON numbers and rejects exact CEL results that cannot be sent in the HTTP response', () => {
+  const model = createAcceptanceModel();
+  const story = model.stories[0]!;
+  const request = story.steps[1]!;
+  const confirmation = story.steps[2]!;
+  const rule = model.rules.find(({ id }) => id === 'rule.total-amount')!;
+  const attributeName = rule.target!.attribute;
+  const entity = model.entities.find(
+    ({ id }) => id === confirmation.workObjectRef,
+  )!;
+  entity.attributes!.find(({ name }) => name === attributeName)!.valueType =
+    'int';
+  rule.resultType = 'int';
+  rule.expression = 'request.quantity';
+  request.values.quantity = Number.MAX_SAFE_INTEGER;
+  const ready = projectAcceptanceTests(model, undefined, story.id);
+  expect(ready.storyReadiness[0]).toMatchObject({ fullyReady: true });
+  expect(
+    ready.flows[0]?.steps.find(({ ref }) => ref === `${story.id}#${request.id}`)
+      ?.inputs.quantity,
+  ).toBe(Number.MAX_SAFE_INTEGER);
+
+  rule.expression = 'request.quantity + 1';
+  const blocked = projectAcceptanceTests(model, undefined, story.id)
+    .storyReadiness[0]!;
+  expect(blocked).toMatchObject({
+    compiledPrefixLength: 2,
+    frontierCategory: 'example',
+  });
+  expect(blocked.steps[2]?.ownGaps).toContainEqual(
+    expect.objectContaining({
+      kind: 'invalid_example_attribute',
+      fieldName: attributeName,
+      message: expect.stringContaining('HTTP response field'),
+    }),
+  );
+});
+
 it('retains a waiting step’s own input gaps without attempting to publish it', () => {
   const model = createAcceptanceModel();
   const story = model.stories[0]!;

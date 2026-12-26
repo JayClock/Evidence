@@ -6,7 +6,9 @@ export {
   type CompiledCel,
 } from './engine/evaluator.js';
 export {
+  evaluatePreparedRuleExample,
   evaluateRuleOnExample,
+  prepareRuleExample,
   type ExampleRuleInputs,
 } from './engine/exampleEvaluator.js';
 

@@ -21,6 +21,10 @@ export {
 } from './primitives/valueTypes.js';
 export { HTTP_VALUE_SCHEMAS } from './primitives/httpValueSchemas.js';
 export {
+  isCelDurationText,
+  isExactIntegerValue,
+} from './primitives/celScalarValues.js';
+export {
   contractDigestSchema,
   contractSourceSchema,
   createContractSourceSchema,

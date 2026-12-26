@@ -9,7 +9,11 @@ import {
   type StoryPrerequisite,
   type StoryStepAST,
 } from '../model/story.js';
-import { HTTP_VALUE_SCHEMAS } from '../primitives/httpValueSchemas.js';
+import {
+  isCelDurationText,
+  isExactIntegerValue,
+} from '../primitives/celScalarValues.js';
+import { JSON_VALUE_SCHEMAS } from '../primitives/jsonValueSchemas.js';
 import {
   equalJsonData,
   isTimestampText,
@@ -196,12 +200,15 @@ export function deriveStoryStepInputs(
 }
 
 const storyValueSchemas = {
-  ...HTTP_VALUE_SCHEMAS,
+  ...JSON_VALUE_SCHEMAS,
   date: z.iso.date(),
   timestamp: TimestampSchema,
 };
 
 export function isStoryValueOfType(value: unknown, type: ValueType): boolean {
+  if (type === 'int' || type === 'uint')
+    return isExactIntegerValue(value, type === 'uint');
+  if (type === 'duration') return isCelDurationText(value);
   return storyValueSchemas[type].safeParse(value).success;
 }
 

@@ -263,6 +263,7 @@ export function compileStoryPrefix(
       graph,
       entityId,
       source.values,
+      step,
     ))
       add(storyStepValueGap(kind), message, name);
     return ownGaps;

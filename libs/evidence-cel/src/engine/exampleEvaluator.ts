@@ -5,7 +5,7 @@ import {
   type RuleAST,
 } from '@evidence/schema';
 
-import { celValueToJson, typedToCel } from '../values/codec.js';
+import { celValueToJson, prepareTypedValue } from '../values/codec.js';
 import { validateTypedValue } from '../values/validate.js';
 import { compileCelExpression } from './evaluator.js';
 
@@ -17,16 +17,12 @@ export interface ExampleRuleInputs {
   readonly absentEvidenceRefs?: ReadonlySet<string>;
 }
 
-/**
- * Compile-time oracle, independent of Scenario files, clocks and Node I/O.
- * Missing/ambiguous binding resolution is the caller's responsibility. This
- * boundary refuses incomplete activation instead of manufacturing expectations.
- */
-export function evaluateRuleOnExample(
+/** Prepares a complete, isolated CEL activation from resolved example facts. */
+export function prepareRuleExample(
   model: DomainModelDocument,
   rule: RuleAST,
   inputs: ExampleRuleInputs,
-): unknown {
+): Record<string, unknown> {
   const fail = (message: string): never => {
     throw new Error(`${rule.id}: ${message}`);
   };
@@ -44,9 +40,11 @@ export function evaluateRuleOnExample(
         value = inputs.asOf;
       }
       if (value === undefined) fail(`missing binding '${alias}'`);
-      const problem = validateTypedValue(value, binding.type);
-      if (problem !== null) fail(`${alias} ${problem}`);
-      activation[alias] = typedToCel(structuredClone(value), binding.type);
+      activation[alias] = prepareTypedValue(
+        value,
+        binding.type,
+        `${rule.id}: ${alias}`,
+      );
       continue;
     }
     const entity = model.entities.find((item) => item.id === binding.ref);
@@ -61,9 +59,11 @@ export function evaluateRuleOnExample(
         const type =
           entity?.attributes?.find((attribute) => attribute.name === name)
             ?.valueType ?? 'dynamic';
-        const problem = validateTypedValue(field, type);
-        if (problem !== null) fail(`${alias}.${name} ${problem}`);
-        result[name] = typedToCel(structuredClone(field), type);
+        result[name] = prepareTypedValue(
+          field,
+          type,
+          `${rule.id}: ${alias}.${name}`,
+        );
       }
       return result;
     };
@@ -74,11 +74,19 @@ export function evaluateRuleOnExample(
       activation[alias] = null;
     } else activation[alias] = convert(value);
   }
+  return activation;
+}
+
+/** Evaluates an activation and returns the resulting modeled JSON value. */
+export function evaluatePreparedRuleExample(
+  rule: RuleAST,
+  activation: Record<string, unknown>,
+): unknown {
   try {
     const compiled = compileCelExpression(rule.expression);
     const value = celValueToJson(compiled.evaluate(activation));
     const problem = validateTypedValue(value, rule.resultType);
-    if (problem !== null) fail(`result ${problem}`);
+    if (problem !== null) throw new Error(`result ${problem}`);
     // CEL must not leak undefined, non-finite values or private runtime classes.
     const json = JSON.stringify(value, (_key, item: unknown) => {
       if (
@@ -86,7 +94,7 @@ export function evaluateRuleOnExample(
         typeof item === 'bigint' ||
         (typeof item === 'number' && !Number.isFinite(item))
       )
-        fail('result is not JSON');
+        throw new Error('result is not JSON');
       return item;
     });
     return JSON.parse(json);
@@ -96,4 +104,16 @@ export function evaluateRuleOnExample(
       { cause: error },
     );
   }
+}
+
+/** Compile-time oracle for callers with resolved example bindings. */
+export function evaluateRuleOnExample(
+  model: DomainModelDocument,
+  rule: RuleAST,
+  inputs: ExampleRuleInputs,
+): unknown {
+  return evaluatePreparedRuleExample(
+    rule,
+    prepareRuleExample(model, rule, inputs),
+  );
 }

@@ -1,4 +1,5 @@
 import { isParticipantEntity, type DomainStoryAST } from '@evidence/schema';
+import { resolveStoryTraces } from '@evidence/model-core';
 import {
   createCapabilityModel,
   createFinanceReplayFixture,
@@ -62,6 +63,68 @@ it('evaluates inherited facts, late confirmation, and missing or inconsistent or
   story.steps[0] = { ...first, values: {} };
   expect(evaluateScenario(model, 'late')[0].gaps.join()).toContain('采购数量');
   expect(evaluateScenario(model, 'absent')).toEqual([]);
+});
+
+it('prepares the same exact integer and duration facts in Story previews and fulfillment', () => {
+  const model = createProcurementModel();
+  const story = createPaymentStory();
+  const sign = story.steps[0]!;
+  const contract = model.entities.find(({ id }) => id === sign.workObjectRef)!;
+  contract.attributes!.push(
+    {
+      name: 'elapsed',
+      label: 'Elapsed',
+      meaning: 'Measured duration',
+      valueType: 'duration',
+      required: true,
+    },
+    {
+      name: 'adjusted_elapsed',
+      label: 'Adjusted elapsed',
+      meaning: 'Measured duration plus one nanosecond',
+      valueType: 'duration',
+      required: true,
+      derivedByRuleRef: 'rule.adjusted-elapsed',
+    },
+  );
+  const total = fixtureRuleOfKind(
+    model.rules.find(({ id }) => id === 'rule.contract-total'),
+    'derivation',
+  );
+  total.expression = 'contract.quantity + 1';
+  model.rules.push({
+    ...total,
+    id: 'rule.adjusted-elapsed',
+    expression: 'contract.elapsed + duration("1ns")',
+    resultType: 'duration',
+    target: { entityRef: sign.workObjectRef, attribute: 'adjusted_elapsed' },
+  });
+  sign.values = { quantity: '9223372036854775806', elapsed: '1ns' };
+  story.steps = [sign];
+  model.stories = [story];
+
+  const expected = {
+    ...sign.values,
+    total_minor_units: '9223372036854775807',
+    adjusted_elapsed: '0.000000002s',
+  };
+  expect(resolveStoryTraces(model)[0]?.steps[0]?.values).toMatchObject(
+    expected,
+  );
+  expect(evaluateScenario(model, story.id)[0]).toMatchObject({
+    status: 201,
+    values: expected,
+    gaps: [],
+  });
+
+  sign.values.elapsed = 'bad duration';
+  expect(resolveStoryTraces(model)[0]?.steps[0]?.values).not.toHaveProperty(
+    'adjusted_elapsed',
+  );
+  expect(evaluateScenario(model, story.id)[0]).toMatchObject({
+    status: 422,
+    gaps: [expect.stringContaining('must be a CEL duration string')],
+  });
 });
 
 it('passes modeled registration facts through basedOn, not arbitrary path parameters', () => {

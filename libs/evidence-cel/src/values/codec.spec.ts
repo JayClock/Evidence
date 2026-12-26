@@ -2,7 +2,7 @@ import { VALUE_TYPE_NAMES } from '@evidence/schema';
 import { Duration, UnsignedInt } from '@marcbachmann/cel-js/evaluator';
 
 import { evaluateCelExpression } from '../engine/evaluator.js';
-import { CEL_TYPE_NAMES, celValueToJson, typedToCel } from './codec.js';
+import { CEL_TYPE_NAMES, celValueToJson, prepareTypedValue } from './codec.js';
 
 const at = (iso: string): Date => new Date(iso);
 
@@ -19,26 +19,28 @@ describe('CEL_TYPE_NAMES', () => {
   });
 });
 
-describe('typedToCel', () => {
-  it('converts timestamp, duration, int, uint, and floating-point values', () => {
-    const ts = typedToCel('2025-01-01T08:00:00+08:00', 'timestamp');
-    expect(ts).toBeInstanceOf(Date);
-    expect((ts as Date).toISOString()).toBe('2025-01-01T00:00:00.000Z');
-    expect(typedToCel(ts, 'timestamp')).toBe(ts);
+it('prepares native CEL values from typed JSON', () => {
+  const ts = prepareTypedValue(
+    '2025-01-01T08:00:00+08:00',
+    'timestamp',
+    'time',
+  );
+  expect(ts).toEqual(at('2025-01-01T00:00:00.000Z'));
 
-    const dur = typedToCel('1.5s', 'duration');
-    expect(dur).toBeInstanceOf(Duration);
-    expect((dur as Duration).toString()).toBe('1.5s');
+  const duration = prepareTypedValue('1.5s', 'duration', 'elapsed');
+  expect(duration).toBeInstanceOf(Duration);
+  expect(celValueToJson(duration)).toBe('1.5s');
 
-    expect(typedToCel('9223372036854775807', 'int')).toBe(9223372036854775807n);
-    const uintVal = typedToCel('18446744073709551615', 'uint');
-    expect(uintVal).toBeInstanceOf(UnsignedInt);
-    expect((uintVal as UnsignedInt).value).toBe(18446744073709551615n);
+  expect(prepareTypedValue('9223372036854775807', 'int', 'delta')).toBe(
+    9223372036854775807n,
+  );
+  const count = prepareTypedValue('18446744073709551615', 'uint', 'count');
+  expect(count).toBeInstanceOf(UnsignedInt);
+  expect((count as UnsignedInt).value).toBe(18446744073709551615n);
 
-    expect(typedToCel('12.5', 'decimal')).toBe(12.5);
-    expect(typedToCel(3.25, 'double')).toBe(3.25);
-    expect(typedToCel('hello', 'string')).toBe('hello');
-  });
+  expect(prepareTypedValue('12.5', 'decimal', 'amount')).toBe(12.5);
+  expect(prepareTypedValue(3.25, 'double', 'rate')).toBe(3.25);
+  expect(prepareTypedValue('hello', 'string', 'greeting')).toBe('hello');
 });
 
 describe('celValueToJson', () => {
@@ -50,6 +52,14 @@ describe('celValueToJson', () => {
     expect(
       celValueToJson(evaluateCelExpression('duration("0.000000001s")', {})),
     ).toBe('0.000000001s');
+    expect(celValueToJson(evaluateCelExpression('duration("-1ns")', {}))).toBe(
+      '-0.000000001s',
+    );
+    expect(
+      celValueToJson(
+        evaluateCelExpression('duration("1ns") - duration("2ns")', {}),
+      ),
+    ).toBe('-0.000000001s');
     expect(celValueToJson([at('2025-01-01T00:00:00.750Z')])).toEqual([
       '2025-01-01T00:00:00Z',
     ]);

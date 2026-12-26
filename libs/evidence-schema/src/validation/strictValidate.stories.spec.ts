@@ -504,6 +504,67 @@ describe('domain story validation', () => {
       }).warnings,
     ).toContainEqual(expect.objectContaining({ code: 'story.dependency' }));
   });
+  it('validates CEL integer ranges and duration text in Story steps and fixtures', () => {
+    const model = loadFixtureModel();
+    const request = model.entities.find(({ id }) => id === step.workObjectRef)!;
+    const product = requireParticipant(
+      model,
+      'eb9e26ab-ae49-573c-881a-61725c6e7b07',
+    );
+    request.attributes!.push(
+      {
+        name: 'elapsed',
+        label: 'Elapsed',
+        meaning: 'Elapsed time',
+        valueType: 'duration',
+        required: true,
+      },
+      {
+        name: 'count',
+        label: 'Count',
+        meaning: 'Event count',
+        valueType: 'uint',
+        required: true,
+      },
+    );
+    product.attributes!.push({
+      name: 'change',
+      label: 'Change',
+      meaning: 'Count change',
+      valueType: 'int',
+      required: true,
+    });
+    const sample = {
+      ...step,
+      values: { ...step.values, elapsed: '1ns', count: '18446744073709551615' },
+    };
+    const fixture = {
+      id: 'product',
+      workObjectRef: product.id,
+      values: { product_code: 'A', change: '-9223372036854775808' },
+    };
+    model.stories = [{ ...parent, steps: [sample], fixtures: [fixture] }];
+    expect(strictValidateDomainModel(model).issues).toEqual([]);
+
+    sample.values.elapsed = '1 day';
+    sample.values.count = '18446744073709551616';
+    fixture.values.change = '-9223372036854775809';
+    expect(strictValidateDomainModel(model).issues).toEqual([
+      expect.objectContaining({
+        code: 'story.value',
+        path: 'stories[0].fixtures[0].values.change',
+      }),
+      expect.objectContaining({
+        code: 'story.value',
+        path: 'stories[0].steps[0].values.elapsed',
+      }),
+      expect.objectContaining({
+        code: 'story.value',
+        path: 'stories[0].steps[0].values.count',
+      }),
+    ]);
+  });
+
   it('warns about missing inputs only for empty skeletons and fragments', () => {
     const draft = StoryStepASTSchema.parse({
       ...step,
@@ -547,7 +608,7 @@ describe('domain story validation', () => {
 
   it.each([
     ['unknown_field', true],
-    ['requested_minor_units', '100'],
+    ['requested_minor_units', '1e2'],
     ['expired_at', '2026-03-31T11:00:00'],
     ['started_at', '2026-03-31T10:00:00Z'],
   ])('rejects invalid step input %s at write time', (name, value) => {

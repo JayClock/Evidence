@@ -31,6 +31,7 @@ describe('CEL JSON typed values', () => {
     ['int', '9223372036854775808'],
     ['int', '-9223372036854775809'],
     ['int', '1e3'],
+    ['int', '1\n'],
     ['int', '01'],
     ['int', '+1'],
     ['int', '-0'],
@@ -51,7 +52,7 @@ describe('CEL JSON typed values', () => {
     },
   );
 
-  it.each(['', '1d', '1', 'seconds', '1s trailing', 1000])(
+  it.each(['', '1d', '1', 'seconds', '1s trailing', '1s\n', 's', '1hs', 1000])(
     'rejects invalid native duration %s',
     (value) => {
       expect(validateTypedValue(value, 'duration')).toBe(

@@ -1,30 +1,24 @@
-import { parse } from '@marcbachmann/cel-js';
-
 import {
   DOMAIN_ID_PATTERN,
   EntityIdSchema,
+  isCelDurationText,
+  isExactIntegerValue,
   isRecord,
   isTimestampText,
 } from '@evidence/schema';
 
-/** Typed-value rules for compile-time example evaluation. */
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-const durationExpression = parse('duration(value)');
-const INTEGER_TEXT_PATTERN = /^(?:0|-?[1-9][0-9]*)$/;
-
-/** JSON integers use safe numbers or exact decimal strings within CEL's 64 bits. */
-const isIntegerValue = (value: unknown, unsigned: boolean): boolean => {
-  if (typeof value === 'number') {
-    if (!Number.isSafeInteger(value)) return false;
-  } else if (typeof value !== 'string' || !INTEGER_TEXT_PATTERN.test(value)) {
-    return false;
+/** The value CEL's double type can consume, or the corresponding input error. */
+export function readFloatingPoint(value: unknown): number | string {
+  if (typeof value === 'number')
+    return Number.isFinite(value) ? value : 'must be finite';
+  if (typeof value === 'string' && value.trim() !== '') {
+    const number = Number(value);
+    if (Number.isFinite(number)) return number;
   }
-  const integer = BigInt(value);
-  return unsigned
-    ? integer >= 0n && integer <= 18446744073709551615n
-    : integer >= -9223372036854775808n && integer <= 9223372036854775807n;
-};
+  return 'must be numeric or a decimal string';
+}
 
 /**
  * Returns the reason `value` does not satisfy `valueType`, or null when it does.
@@ -40,25 +34,17 @@ export const validateTypedValue = (
     case 'bool':
       return typeof value === 'boolean' ? null : 'must be a boolean';
     case 'int':
-      return isIntegerValue(value, false)
+      return isExactIntegerValue(value, false)
         ? null
         : 'must be an integer (safe number or exact int64 decimal string)';
     case 'uint':
-      return isIntegerValue(value, true)
+      return isExactIntegerValue(value, true)
         ? null
         : 'must be a non-negative integer (safe number or exact uint64 decimal string)';
     case 'double':
     case 'decimal': {
-      if (typeof value === 'number') {
-        return Number.isFinite(value) ? null : 'must be finite';
-      }
-      if (typeof value === 'string' && value.trim() !== '') {
-        return Number.isFinite(Number(value))
-          ? null
-          : 'must be numeric or a decimal string';
-      }
-
-      return 'must be numeric or a decimal string';
+      const result = readFloatingPoint(value);
+      return typeof result === 'string' ? result : null;
     }
     case 'string':
     case 'bytes':
@@ -71,15 +57,7 @@ export const validateTypedValue = (
         ? null
         : 'must be an ISO date';
     case 'duration':
-      if (typeof value === 'string') {
-        try {
-          durationExpression({ value });
-          return null;
-        } catch {
-          // CEL is the authority on supported duration units and precision.
-        }
-      }
-      return 'must be a CEL duration string';
+      return isCelDurationText(value) ? null : 'must be a CEL duration string';
     case 'id':
       return typeof value === 'string' &&
         (DOMAIN_ID_PATTERN.test(value) ||

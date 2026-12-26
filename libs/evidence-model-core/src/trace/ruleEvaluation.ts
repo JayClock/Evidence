@@ -1,4 +1,8 @@
-import { evaluateRuleOnExample, type ExampleRuleInputs } from '@evidence/cel';
+import {
+  evaluatePreparedRuleExample,
+  prepareRuleExample,
+  type ExampleRuleInputs,
+} from '@evidence/cel';
 import { isRuleClockBinding, type RuleAST } from '@evidence/schema';
 import { extractRuleAttributeAccesses } from '../validation/traceability.js';
 import type { DomainGraph } from '../model/graph.js';
@@ -116,9 +120,10 @@ export function executeRule(
 ): RuleExecutionOutcome {
   const identity = { ruleRef: rule.id, label: rule.label };
   try {
+    const activation = prepareRuleExample(graph.document, rule, inputs());
     return {
       ...identity,
-      value: evaluateRuleOnExample(graph.document, rule, inputs()),
+      value: evaluatePreparedRuleExample(rule, activation),
     };
   } catch (error) {
     return {

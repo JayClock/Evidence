@@ -1,7 +1,9 @@
 import {
+  HTTP_VALUE_SCHEMAS,
+  deriveStoryStepInputs,
   equalJsonData,
   isAttributeSourceReference,
-  deriveStoryStepInputs,
+  isValueType,
   storyStepObservations,
   validateStoryStepValues,
   type StoryStepAST,
@@ -124,20 +126,68 @@ export function storyStepValueGap(
       : 'invalid_example_attribute';
 }
 
+function httpValueIssue(
+  values: Readonly<Record<string, unknown>>,
+  fields: DeliveryRoute['fields'],
+  direction: 'request' | 'response',
+): StoryStepValueIssue | undefined {
+  for (const { name, valueType } of fields) {
+    if (!Object.hasOwn(values, name)) continue;
+    const type = isValueType(valueType) ? valueType : 'string';
+    if (!HTTP_VALUE_SCHEMAS[type].safeParse(values[name]).success)
+      return {
+        kind: 'invalid',
+        name,
+        message: `HTTP ${direction} field '${name}' cannot represent this ${type} example`,
+      };
+  }
+  return undefined;
+}
+
+function requireHttpValues(
+  ref: string,
+  values: Readonly<Record<string, unknown>>,
+  fields: DeliveryRoute['fields'],
+  direction: 'request' | 'response',
+): void {
+  const issue = httpValueIssue(values, fields, direction);
+  if (issue)
+    compilerFail(ref, issue.message, 'invalid_example_attribute', issue.name);
+}
+
 export function storyStepValueIssues(
   graph: DomainGraph,
   entityRef: string,
   values: StoryStepAST['values'],
+  http?: Pick<BoundStoryStep, 'route' | 'expectedStatus'>,
 ): StoryStepValueIssue[] {
   const entity = graph.getEntity(entityRef);
   if (!entity) return [];
-  return validateStoryStepValues(
+  const issues = validateStoryStepValues(
     deriveStoryStepInputs(entity, graph.rules(), graph.outgoing(entityRef), {
       get: graph.getEntity,
     }),
     values,
     storyStepObservations(entity, graph.rules(), graph),
   );
+  if (http?.route) {
+    const { route, expectedStatus } = http;
+    const requestIssue =
+      route.method === 'GET'
+        ? undefined
+        : httpValueIssue(values, route.fields, 'request');
+    const transportIssue =
+      requestIssue ??
+      (hasRepresentation(expectedStatus)
+        ? httpValueIssue(values, route.outputFields, 'response')
+        : undefined);
+    if (
+      transportIssue &&
+      !issues.some(({ name }) => name === transportIssue.name)
+    )
+      issues.push(transportIssue);
+  }
+  return issues;
 }
 
 export function resolveDerivationRule(
@@ -383,6 +433,7 @@ function projectStoryInternal(
         ancestors(dependencies).includes(seed.ref),
       ) ?? cases.values().next().value;
     if (!consumer) continue;
+    requireHttpValues(seed.ref, seed.values, route.outputFields, 'response');
     const role = consumer.source.actorRef;
     const step: AcceptanceStep = {
       stepKind: 'domain_read',
@@ -477,6 +528,7 @@ function projectStoryInternal(
         step.parameters[name!] = capture(producer, '$.id');
     }
     const { values, requestState } = runtime.get(instanceId)!;
+    requireHttpValues(producer.ref, values, route.outputFields, 'response');
     bindCompiledExample(
       examples,
       step,
@@ -600,6 +652,7 @@ function projectStoryInternal(
               .filter((field) => Object.hasOwn(values, field.name))
               .map((field) => [field.name, values[field.name]]),
           );
+    requireHttpValues(ref, inputs, route.fields, 'request');
     const assertions: Record<string, unknown> = Object.fromEntries(
       Object.entries(values).map(([name, value]) => [fieldPath(name), value]),
     );
@@ -966,7 +1019,8 @@ function projectStoryInternal(
     const representation = instanceId ? runtime.get(instanceId) : undefined;
     // A read aliases an existing instance; it must not replace the emitted fact.
     const merged = { ...representation?.values, ...values };
-    if (hasRepresentation(status))
+    if (hasRepresentation(status)) {
+      requireHttpValues(ref, merged, route.outputFields, 'response');
       bindCompiledExample(
         examples,
         step,
@@ -974,6 +1028,7 @@ function projectStoryInternal(
           ? { ...merged, requestState: representation.requestState }
           : merged,
       );
+    }
     if (representation && route.method === 'POST')
       facts.set(representation.instanceId, {
         instanceId: representation.instanceId,
