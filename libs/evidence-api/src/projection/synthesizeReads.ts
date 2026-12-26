@@ -1,10 +1,10 @@
 import {
   digestBytes,
   slugifyIdentifier,
-  type DeliveryProjectionPolicy,
   type DomainModelDocument,
   type ReadStoryAST,
 } from '@evidence/schema';
+import type { DeliveryProjectionPolicy } from '@evidence/delivery-contracts';
 import { bindStoryFlowsToRoutes } from './storyBinding.js';
 import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
 import { bindReadStories, readKindOf } from './readStoryBinding.js';

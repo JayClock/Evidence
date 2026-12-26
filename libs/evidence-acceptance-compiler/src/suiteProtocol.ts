@@ -3,10 +3,10 @@ import { parseResponsePath } from '@evidence/fulfillment';
 import {
   deliveryAuthSchema,
   DYNAMIC_PROBLEM_CONTRACTS,
-  StoryKindSchema,
   workspaceConfigSchema,
   WORKSPACE_ACCEPTANCE_LIMITS,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
+import { StoryKindSchema } from '@evidence/schema';
 import {
   acceptanceTiers,
   negativeDerivationRules,

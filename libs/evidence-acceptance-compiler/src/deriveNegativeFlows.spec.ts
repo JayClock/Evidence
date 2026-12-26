@@ -3,7 +3,7 @@ import { assert, expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
-import { workspaceConfigSchema } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import { projectAcceptanceTests } from './projectSuite.js';
 import {
   buildAcceptancePlan,

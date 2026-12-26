@@ -1,4 +1,5 @@
-import { fixedProblem, type DomainModelDocument } from '@evidence/schema';
+import { fixedProblem } from '@evidence/delivery-contracts';
+import type { DomainModelDocument } from '@evidence/schema';
 import { errorDiagnostic } from '../diagnostics.js';
 import { bindReadStories } from './readStoryBinding.js';
 import { bindStoryFlowsToRoutes } from './storyBinding.js';

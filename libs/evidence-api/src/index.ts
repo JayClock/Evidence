@@ -75,7 +75,7 @@ export {
   createHttpDispatcher,
   prepareHttpDispatcher,
 } from './hypermedia/runtime/dispatcher.js';
-export type { DeliveryProjectionPolicy } from '@evidence/schema';
+export type { DeliveryProjectionPolicy } from '@evidence/delivery-contracts';
 
 export type { ApiNetwork } from './hypermedia/network.js';
 export { API_NETWORK_DIAGNOSTIC_CODES } from './diagnostics.js';

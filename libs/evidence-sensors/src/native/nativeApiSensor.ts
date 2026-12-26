@@ -9,11 +9,8 @@ import {
   type ApiCoverageSummary,
   type SensorIssue,
 } from '@evidence/model-core';
-import {
-  isEvidenceEntity,
-  type DeliveryProjectionPolicy,
-  type DomainModelDocument,
-} from '@evidence/schema';
+import { isEvidenceEntity, type DomainModelDocument } from '@evidence/schema';
+import type { DeliveryProjectionPolicy } from '@evidence/delivery-contracts';
 import {
   buildDelivery,
   buildProjection,

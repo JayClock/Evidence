@@ -96,6 +96,7 @@
     "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/agent": "workspace:*",
     "@evidence/api": "workspace:*",
+    "@evidence/delivery-contracts": "workspace:*",
     "@evidence/fulfillment": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-session": "workspace:*",

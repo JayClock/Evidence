@@ -62,6 +62,7 @@ import {
 import { judgeAttempts, judgeReliability } from './judge-attempts.mjs';
 const engineeringProjects = [
   'evidence-schema',
+  'evidence-delivery-contracts',
   'evidence-cel',
   'evidence-model-core',
   'evidence-model-session',

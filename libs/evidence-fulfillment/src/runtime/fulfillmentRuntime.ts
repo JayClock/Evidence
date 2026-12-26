@@ -14,15 +14,17 @@ import {
   isAttributeSourceReference,
   isFulfillmentRequest,
   isTimestampText,
-  fixedProblem,
   ruleRejectionContract,
   timeAttributeOf,
   type DomainModelDocument,
   type EvidenceEntityAST,
-  type FixedProblemCode,
-  type ProblemResponse,
   type RuleAST,
 } from '@evidence/schema';
+import {
+  fixedProblem,
+  type FixedProblemCode,
+  type ProblemResponse,
+} from '@evidence/delivery-contracts';
 import { capabilityRequirements } from '../delivery/capabilities.js';
 import {
   channelSigningRoles,

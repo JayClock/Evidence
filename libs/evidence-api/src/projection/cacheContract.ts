@@ -2,8 +2,8 @@ import {
   authHeadersOf,
   fixedProblem,
   type DeliveryProjectionPolicy,
-  type DomainModelDocument,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
+import type { DomainModelDocument } from '@evidence/schema';
 import type { DeliveryRoute } from './routes.js';
 
 export interface ReadCacheContract {

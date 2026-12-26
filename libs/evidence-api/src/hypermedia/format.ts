@@ -1,7 +1,7 @@
 import {
   DEFAULT_WORKSPACE_CONFIG,
   type DeliveryProjectionPolicy,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import type {
   DeliveryBreachBranch,
   DeliveryRoute,

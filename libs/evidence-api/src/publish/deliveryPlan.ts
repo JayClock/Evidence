@@ -1,8 +1,8 @@
 import {
   DomainModelDocumentSyntaxSchema,
-  type DeliveryProjectionPolicy,
   type DomainModelDocument,
 } from '@evidence/schema';
+import type { DeliveryProjectionPolicy } from '@evidence/delivery-contracts';
 import {
   digestOf,
   pendingAssumptionsOf,

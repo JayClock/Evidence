@@ -1,4 +1,4 @@
-import { workspaceConfigSchema } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import { expect, it } from 'vitest';
 import { buildDelivery } from '@evidence/api';
 import { createAcceptanceModel } from '@evidence/api/testing';

@@ -14,8 +14,8 @@ import {
 import {
   DEFAULT_WORKSPACE_CONFIG,
   WORKSPACE_ACCEPTANCE_LIMITS,
-  type DomainModelDocument,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
+import type { DomainModelDocument } from '@evidence/schema';
 import { liveDeliveryPreview } from './liveDelivery';
 import {
   buildDeterministicWhatIfTriggers,

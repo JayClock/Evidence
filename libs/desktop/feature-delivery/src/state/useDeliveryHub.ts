@@ -17,10 +17,8 @@ import {
   diffDomainModels,
   type ModelDiff,
 } from '@evidence/model-core';
-import type {
-  DomainModelDocument,
-  ImplementationQuery,
-} from '@evidence/schema';
+import type { DomainModelDocument } from '@evidence/schema';
+import type { ImplementationQuery } from '@evidence/delivery-contracts';
 import type { ImplementationContextView } from '@evidence/acceptance-compiler/implementation';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 

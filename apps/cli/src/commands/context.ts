@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { implementationQuerySchema } from '@evidence/schema';
+import { implementationQuerySchema } from '@evidence/delivery-contracts';
 import {
   implementationImpact,
   queryWorkspaceImplementation,

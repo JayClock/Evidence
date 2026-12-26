@@ -9,6 +9,9 @@
       "path": "../evidence-model-core/tsconfig.lib.json"
     },
     {
+      "path": "../evidence-delivery-contracts/tsconfig.lib.json"
+    },
+    {
       "path": "../evidence-cel/tsconfig.lib.json"
     }
   ],

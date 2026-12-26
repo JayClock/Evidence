@@ -35,6 +35,7 @@
   "dependencies": {
     "@evidence/acceptance": "workspace:*",
     "@evidence/api": "workspace:*",
+    "@evidence/delivery-contracts": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-io": "workspace:*",
     "@evidence/schema": "workspace:*",

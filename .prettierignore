@@ -18,6 +18,7 @@ pnpm-lock.yaml
 /libs/evidence-acceptance-compiler/schemas/
 /libs/evidence-acceptance/schemas/
 /libs/evidence-api/schemas/
+/libs/evidence-delivery-contracts/schemas/
 /libs/evidence-model-core/schemas/
 /libs/evidence-schema/schemas/
 

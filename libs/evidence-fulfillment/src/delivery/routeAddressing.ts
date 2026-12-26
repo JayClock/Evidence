@@ -1,9 +1,8 @@
-import {
-  fixedProblem,
-  type DomainModelDocument,
-  type EvidenceEntityAST,
-  type ProblemStatus,
-  type TerminalRemedyKind,
+import { fixedProblem, type ProblemStatus } from '@evidence/delivery-contracts';
+import type {
+  DomainModelDocument,
+  EvidenceEntityAST,
+  TerminalRemedyKind,
 } from '@evidence/schema';
 import {
   isChannelEvidence,

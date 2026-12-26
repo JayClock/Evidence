@@ -26,6 +26,7 @@
     ]
   },
   "dependencies": {
+    "@evidence/delivery-contracts": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/schema": "workspace:*",
     "chokidar": "^4.0.3",

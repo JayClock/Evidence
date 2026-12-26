@@ -18,10 +18,8 @@ import {
   DomainModelValidationError,
   strictValidateDomainModel,
 } from '@evidence/model-core';
-import type {
-  DeliveryProjectionPolicy,
-  DomainModelDocument,
-} from '@evidence/schema';
+import type { DeliveryProjectionPolicy } from '@evidence/delivery-contracts';
+import type { DomainModelDocument } from '@evidence/schema';
 import {
   checkNativeApiSensor,
   createSensorsEngine,

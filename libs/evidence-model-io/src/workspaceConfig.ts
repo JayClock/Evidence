@@ -2,7 +2,7 @@ import {
   workspaceConfigSchema,
   type ResolvedWorkspaceConfig,
   type WorkspaceConfig,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import {
   readWorkspaceFile,
   workspacePaths,
@@ -16,7 +16,7 @@ export {
   type WorkspaceConfig,
   type WorkspaceDeliveryConfig,
   type WorkspaceAcceptanceConfig,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 
 export function resolveWorkspaceConfig(
   config: WorkspaceConfig,

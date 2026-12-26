@@ -3,6 +3,7 @@
     "title": "Evidence 系统架构"
   },
   "technologies": {
+    "TypeScript / Zod": "TypeScript / Zod",
     ".evidence/cache + UserData": ".evidence/cache + 用户数据",
     "Child Process": "子进程",
     "Electron IPC": "Electron IPC",
@@ -177,7 +178,12 @@
     "evidence.libs.evidence-schema": {
       "title": "evidence-schema",
       "technology": "TypeScript / Zod / 规范化 JSON",
-      "summary": "FM AST 定义、语法与严格语义校验器、原语类型及领域查询"
+      "summary": "FM AST 定义、语法校验、原语类型与 JSON Schema 生成"
+    },
+    "evidence.libs.evidence-delivery-contracts": {
+      "title": "evidence-delivery-contracts",
+      "technology": "TypeScript / Zod",
+      "summary": "工作区配置、HTTP 传输契约与实现查询"
     },
     "evidence.libs.evidence-cel": {
       "title": "evidence-cel",
@@ -187,7 +193,7 @@
     "evidence.libs.evidence-model-core": {
       "title": "evidence-model-core",
       "technology": "TypeScript / CEL",
-      "summary": "解析故事事实，检查模型，按目录规则匹配业务范式"
+      "summary": "检查模型图语义，解析故事血缘，按目录规则匹配业务范式"
     },
     "evidence.libs.evidence-fulfillment": {
       "title": "evidence-fulfillment",
@@ -296,6 +302,13 @@
     }
   },
   "edgeLabels": {
+    "Reads FM values and rejection constraints": "读取 FM 值类型与拒绝条件",
+    "Reads workspace policy and implementation queries": "读取工作区策略和实现查询",
+    "Reads workspace policy": "读取工作区策略",
+    "Checks HTTP values and problem codes": "校验 HTTP 值与错误码",
+    "Projects workspace policy and HTTP contracts": "投影工作区策略和 HTTP 契约",
+    "Reads workspace policy and HTTP contracts": "读取工作区策略和 HTTP 契约",
+    "Reads implementation queries": "读取实现查询",
     "Builds in-memory model fixtures": "构建内存模型测试夹具",
     "Main-process test fixtures": "主进程测试夹具",
     "Mocks typed IPC contracts in tests": "在测试中模拟类型化 IPC 契约",
@@ -351,7 +364,7 @@
     "Atomically writes release/, acceptance/, and workflows": "原子写出 release/、acceptance/ 与受管工作流",
     "Authors fulfillment models visually or via CLI": "通过桌面画布或 CLI 编写履约模型",
     "Requests a model check with scope and strict mode": "按指定范围和严格模式请求模型检查",
-    "Builds DomainGraph & runs FM check + CEL oracle": "构建 DomainGraph 并运行 FM 检查 与 CEL 样例求值",
+    "Validates graph semantics and runs FM checks": "校验模型图语义并运行 FM 检查",
     "Builds DomainGraph and evaluates contract topology": "构建 DomainGraph 并评估合约服务拓扑",
     "Builds delivery topology and OpenAPI snapshots": "构建交付拓扑与 OpenAPI 快照",
     "Checks implementation context parity with the CLI command": "核对桌面与 CLI 的实现上下文一致性",
@@ -469,17 +482,17 @@
     "Uses agent IPC types": "使用 Agent IPC 类型",
     "Uses canvas IPC types": "使用画布 IPC 类型",
     "Uses workspace creation IPC ports": "使用工作区创建 IPC 端口",
-    "Validates ASTs, patches, and semantics": "校验 AST、JSON Patch 与语义不变量",
+    "Checks AST shapes and encodes JSON pointers": "校验 AST 结构并编码 JSON Pointer",
     "Validates FM documents and schemas": "校验 FM 文档与 JSON Schema",
-    "Validates FM syntax & strict semantics": "校验 FM 语法与严格跨对象语义",
+    "Checks FM syntax": "校验 FM 语法",
     "Serializes project models and reads story checks": "序列化项目模型并读取故事检查",
     "Validates documents and value schemas": "校验文档与 HTTP 值类型 Schema",
     "Validates editor ASTs": "校验编辑器内存 AST",
     "Validates manifests and model files on load": "加载时校验清单与模型文件",
     "Validates patch & bumps host revision": "校验补丁并递增主进程修订号",
-    "Validates suite manifests and HTTP value schemas": "校验验收清单与 HTTP 值类型 Schema",
+    "Validates suite manifests": "校验验收清单",
     "Writes changed .evidence/model/*.json atomically": "原子写回变更的 .evidence/model/*.json 文件",
-    "Validates model syntax and semantics": "校验模型语法与语义",
+    "Parses FM syntax before checking graph semantics": "解析 FM 语法后检查图语义",
     "Evaluates and analyzes sandbox rule examples": "求值并分析沙箱规则样例",
     "Reads graphs, story steps, and rule evaluation primitives": "读取图谱、故事步骤与规则求值原语",
     "Reads fulfillment facts, inputs, and story ASTs": "读取履约事实、输入及故事 AST",

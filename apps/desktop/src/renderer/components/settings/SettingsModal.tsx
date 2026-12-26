@@ -18,9 +18,9 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   DEFAULT_WORKSPACE_CONFIG,
-  equalJsonData,
   WORKSPACE_ACCEPTANCE_LIMITS,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
+import { equalJsonData } from '@evidence/schema';
 import {
   CircleAlert,
   CircleCheck,

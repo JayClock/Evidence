@@ -6,7 +6,7 @@ import {
   projectAcceptanceTests,
   validateAcceptancePlan,
 } from '@evidence/acceptance-compiler';
-import { workspaceConfigSchema } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import { startChainSession } from './chainSession.js';
 import { parseSuite, suiteManifest } from '../suite/schema.js';
 import { renderCompiledAcceptancePlan } from '../renderers/suiteRenderer.js';

@@ -1,17 +1,17 @@
 import type { CapabilityRef } from '@evidence/fulfillment';
+import { escapeJsonPointerSegment } from '@evidence/schema';
 import {
-  escapeJsonPointerSegment,
   HTTP_PROBLEM_TITLES,
   problemTypeUri,
   type ProblemCode,
   type ProblemHttpStatus,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 
 export {
   problemCategories,
   problemCodes,
   PROBLEM_MEDIA_TYPE,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 
 export const fieldProblem = (field: string, code: string) => ({
   pointer: `/${escapeJsonPointerSegment(field)}`,

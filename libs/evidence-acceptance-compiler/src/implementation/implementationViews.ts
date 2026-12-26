@@ -1,4 +1,4 @@
-import type { ImplementationQuery } from '@evidence/schema';
+import type { ImplementationQuery } from '@evidence/delivery-contracts';
 import type { AcceptanceObligation } from '../acceptancePlanSchema.js';
 import {
   interactionOutcomes,

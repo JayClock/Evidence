@@ -19,7 +19,7 @@ covers:
 `@evidence/schema` 定义桌面端、CLI 和服务端共用的 FM 语法、AST 类型与值约束。`@evidence/model-core` 在解析文档后检查跨对象引用和关系。
 
 - **运行环境**：零 Node / DOM 依赖，可在浏览器、Electron 渲染进程与 Node 服务端直接导入；包边界禁止依赖任何上层库（`onlyDependOnLibsWithTags: []`）。
-- **源码与契约**：[`libs/evidence-schema`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-schema) · 随包发布 8 份正式 JSON Schema（`libs/evidence-schema/schemas/*.schema.json`）。
+- **源码与契约**：[`libs/evidence-schema`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-schema) · 随包发布 12 份正式 JSON Schema（`libs/evidence-schema/schemas/*.schema.json`）。
 
 交付契约的维护者从 `@evidence/schema` 导入 `generateContractSchema(kind, schema)`，从运行时定义生成固定文件名 `<kind>.schema.json` 的 JSON Schema。`readContract(schema, input, code)` 校验 JSON 数据与结构，`contractSchemaArtifacts(...schemas)` 按 Schema 的 `$id` 生成文件名和内容。
 
@@ -139,7 +139,8 @@ FM 的静态校验直接编码了履约建模法的业务不变量。下面 6 �
 
 ### 3.4 原语、规范序列化与 JSON Pointer
 
-- **标识与值类型**：`DomainIdSchema`、`EntityIdSchema`、`EntityKeySchema`、`AttributeNameSchema`、`CEL_VARIABLE_PATTERN`、`VALUE_TYPES`、`HTTP_VALUE_SCHEMAS`。
+- **标识与值类型**：`DomainIdSchema`、`EntityIdSchema`、`EntityKeySchema`、`AttributeNameSchema`、`CEL_VARIABLE_PATTERN`、`VALUE_TYPE_NAMES`。
+- 从 `@evidence/delivery-contracts` 导入 `HTTP_VALUE_SCHEMAS`、`workspaceConfigSchema` 和 `implementationQuerySchema`。
 - `prettyCanonicalJson` 和 `compactCanonicalJson` 按键排序，保证哈希和 Git 差异稳定。`escapeJsonPointerSegment` 和 `unescapeJsonPointerSegment` 负责 JSON Pointer 片段的转义和还原。
 - 试算和重放使用的 `JsonPatchSchema` 和 `JsonPatchOperation` 从 `@evidence/model-session/contracts` 导入。
 
@@ -149,7 +150,7 @@ FM 的静态校验直接编码了履约建模法的业务不变量。下面 6 �
 
 旧工作区如果保存过资料原文或摘录，请先备份，再从 `.evidence/model/model.json` 移除 `sourceDocument`、从实体 JSON 移除 `sourceSnippet`。严格校验会拒绝这些已移除的字段。业务字段的取值来源和派生规则不受影响。
 
-- **随包发布的 8 份 JSON Schema**（`libs/evidence-schema/schemas/`）：`model.schema.json`、`entity.schema.json`、`relationship.schema.json`、`rule.schema.json`、`story.schema.json`、`journey.schema.json`、`compiled-model.schema.json`、`traceability.schema.json`。发布文件由 Zod v4 的 `z.toJSONSchema()` 生成，不手工编辑；修改契约后运行 `pnpm schemas:generate` 并提交生成文件。跨文档引用等图语义仍由 `strictValidateDomainModel()` 检查。
+- **随包发布的 8 份 JSON Schema**（`libs/evidence-schema/schemas/`）：`model.schema.json`、`entity.schema.json`、`relationship.schema.json`、`rule.schema.json`、`assumption.schema.json`、`dispute-playback.schema.json`、`domain-story.schema.json`、`read-story.schema.json`、`story.schema.json`、`journey.schema.json`、`compiled-model.schema.json`、`traceability.schema.json`。发布文件由 Zod v4 的 `z.toJSONSchema()` 生成，不手工编辑；修改契约后运行 `pnpm schemas:generate` 并提交生成文件。跨文档引用等图语义仍由 `strictValidateDomainModel()` 检查。
 
 ## 4. 高频 `ValidationCode` 排查表
 

@@ -2,7 +2,7 @@ import { startEvidenceMcpHttp, type EvidenceMcpAppResult } from '@evidence/mcp';
 import { WORKSPACE_RELATIVE_PATHS, workspacePaths } from '@evidence/model-io';
 import { parseRequest } from '@evidence/protocol';
 import { createRuntimeHost, type EditorState } from '@evidence/runtime';
-import type { ImplementationQuery } from '@evidence/schema';
+import type { ImplementationQuery } from '@evidence/delivery-contracts';
 import {
   cpSync,
   existsSync,

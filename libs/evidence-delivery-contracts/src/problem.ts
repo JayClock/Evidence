@@ -1,5 +1,9 @@
-import { RULE_REJECTION_CONTRACT } from '../model/ruleRejection.js';
-import { isVocabularyId, vocabularyIds } from '../primitives/vocabulary.js';
+import {
+  RULE_REJECTION_CONTRACT,
+  CAPABILITY_REJECTION_STATUSES,
+  isVocabularyId,
+  vocabularyIds,
+} from '@evidence/schema';
 
 export const PROBLEM_MEDIA_TYPE = 'application/problem+json';
 
@@ -74,7 +78,7 @@ export const PROBLEM_CONTRACTS = {
   },
   'capability.missingProvider': { status: 503, category: 'transient_error' },
   'capability.rejected': {
-    allowedStatuses: [409, 422, 502, 503],
+    allowedStatuses: CAPABILITY_REJECTION_STATUSES,
     category: 'transient_error',
   },
   'capability.contractViolation': { status: 502, category: 'transient_error' },

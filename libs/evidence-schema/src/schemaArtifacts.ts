@@ -1,7 +1,6 @@
 import { ReadStorySchema, ReadStoryStepSchema } from './model/readStory.js';
 import { AggregateStorySchema } from './model/domainStory.js';
 import { z } from 'zod';
-import { workspaceConfigSchema } from './contracts/workspacePolicy.js';
 import {
   DomainModelDocumentSyntaxSchema,
   DomainModelManifestSchema,
@@ -76,11 +75,6 @@ const whenKind = (kind: string, then: Schema): Schema => ({
 const contractMetadata = () => {
   const metadata = z.registry<Schema>();
   metadata.add(JsonObjectSchema, { type: 'object' });
-  const development = workspaceConfigSchema.shape.delivery
-    .unwrap()
-    .shape.development.unwrap();
-  metadata.add(development.shape.types, { uniqueItems: true });
-  metadata.add(development.shape.mock, { uniqueItems: true });
   metadata.add(DomainModelManifestSchema.shape.entryContextRefs, {
     uniqueItems: true,
   });
@@ -347,11 +341,6 @@ const traceability = z.strictObject({
 
 export function generateSchemaArtifacts(): Record<string, string> {
   const entries = [
-    [
-      'workspace-config',
-      workspaceConfigSchema,
-      'Evidence workspace configuration',
-    ],
     ['model', DomainModelManifestSchema, '履约建模法模型清单'],
     ['entity', EntityASTSchema, 'Business model entity'],
     ['relationship', RelationshipASTSchema, '履约建模法关系'],

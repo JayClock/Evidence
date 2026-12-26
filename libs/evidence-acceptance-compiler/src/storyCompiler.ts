@@ -1,11 +1,13 @@
 import {
   HTTP_VALUE_SCHEMAS,
+  type WorkspaceAcceptanceConfig,
+} from '@evidence/delivery-contracts';
+import {
   equalJsonData,
   isAttributeSourceReference,
   isValueType,
   type StoryStepAST,
   type RuleAST,
-  type WorkspaceAcceptanceConfig,
 } from '@evidence/schema';
 import {
   deriveStoryStepInputs,

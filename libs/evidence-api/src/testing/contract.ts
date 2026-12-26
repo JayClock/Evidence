@@ -11,10 +11,8 @@ import {
   type BuildProjectionInput,
 } from '../projection/projector.js';
 import { loadModelFromDocument } from '../model/modelIndex.js';
-import type {
-  DomainModelDocument,
-  DeliveryProjectionPolicy,
-} from '@evidence/schema';
+import type { DomainModelDocument } from '@evidence/schema';
+import type { DeliveryProjectionPolicy } from '@evidence/delivery-contracts';
 
 export interface Schema {
   $ref?: string;

@@ -1,5 +1,8 @@
 import { parseResponsePath } from '@evidence/fulfillment';
-import { isProblemCode, isProblemHttpStatus } from '@evidence/schema';
+import {
+  isProblemCode,
+  isProblemHttpStatus,
+} from '@evidence/delivery-contracts';
 import { problemBody } from '../hypermedia/problem.js';
 import { problemDetails } from './contractSchemas.js';
 

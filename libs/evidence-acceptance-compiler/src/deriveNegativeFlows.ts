@@ -1,6 +1,10 @@
 import { problemAssertions } from './problemAssertions.js';
 import {
   DEFAULT_WORKSPACE_CONFIG,
+  type ProblemResponse,
+  type WorkspaceAcceptanceConfig,
+} from '@evidence/delivery-contracts';
+import {
   isRoleEntity,
   compareText,
   equalJsonData,
@@ -8,8 +12,6 @@ import {
   isTimestampText,
   timeAttributeOf,
   type DomainModelDocument,
-  type ProblemResponse,
-  type WorkspaceAcceptanceConfig,
 } from '@evidence/schema';
 import {
   resolveJourneyLineage,

@@ -3,17 +3,20 @@ import { withoutContractExamples } from '@evidence/api/delivery';
 import { createDomainGraph, digestOf } from '@evidence/model-core';
 import {
   compactCanonicalJson,
-  DEFAULT_WORKSPACE_CONFIG,
   escapeJsonPointerSegment,
   equalJsonData,
   freezeContractData,
   isRecord,
+  type DomainModelDocument,
+  requireContractJson,
+} from '@evidence/schema';
+import {
+  DEFAULT_WORKSPACE_CONFIG,
   problemTypeUri,
   workspaceConfigSchema,
   type ProblemCode,
   type DeliveryProjectionPolicy,
-  type DomainModelDocument,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import {
   acceptancePlanKind,
   acceptancePlanSchema,
@@ -32,7 +35,6 @@ import {
 } from './negativePlanBindings.js';
 import { AcceptancePlanError } from './acceptancePlanError.js';
 import { openApiResponseDigests } from './openApiResponses.js';
-import { requireContractJson } from '@evidence/schema';
 import type {
   AcceptanceProjection,
   AcceptanceStep,

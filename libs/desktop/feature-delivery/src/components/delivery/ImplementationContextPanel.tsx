@@ -14,7 +14,7 @@ import {
 import {
   implementationAudienceSchema,
   type ImplementationQuery,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 
 const labels = {

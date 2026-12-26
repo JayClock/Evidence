@@ -8,7 +8,7 @@ import {
   type SuiteProjection,
 } from '@evidence/acceptance-compiler';
 import { createExtensionRegistry } from '@evidence/acceptance-compiler/extensions';
-import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
+import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/delivery-contracts';
 import { acceptanceExtensionConformance } from '../extensionConformance.js';
 import { nativeAcceptanceValidator } from './acceptanceValidationReport.js';
 import {

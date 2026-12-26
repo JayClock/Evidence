@@ -35,6 +35,7 @@
   "dependencies": {
     "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/api": "workspace:*",
+    "@evidence/delivery-contracts": "workspace:*",
     "@evidence/desktop-contracts": "workspace:*",
     "@evidence/desktop-ui-kit": "workspace:*",
     "@evidence/model-core": "workspace:*",

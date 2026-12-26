@@ -22,6 +22,7 @@ model {
       -[inproc]-> evidence.libs.evidence-fulfillment 'Shares What-If result types'
       -[inproc]-> evidence.libs.evidence-model-session 'Shares patch, operator, and selection types'
       -[inproc]-> evidence.libs.evidence-schema 'Shares DomainModelDocument & diagnostics DTOs'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads workspace policy and implementation queries'
     }
 
     desktop-native = component 'desktop-native' {
@@ -86,6 +87,7 @@ model {
       -[inproc]-> evidence.libs.evidence-fulfillment 'Simulates What-If responses for tests'
       -[inproc]-> evidence.libs.evidence-model-session 'Prepares fake committed transactions'
       -[inproc]-> evidence.libs.evidence-schema 'Builds FM documents with the current schema'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads workspace policy'
     }
 
     // --- Desktop Feature Libraries ---
@@ -126,6 +128,7 @@ model {
       -[inproc]-> evidence.libs.evidence-model-session 'Uses the editor session for delivery interactions'
       -[inproc]-> evidence.libs.evidence-schema 'Inspects entity and attribute schemas'
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads implementation queries'
     }
 
     desktop-feature-agent = component 'desktop-feature-agent' {
@@ -210,6 +213,7 @@ model {
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-canvas-interaction 'Initializes edge routing and shares navigation types'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-core 'Reads story steps and resolves cross-feature navigation'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-session 'Uses editor view types and dispatches requests'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads workspace policy'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-schema 'Validates editor ASTs'
   evidence.desktop-renderer -[testdep]-> evidence.libs.desktop-testing 'Renderer integration test harness'
 }

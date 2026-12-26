@@ -3,7 +3,7 @@ import {
   deliveryPaginationSchema,
   DYNAMIC_PROBLEM_CONTRACTS,
   fixedProblem,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import { z } from 'zod';
 
 const text = z.string();

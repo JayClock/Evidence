@@ -10,9 +10,9 @@ import {
 import { evaluateRuleOnExample } from '@evidence/cel';
 import {
   workspaceConfigSchema,
-  type DomainModelDocument,
   type WorkspaceConfig,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
+import type { DomainModelDocument } from '@evidence/schema';
 import {
   initializeWorkspace,
   readModelDirectory,

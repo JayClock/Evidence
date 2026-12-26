@@ -11,7 +11,7 @@ import {
   probeTarget,
   validateTargetUrl,
 } from '@evidence/acceptance/runner';
-import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
+import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/delivery-contracts';
 import {
   buildValidationReport,
   buildVerificationPlan,

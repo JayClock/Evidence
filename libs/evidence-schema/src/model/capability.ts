@@ -4,7 +4,8 @@ import {
   EntityIdSchema,
 } from '../primitives/identifiers.js';
 import { ValueTypeSchema } from '../primitives/valueTypes.js';
-import { DYNAMIC_PROBLEM_CONTRACTS } from '../protocol/problem.js';
+
+export const CAPABILITY_REJECTION_STATUSES = [409, 422, 502, 503] as const;
 
 export const CapabilityIdempotencySchema = z.enum([
   'none',
@@ -26,9 +27,7 @@ export const CapabilityErrorSchema = z
     code: CapabilityErrorCodeSchema,
     label: z.string().min(1),
     httpStatus: z.union(
-      DYNAMIC_PROBLEM_CONTRACTS['capability.rejected'].allowedStatuses.map(
-        (status) => z.literal(status),
-      ),
+      CAPABILITY_REJECTION_STATUSES.map((status) => z.literal(status)),
     ),
     retryable: z.boolean().default(false),
   })

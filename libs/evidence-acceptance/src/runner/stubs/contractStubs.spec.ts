@@ -16,7 +16,7 @@ import {
   writeDirectoryAtomically,
   initializeWorkspace,
 } from '@evidence/model-io';
-import { workspaceConfigSchema } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import { buildDelivery, releaseFilesOf } from '@evidence/api';
 import { loadStubFixture } from '../../../tests/support/loadStubFixture.js';
 import { prepareStubContract, startContractStubs } from './stubServer.js';

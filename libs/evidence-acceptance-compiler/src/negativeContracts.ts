@@ -1,4 +1,7 @@
-import { fixedProblem, type FixedProblemCode } from '@evidence/schema';
+import {
+  fixedProblem,
+  type FixedProblemCode,
+} from '@evidence/delivery-contracts';
 import type { DerivedRule } from './types.js';
 
 export const FIXED_DERIVED_NEGATIVE_CODE = {

@@ -26,12 +26,12 @@ import {
   type FactInstance,
   type RuntimePorts,
 } from '@evidence/fulfillment';
+import { equalJsonData } from '@evidence/schema';
 import {
-  equalJsonData,
   fixedProblem,
   type FixedProblemCode,
   type OwnershipRejectionStatus,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import {
   domainSeedResourceId,
   type SuiteFlow,

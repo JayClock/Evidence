@@ -1,5 +1,6 @@
 import { expect, expectTypeOf, it } from 'vitest';
-import { fixedProblem, RULE_REJECTION_CONTRACT } from '@evidence/schema';
+import { fixedProblem } from '@evidence/delivery-contracts';
+import { RULE_REJECTION_CONTRACT } from '@evidence/schema';
 import { problemAssertions } from './problemAssertions.js';
 
 it('derives typed fixed problems and formats their assertions', () => {

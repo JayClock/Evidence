@@ -3,11 +3,11 @@ import {
   DYNAMIC_PROBLEM_CONTRACTS,
   FIXED_PROBLEM_CONTRACTS,
   PROBLEM_CONTRACTS,
-  RULE_REJECTION_CONTRACT,
   ownershipRejectionContract,
   problemCategories,
   problemCodes,
-} from '../index.js';
+} from './index.js';
+import { RULE_REJECTION_CONTRACT } from '@evidence/schema';
 
 describe('problem contracts', () => {
   it('covers every code in its status and category lookups', () => {

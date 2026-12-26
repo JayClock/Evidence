@@ -2,7 +2,7 @@ import type {
   ImplementationContextView,
   ImplementationSlice,
 } from '@evidence/acceptance-compiler/implementation';
-import type { ImplementationQuery } from '@evidence/schema';
+import type { ImplementationQuery } from '@evidence/delivery-contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   act,

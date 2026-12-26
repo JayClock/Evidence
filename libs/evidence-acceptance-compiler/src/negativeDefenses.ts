@@ -8,8 +8,8 @@ import { DomainModelValidationError } from '@evidence/model-core';
 import {
   isProblemCode,
   isProblemHttpStatus,
-  type DomainModelDocument,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
+import type { DomainModelDocument } from '@evidence/schema';
 import { projectAcceptanceTests } from './projectSuite.js';
 import { acceptanceOccurrenceOf } from './acceptancePlan.js';
 import type { AcceptanceOccurrence } from './acceptancePlanSchema.js';

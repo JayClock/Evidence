@@ -16,10 +16,8 @@ import type {
 } from '@evidence/model-session';
 import type { FlowReadinessInput, ModelDiff } from '@evidence/model-core';
 import type { WhatIfTriggerEvaluation } from '@evidence/fulfillment';
-import type {
-  DomainModelDocument,
-  ImplementationQuery,
-} from '@evidence/schema';
+import type { DomainModelDocument } from '@evidence/schema';
+import type { ImplementationQuery } from '@evidence/delivery-contracts';
 import type { CheckFailure, ModelWriteReceipt } from './writeOutcomes.js';
 
 /** Stable failure reasons a bridge call can report. */

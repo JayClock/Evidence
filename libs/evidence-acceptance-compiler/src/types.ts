@@ -1,9 +1,9 @@
 import type { CapabilityCallResult } from '@evidence/fulfillment';
+import type { StoryKind } from '@evidence/schema';
 import type {
-  StoryKind,
   WorkspaceAcceptanceConfig,
   DeliveryProjectionPolicy,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import type { StoryCallFrame, StoryFactOrigin } from '@evidence/model-core';
 import type { DeliveryContract, DeliveryRoute } from '@evidence/api/delivery';
 

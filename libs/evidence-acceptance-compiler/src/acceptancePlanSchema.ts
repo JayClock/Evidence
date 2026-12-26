@@ -3,9 +3,9 @@ import {
   AttributeSourceSchema,
   contractDigestSchema as digest,
   createContractSourceSchema,
-  workspaceConfigSchema,
   type ContractSource,
 } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import {
   name,
   suiteFlowSchema,

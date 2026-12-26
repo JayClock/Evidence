@@ -18,9 +18,9 @@
       "relationship.schema.json",
       "rule.schema.json",
       "story.schema.json",
-      "traceability.schema.json",
-      "workspace-config.schema.json"
+      "traceability.schema.json"
     ],
+    "evidence-delivery-contracts": ["workspace-config.schema.json"],
     "evidence-model-core": [
       "model-check.schema.json",
       "model-check-evaluation.schema.json",

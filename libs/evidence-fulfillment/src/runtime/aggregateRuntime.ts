@@ -7,16 +7,18 @@ import {
 import {
   compactCanonicalJson,
   digestBytes,
-  fixedProblem,
-  HTTP_VALUE_SCHEMAS,
-  ownershipRejectionContract,
   ruleRejectionContract,
   type DomainModelDocument,
   type DomainOperation,
-  type OwnershipRejectionStatus,
-  type ProblemResponse,
   type RuleAST,
 } from '@evidence/schema';
+import {
+  fixedProblem,
+  HTTP_VALUE_SCHEMAS,
+  ownershipRejectionContract,
+  type OwnershipRejectionStatus,
+  type ProblemResponse,
+} from '@evidence/delivery-contracts';
 import { childShape } from '../delivery/routeAddressing.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';
 

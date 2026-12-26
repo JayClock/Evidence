@@ -38,6 +38,7 @@
     "@evidence/acceptance": "workspace:*",
     "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/api": "workspace:*",
+    "@evidence/delivery-contracts": "workspace:*",
     "@evidence/fulfillment": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-io": "workspace:*",

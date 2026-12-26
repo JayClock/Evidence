@@ -13,7 +13,7 @@ import {
 import {
   implementationQuerySchema,
   workspaceConfigSchema,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 
 export {
   businessCounterexampleSchema,

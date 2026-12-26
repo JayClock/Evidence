@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
+import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/delivery-contracts';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { buildDelivery } from '../projection/projector.js';
 import { assertOpenApiContract } from '../openapi/validateContract.js';

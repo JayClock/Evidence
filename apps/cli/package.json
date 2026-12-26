@@ -89,6 +89,7 @@
   "dependencies": {
     "@evidence/acceptance": "workspace:*",
     "@evidence/agent": "workspace:*",
+    "@evidence/delivery-contracts": "workspace:*",
     "@evidence/mcp": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-io": "workspace:*",

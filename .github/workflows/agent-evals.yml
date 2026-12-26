@@ -7,6 +7,7 @@ on:
       - 'libs/evidence-sensors/**'
       - 'libs/evidence-mcp/**'
       - 'libs/evidence-schema/**'
+      - 'libs/evidence-delivery-contracts/**'
       - 'libs/evidence-model-core/**'
       - 'libs/evidence-fulfillment/**'
       - 'libs/evidence-model-session/**'

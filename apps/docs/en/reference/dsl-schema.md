@@ -8,12 +8,13 @@ nxTargets:
   - evidence-schema:test
 covers:
   - libs/evidence-schema/schemas/*.schema.json
+  - libs/evidence-delivery-contracts/schemas/workspace-config.schema.json
   - libs/evidence-schema/src/model/*.ts
 ---
 
 # DSL & JSON Schemas
 
-Evidence captures business agreements in a language-independent JSON AST (`ruleLanguage: "CEL"`). All 10 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
+Evidence captures business agreements in a language-independent JSON AST (`ruleLanguage: "CEL"`). `@evidence/schema` publishes the model schemas and `@evidence/delivery-contracts` publishes the workspace configuration schema.
 
 - [`model.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
@@ -22,7 +23,7 @@ Evidence captures business agreements in a language-independent JSON AST (`ruleL
 - [`story.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
 - [`domain-story.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/domain-story.schema.json)
 - [`journey.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/journey.schema.json)
-- [`workspace-config.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/workspace-config.schema.json)
+- [`workspace-config.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-delivery-contracts/schemas/workspace-config.schema.json)
 - [`compiled-model.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/compiled-model.schema.json) (compiled document snapshot emitted by `evidence compile`)
 - [`traceability.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/traceability.schema.json) (attribute lineage graph emitted by `evidence lineage`)
 

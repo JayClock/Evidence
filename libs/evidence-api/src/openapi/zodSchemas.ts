@@ -1,9 +1,6 @@
 import { extendZodWithOpenApi } from '@asteasolutions/zod-to-openapi';
-import {
-  HTTP_VALUE_SCHEMAS,
-  isValueType,
-  type ValueType,
-} from '@evidence/schema';
+import { HTTP_VALUE_SCHEMAS } from '@evidence/delivery-contracts';
+import { isValueType, type ValueType } from '@evidence/schema';
 import type { SchemaObject } from 'openapi3-ts/oas31';
 import { z } from 'zod';
 

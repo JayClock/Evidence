@@ -4,6 +4,7 @@ export {
   compareText,
   groupDefinedBy,
   vocabularyIds,
+  isVocabularyId,
 } from './primitives/vocabulary.js';
 export {
   AttributeNameSchema,
@@ -21,7 +22,7 @@ export {
   isValueType,
   type ValueType,
 } from './primitives/valueTypes.js';
-export { HTTP_VALUE_SCHEMAS } from './primitives/httpValueSchemas.js';
+export { JSON_VALUE_SCHEMAS } from './primitives/jsonValueSchemas.js';
 export {
   isCelDurationText,
   isExactIntegerValue,
@@ -183,9 +184,6 @@ export * from './model/journey.js';
 export * from './model/capability.js';
 
 // External contracts
-export * from './contracts/workspacePolicy.js';
-export * from './contracts/implementationQuery.js';
-export * from './protocol/problem.js';
 export {
   ToolFailureSchema,
   type ToolFailure,

@@ -24,10 +24,12 @@ export type {
 } from '@evidence/fulfillment';
 import {
   fixedProblem,
-  ruleRejectionContract,
   type DeliveryProjectionPolicy,
-  type DomainModelDocument,
   type ProblemStatus,
+} from '@evidence/delivery-contracts';
+import {
+  ruleRejectionContract,
+  type DomainModelDocument,
   type RuleAST,
   type StoryKind,
 } from '@evidence/schema';

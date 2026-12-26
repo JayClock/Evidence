@@ -4,7 +4,7 @@ import { readFixtureModel } from '../../tests/support/fulfillmentExamples.js';
 import { assert, expect, it, onTestFinished } from 'vitest';
 import { buildDelivery } from '@evidence/api';
 
-import { workspaceConfigSchema } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import { prepareAcceptancePlan } from '../runner/index.js';
 import { assertAcceptanceDelivery } from './acceptanceDelivery.js';
 import { fingerprintFlow, selectAcceptanceFlows } from '../suite/selection.js';

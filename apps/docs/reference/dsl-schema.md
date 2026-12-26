@@ -8,12 +8,13 @@ nxTargets:
   - evidence-schema:test
 covers:
   - libs/evidence-schema/schemas/*.schema.json
+  - libs/evidence-delivery-contracts/schemas/workspace-config.schema.json
   - libs/evidence-schema/src/model/*.ts
 ---
 
 # DSL 与 JSON Schema 参考
 
-Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定为 `CEL`。完整的 10 份正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
+Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定为 `CEL`。模型契约由 `@evidence/schema` 发布，工作区配置契约由 `@evidence/delivery-contracts` 发布。
 
 - [`model.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
@@ -22,7 +23,7 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定�
 - [`story.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
 - [`domain-story.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/domain-story.schema.json)
 - [`journey.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/journey.schema.json)
-- [`workspace-config.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/workspace-config.schema.json)
+- [`workspace-config.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-delivery-contracts/schemas/workspace-config.schema.json)
 - [`compiled-model.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/compiled-model.schema.json)（`evidence compile` 输出的编译文档快照）
 - [`traceability.schema.json`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/schemas/traceability.schema.json)（`evidence lineage` 输出的属性追溯图）
 

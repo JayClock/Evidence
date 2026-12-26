@@ -1,10 +1,9 @@
 import { validateTypedValue } from '@evidence/cel';
+import { compactCanonicalJson, isJsonValue } from '@evidence/schema';
 import {
-  compactCanonicalJson,
   fixedProblem,
-  isJsonValue,
   type ProblemResponse,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import type { DeliveryCapabilityRequirement } from '../delivery/capabilities.js';
 import type {
   CapabilityProvider,

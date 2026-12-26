@@ -21,13 +21,13 @@
   ],
   "references": [
     {
-      "path": "../cli/tsconfig.app.json"
-    },
-    {
       "path": "../../libs/evidence-acceptance/tsconfig.lib.json"
     },
     {
       "path": "../../libs/evidence-schema/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/evidence-runtime/tsconfig.lib.json"
     },
     {
       "path": "../../libs/evidence-protocol/tsconfig.lib.json"
@@ -69,6 +69,9 @@
       "path": "../../libs/desktop/contracts/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/evidence-delivery-contracts/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/evidence-canvas-interaction/tsconfig.lib.json"
     },
     {
@@ -76,9 +79,6 @@
     },
     {
       "path": "../../libs/evidence-sensors/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/evidence-runtime/tsconfig.lib.json"
     },
     {
       "path": "../../libs/evidence-model-io/tsconfig.lib.json"
@@ -91,6 +91,9 @@
     },
     {
       "path": "../../libs/evidence-api/tsconfig.lib.json"
+    },
+    {
+      "path": "../cli/tsconfig.app.json"
     }
   ]
 }

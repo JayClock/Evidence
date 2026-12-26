@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { workspaceConfigSchema } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import { createFulfillmentRuntime } from '@evidence/fulfillment';
 import {
   catalogIds,

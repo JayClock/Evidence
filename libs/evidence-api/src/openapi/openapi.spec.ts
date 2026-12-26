@@ -18,7 +18,7 @@ import { componentName } from '../shared/primitives.js';
 import { assertOpenApiContract } from './validateContract.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '../hypermedia/format.js';
-import { problemCodes } from '@evidence/schema';
+import { problemCodes } from '@evidence/delivery-contracts';
 import { rejectionBodyOf } from './rejectionExample.js';
 
 const addSample = (

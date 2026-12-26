@@ -5,7 +5,7 @@ import {
   managedWorkflow,
   readRegularFile,
 } from '@evidence/model-io';
-import { WORKSPACE_ACCEPTANCE_LIMITS } from '@evidence/schema';
+import { WORKSPACE_ACCEPTANCE_LIMITS } from '@evidence/delivery-contracts';
 import { requireVerificationProducts } from '@evidence/acceptance-compiler/products';
 
 const contractGate = 'evidence-contract-gate.yml';

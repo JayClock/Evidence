@@ -24,9 +24,11 @@ import {
   escapeJsonPointerSegment,
   isRecord,
   prettyCanonicalJson,
+} from '@evidence/schema';
+import {
   PROBLEM_CONTRACTS,
   PROBLEM_MEDIA_TYPE,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import { forbiddenHeader } from './developmentReplayCore.js';
 
 type Step = AcceptancePlanStep;

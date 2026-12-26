@@ -2,10 +2,10 @@ import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
 import {
   authHeadersOf,
-  RULE_REJECTION_CONTRACT,
   type WorkspaceAcceptanceConfig,
   type DeliveryProjectionPolicy,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
+import { RULE_REJECTION_CONTRACT } from '@evidence/schema';
 
 const { evidenceDir, indexFile, acceptanceDir, implementationDir, releaseDir } =
   WORKSPACE_RELATIVE_PATHS;

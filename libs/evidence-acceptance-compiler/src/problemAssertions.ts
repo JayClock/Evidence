@@ -2,7 +2,7 @@ import {
   problemTypeUri,
   type ProblemCode,
   type ProblemHttpStatus,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 
 export function problemAssertions(contract: {
   readonly status: ProblemHttpStatus;

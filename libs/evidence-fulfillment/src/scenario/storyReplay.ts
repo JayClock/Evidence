@@ -9,7 +9,8 @@ import {
   type StoryEvidenceEdge,
   type StoryReferenceIssue,
 } from '@evidence/model-core';
-import { fixedProblem, type DomainModelDocument } from '@evidence/schema';
+import { fixedProblem } from '@evidence/delivery-contracts';
+import type { DomainModelDocument } from '@evidence/schema';
 import { capabilityRequirements } from '../delivery/capabilities.js';
 import { fieldFor, subjectField } from '../delivery/fieldOrigin.js';
 import {

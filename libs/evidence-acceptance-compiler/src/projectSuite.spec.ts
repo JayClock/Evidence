@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { executeOperator } from '@evidence/model-session';
-import { workspaceConfigSchema } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import { buildDelivery } from '@evidence/api';
 import { projectAcceptanceTests } from './projectSuite.js';
 import { buildAcceptancePlan } from './acceptancePlan.js';

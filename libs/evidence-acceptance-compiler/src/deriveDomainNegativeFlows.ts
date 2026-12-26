@@ -5,11 +5,13 @@ import {
 } from '@evidence/fulfillment';
 import {
   canonicalStepRef,
-  ownershipRejectionContract,
   ruleRejectionContract,
   type DomainModelDocument,
-  type OwnershipRejectionStatus,
 } from '@evidence/schema';
+import {
+  ownershipRejectionContract,
+  type OwnershipRejectionStatus,
+} from '@evidence/delivery-contracts';
 import {
   compileRuleRejection,
   ruleCases,

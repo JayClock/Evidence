@@ -39,7 +39,7 @@ covers:
 
 1. **L0 原语层（`primitives/`）**
    - 标识与正则契约：`DomainIdSchema`、`AttributeNameSchema`、`CEL_VARIABLE_PATTERN`。
-   - 值类型与 HTTP Schema 映射：`VALUE_TYPES` 与 `HTTP_VALUE_SCHEMAS`（确保 `int`/`uint`/`decimal`/`money`/`timestamp` 等在后续 OpenAPI 投影时口径一致）。
+   - `VALUE_TYPE_NAMES` 列出 FM 值类型，`@evidence/delivery-contracts` 通过 `HTTP_VALUE_SCHEMAS` 定义对应的 HTTP 表示。
    - `prettyCanonicalJson` 和 `compactCanonicalJson` 提供规范化序列化。JSON Patch 请求由 `@evidence/model-session/contracts` 的 `JsonPatchSchema`（RFC 6902）校验。
 2. **L1 模型 AST（`model/`）**
    - `DomainModelManifestSchema`：校验模型标识、名称、`ruleLanguage: "CEL"` 与 `entryContextRefs`。

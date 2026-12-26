@@ -51,6 +51,10 @@
       "entry": ["src/schemaArtifacts.ts!"],
       "project": ["src/**/*.{ts,tsx}!", "!src/**/*.{spec,test}.{ts,tsx}!"]
     },
+    "libs/evidence-delivery-contracts": {
+      "entry": ["src/schemaArtifacts.ts!"],
+      "project": ["src/**/*.ts!", "!src/**/*.spec.ts!"]
+    },
     "libs/evidence-delivery-pipeline": {
       "ignore": ["scalar/scalar.js"],
       "ignoreBinaries": ["jq"],

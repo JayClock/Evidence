@@ -12,7 +12,7 @@ import {
   DEFAULT_WORKSPACE_CONFIG,
   fixedProblem,
   ownershipRejectionContract,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import {
   addExternalPayment,
   createAcceptanceModel,

@@ -11,15 +11,17 @@ import {
 } from '@evidence/fulfillment';
 import {
   DEFAULT_WORKSPACE_CONFIG,
-  escapeJsonPointerSegment,
   fixedProblem,
+  type FixedProblemCode,
+  type OwnershipRejectionStatus,
+  type ProblemResponse,
+} from '@evidence/delivery-contracts';
+import {
+  escapeJsonPointerSegment,
   isTimestampText,
   digestBytes,
   prettyCanonicalJson,
   type DomainModelDocument,
-  type FixedProblemCode,
-  type OwnershipRejectionStatus,
-  type ProblemResponse,
 } from '@evidence/schema';
 import { allowedCallerRoleRefs } from '../../projection/addressing.js';
 import {

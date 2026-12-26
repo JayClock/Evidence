@@ -303,6 +303,9 @@ importers:
       '@evidence/agent':
         specifier: workspace:*
         version: link:../../libs/evidence-agent
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../../libs/evidence-delivery-contracts
       '@evidence/mcp':
         specifier: workspace:*
         version: link:../../libs/evidence-mcp
@@ -346,6 +349,9 @@ importers:
       '@evidence/canvas-interaction':
         specifier: workspace:*
         version: link:../../libs/evidence-canvas-interaction
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../../libs/evidence-delivery-contracts
       '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../../libs/desktop/contracts
@@ -533,6 +539,9 @@ importers:
       '@evidence/api':
         specifier: workspace:*
         version: link:../../evidence-api
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../../evidence-delivery-contracts
       '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../../evidence-fulfillment
@@ -631,6 +640,9 @@ importers:
       '@evidence/api':
         specifier: workspace:*
         version: link:../../evidence-api
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../../evidence-delivery-contracts
       '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -812,6 +824,9 @@ importers:
 
   libs/desktop/testing:
     dependencies:
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../../evidence-delivery-contracts
       '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -956,6 +971,9 @@ importers:
       '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../evidence-delivery-contracts
       '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
@@ -1029,6 +1047,9 @@ importers:
       '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../evidence-delivery-contracts
       '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
@@ -1111,6 +1132,9 @@ importers:
       '@evidence/cel':
         specifier: workspace:*
         version: link:../evidence-cel
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../evidence-delivery-contracts
       '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
@@ -1191,6 +1215,22 @@ importers:
         specifier: ^2.3.0
         version: 2.9.1
 
+  libs/evidence-delivery-contracts:
+    dependencies:
+      '@evidence/schema':
+        specifier: workspace:*
+        version: link:../evidence-schema
+      tslib:
+        specifier: ^2.3.0
+        version: 2.9.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
+
   libs/evidence-delivery-pipeline:
     dependencies:
       '@evidence/acceptance':
@@ -1202,6 +1242,9 @@ importers:
       '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../evidence-delivery-contracts
       '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
@@ -1312,6 +1355,9 @@ importers:
       '@evidence/cel':
         specifier: workspace:*
         version: link:../evidence-cel
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../evidence-delivery-contracts
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
@@ -1327,6 +1373,9 @@ importers:
       '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../evidence-delivery-contracts
       '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../evidence-delivery-pipeline
@@ -1382,6 +1431,9 @@ importers:
 
   libs/evidence-model-io:
     dependencies:
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../evidence-delivery-contracts
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
@@ -1440,6 +1492,9 @@ importers:
 
   libs/evidence-protocol:
     dependencies:
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../evidence-delivery-contracts
       '@evidence/model-session':
         specifier: workspace:*
         version: link:../evidence-model-session
@@ -1467,6 +1522,9 @@ importers:
       '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../evidence-delivery-contracts
       '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../evidence-delivery-pipeline
@@ -1543,6 +1601,9 @@ importers:
       '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
+      '@evidence/delivery-contracts':
+        specifier: workspace:*
+        version: link:../evidence-delivery-contracts
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core

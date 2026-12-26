@@ -10,8 +10,8 @@ import {
 import {
   DEFAULT_WORKSPACE_CONFIG,
   type DeliveryProjectionPolicy,
-  type DomainModelDocument,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
+import type { DomainModelDocument } from '@evidence/schema';
 import type {
   ComponentsObject,
   ExampleObject,

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { workspaceConfigSchema } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import type {
   WorkspaceSettingsConfig,
   WorkspaceSettingsSnapshot,

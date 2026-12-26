@@ -13,6 +13,7 @@ model {
       }
       -[inproc]-> evidence.libs.evidence-model-session 'Shares patch, operator, and selection types'
       -[inproc]-> evidence.libs.evidence-schema 'Shares DomainModelDocument & diagnostics DTOs'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads workspace policy and implementation queries'
     }
 
     evidence-runtime = component 'evidence-runtime' {
@@ -39,6 +40,7 @@ model {
       -[inproc]-> evidence.libs.evidence-model-io 'Opens workspaces and conditionally commits model sources'
       -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Publishes guarded workspace revisions and verifies delivery artifacts'
       -[inproc]-> evidence.libs.evidence-schema 'Shares domain document types'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads workspace policy'
     }
 
     // --- Layer: Schema (universal) ---
@@ -55,6 +57,19 @@ model {
     }
 
     // --- Layer: Domain (universal) ---
+    evidence-delivery-contracts = component 'evidence-delivery-contracts' {
+      #layer-domain
+      technology 'TypeScript / Zod'
+      summary 'Workspace settings, HTTP transport contracts and implementation queries'
+      metadata {
+        nxProject 'evidence-delivery-contracts'
+        layer 'domain'
+        platform 'universal'
+        scope 'shared'
+      }
+      -[inproc]-> evidence.libs.evidence-schema 'Reads FM values and rejection constraints'
+    }
+
     evidence-cel = component 'evidence-cel' {
       #layer-domain
       technology 'TypeScript / @marcbachmann/cel-js'
@@ -95,6 +110,7 @@ model {
       -[inproc]-> evidence.libs.evidence-cel 'Evaluates and analyzes sandbox rule examples'
       -[inproc]-> evidence.libs.evidence-model-core 'Reads graphs, story steps, and rule evaluation primitives'
       -[inproc]-> evidence.libs.evidence-schema 'Reads fulfillment facts, inputs, and story ASTs'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Checks HTTP values and problem codes'
     }
 
     evidence-model-session = component 'evidence-model-session' {
@@ -141,6 +157,7 @@ model {
       -[inproc]-> evidence.libs.evidence-model-core 'Serializes and parses .evidence/model trees'
       -[inproc]-> evidence.libs.evidence-schema 'Validates manifests and model files on load'
       -[fs]-> workspace-fs 'Reads/writes .evidence/model/, config.json, and workflows'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads workspace policy'
     }
 
     // --- Layer: Projection (node, browser-safe) ---
@@ -162,6 +179,7 @@ model {
       -[testdep]-> evidence.libs.evidence-model-session 'Edits models in projection and hypermedia tests'
       -[inproc]-> evidence.libs.evidence-model-io 'Reads and writes generated OpenAPI files through managed I/O'
       -[inproc]-> evidence.libs.evidence-schema 'Validates documents and value schemas'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Projects workspace policy and HTTP contracts'
     }
 
     evidence-acceptance-compiler = component 'evidence-acceptance-compiler' {
@@ -182,6 +200,7 @@ model {
       -[inproc]-> evidence.libs.evidence-schema 'Reads model, story, and value schemas'
       -[testdep]-> evidence.libs.evidence-model-io 'Loads model examples for compiler tests'
       -[testdep]-> evidence.libs.evidence-model-session 'Exercises model changes in projection tests'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Checks HTTP values and problem codes'
     }
 
     // --- Layer: Orchestration (node) ---
@@ -199,12 +218,13 @@ model {
       -[inproc]-> evidence.libs.evidence-api 'Consumes projected routes, hypermedia, and OpenAPI'
       -[inproc]-> evidence.libs.evidence-fulfillment 'Runs scoped contract stubs and reads response paths'
       -[inproc]-> evidence.libs.evidence-model-io 'Reads suite manifests, release contracts, and workspace sources'
-      -[inproc]-> evidence.libs.evidence-schema 'Validates suite manifests and HTTP value schemas'
+      -[inproc]-> evidence.libs.evidence-schema 'Validates suite manifests'
       -[testdep]-> evidence.libs.evidence-cel 'Evaluates step-time CEL example expectations'
       -[inproc]-> evidence.libs.evidence-model-core 'Identifies model manifests for comparison'
       -[testdep]-> evidence.libs.evidence-model-session 'Exercises authored changes in acceptance tests'
       -[http]-> target-service 'Runs Playwright HTTP acceptance steps'
       -[subprocess]-> external-tooling 'Runs oasdiff 1.46.0 for compatibility'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads workspace policy and HTTP contracts'
     }
 
     evidence-delivery-pipeline = component 'evidence-delivery-pipeline' {
@@ -227,6 +247,7 @@ model {
       -[testdep]-> evidence.libs.evidence-cel 'Verifies example rule evaluation across delivery'
       -[inproc]-> evidence.libs.evidence-model-core 'Projects story reports and lists pending assumptions'
       -[testdep]-> evidence.libs.evidence-model-session 'Verifies editor changes and undo across delivery'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads workspace policy and implementation queries'
     }
 
     evidence-sensors = component 'evidence-sensors' {
@@ -245,6 +266,7 @@ model {
       -[testdep]-> evidence.libs.evidence-model-session 'Builds edited model snapshots for sensor tests'
       -[inproc]-> evidence.libs.evidence-model-io 'Reads saved workspace models on disk'
       -[inproc]-> evidence.libs.evidence-schema 'Maps FM diagnostics and schema locations'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads workspace policy'
     }
 
     evidence-agent = component 'evidence-agent' {
@@ -284,6 +306,7 @@ model {
       -[inproc]-> evidence.libs.evidence-model-session 'Reads operator definitions and prepares model transactions'
       -[inproc]-> evidence.libs.evidence-schema 'Validates MCP tool schemas and model patches'
       -[mcp]-> llm-providers 'Serves authenticated Streamable HTTP to IDE and Pi clients'
+      -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads workspace policy and implementation queries'
     }
   }
 
@@ -291,6 +314,7 @@ model {
   evidence.cli -[inproc]-> evidence.libs.evidence-mcp 'Routes agent tools into workspace sessions'
   evidence.cli -[inproc]-> evidence.libs.evidence-agent 'Runs ACP sessions and model-focused turns'
   evidence.cli -[inproc]-> evidence.libs.evidence-runtime 'Requests workspace services, exports and watched delivery'
+  evidence.cli -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads implementation queries'
   evidence.cli -[inproc]-> evidence.libs.evidence-protocol 'Validates app server messages'
   evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Runs HTTP acceptance and contract diffing'
   evidence.cli -[testdep]-> evidence.libs.evidence-fulfillment 'Checks offline rehearsal in CLI story tests'

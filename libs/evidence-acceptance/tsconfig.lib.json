@@ -6,19 +6,19 @@
   "include": ["src/**/*.ts"],
   "references": [
     {
-      "path": "../evidence-cel/tsconfig.lib.json"
-    },
-    {
-      "path": "../evidence-model-core/tsconfig.lib.json"
-    },
-    {
       "path": "../evidence-schema/tsconfig.lib.json"
     },
     {
       "path": "../evidence-model-io/tsconfig.lib.json"
     },
     {
+      "path": "../evidence-model-core/tsconfig.lib.json"
+    },
+    {
       "path": "../evidence-fulfillment/tsconfig.lib.json"
+    },
+    {
+      "path": "../evidence-delivery-contracts/tsconfig.lib.json"
     },
     {
       "path": "../evidence-api/tsconfig.lib.json"
@@ -28,6 +28,9 @@
     },
     {
       "path": "../evidence-model-session/tsconfig.lib.json"
+    },
+    {
+      "path": "../evidence-cel/tsconfig.lib.json"
     }
   ],
   "exclude": [

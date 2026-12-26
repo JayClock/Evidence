@@ -2,8 +2,8 @@ import {
   compactCanonicalJson,
   digestBytes,
   decodeUriJsonPointerSegment,
-  type DeliveryProjectionPolicy,
 } from '@evidence/schema';
+import type { DeliveryProjectionPolicy } from '@evidence/delivery-contracts';
 import { lifecycleHeaders } from '../hypermedia/discovery.js';
 import { resolveOpenApiPathItem } from '../openapi/contractDocument.js';
 import { visitContractReferences } from '../openapi/contractReferences.js';

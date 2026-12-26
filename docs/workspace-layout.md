@@ -23,7 +23,7 @@ libraries expose typed functions, not executable entry points. npm releases bund
 those private libraries into one CLI rather than publishing them separately; see
 the [CLI release runbook](../.github/cli-release.md).
 
-The delivery path has three separate libraries. `evidence-acceptance-compiler`
+`@evidence/delivery-contracts` defines workspace policy, HTTP values and errors, and implementation queries for Node and browser consumers. It publishes `workspace-config.schema.json` with the same schema ID used by existing workspaces. `evidence-acceptance-compiler`
 compiles stories, route checks, and coverage in memory. It is browser-safe at
 the root, though tagged `platform:node` because it consumes `evidence-api/delivery`.
 The Node library `evidence-acceptance` serializes native suites, renders Bruno,
@@ -224,7 +224,7 @@ Nx checks project dependencies. `eslint.config.mjs` also checks these imports in
 
 - In `model-io`, `workspaceFiles.ts` owns paths, containment checks and managed reads and writes. `workspaceConfig.ts` uses those operations. `workspace.ts` composes both for discovery and initialization.
 - Runtime's `rpc/handlers` use the session and application services. The host composes the handlers. A handler cannot import the host, filesystem, model I/O, Agent or HTTP runner directly.
-- The root of `@evidence/acceptance-compiler` exposes story compilation and acceptance plans. Use `/implementation` for implementation views, `/products` for product selection, `/verification` for verification plans and reports, and `/extensions` for extension registration. Product definitions use shared schema contracts. Schema generation can collect all the entries.
+- The root of `@evidence/acceptance-compiler` exposes story compilation and acceptance plans. Use `/implementation` for implementation views, `/products` for product selection, `/verification` for verification plans and reports, and `/extensions` for extension registration. Product definitions use FM and delivery contracts. Schema generation can collect all the entries.
 
 ### Migration baseline
 

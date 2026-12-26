@@ -8,6 +8,7 @@
   "dependencies": {
     "@evidence/agent": "workspace:*",
     "@evidence/canvas-interaction": "workspace:*",
+    "@evidence/delivery-contracts": "workspace:*",
     "@evidence/desktop-contracts": "workspace:*",
     "@evidence/desktop-feature-agent": "workspace:*",
     "@evidence/desktop-feature-canvas": "workspace:*",

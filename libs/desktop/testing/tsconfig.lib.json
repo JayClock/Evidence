@@ -16,6 +16,9 @@
     },
     {
       "path": "../contracts/tsconfig.lib.json"
+    },
+    {
+      "path": "../../evidence-delivery-contracts/tsconfig.lib.json"
     }
   ],
   "exclude": [

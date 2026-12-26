@@ -5,7 +5,7 @@ import {
   fixtureRuleOfKind,
 } from '@evidence/model-core/testing';
 import { buildDelivery } from '@evidence/api';
-import { workspaceConfigSchema } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import { projectAcceptanceTests } from './projectSuite.js';
 import {
   compileDomainStory,

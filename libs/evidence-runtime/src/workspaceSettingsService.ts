@@ -1,5 +1,5 @@
 import { digestBytes } from '@evidence/schema';
-import type { ResolvedWorkspaceConfig } from '@evidence/schema';
+import type { ResolvedWorkspaceConfig } from '@evidence/delivery-contracts';
 interface WorkspaceSettingsSnapshot {
   config: ResolvedWorkspaceConfig;
   revision: string;

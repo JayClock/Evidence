@@ -1,8 +1,10 @@
 import { strictValidateDomainModel } from '@evidence/model-core';
 import {
   DEFAULT_WORKSPACE_CONFIG,
-  type ContractSnapshot,
   type DeliveryProjectionPolicy,
+} from '@evidence/delivery-contracts';
+import {
+  type ContractSnapshot,
   type DomainModelDocument,
   digestBytes,
   prettyCanonicalJson as canonicalJson,

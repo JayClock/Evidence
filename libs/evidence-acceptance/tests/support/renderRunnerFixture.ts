@@ -10,9 +10,9 @@ import {
 import {
   digestBytes,
   prettyCanonicalJson,
-  workspaceConfigSchema,
   type DomainModelDocument,
 } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import { renderCompiledAcceptancePlan } from '../../src/renderers/suiteRenderer.js';
 
 /** Build local suite and contract inputs for runner tests, without workspace delivery orchestration. */

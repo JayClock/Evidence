@@ -4,7 +4,6 @@ import {
   contractDigestSchema,
   contractSourceSchema,
   generateContractSchema,
-  problemCodes,
   compactCanonicalJson,
   isRecord,
   requireContractJson,
@@ -17,12 +16,15 @@ import {
   CapabilityIdempotencySchema,
   CapabilityOperationSchema,
   TerminalRemedyKindSchema,
-  workspaceConfigSchema,
   type ContractSource,
   type ContractSnapshot,
-  type DeliveryProjectionPolicy,
   type DomainModelDocument,
 } from '@evidence/schema';
+import {
+  problemCodes,
+  workspaceConfigSchema,
+  type DeliveryProjectionPolicy,
+} from '@evidence/delivery-contracts';
 import { digestOf } from '@evidence/model-core';
 import { apiProjectionSchema } from '../schemas/apiProjectionSchema.js';
 import { apiRootRoute } from '../projection/routes.js';

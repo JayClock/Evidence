@@ -685,8 +685,8 @@ export default defineConfig(
   ),
   internalBoundary(
     ['libs/evidence-acceptance-compiler/src/products/**/*.ts'],
-    String.raw`^(?:\.\./|@evidence/(?!schema$))`,
-    'Keep product definitions independent of compilation and execution. Use shared schema contracts.',
+    String.raw`^(?:\.\./|@evidence/(?!(?:schema|delivery-contracts)$))`,
+    'Keep product definitions independent of compilation and execution. Use FM and delivery contracts.',
     { syntax: runtimeImportSyntax(fsPattern, fsMessage) },
   ),
   {
@@ -887,7 +887,7 @@ export default defineConfig(
   },
   {
     files: [
-      'libs/evidence-{acceptance,protocol,runtime,schema}/**/package.json',
+      'libs/evidence-{acceptance,delivery-contracts,protocol,runtime,schema}/**/package.json',
     ],
     rules: dependencyChecks({
       ignoredFiles: [

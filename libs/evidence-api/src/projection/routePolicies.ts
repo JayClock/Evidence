@@ -2,7 +2,7 @@ import {
   DEFAULT_WORKSPACE_CONFIG,
   fixedProblem,
   type DeliveryProjectionPolicy,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import { withReadCacheContracts } from './cacheContract.js';
 import type { DomainModelDocument } from '@evidence/schema';
 import type { DeliveryRoute } from './routes.js';

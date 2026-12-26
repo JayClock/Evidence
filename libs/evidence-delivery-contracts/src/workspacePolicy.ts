@@ -1,8 +1,5 @@
 import { z } from 'zod';
-import {
-  DYNAMIC_PROBLEM_CONTRACTS,
-  fixedProblem,
-} from '../protocol/problem.js';
+import { DYNAMIC_PROBLEM_CONTRACTS, fixedProblem } from './problem.js';
 
 export const WORKSPACE_ACCEPTANCE_LIMITS = {
   timeoutMs: { min: 500, max: 120000 },

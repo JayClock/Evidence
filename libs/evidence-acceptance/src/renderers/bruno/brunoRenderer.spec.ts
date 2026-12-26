@@ -8,7 +8,7 @@ import { createContext, runInContext, runInNewContext } from 'node:vm';
 import { assert, expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { buildDelivery } from '@evidence/api';
-import { workspaceConfigSchema } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { layoutBrunoFlows } from './brunoLayout.js';
 import { renderBruno } from './brunoRenderer.js';

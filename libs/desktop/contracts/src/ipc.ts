@@ -1,5 +1,5 @@
 import type { ImplementationContextView } from '@evidence/acceptance-compiler/implementation';
-import type { ImplementationQuery } from '@evidence/schema';
+import type { ImplementationQuery } from '@evidence/delivery-contracts';
 import type { EvidenceChainDebugApi } from './chainDebug.js';
 import type { EvidenceAiConfigApi } from './aiConfig.js';
 import type { EvidenceSettingsApi } from './settings.js';

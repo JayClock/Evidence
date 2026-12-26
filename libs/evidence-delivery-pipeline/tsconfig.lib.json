@@ -12,10 +12,16 @@
       "path": "../evidence-model-io/tsconfig.lib.json"
     },
     {
-      "path": "../evidence-api/tsconfig.lib.json"
+      "path": "../evidence-model-core/tsconfig.lib.json"
     },
     {
       "path": "../evidence-fulfillment/tsconfig.lib.json"
+    },
+    {
+      "path": "../evidence-delivery-contracts/tsconfig.lib.json"
+    },
+    {
+      "path": "../evidence-api/tsconfig.lib.json"
     },
     {
       "path": "../evidence-acceptance-compiler/tsconfig.lib.json"
@@ -25,9 +31,6 @@
     },
     {
       "path": "../evidence-model-session/tsconfig.lib.json"
-    },
-    {
-      "path": "../evidence-model-core/tsconfig.lib.json"
     },
     {
       "path": "../evidence-cel/tsconfig.lib.json"

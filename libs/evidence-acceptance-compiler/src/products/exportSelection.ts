@@ -1,4 +1,4 @@
-import type { WorkspaceDeliveryConfig } from '@evidence/schema';
+import type { WorkspaceDeliveryConfig } from '@evidence/delivery-contracts';
 import { resolveDefaultProducts } from './defaultProducts.js';
 
 const current = resolveDefaultProducts('export').filter(

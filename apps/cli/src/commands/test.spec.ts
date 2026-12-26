@@ -20,7 +20,7 @@ import {
   writeModelDirectory,
   writeWorkspaceConfig,
 } from '@evidence/model-io';
-import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
+import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/delivery-contracts';
 import {
   createPaymentStory,
   createProcurementModel,

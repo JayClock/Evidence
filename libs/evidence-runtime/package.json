@@ -68,6 +68,7 @@
     "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/agent": "workspace:*",
     "@evidence/api": "workspace:*",
+    "@evidence/delivery-contracts": "workspace:*",
     "@evidence/delivery-pipeline": "workspace:*",
     "@evidence/fulfillment": "workspace:*",
     "@evidence/mcp": "workspace:*",

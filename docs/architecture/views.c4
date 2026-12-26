@@ -43,6 +43,7 @@ views {
       evidence.cli,
       evidence.libs.evidence-runtime,
       evidence.libs.evidence-schema,
+      evidence.libs.evidence-delivery-contracts,
       evidence.libs.evidence-cel,
       evidence.libs.evidence-model-core,
       evidence.libs.evidence-fulfillment,

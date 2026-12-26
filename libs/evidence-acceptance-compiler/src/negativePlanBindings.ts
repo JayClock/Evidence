@@ -1,10 +1,12 @@
 import {
   DYNAMIC_PROBLEM_CONTRACTS,
+  ownershipRejectionContract,
+  type ProblemResponse,
+} from '@evidence/delivery-contracts';
+import {
   equalJsonData,
   escapeJsonPointerSegment,
-  ownershipRejectionContract,
   ruleRejectionContract,
-  type ProblemResponse,
 } from '@evidence/schema';
 import { derivedNegativeContract } from './negativeContracts.js';
 import type {

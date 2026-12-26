@@ -1,10 +1,10 @@
 import { problemAssertions } from './problemAssertions.js';
+import { equalJsonData } from '@evidence/schema';
 import {
-  equalJsonData,
   ownershipRejectionContract,
   type ProblemResponse,
   type WorkspaceAcceptanceConfig,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import type { DeliveryRoute } from '@evidence/api/delivery';
 import { copyAcceptancePrefix } from './acceptancePrefix.js';
 import { createSkippedDerivationRecorder } from './skippedDerivations.js';

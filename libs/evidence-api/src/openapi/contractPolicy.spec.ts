@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { createProcurementModel } from '@evidence/model-core/testing';
-import { workspaceConfigSchema } from '@evidence/schema';
+import { workspaceConfigSchema } from '@evidence/delivery-contracts';
 import { fixtureContract } from '../testing/contract.js';
 import { buildDelivery } from '../projection/projector.js';
 import { assertOpenApiContract } from './validateContract.js';

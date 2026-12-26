@@ -5,8 +5,8 @@ import {
   createDomainGraph,
   digestOf,
 } from '@evidence/model-core';
+import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/delivery-contracts';
 import {
-  DEFAULT_WORKSPACE_CONFIG,
   compareText,
   compactCanonicalJson,
   canonicalStepRef,

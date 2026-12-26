@@ -1,8 +1,6 @@
 import type { EvidenceApiSnapshot, DeliveryContract } from '@evidence/api';
-import type {
-  DomainModelDocument,
-  OwnershipRejectionStatus,
-} from '@evidence/schema';
+import type { DomainModelDocument } from '@evidence/schema';
+import type { OwnershipRejectionStatus } from '@evidence/delivery-contracts';
 export interface StubContract
   extends Pick<EvidenceApiSnapshot, 'routes' | 'hypermedia' | 'affordances'> {
   model: DomainModelDocument;

@@ -1,7 +1,5 @@
-import type {
-  DeliveryProjectionPolicy,
-  DomainModelDocument,
-} from '@evidence/schema';
+import type { DeliveryProjectionPolicy } from '@evidence/delivery-contracts';
+import type { DomainModelDocument } from '@evidence/schema';
 import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
 
 import { compileSchema, type CompiledSchema } from '../schemas/jsonSchema.js';

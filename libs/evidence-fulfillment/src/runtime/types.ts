@@ -1,11 +1,13 @@
 import type { RuleExecutionOutcome } from '@evidence/model-core';
 import type {
   DomainStoryAST,
-  ProblemCode,
-  ProblemResponse,
   RuleAST,
   RuleRejectionContract,
 } from '@evidence/schema';
+import type {
+  ProblemCode,
+  ProblemResponse,
+} from '@evidence/delivery-contracts';
 import type { DeliveryRoutePurpose } from '../delivery/routeAddressing.js';
 
 export interface CapabilityInvocation {

@@ -1,7 +1,7 @@
 import type {
   ResolvedWorkspaceConfig,
   WORKSPACE_ACCEPTANCE_LIMITS,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 
 /** Transport shape of the fully resolved settings shown by the desktop. */
 export type WorkspaceSettingsConfig = ResolvedWorkspaceConfig;

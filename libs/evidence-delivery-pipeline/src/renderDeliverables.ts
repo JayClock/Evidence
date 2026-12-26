@@ -19,10 +19,12 @@ import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import {
   digestBytes,
   prettyCanonicalJson,
-  implementationQuerySchema,
   type DomainModelDocument,
-  type ImplementationQuery,
 } from '@evidence/schema';
+import {
+  implementationQuerySchema,
+  type ImplementationQuery,
+} from '@evidence/delivery-contracts';
 import {
   buildDelivery,
   protectStoryRemovals,

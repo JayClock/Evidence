@@ -6,7 +6,7 @@ import {
   problemCategories,
   problemCodes,
   workspaceConfigSchema,
-} from '@evidence/schema';
+} from '@evidence/delivery-contracts';
 import { rootLinks } from '../hypermedia/discovery.js';
 import { buildDelivery } from '../projection/projector.js';
 import { allowedCallerRoleRefs } from '../projection/addressing.js';

@@ -39,7 +39,7 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
 
 1. **L0 Primitives (`primitives/`)**
    - Identifiers & patterns: `DomainIdSchema`, `AttributeNameSchema`, `CEL_VARIABLE_PATTERN`.
-   - Value types & HTTP schema map: `VALUE_TYPES` and `HTTP_VALUE_SCHEMAS`, ensuring consistent typing from model authoring through OpenAPI 3.1 emission.
+   - `VALUE_TYPE_NAMES` lists FM types. `@evidence/delivery-contracts` maps them to `HTTP_VALUE_SCHEMAS`.
    - Canonical JSON uses `prettyCanonicalJson` and `compactCanonicalJson`. Import `JsonPatchSchema` (RFC 6902) from `@evidence/model-session/contracts`.
 2. **L1 Model AST (`model/`)**
    - `DomainModelManifestSchema`: checks the model ID, name, `ruleLanguage: "CEL"`, and `entryContextRefs`.

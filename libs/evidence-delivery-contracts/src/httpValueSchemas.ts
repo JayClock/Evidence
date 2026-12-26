@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { JSON_VALUE_SCHEMAS } from './jsonValueSchemas.js';
-import type { ValueType } from './valueTypes.js';
+import { JSON_VALUE_SCHEMAS, type ValueType } from '@evidence/schema';
 
 export const HTTP_VALUE_SCHEMAS = {
   ...JSON_VALUE_SCHEMAS,
