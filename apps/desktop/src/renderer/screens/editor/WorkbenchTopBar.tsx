@@ -31,7 +31,7 @@ import { SettingsButton } from '../../components/settings/SettingsButton';
 import type { EditorSurfaces } from './useEditorSurfaces';
 
 const lensTabClass =
-  'h-8 gap-1.5 rounded-md px-2 text-[13px] @min-[390px]/workspace:px-4 data-[state=on]:font-semibold data-[state=on]:text-primary';
+  'h-control-md gap-1.5 px-2 @min-[480px]/workspace:px-4 data-[state=on]:font-semibold data-[state=on]:text-primary';
 
 export const WorkbenchTopBar = ({
   state,
@@ -103,7 +103,7 @@ export const WorkbenchTopBar = ({
     >
       <div
         className={cn(
-          'col-span-2 flex min-w-0 items-center gap-1 @max-[480px]/workspace:col-start-1 @max-[480px]/workspace:row-start-1 @max-[480px]/workspace:pr-18 @max-[760px]/workspace:min-h-topbar-height @min-[760px]/workspace:col-span-1',
+          'col-span-2 flex min-w-0 items-center gap-1 @max-[480px]/workspace:col-start-1 @max-[480px]/workspace:row-start-1 @max-[480px]/workspace:pr-24 @max-[760px]/workspace:min-h-topbar-height @min-[760px]/workspace:col-span-1',
           isMac &&
             'pl-[calc(var(--evidence-traffic-light-space)-8px)] @min-[760px]/workspace:pl-[calc(var(--evidence-traffic-light-space)-18px)]',
         )}
@@ -161,7 +161,7 @@ export const WorkbenchTopBar = ({
         aria-label="工作台视角"
         aria-keyshortcuts={ariaShortcuts(commandKeys.canvasLens)}
         value={surfaces.canvasLens}
-        className="evidence-no-drag rounded-lg"
+        className="evidence-no-drag rounded-card border-2 border-muted @min-[920px]/workspace:w-[220px]"
         title={`切换工作台视角（${shortcutLabel(commandKeys.canvasLens[0])}）`}
         onValueChange={(value) => {
           if (value === 'business' || value === 'engineering')
@@ -200,7 +200,7 @@ export const WorkbenchTopBar = ({
             title={
               layout.focusedReading ? '恢复完整导航' : '只显示当前流程和分幕'
             }
-            className="evidence-no-drag"
+            className="evidence-no-drag @max-[480px]/workspace:col-start-2 @max-[480px]/workspace:row-start-1 @max-[480px]/workspace:me-14 @max-[480px]/workspace:justify-self-end"
             onClick={layout.toggleFocusedReading}
           >
             <Presentation aria-hidden="true" />

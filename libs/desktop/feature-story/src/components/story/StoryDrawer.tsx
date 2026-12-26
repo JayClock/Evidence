@@ -741,7 +741,7 @@ export const StoryDrawer = ({
     >
       {(title || stageActions || changeReview) && (
         <header className="shrink-0 border-b border-border bg-surface py-3">
-          <div className="mx-auto grid max-w-[760px] content-start gap-1.5 px-[clamp(16px,4cqi,40px)]">
+          <div className="mx-auto grid max-w-story-stage-width content-start gap-1.5 px-[clamp(16px,4cqi,24px)]">
             <div className="flex min-w-0 items-center justify-between gap-2">
               {walkControls ? (
                 <Popover key={activeFlowId}>
@@ -820,7 +820,7 @@ export const StoryDrawer = ({
             <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-2">
               <h1
                 tabIndex={-1}
-                className="min-w-0 truncate text-[23px] leading-tight font-bold"
+                className="min-w-0 truncate text-[22px] leading-tight font-bold"
                 title={title}
               >
                 {title}
@@ -966,7 +966,7 @@ export const StoryDrawer = ({
         }}
         className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin] [overflow-anchor:none]"
       >
-        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-3 ps-[clamp(16px,4cqi,40px)] pe-[max(12px,calc(clamp(16px,4cqi,40px)+100%-100cqi))] pt-4 pb-8">
+        <div className="mx-auto flex w-full max-w-story-stage-width flex-col gap-3 ps-[clamp(16px,4cqi,24px)] pe-[max(12px,calc(clamp(16px,4cqi,24px)+100%-100cqi))] pt-4 pb-8">
           {playback.projection?.source === 'structural' ? (
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline">

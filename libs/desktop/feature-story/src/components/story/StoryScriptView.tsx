@@ -449,7 +449,7 @@ export function StoryScriptView({
               <Card
                 asChild
                 elevation="story"
-                className="scroll-mt-3 overflow-clip rounded-[10px] has-[[data-story-step-toggle]:focus-visible]:outline-2 has-[[data-story-step-toggle]:focus-visible]:outline-primary aria-[current=step]:border-primary/65 aria-[current=step]:ring-2 aria-[current=step]:ring-accent"
+                className="scroll-mt-3 overflow-clip has-[[data-story-step-toggle]:focus-visible]:outline-2 has-[[data-story-step-toggle]:focus-visible]:outline-primary aria-[current=step]:border-primary/65 aria-[current=step]:ring-2 aria-[current=step]:ring-accent"
               >
                 <section
                   data-story-step={scene.stepIndex}
@@ -559,34 +559,34 @@ export function StoryScriptView({
                           />
                         }
                         contract={
-                          open &&
-                          (renderEngineering?.(
-                            scene,
-                            engineeringNavigation,
-                          ) ?? (
-                            <StepEngineeringXRay
-                              scene={scene}
-                              inLens
-                              {...engineeringNavigation}
-                            />
-                          ))
+                          open && (
+                            <>
+                              {renderEngineering?.(
+                                scene,
+                                engineeringNavigation,
+                              ) ?? (
+                                <StepEngineeringXRay
+                                  scene={scene}
+                                  inLens
+                                  {...engineeringNavigation}
+                                />
+                              )}
+                              {engineering && engineeringIdentifier && (
+                                <p className="shrink-0 px-1 text-xs wrap-anywhere text-muted-foreground">
+                                  凭证实例 ·{' '}
+                                  <code>{engineeringIdentifier}</code>
+                                </p>
+                              )}
+                              {engineering && !!businessChanges?.length && (
+                                <BusinessChangesTable
+                                  changes={businessChanges}
+                                  engineering
+                                />
+                              )}
+                            </>
+                          )
                         }
                       />
-                      {engineering && (
-                        <>
-                          {engineeringIdentifier && (
-                            <p className="px-1 text-xs wrap-anywhere text-muted-foreground">
-                              凭证实例 · <code>{engineeringIdentifier}</code>
-                            </p>
-                          )}
-                          {!!businessChanges?.length && (
-                            <BusinessChangesTable
-                              changes={businessChanges}
-                              engineering
-                            />
-                          )}
-                        </>
-                      )}
                     </div>
                     {open &&
                       (renderWhatIf?.(scene, actions) || (

@@ -114,7 +114,7 @@ export function StoryLensSlot({
         inert={!engineering}
         aria-hidden={!engineering || undefined}
         className={cn(
-          'col-start-1 row-start-1 min-h-0 min-w-0 overflow-hidden [contain:size]',
+          'col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto overscroll-contain [contain:size]',
           !engineering && 'invisible',
         )}
       >

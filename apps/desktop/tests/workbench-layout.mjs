@@ -350,16 +350,37 @@ async function checkGlossaryGeometry(page, glossary, width, height) {
 function referenceColumns(width) {
   switch (width) {
     case 1180:
-      return [254, 542, 384];
+      return [254, 596, 330];
     case 1279:
-      return [254, 560, 465];
+      return [254, 680, 345];
     case 1280:
-      return [254, 560, 466];
+      return [254, 680, 346];
     case 1440:
-      return [274, 606, 560];
+      return [274, 777, 389];
     default:
       throw new Error(`Missing reference dimensions at ${width}px`);
   }
+}
+
+async function checkInitialReceipt(review) {
+  const scroller = review.locator('[data-story-scroll]');
+  const port = await scroller.boundingBox();
+  const steps = scroller.locator('[data-story-step]');
+  const first = await steps.first().boundingBox();
+  const next = await steps.nth(1).boundingBox();
+  assert.equal(first.width, 687);
+  assert.equal(first.y - port.y, 16);
+  assert.equal(next.y - (first.y + first.height), 12);
+  // Selecting a field adds a source row, so measure the initial receipt first.
+  assert(
+    Math.abs(port.y + port.height - next.y - 30) < 1,
+    JSON.stringify({ port, next }),
+  );
+  const calculation = steps.first().locator('details').filter({
+    hasText: '查看核算依据',
+  });
+  await calculation.getByText('查看核算依据', { exact: true }).waitFor();
+  assert.match(await calculation.textContent(), /3 件.*¥15\.00.*¥45\.00/);
 }
 
 export async function checkDirectOrder(editor, context, temp) {
@@ -436,9 +457,8 @@ export async function checkDirectOrder(editor, context, temp) {
     .getByRole('banner', { name: '工作台顶栏' })
     .getByRole('button', { name: /^交付就绪/ });
   await checkControl(delivery, 'md');
-  await review
-    .getByText('订单总价 = 3 件 × ¥15.00 = ¥45.00', { exact: true })
-    .waitFor();
+  await review.getByRole('button', { name: '订单总价 ¥45.00' }).waitFor();
+  await checkInitialReceipt(review);
   await checkStoryDisclosure(page, review);
   for (const [width, height] of [
     [1440, 900],
@@ -531,18 +551,6 @@ export async function checkDirectOrder(editor, context, temp) {
         .locator('.react-flow__viewport')
         .evaluate((el) => el.style.transform);
     const initialCamera = await camera();
-    if (width === 1440) {
-      const scroller = review.locator('[data-story-scroll]');
-      const port = await scroller.boundingBox();
-      const headings = await scroller.locator('[data-story-step-toggle]').all();
-      for (const heading of headings.slice(0, 4)) {
-        const rect = await heading.boundingBox();
-        assert(
-          rect.y >= port.y && rect.y + rect.height <= port.y + port.height,
-          JSON.stringify({ port, rect }),
-        );
-      }
-    }
     await snapshot(page, `direct-${width}`);
     await page.getByRole('radio', { name: '工程视角' }).click();
     await review
@@ -1128,9 +1136,7 @@ export async function checkQuestions(editor, context, temp) {
     .first()
     .click();
   const review = page.getByRole('region', { name: '业务故事', exact: true });
-  await review
-    .getByText('订单总价 = 3 件 × ¥15.00 = ¥45.00', { exact: true })
-    .waitFor();
+  await review.getByRole('button', { name: '订单总价 ¥45.00' }).waitFor();
   const input = page.getByRole('textbox', { name: '业务场景' });
   const questions = page.getByRole('group', { name: '建议问题' });
   const thread = page.getByRole('region', { name: '画布 AI 对话' });

@@ -161,7 +161,7 @@ export function BusinessChangesTable({
       role="region"
       aria-labelledby={captionId}
       tabIndex={0}
-      className="overflow-x-auto border-t border-border px-1.5 focus-visible:outline-ring"
+      className="shrink-0 overflow-x-auto border-t border-border px-1.5 focus-visible:outline-ring"
     >
       <Table className="min-w-64">
         <caption id={captionId} className="px-2 py-2 text-start font-medium">
@@ -396,7 +396,10 @@ export const StorySceneSheet = ({
           )}
         </header>
       )}
-      <article aria-label="本幕叙事" className="flex flex-col gap-2">
+      <article
+        aria-label="本幕叙事"
+        className={cn('flex flex-col gap-2', compact && 'pt-4 pb-1')}
+      >
         {prose.split(/\r?\n\s*\r?\n/u).map((paragraph, i) => (
           <p
             key={i}
@@ -489,13 +492,13 @@ export const StorySceneSheet = ({
                   data-story-field-alias={timingField ? 'asOf' : undefined}
                   tabIndex={-1}
                   aria-current={timeSelected || undefined}
-                  className="ms-auto text-muted-foreground tabular-nums"
+                  className="basis-full text-end text-muted-foreground tabular-nums"
                 >
                   {onSelectField ? (
                     <Button
                       size="xs"
                       variant="ghost"
-                      className="h-auto px-1 whitespace-normal"
+                      className="h-auto min-h-0 px-1 whitespace-normal"
                       title={timingField?.label}
                       aria-label={
                         timingField

@@ -276,7 +276,7 @@ export function StepEngineeringXRay({
       className={cn(
         'text-xs',
         inLens
-          ? 'flex h-full min-w-0 flex-col overflow-hidden'
+          ? 'flex min-h-36 min-w-0 flex-1 flex-col'
           : 'mx-2.5 mb-2 rounded-md border border-border bg-muted/50 p-2',
       )}
     >

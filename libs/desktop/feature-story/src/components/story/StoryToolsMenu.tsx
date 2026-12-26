@@ -86,7 +86,7 @@ export function StoryToolsMenu({
         align="end"
         sideOffset={4}
         collisionPadding={8}
-        className="max-h-(--radix-dropdown-menu-content-available-height) w-[312px] max-w-[min(calc(100dvw-16px),var(--radix-dropdown-menu-content-available-width))] overscroll-contain rounded-[10px]"
+        className="max-h-(--radix-dropdown-menu-content-available-height) w-[312px] max-w-[min(calc(100dvw-16px),var(--radix-dropdown-menu-content-available-width))] overscroll-contain"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           if (

@@ -110,7 +110,7 @@ type Disclosure = { expanded: boolean };
 const noResults: readonly StorySearchResult[] = [];
 
 const rowClass =
-  'w-full rounded-md px-2 py-1.5 text-start text-xs transition-[background-color,color] duration-(--duration-state) ease-(--ease-state) hover:bg-muted focus-visible:transition-none focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary';
+  'w-full rounded-control px-2 py-1.5 text-start text-xs transition-[background-color,color] duration-(--duration-state) ease-(--ease-state) hover:bg-muted focus-visible:transition-none focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary';
 const chevronClass =
   'size-3 shrink-0 motion-safe:transition-[rotate] duration-(--duration-disclosure) ease-(--ease-enter)';
 const selectionClass =
@@ -798,7 +798,7 @@ export function FlowNavigatorRail({
       aria-label="业务流"
       className="flex h-full w-full min-w-0 flex-col border-r border-border bg-surface"
     >
-      <div className="flex h-[52px] shrink-0 items-center justify-between gap-1 px-5">
+      <div className="flex h-[52px] shrink-0 items-center justify-between gap-1 px-4">
         <h2 className="min-w-0 truncate text-sm font-semibold">流程导航</h2>
         <div className="flex shrink-0 items-center gap-1">
           <Button
@@ -823,7 +823,7 @@ export function FlowNavigatorRail({
       </div>
       <div
         data-no-motion=""
-        className="grid shrink-0 gap-3 border-b border-border px-3.5 pt-0.5 pb-3.5"
+        className="grid shrink-0 gap-2 border-b border-border px-4 pb-3"
       >
         <div className="relative">
           <Search
