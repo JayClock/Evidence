@@ -1,7 +1,7 @@
+import { classifyKeyDataSource } from '../keyData/keyDataSource.js';
 import { compileCelExpression } from '@evidence/cel';
 import { ParseError, type ASTNode } from '@evidence/cel/ast';
 import {
-  classifyKeyDataSource,
   compactCanonicalJson,
   isAttributeSourceReference,
   type AttributeAST,

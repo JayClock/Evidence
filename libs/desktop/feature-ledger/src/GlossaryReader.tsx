@@ -26,12 +26,9 @@ import {
   type GlossaryRoute,
   type GlossaryRule,
   type SemanticTerm as TermRef,
-} from '@evidence/model-core';
-import {
-  entityKindLabel,
   KEY_DATA_SOURCE_LABELS,
-  type RuleTrigger,
-} from '@evidence/schema';
+} from '@evidence/model-core';
+import { entityKindLabel, type RuleTrigger } from '@evidence/schema';
 import { GlossaryComparison } from './GlossaryComparison';
 import { GlossaryDependencies } from './GlossaryDependencies';
 import {

@@ -1,3 +1,4 @@
+import type { KeyDataSourceKind } from '../keyData/keyDataSource.js';
 import {
   isRecord,
   type AggregateStory,
@@ -7,7 +8,6 @@ import {
   type DomainModelDocument,
   type DomainStoryAST,
   type EntityAST,
-  type KeyDataSourceKind,
   type RelationshipAST,
   type RuleAST,
 } from '@evidence/schema';

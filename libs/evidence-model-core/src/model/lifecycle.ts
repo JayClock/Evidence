@@ -1,12 +1,12 @@
 import {
   EVIDENCE_KIND_DEFINITIONS,
+  vocabularyIds,
   type ContextEntityAST,
   type EntityAST,
   type EvidenceEntityAST,
   type EvidenceKind,
   type EvidenceStage,
-} from '../model/entity.js';
-import { vocabularyIds } from '../primitives/vocabulary.js';
+} from '@evidence/schema';
 
 /**
  * The four lifecycle stages in 履约建模法.
@@ -59,20 +59,8 @@ export type LifecycleStage = keyof typeof LIFECYCLE_STAGE_DEFINITIONS;
 
 export const LIFECYCLE_STAGES = vocabularyIds(LIFECYCLE_STAGE_DEFINITIONS);
 
-/**
- * Evidence kinds that pin a Context to one moment.
- *
- * `other_evidence` is deliberately absent: a receipt, a delivery note or an
- * invoice may accompany any stage, so it inherits its Context's lane instead of
- * claiming one of its own.
- */
-const EVIDENCE_STAGE: Partial<Record<EvidenceKind, LifecycleStage>> = {
-  rfp: 'rfp',
-  proposal: 'proposal',
-  contract: 'contract',
-  fulfillment_request: 'fulfillment',
-  fulfillment_confirmation: 'fulfillment',
-};
+const stageOfKind = (kind: EvidenceKind): LifecycleStage | null =>
+  kind === 'other_evidence' ? null : EVIDENCE_KIND_DEFINITIONS[kind].stage;
 
 /** Position of a stage in the reading order; used to compare two stages. */
 export const lifecycleStageRank = (stage: LifecycleStage): number =>
@@ -104,7 +92,7 @@ export const furthestLifecycleStage = (
  * does `other_evidence`.
  */
 export const lifecycleStageOf = (entity: EntityAST): LifecycleStage | null =>
-  entity.category === 'evidence' ? (EVIDENCE_STAGE[entity.kind] ?? null) : null;
+  entity.category === 'evidence' ? stageOfKind(entity.kind) : null;
 
 /**
  * Stage a Context is drawn in.
@@ -133,7 +121,7 @@ export const lifecycleStageOfContext = (
       continue;
     }
 
-    stage = furthestLifecycleStage(stage, EVIDENCE_STAGE[member.kind] ?? null);
+    stage = furthestLifecycleStage(stage, stageOfKind(member.kind));
   }
 
   return stage ?? 'rfp';

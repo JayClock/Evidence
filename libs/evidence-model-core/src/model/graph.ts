@@ -1,3 +1,4 @@
+import { evidenceStageOf } from './lifecycle.js';
 import {
   ownerContextOf,
   groupDefinedBy,
@@ -13,7 +14,6 @@ import {
   type RoleEntityAST,
   type RuleAST,
   type TerminalRemedyKind,
-  evidenceStageOf,
   findAttribute,
   channelEntryHost,
   channelSubjectInputs,

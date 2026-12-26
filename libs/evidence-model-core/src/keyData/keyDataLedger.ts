@@ -1,13 +1,15 @@
 import {
+  type KeyDataSourceKind,
+  classifyKeyDataSource,
+  isKeyDataDecisionOwed,
+} from './keyDataSource.js';
+import {
   ownerContextOf,
   isContextEntity,
   type DomainModelDocument,
-  type KeyDataSourceKind,
   type RuleBinding,
   type ValueType,
-  classifyKeyDataSource,
   isAttributeSourceReference,
-  isKeyDataDecisionOwed,
 } from '@evidence/schema';
 import { inspectAttributeSources } from './attributeSources.js';
 import type { ModelAdvisory } from '../validation/lintRules.js';

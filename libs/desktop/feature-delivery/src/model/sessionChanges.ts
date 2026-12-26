@@ -2,8 +2,9 @@ import {
   indexStoryEntitySteps,
   uniqueMatch,
   type ModelDiff,
+  KEY_DATA_SOURCE_LABELS,
 } from '@evidence/model-core';
-import { groupDefinedBy, KEY_DATA_SOURCE_LABELS } from '@evidence/schema';
+import { groupDefinedBy } from '@evidence/schema';
 import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
 
 interface Difference {

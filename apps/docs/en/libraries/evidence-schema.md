@@ -128,8 +128,7 @@ All symbols below are exported from the root entrypoint `@evidence/schema`:
 
 Every query is side-effect-free so the canvas, inspector, ledger, and gate sensors stay consistent:
 
-- **Lifecycle Derivation**: `LIFECYCLE_STAGES`, `lifecycleStageOf(entity)`, `evidenceStageOf(entity, context, options)`.
-- **Key Data Provenance Classification**: `classifyKeyDataSource(entity, attribute, entities?)`, `isKeyDataDecisionOwed(kind)`, `KEY_DATA_SOURCE_LABELS` (uses the owning entity and reference target to infer ledger categories such as `derived`, `capability-output`, `contract-term`, `domain-source`, `negotiation-source`, `preceding-evidence`, `result-fact`, `request-input`, and `needs-decision`).
+- Import lifecycle queries (`lifecycleStageOf`, `evidenceStageOf`, `LIFECYCLE_STAGES`) and key data classification (`classifyKeyDataSource`, `isKeyDataDecisionOwed`, `KEY_DATA_SOURCE_LABELS`) from `@evidence/model-core`.
 - **Domain Hierarchy & Story Lineage**: `domainHierarchy(doc, domainContext)`, `isDomainParticipant`, `storyLineageSteps`, `storyLineageFixtures`, `canonicalStepRef`, `listStoryWorkObjects`.
 
 ### 3.3 Entity Guards & Time Primitives

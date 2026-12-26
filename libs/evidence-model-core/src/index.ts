@@ -1,4 +1,15 @@
 export {
+  LIFECYCLE_STAGES,
+  evidenceStageOf,
+  lifecycleStageOf,
+} from './model/lifecycle.js';
+export {
+  KEY_DATA_SOURCE_LABELS,
+  classifyKeyDataSource,
+  isKeyDataDecisionOwed,
+  type KeyDataSourceKind,
+} from './keyData/keyDataSource.js';
+export {
   rawSegmentOf,
   pluralSegmentOf,
   aggregateCollectionName,

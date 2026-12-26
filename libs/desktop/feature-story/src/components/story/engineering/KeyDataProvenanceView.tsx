@@ -1,10 +1,10 @@
 import { Badge } from '@evidence/desktop-ui-kit';
+import { type AttributeAST, type EntityAST } from '@evidence/schema';
 import {
+  type DomainGraph,
+  type KeyDataEntry,
   KEY_DATA_SOURCE_LABELS,
-  type AttributeAST,
-  type EntityAST,
-} from '@evidence/schema';
-import type { DomainGraph, KeyDataEntry } from '@evidence/model-core';
+} from '@evidence/model-core';
 
 interface KeyDataProvenanceViewProps {
   entity: EntityAST;

@@ -5,7 +5,7 @@ import {
 } from '../../tests/support/fixtures.js';
 import {
   entityPlacementIssues,
-  LIFECYCLE_STAGES,
+  EvidenceStageSchema,
   strictValidateDomainModel,
   type EntityPlacementIssue,
   type EvidenceEntityAST,
@@ -97,7 +97,7 @@ it.each([
         ({ objectId, path }) =>
           objectId === evidence.id && path.endsWith('.stage'),
       );
-    for (const stage of LIFECYCLE_STAGES) {
+    for (const stage of EvidenceStageSchema.options) {
       evidence.stage = stage;
       const issues = entityPlacementIssues(document, evidence);
       const validated = stageIssues();

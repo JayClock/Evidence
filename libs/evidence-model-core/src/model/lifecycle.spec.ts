@@ -6,7 +6,7 @@ import {
   type ContextEntityAST,
   type EntityAST,
   type EvidenceEntityAST,
-} from '../model/entity.js';
+} from '@evidence/schema';
 import {
   LIFECYCLE_STAGES,
   evidenceStageOf,

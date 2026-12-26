@@ -1,9 +1,9 @@
 import {
   isContractEntity,
+  isDomainParticipant,
   type AttributeAST,
   type EntityAST,
-} from '../model/entity.js';
-import { isDomainParticipant } from './domainParticipant.js';
+} from '@evidence/schema';
 
 /**
  * How the value of one key data item is established.

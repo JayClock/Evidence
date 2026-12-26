@@ -128,8 +128,7 @@ FM 的静态校验直接编码了履约建模法的业务不变量。下面 6 �
 
 所有查询均为无副作用纯函数，保证画布、侧边栏、台账与门禁传感器口径一致：
 
-- **生命周期推导**：`LIFECYCLE_STAGES`、`lifecycleStageOf(entity)`、`evidenceStageOf(entity, context, options)`。
-- **关键数据来源分类**：`classifyKeyDataSource(entity, attribute, entities?)`、`isKeyDataDecisionOwed(kind)`、`KEY_DATA_SOURCE_LABELS`（按宿主与引用目标推断台账分类，如 `derived`、`capability-output`、`contract-term`、`domain-source`、`negotiation-source`、`preceding-evidence`、`result-fact`、`request-input` 与 `needs-decision`）。
+- 从 `@evidence/model-core` 导入生命周期查询 `lifecycleStageOf`、`evidenceStageOf`、`LIFECYCLE_STAGES` 和关键数据分类 `classifyKeyDataSource`、`isKeyDataDecisionOwed`、`KEY_DATA_SOURCE_LABELS`。
 - **领域聚合与故事血缘**：`domainHierarchy(doc, domainContext)`、`isDomainParticipant`、`storyLineageSteps`、`storyLineageFixtures`、`canonicalStepRef`、`listStoryWorkObjects`。
 
 ### 3.3 实体类型守卫与时间原语

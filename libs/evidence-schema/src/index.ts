@@ -1,6 +1,10 @@
 // L0 Primitives
 export { digestBytes, digestCanonicalJson } from './primitives/digest.js';
-export { compareText, groupDefinedBy } from './primitives/vocabulary.js';
+export {
+  compareText,
+  groupDefinedBy,
+  vocabularyIds,
+} from './primitives/vocabulary.js';
 export {
   AttributeNameSchema,
   ATTRIBUTE_NAME_PATTERN,
@@ -102,6 +106,7 @@ export {
   type EntityCreation,
   type EntityId,
   type EntityKey,
+  EVIDENCE_KIND_DEFINITIONS,
   EVIDENCE_KINDS,
   EVIDENCE_KIND_LABELS,
   EVIDENCE_TIME_ATTRIBUTES,
@@ -188,17 +193,6 @@ export * from './model/capability.js';
 
 // L2 Domain Queries
 export { createReadStoryResolver } from './queries/readStorySources.js';
-export {
-  LIFECYCLE_STAGES,
-  evidenceStageOf,
-  lifecycleStageOf,
-} from './queries/lifecycle.js';
-export {
-  KEY_DATA_SOURCE_LABELS,
-  classifyKeyDataSource,
-  isKeyDataDecisionOwed,
-  type KeyDataSourceKind,
-} from './queries/keyDataSource.js';
 export {
   domainHierarchy,
   indexAggregateOwnerParties,
