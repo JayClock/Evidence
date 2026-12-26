@@ -271,7 +271,7 @@ it('confirms only from the settled reply with an idle, empty composer and copies
   const view = (overrides?: Partial<ComponentProps<typeof AgentComposer>>) =>
     sketch(false, vi.fn(), {
       agent,
-      guided: { proposal, onConfirm },
+      guided: { proposal, onConfirm, onDecline: vi.fn() },
       initialPrompt: undefined,
       threadOpen: true,
       renderDock: (_, content, { modeling }) => (
@@ -305,11 +305,12 @@ it('confirms only from the settled reply with an idle, empty composer and copies
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith('我建议按批次验收。'),
     );
-    const details = within(answer).getByText('查看变更');
+    expect(within(answer).getByText('需要确认 · 尚未修改')).toBeVisible();
+    expect(
+      within(answer).getByRole('button', { name: '保留原约定' }),
+    ).toBeEnabled();
     const change = within(answer).getByText(proposal.changes[0]);
     expect(change).toBeVisible();
-    expect(within(answer).getByText(/仅涉及收货环节/)).not.toBeVisible();
-    fireEvent.click(details);
     expect(within(answer).getByText(/仅涉及收货环节/)).toBeVisible();
     expect(within(answer).getByText(/仅涉及收货环节/).textContent).toContain(
       proposal.impact,
@@ -368,7 +369,11 @@ it.each([
         agent: guidedAgent(running),
         initialPrompt: undefined,
         threadOpen: true,
-        guided: { onConfirm, proposal: running ? undefined : proposal },
+        guided: {
+          onConfirm,
+          onDecline: vi.fn(),
+          proposal: running ? undefined : proposal,
+        },
       });
     const { container, rerender } = render(view(true));
     const viewport = container.querySelector<HTMLElement>(
@@ -377,7 +382,7 @@ it.each([
     Object.defineProperties(viewport, {
       clientHeight: { value: 200 },
       scrollHeight: {
-        get: () => (viewport.querySelector('summary') ? 360 : 300),
+        get: () => (viewport.textContent?.includes('尚未修改') ? 360 : 300),
       },
       scrollTo: {
         value: ({ top }: ScrollToOptions) => {

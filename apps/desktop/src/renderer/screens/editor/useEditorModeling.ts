@@ -551,7 +551,6 @@ export const useEditorModeling = (
       intent: CanvasAiIntent,
       phase: Exclude<GuidedModelingPhase, 'start'>,
       composerScope?: string,
-      discussionContext = '',
     ) => {
       const { focus } = intent;
       if (focus.kind === 'what_if') return false;
@@ -568,7 +567,7 @@ export const useEditorModeling = (
           : { ...focus, guidedModeling: phase };
       const sent = await dispatchIntent(
         { ...intent, focus: guidedFocus },
-        phase === 'discuss' ? discussionContext : '',
+        '',
         composerScope,
         { revision: state.persistenceRevision },
       );

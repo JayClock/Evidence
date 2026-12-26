@@ -56,6 +56,7 @@ export const EditorAiComposer = ({
   review,
   triage,
   inbox,
+  receiptStatus,
   onOpenReview,
   locateReviewSource,
   navigation,
@@ -71,6 +72,7 @@ export const EditorAiComposer = ({
   review: EditorReview;
   triage?: readonly TriageItem[];
   inbox: readonly TriageItem[];
+  receiptStatus: { save: string; check: string };
   onOpenReview: (item: TriageItem) => boolean;
   locateReviewSource: (source: ReviewSource) => void;
   navigation: CanvasNavigation;
@@ -296,9 +298,42 @@ export const EditorAiComposer = ({
       }
     : undefined;
   const selecting = useRef(false);
-  const proposal = guided
-    ? getGuidedProposal(agent, revision, conversationDraftScope)
-    : undefined;
+  const [declined, setDeclined] = useState<string>();
+  const pendingProposal =
+    canChooseMode && !readOnlyMode && !storyCommentDraft
+      ? getGuidedProposal(agent, revision, conversationDraftScope)
+      : undefined;
+  const proposal =
+    pendingProposal?.messageId !== declined ? pendingProposal : undefined;
+  const latest = checkpoints.canRevert ? checkpoints.latest : undefined;
+  const receiptSource = useMemo(() => {
+    if (!latest) return;
+    const ids = new Set(latest.changes.affectedIds);
+    const stories = new Set([
+      ...latest.changes.addedStoryIds,
+      ...latest.changes.modifiedStoryIds,
+    ]);
+    let fallback;
+    for (const flow of state.flows) {
+      for (const step of flow.steps) {
+        if (!step.entityId) continue;
+        if (ids.has(step.entityId))
+          return { flowId: flow.flowId, stepKey: step.ref };
+        if (!fallback && stories.has(step.storyId))
+          fallback = { flowId: flow.flowId, stepKey: step.ref };
+      }
+    }
+    return fallback;
+  }, [latest, state.flows]);
+  const reviewItem =
+    latest &&
+    (inbox.find((item) =>
+      item.kind === 'assumption'
+        ? latest.changes.assumptionDelta.some(({ id }) => id === item.id)
+        : !latest.beforeDocument.disputes?.some(({ id }) => id === item.id),
+    ) ??
+      inbox.find((item) => item.flowId === receiptSource?.flowId) ??
+      inbox[0]);
   const confirmProposal = async (prompt: string) => {
     if (!proposal || !current() || selecting.current) return false;
     selecting.current = true;
@@ -426,6 +461,27 @@ export const EditorAiComposer = ({
   return (
     <AgentComposer
       agent={agent}
+      receipt={
+        latest && {
+          ...receiptStatus,
+          pending: inbox.length,
+          review: reviewItem && {
+            label: reviewItem.title,
+            open: () => {
+              if (current() && onOpenReview(reviewItem)) closeCanvasAi(false);
+            },
+          },
+          locate:
+            receiptSource &&
+            (() => {
+              if (
+                playback.locate({ ...receiptSource, source: 'receipt' }, false)
+              )
+                closeCanvasAi(false);
+              else toast.info('凭证已变化，请从故事导航重新选择。');
+            }),
+        }
+      }
       modelingContext={
         glossary
           ? undefined
@@ -492,8 +548,12 @@ export const EditorAiComposer = ({
       readOnlyMode={readOnlyMode}
       readOnlyStoryScope={readOnlyStory ? scope : undefined}
       guided={
-        guided
-          ? { proposal, onConfirm: (prompt) => void confirmProposal(prompt) }
+        guided || proposal
+          ? {
+              proposal,
+              onConfirm: (prompt) => void confirmProposal(prompt),
+              onDecline: setDeclined,
+            }
           : undefined
       }
       mode={
@@ -592,24 +652,23 @@ export const EditorAiComposer = ({
       }
       dispatchIntent={(intent) => {
         if (glossary) return Promise.resolve(false);
-        if (guided) {
+        const route =
+          canChooseMode && !readOnlyMode && !storyCommentDraft && intent.prompt
+            ? guidedIntent(intent.prompt)
+            : undefined;
+        if (route) {
           if (!current() || !intent.prompt) return Promise.resolve(false);
-          const { phase, confirmation } = guidedIntent(intent.prompt, proposal);
-          if (confirmation) return confirmProposal(confirmation);
+          const phase =
+            route === 'review' || route === 'discuss'
+              ? 'discuss'
+              : guided
+                ? route
+                : 'handover';
           if (intent.prompt.trim() === draftRequest) {
             toast.info('请补充要起草的业务范围。');
             return Promise.resolve(false);
           }
-          const pending =
-            proposal && phase === 'discuss'
-              ? `上一轮待核对的建议（仅供讨论，尚未授权）：${JSON.stringify({ changes: proposal.changes, impact: proposal.impact })}\n本轮原话：`
-              : '';
-          return modeling.submitGuided(
-            intent,
-            phase,
-            conversationDraftScope,
-            pending,
-          );
+          return modeling.submitGuided(intent, phase, conversationDraftScope);
         }
         const draft =
           composerDraft?.intent && activeFocus === composerDraft.focus

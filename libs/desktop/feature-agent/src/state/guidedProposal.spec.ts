@@ -64,7 +64,16 @@ it.each([
   ).toBeUndefined();
 });
 
-it.each(['start', 'write', 'handover'] as const)(
+it.each(['write', 'handover'] as const)(
+  'allows an unchanged %s turn to report protected changes',
+  (guidedModeling) => {
+    const agent = history(block, undefined, { kind: 'canvas', guidedModeling });
+    expect(getGuidedProposal(agent, revision, scope)?.impact).toBe(impact);
+    expect(getGuidedProposal(agent, revision + 1, scope)).toBeUndefined();
+  },
+);
+
+it.each(['start'] as const)(
   'does not offer a proposal for a %s reply',
   (guidedModeling) => {
     expect(

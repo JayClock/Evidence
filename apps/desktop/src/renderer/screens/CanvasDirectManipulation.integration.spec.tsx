@@ -95,7 +95,7 @@ describe('direct manipulation in the desktop editor', () => {
     const review = await screen.findByRole('region', { name: '本轮模型修改' });
     expect(api.calls.persistence).toHaveLength(1);
     expect(
-      within(review).getByText('技术变更明细').closest('details'),
+      within(review).getByText('查看变更').closest('details'),
     ).not.toHaveAttribute('open');
     expect(
       within(review).getByRole('button', { name: '撤回本轮' }),
@@ -552,7 +552,7 @@ describe('direct manipulation in the desktop editor', () => {
     expect(api.calls.persistence.at(-1)?.document).toEqual(updated);
     expect(viewport?.querySelector('[data-chain-status]')).toBeNull();
     await act(async () => finish());
-    expect(within(summaryBar).getByText('技术变更明细')).toBeVisible();
+    expect(within(summaryBar).getByText('查看变更')).toBeVisible();
     expect(api.calls.persistence).toHaveLength(3);
     expect(undo).toBeEnabled();
     fireEvent.click(undo);
@@ -608,9 +608,15 @@ describe('direct manipulation in the desktop editor', () => {
     );
     fireEvent.click(form.getByRole('button', { name: '发送建模请求' }));
     await waitFor(() =>
-      expect(api.calls.prompt.map((turn) => turn.focus)).toEqual(
-        Array(2).fill({ kind: 'relationship', edgeId, inquiry: 'trace' }),
-      ),
+      expect(api.calls.prompt.map((turn) => turn.focus)).toEqual([
+        { kind: 'relationship', edgeId, inquiry: 'trace' },
+        {
+          kind: 'relationship',
+          edgeId,
+          inquiry: 'trace',
+          guidedModeling: 'discuss',
+        },
+      ]),
     );
     fireEvent.click(
       screen.getByRole('button', { name: '交付请求（履约请求）' }),

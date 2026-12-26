@@ -90,7 +90,11 @@ export function getGuidedProposal(
   if (
     !focus ||
     focus.kind === 'what_if' ||
-    focus.guidedModeling !== 'discuss' ||
+    (focus.guidedModeling !== 'discuss' &&
+      focus.guidedModeling !== 'write' &&
+      focus.guidedModeling !== 'handover') ||
+    (typeof prompt.content === 'string' &&
+      prompt.content.startsWith('确认并更新：')) ||
     meta?.revision !== revision ||
     meta.composerScope !== composerScope ||
     meta.notStarted

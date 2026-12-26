@@ -121,6 +121,15 @@ import { domainStorySources } from './editor/domainStorySources';
 import { WorkbenchShortcutHelp } from './editor/WorkbenchShortcutHelp';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const receiptSaveLabels = {
+  queued: '未保存',
+  writing: '正在保存…',
+  persisted: '已保存',
+  failed: '保存失败',
+  conflict: '文件已在外部更新',
+  unknown: 'CLI 连接中断',
+};
+
 export const EditorScreen = ({ rootPath }: { rootPath: string }) => {
   const [queryClient] = useState(() => new QueryClient());
   return (
@@ -987,6 +996,22 @@ const EditorWorkspace = ({
     sensors.report?.passed === true &&
     artifacts?.delivery.kind !== 'running' &&
     artifacts?.acceptance.kind !== 'running';
+  let receiptCheckStatus = '待检查';
+  if (!externalConflict && state.runtimeConnected) {
+    if (sensors.loading) receiptCheckStatus = '检查中…';
+    else if (sensors.error !== null) receiptCheckStatus = '检查失败';
+    else if (sensors.report) {
+      const blockingChecks =
+        sensors.issues?.reduce(
+          (count, issue) => count + Number(issue.severity === 'block'),
+          0,
+        ) ?? sensors.report.blockCount;
+      if (blockingChecks > 0) receiptCheckStatus = `${blockingChecks} 项阻塞`;
+      else if (!sensors.report.passed) receiptCheckStatus = '发现阻塞';
+      else if (diagnosticsComplete) receiptCheckStatus = '未发现阻塞';
+      else receiptCheckStatus = '检查未完成';
+    }
+  }
   const checkAgain = () => {
     if (checking || !state.runtimeConnected) return;
     void sensors.refresh();
@@ -2057,6 +2082,10 @@ ${intent.prompt}`,
                 review={review}
                 triage={storyTriage}
                 inbox={inbox}
+                receiptStatus={{
+                  save: receiptSaveLabels[persistence.kind],
+                  check: receiptCheckStatus,
+                }}
                 onOpenReview={openTriageItem}
                 locateReviewSource={locateReviewSource}
                 navigation={navigation}

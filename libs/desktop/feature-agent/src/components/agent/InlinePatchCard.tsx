@@ -1,6 +1,6 @@
+import { useMemo } from 'react';
 import { RotateCcw, X } from 'lucide-react';
 import {
-  Badge,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +11,7 @@ import {
   modelOperatorLabel,
   type TurnCheckpoint,
 } from '@evidence/model-session/view';
+import { equalJsonData } from '@evidence/schema';
 import { checkpointFlowId } from '../../state/useTurnCheckpoints';
 
 export interface InlinePatchCardProps {
@@ -19,10 +20,110 @@ export interface InlinePatchCardProps {
   busy?: boolean;
   compact?: boolean;
   canRevert: boolean;
+  receipt?: {
+    save: string;
+    check: string;
+    pending: number;
+    review?: { label: string; open: () => void };
+    locate?: () => void;
+  };
   onOpenStory?: (flowId: string) => void;
   onRevert: () => void;
   onDismiss?: () => void;
   onRestore: (turnId: string) => void;
+}
+
+type NamedModelObject = { id: string } & (
+  | { label: string }
+  | { title: string }
+  | { summary: string }
+);
+
+const objectLabel = (object: NamedModelObject) =>
+  'label' in object
+    ? object.label
+    : 'title' in object
+      ? object.title
+      : object.summary;
+
+function checkpointDiff({
+  beforeDocument,
+  afterDocument,
+  changes,
+}: TurnCheckpoint) {
+  const affected = new Set(changes.affectedIds);
+  const index = (document: TurnCheckpoint['beforeDocument']) => {
+    const objects = new Map<string, NamedModelObject>();
+    for (const items of [
+      document.journeys,
+      document.stories,
+      document.readStories,
+      document.domainStories ?? [],
+      document.entities,
+      document.relationships,
+      document.rules,
+      document.assumptions ?? [],
+      document.disputes ?? [],
+    ]) {
+      for (const item of items) {
+        if (affected.has(item.id)) objects.set(item.id, item);
+      }
+    }
+    return objects;
+  };
+  const before = index(beforeDocument);
+  const after = index(afterDocument);
+  const rows: {
+    key: string;
+    label: string;
+    previousLabel?: string;
+    action: '新增' | '修改' | '移除';
+  }[] = [];
+
+  for (const [id, current] of after) {
+    const previous = before.get(id);
+    if (equalJsonData(previous, current)) continue;
+    const label = objectLabel(current);
+    const previousLabel = previous && objectLabel(previous);
+    rows.push({
+      key: `object:${id}`,
+      label,
+      action: previous ? '修改' : '新增',
+      previousLabel: previousLabel !== label ? previousLabel : undefined,
+    });
+  }
+  for (const [id, previous] of before) {
+    if (!after.has(id)) {
+      rows.push({
+        key: `object:${id}`,
+        label: objectLabel(previous),
+        action: '移除',
+      });
+    }
+  }
+  if (!equalJsonData(beforeDocument.manifest, afterDocument.manifest)) {
+    const previousLabel = beforeDocument.manifest.name;
+    const label = afterDocument.manifest.name;
+    rows.push({
+      key: 'manifest',
+      label,
+      action: '修改',
+      previousLabel: previousLabel !== label ? previousLabel : undefined,
+    });
+  }
+  if (beforeDocument.readme !== afterDocument.readme) {
+    rows.push({
+      key: 'readme',
+      label: '模型说明',
+      action:
+        beforeDocument.readme === undefined
+          ? '新增'
+          : afterDocument.readme === undefined
+            ? '移除'
+            : '修改',
+    });
+  }
+  return rows;
 }
 
 export const InlinePatchCard = ({
@@ -31,52 +132,57 @@ export const InlinePatchCard = ({
   busy,
   compact = false,
   canRevert,
+  receipt,
   onOpenStory,
   onRevert,
   onDismiss,
   onRestore,
 }: InlinePatchCardProps) => {
-  const {
-    addedStoryIds,
-    modifiedStoryIds,
-    addedJourneyIds,
-    modifiedJourneyIds,
-    affectedIds,
-    assumptionDelta,
-  } = checkpoint.changes;
-  const flowId = checkpointFlowId(checkpoint);
-  const changedIds = new Set([
-    ...addedStoryIds,
-    ...modifiedStoryIds,
-    ...addedJourneyIds,
-    ...modifiedJourneyIds,
-  ]);
-  const titles = [
-    ...checkpoint.afterDocument.journeys,
-    ...checkpoint.afterDocument.stories,
-  ]
-    .filter(({ id }) => changedIds.has(id))
-    .map(({ title }) => `《${title}》`);
-  const objects = (document: TurnCheckpoint['beforeDocument']) => [
-    ...document.entities,
-    ...document.relationships,
-    ...document.rules,
-  ];
-  const before = new Map(
-    objects(checkpoint.beforeDocument).map(({ id, label }) => [id, label]),
-  );
-  const after = new Map(
-    objects(checkpoint.afterDocument).map(({ id, label }) => [id, label]),
-  );
+  const { rows, title, flowId } = useMemo(() => {
+    const rows = checkpointDiff(checkpoint);
+    const names = rows
+      .slice(0, 3)
+      .map(({ label }) => label)
+      .join('、');
+    return {
+      rows,
+      title: names
+        ? names + (rows.length > 3 ? ` 等 ${rows.length} 项` : '')
+        : checkpoint.summary,
+      flowId: checkpointFlowId(checkpoint),
+    };
+  }, [checkpoint]);
+  const review = receipt && receipt.pending > 0 ? receipt.review : undefined;
+  const showTransactions = !compact && checkpoint.transactions.length > 0;
   return (
     <section
       aria-label="本轮模型修改"
       className="w-full max-w-3xl space-y-1 text-xs"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="me-auto min-w-0 font-medium">
-          {titles.length ? `已更新 ${titles.join('、')}` : checkpoint.summary}
-        </p>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="me-auto flex min-w-0 grow basis-40 items-baseline gap-1 font-medium">
+          {receipt && (
+            <>
+              <span role="status" className="shrink-0">
+                {receipt.save}
+              </span>
+              <span aria-hidden="true">·</span>
+            </>
+          )}
+          <p title={title} className="truncate">
+            {title}
+          </p>
+        </div>
+        {receipt?.locate && (
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            onClick={receipt.locate}
+          >
+            查看凭证
+          </Button>
+        )}
         {flowId && onOpenStory && (
           <Button
             type="button"
@@ -133,50 +239,53 @@ export const InlinePatchCard = ({
           </Button>
         )}
       </div>
-      {!compact && assumptionDelta.length > 0 && (
-        <ul
-          aria-label="本轮业务假设"
-          className="grid gap-1 text-muted-foreground"
+      {receipt && (
+        <div
+          role="status"
+          className="flex flex-wrap gap-x-3 gap-y-0.5 text-muted-foreground"
         >
-          {assumptionDelta.map(({ id, after, choice }) => (
-            <li key={id}>
-              {after === 'ai_assumed' ? '待拍板' : '口径更新'} · {choice}
-            </li>
-          ))}
-        </ul>
+          <span>静态检查 · {receipt.check}</span>
+          <span>业务审核 · {receipt.pending} 项待核实</span>
+        </div>
       )}
-      {!compact && checkpoint.transactions.length > 0 && (
-        <details className="text-muted-foreground">
-          <summary className="cursor-pointer">技术变更明细</summary>
-          <ul className="mt-1 list-disc pl-5">
-            {checkpoint.transactions.map((transaction, index) => (
-              <li key={index}>
-                {modelOperatorLabel(transaction.operator)} ·{' '}
-                {transaction.rationale}
-              </li>
-            ))}
-          </ul>
-          <ul
-            aria-label="受影响的模型对象"
-            className="mt-2 flex flex-wrap gap-1"
-          >
-            {affectedIds.flatMap((id) => {
-              const label = after.get(id) ?? before.get(id);
-              if (!label) return [];
-              return [
-                <li key={id}>
-                  <Badge
-                    variant="outline"
-                    title={id}
-                    className={!after.has(id) ? 'line-through' : undefined}
-                  >
-                    {!before.has(id) ? '+ ' : !after.has(id) ? '− ' : ''}
-                    {label}
-                  </Badge>
-                </li>,
-              ];
-            })}
-          </ul>
+      {review && (
+        <div className="flex min-w-0 items-center gap-1 rounded bg-muted px-1.5 text-muted-foreground">
+          <p title={review.label} className="min-w-0 truncate">
+            待核实 · {review.label}
+          </p>
+          <Button type="button" size="xs" variant="ghost" onClick={review.open}>
+            去审阅
+          </Button>
+        </div>
+      )}
+      {(rows.length > 0 || showTransactions) && (
+        <details key={checkpoint.turnId} className="text-muted-foreground">
+          <summary className="w-fit cursor-pointer font-medium text-foreground focus-visible:outline-ring">
+            查看变更
+          </summary>
+          {rows.length > 0 && (
+            <ul
+              aria-label="本轮变更的模型对象"
+              className="mt-1 grid gap-0.5 break-words"
+            >
+              {rows.map(({ key, label, previousLabel, action }) => (
+                <li key={key}>
+                  {action} ·{' '}
+                  {previousLabel ? `${previousLabel} → ${label}` : label}
+                </li>
+              ))}
+            </ul>
+          )}
+          {showTransactions && (
+            <ul aria-label="本轮建模操作" className="mt-1 list-disc pl-5">
+              {checkpoint.transactions.map((transaction, index) => (
+                <li key={index}>
+                  {modelOperatorLabel(transaction.operator)} ·{' '}
+                  {transaction.rationale}
+                </li>
+              ))}
+            </ul>
+          )}
         </details>
       )}
     </section>

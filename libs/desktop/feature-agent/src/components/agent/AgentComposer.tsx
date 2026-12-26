@@ -40,7 +40,7 @@ import {
   EvidenceAgentThread,
   type EvidenceAgentThreadProps,
 } from './EvidenceAgentThread';
-import { InlinePatchCard } from './InlinePatchCard';
+import { InlinePatchCard, type InlinePatchCardProps } from './InlinePatchCard';
 import {
   ModelingProgressView,
   type ModelingContext,
@@ -144,6 +144,7 @@ interface AgentComposerProps
       | 'guided'
     > {
   modelingContext?: ModelingContext;
+  receipt?: InlinePatchCardProps['receipt'];
   commandBarRef: RefObject<HTMLDivElement | null>;
   renderDock: (
     id: string,
@@ -159,6 +160,7 @@ interface AgentComposerProps
   sendLabel?: string;
   guided?: {
     onConfirm: (prompt: string) => void;
+    onDecline: (messageId: string) => void;
     proposal?: GuidedProposal;
   };
   mode?: {
@@ -341,14 +343,16 @@ function GuidedProposalFooter({
   proposal,
   disabled,
   onConfirm,
+  onDecline,
 }: {
   proposal: GuidedProposal;
   disabled: boolean;
   onConfirm: () => void;
+  onDecline: () => void;
 }) {
   return (
     <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-xs wrap-anywhere">
-      <p className="font-medium text-muted-foreground">建议更新模型</p>
+      <p className="font-medium text-warning">需要确认 · 尚未修改</p>
       <ul className="list-disc space-y-1 ps-4 text-sm marker:text-primary">
         {proposal.changes.map((change, index) => (
           <li key={index} className="whitespace-pre-wrap">
@@ -356,19 +360,23 @@ function GuidedProposalFooter({
           </li>
         ))}
       </ul>
-      <div className="flex items-start gap-2">
+      <p className="whitespace-pre-wrap text-muted-foreground">
+        <span className="font-medium">影响范围：</span>
+        {proposal.impact}
+      </p>
+      <div className="flex items-center gap-2">
         <Button type="button" size="xs" disabled={disabled} onClick={onConfirm}>
           确认并更新
         </Button>
-        <details className="min-w-0 flex-1">
-          <summary className="w-fit cursor-pointer rounded px-1 py-1 leading-4 text-muted-foreground hover:text-foreground focus-visible:outline-ring">
-            查看变更
-          </summary>
-          <p className="mt-1.5 whitespace-pre-wrap text-muted-foreground">
-            <span className="font-medium">影响范围：</span>
-            {proposal.impact}
-          </p>
-        </details>
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          disabled={disabled}
+          onClick={onDecline}
+        >
+          保留原约定
+        </Button>
       </div>
     </div>
   );
@@ -519,7 +527,7 @@ function ScopedAgentComposer(
   const overLimit =
     characterLimit !== undefined && characterCount > characterLimit;
   // Keep the viewport mounted so collapse preserves scroll and follow state.
-  const guidedMode = !!guided;
+  const guidedMode = !!guided && !props.mode;
   const offsets = useRef(
     new Map<
       string | undefined,
@@ -678,6 +686,10 @@ function ScopedAgentComposer(
                             status?.type === 'complete' && (
                               <GuidedProposalFooter
                                 proposal={proposal}
+                                onDecline={() => {
+                                  guided.onDecline(id);
+                                  focusComposer();
+                                }}
                                 disabled={
                                   !!text ||
                                   composing ||
@@ -838,6 +850,7 @@ function ScopedAgentComposer(
               >
                 <InlinePatchCard
                   checkpoint={patch}
+                  receipt={props.receipt}
                   history={checkpoints.history}
                   busy={modelActionsBlocked}
                   canRevert={checkpoints.canRevert}

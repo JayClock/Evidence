@@ -753,7 +753,7 @@ describe('Editor modeling and patch review', () => {
     },
   );
 
-  it('confirms only the current guided suggestion, then hands off a named scope from the menu', async () => {
+  it('saves guided facts, protects sensitive changes, and hands off a named scope', async () => {
     const source = '客户付款，合作方按月收取服务佣金。';
     const api = installDesktopApi({
       openResult: {
@@ -768,14 +768,34 @@ describe('Editor modeling and patch review', () => {
     const submit = api.agent.prompt;
     api.agent.prompt = async (input) => {
       const result = await submit(input);
-      const fact = input.text.includes('改口')
-        ? '付款期限为两天'
-        : '付款期限为一天';
-      const text =
-        input.focus?.kind === 'canvas' &&
-        input.focus.guidedModeling === 'discuss'
-          ? `我理解了。\n\`\`\`evidence-guidance\n${JSON.stringify({ changes: [fact], impact: '只影响付款期限' })}\n\`\`\``
-          : '下一笔款项呢？';
+      if (input.text === '客户收到通知后一天内付款。') {
+        api.agentMock.commitPatch(
+          commandPatch(api.agentMock.liveModel()!.document, {
+            operator: 'grow_contract',
+            input: {
+              contracts: [
+                {
+                  key: 'context.subscription',
+                  name: 'Subscription',
+                  label: '专栏订阅',
+                  roles: [
+                    { key: 'context.subscription.reader', label: '读者' },
+                    { key: 'context.subscription.platform', label: '平台' },
+                  ],
+                  contractEvidence: {
+                    key: 'context.subscription.order',
+                    name: 'Order',
+                    label: '订阅订单',
+                  },
+                },
+              ],
+            },
+          }),
+        );
+      }
+      const text = input.text.includes('已核实的付款期限')
+        ? `改动会影响逾期判断。\n\`\`\`evidence-guidance\n${JSON.stringify({ changes: ['付款期限从一天改为两天'], impact: '第二天付款仍算按时' })}\n\`\`\``
+        : '下一笔款项呢？';
       return {
         ...result,
         events: [
@@ -818,22 +838,33 @@ describe('Editor modeling and patch review', () => {
       composer.queryByRole('radiogroup', { name: '引导式建模操作' }),
     ).toBeNull();
     await send('客户收到通知后一天内付款。', '发送引导消息', 2);
-    expect(await composer.findByText('付款期限为一天')).toBeVisible();
-    await send('我改口，实际是两天。', '发送引导消息', 3);
-    expect(await composer.findByText('付款期限为两天')).toBeVisible();
-    expect(composer.queryByText('付款期限为一天')).toBeNull();
-    expect(api.calls.prompt[2]?.text).toContain('付款期限为一天');
-    fireEvent.click(composer.getByText('查看变更'));
-    expect(composer.getByText(/只影响付款期限/)).toBeVisible();
-    fireEvent.click(composer.getByRole('button', { name: '确认并更新' }));
-    await waitFor(() => expect(api.calls.prompt).toHaveLength(4));
-    expect(api.calls.prompt[3]?.text).toBe(
-      '确认并更新：\n付款期限为两天\n影响范围：只影响付款期限',
+    const receipt = within(
+      await screen.findByRole('region', { name: '本轮模型修改' }),
     );
-    await send('付款期限一天。', '发送引导消息', 5);
-    await composer.findByText('付款期限为一天');
-    await send('对，就按这个约定。', '发送引导消息', 6);
-    expect(api.calls.prompt[5]?.text).toContain('确认并更新：\n付款期限为一天');
+    await waitFor(() =>
+      expect(
+        api.calls.persistence
+          .at(-1)
+          ?.document.entities.some((item) => item.label === '订阅订单'),
+      ).toBe(true),
+    );
+    expect(receipt.getByRole('button', { name: '撤回本轮' })).toBeEnabled();
+    expect(composer.queryByRole('button', { name: '确认并更新' })).toBeNull();
+    const protectedChange = '把已核实的付款期限从一天改为两天。';
+    await send(protectedChange, '发送引导消息', 3);
+    expect(await composer.findByText(/第二天付款仍算按时/)).toBeVisible();
+    fireEvent.click(composer.getByRole('button', { name: '保留原约定' }));
+    expect(composer.queryByRole('button', { name: '确认并更新' })).toBeNull();
+    await send('对，就按这个约定。', '发送引导消息', 4);
+    expect(api.calls.prompt[3]?.text).toBe('对，就按这个约定。');
+    await send(protectedChange, '发送引导消息', 5);
+    fireEvent.click(
+      await composer.findByRole('button', { name: '确认并更新' }),
+    );
+    await waitFor(() => expect(api.calls.prompt).toHaveLength(6));
+    expect(api.calls.prompt[5]?.text).toBe(
+      '确认并更新：\n付款期限从一天改为两天\n影响范围：第二天付款仍算按时',
+    );
     await choose('让 AI 起草…');
     await waitFor(() => expect(input).toHaveValue('请按已确认的约定起草：'));
     expect(api.calls.prompt).toHaveLength(6);
@@ -847,13 +878,13 @@ describe('Editor modeling and patch review', () => {
       ),
     ).toEqual([
       'start',
-      'discuss',
-      'discuss',
       'write',
+      'discuss',
+      'discuss',
       'discuss',
       'write',
       'handover',
-      undefined,
+      'discuss',
       'discuss',
     ]);
   });
@@ -2209,7 +2240,7 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.prompt).toEqual([
       expect.objectContaining({
         text: '核对付款期限',
-        focus: { kind: 'canvas' },
+        focus: { kind: 'canvas', guidedModeling: 'discuss' },
       }),
     ]);
     expect(within(panel).queryByRole('textbox')).toBeNull();
@@ -2666,11 +2697,12 @@ describe('Editor modeling and patch review', () => {
     expect(request).toHaveAttribute('aria-pressed', 'true');
     expect(confirmation).toHaveAttribute('aria-pressed', 'false');
     expect(api.calls.prompt.map(({ focus }) => focus)).toEqual([
-      { kind: 'canvas' },
+      { kind: 'canvas', guidedModeling: 'discuss' },
       {
         kind: 'entities',
         nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
         inquiry: 'trace',
+        guidedModeling: 'discuss',
       },
     ]);
 
