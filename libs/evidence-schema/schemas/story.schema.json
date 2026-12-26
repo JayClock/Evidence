@@ -75,6 +75,30 @@
         "additionalProperties": false
       }
     },
+    "cast": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "roleRef": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36,
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "roleRef",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "本例中担当指定角色的人或机构的显示名。省略时显示角色称谓。"
+    },
     "tags": {
       "uniqueItems": true,
       "type": "array",
@@ -249,7 +273,7 @@
           "narration": {
             "type": "string",
             "pattern": "\\S",
-            "description": "首稿用一句中文（最多 30 字）写本步业务动作，样本数值与时标写入 values 和 asOf。审阅修订时按需补充直接相关的单据、角色或关键数值。不提内部 role.domain 实现角色或计算动作。"
+            "description": "首稿用一句自然中文写本步进展，可沿用明确的指代。样本数值与时标写入 values 和 asOf。审阅修订时按需补充直接相关的单据、角色或关键数值。不提内部 role.domain 实现角色或计算动作。"
           },
           "pathParameters": {
             "type": "object",

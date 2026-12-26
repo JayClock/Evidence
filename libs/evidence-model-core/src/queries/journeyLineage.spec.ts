@@ -275,6 +275,18 @@ describe('journey lineage', () => {
     );
   });
 
+  it('rejects a cast override for a role unused by the effective provider', () => {
+    const document = withInstanceOverrides({
+      cast: [{ roleRef: role.id, name: '提供方' }],
+    });
+    expect(strictValidateDomainModel(document).issues).toContainEqual(
+      expect.objectContaining({
+        code: 'journey.binding',
+        path: 'journeys[0].prerequisiteBindings[0].instanceOverrides.cast[0].roleRef',
+      }),
+    );
+  });
+
   it('retains the prerequisite alias, isolates repeated calls, and redirects dependencies and captures', () => {
     expect(strictValidateDomainModel(model()).issues).toEqual([]);
     const { steps } = resolveJourneyLineage(model(), journey.id);

@@ -96,6 +96,86 @@ it('offers rehearsal data independently of the modeling frontier', () => {
   });
 });
 
+it('projects role names from each story and each journey alias', () => {
+  const model = createProcurementModel();
+  const story = createPaymentStory();
+  const { actorRef, targetActorRef } = story.steps[0]!;
+  const buyer = model.entities.find(({ id }) => id === actorRef)!;
+  const seller = model.entities.find(({ id }) => id === targetActorRef)!;
+  buyer.label = '采购方';
+  story.cast = [
+    { roleRef: buyer.id, name: '小林' },
+    { roleRef: seller.id, name: '青石' },
+  ];
+  const alternate = {
+    ...story,
+    id: 'alternate',
+    cast: [{ roleRef: buyer.id, name: '小周' }],
+    prerequisites: ['shifted', 'resampled', 'recast', 'unnamed'].map(
+      (alias) => ({
+        storyId: story.id,
+        alias,
+        stepId: 'sign',
+      }),
+    ),
+  };
+  model.stories = [story, alternate];
+  model.journeys = [
+    {
+      type: 'journey',
+      id: 'replay',
+      title: '重演',
+      rootStoryId: alternate.id,
+      roleBindings: [],
+      prerequisiteBindings: [
+        { targetRef: 'shifted', instanceOverrides: { timeShift: '-P1D' } },
+        {
+          targetRef: 'resampled',
+          instanceOverrides: { steps: { sign: { values: { quantity: 3 } } } },
+        },
+        {
+          targetRef: 'recast',
+          instanceOverrides: { cast: [{ roleRef: buyer.id, name: '小赵' }] },
+        },
+        { targetRef: 'unnamed', instanceOverrides: { cast: [] } },
+      ],
+    },
+  ];
+  const index = createStoryIndex(model);
+  const first = index.read(story.id).projection.scenes[0]!;
+  expect(first.activity).toMatchObject({
+    actor: { roleId: buyer.id, roleLabel: '采购方', instanceName: '小林' },
+    recipient: {
+      roleId: seller.id,
+      roleLabel: seller.label,
+      instanceName: '青石',
+    },
+  });
+  expect(first.narrative.headline).toContain('小林签署');
+  const second = index.read(alternate.id).projection.scenes[0]!;
+  expect(second.activity.actor).toMatchObject({
+    roleId: buyer.id,
+    roleLabel: '采购方',
+    instanceName: '小周',
+  });
+  expect(second.activity.recipient).not.toHaveProperty('instanceName');
+  expect(second.stepHash).toBe(first.stepHash);
+  const aliases = new Map(
+    index
+      .read('replay')
+      .projection.scenes.map(({ stepRef, activity }) => [stepRef, activity]),
+  );
+  expect(aliases.get('shifted#sign')?.actor.instanceName).toBe('小林');
+  expect(aliases.get('resampled#sign')?.actor).not.toHaveProperty(
+    'instanceName',
+  );
+  expect(aliases.get('recast#sign')?.actor.instanceName).toBe('小赵');
+  expect(aliases.get('recast#sign')?.recipient).not.toHaveProperty(
+    'instanceName',
+  );
+  expect(aliases.get('unnamed#sign')?.actor).not.toHaveProperty('instanceName');
+});
+
 it('diffs receipt values, narration and step membership by trace identity', () => {
   const model = createProcurementModel();
   model.stories = [createPaymentStory()];

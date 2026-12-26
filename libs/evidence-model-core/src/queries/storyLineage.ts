@@ -3,6 +3,7 @@ import { hasCycle, topologicalSort, willCreateCycle } from 'graphology-dag';
 import {
   StoryTimeShiftPattern,
   type DomainStoryAST,
+  type StoryCastBinding,
   type StoryFixtureAST,
   type StoryInstanceOverrides,
   type StoryPrerequisite,
@@ -60,6 +61,7 @@ interface StoryFactOwner {
 export interface OwnedStoryStep extends StoryFactOwner {
   step: StoryStepAST;
   instanceLabel?: string;
+  cast?: readonly StoryCastBinding[];
   rehearsal?: {
     authoredAsOf?: string;
     timeShiftMs: number;
@@ -646,16 +648,23 @@ export function storyLineage(
     const timeShiftMs = overrides?.timeShift
       ? timeShiftMilliseconds(overrides.timeShift)
       : 0;
-    const replayInputsChanged = Object.values(overrides?.steps ?? {}).some(
-      ({ asOf, values }) =>
-        asOf !== undefined || Object.keys(values ?? {}).length > 0,
+    const overriddenSteps = Object.values(overrides?.steps ?? {});
+    const hasSampleOverrides = overriddenSteps.some(
+      ({ values }) => values !== undefined && Object.keys(values).length > 0,
     );
+    const replayInputsChanged =
+      hasSampleOverrides ||
+      overriddenSteps.some(({ asOf }) => asOf !== undefined);
+    // New sample values may describe different actors. Clock edits keep the cast.
+    const cast =
+      overrides?.cast ?? (hasSampleOverrides ? undefined : story.cast);
     for (const step of ordered) {
       if (step.sequence <= throughSequence)
         steps.push({
           ...owner,
           ref: resolveRef(step.id),
           ...(overrides?.label && { instanceLabel: overrides.label }),
+          ...(cast?.length && { cast }),
           ...applyStoryRehearsal(
             step,
             timeShiftMs,

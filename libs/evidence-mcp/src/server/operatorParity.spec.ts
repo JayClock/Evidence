@@ -447,7 +447,14 @@ const cases = {
   upsert_stories: {
     valid: {
       stories: [
-        { kind: 'fulfillment', story: { ...story, id: 'parity-copy' } },
+        {
+          kind: 'fulfillment',
+          story: {
+            ...story,
+            id: 'parity-copy',
+            cast: [{ roleRef: 'role.buyer', name: '小林' }],
+          },
+        },
       ],
     },
     invalid: {

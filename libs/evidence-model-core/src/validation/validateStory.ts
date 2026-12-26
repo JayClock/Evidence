@@ -16,6 +16,7 @@ import {
 } from '@evidence/schema';
 
 import { isDomainParticipant } from '../queries/domainParticipant.js';
+import { storyCastBindingIssue } from '../queries/storyCast.js';
 import {
   isStoryEvidenceSlot,
   isTerminalHandoff,
@@ -279,6 +280,10 @@ export function validateStories(
         ['primaryContextRef'],
         `expected a Contract or Pre-contract Context at '${story.primaryContextRef}'`,
       );
+    for (const [index, { roleRef }] of (story.cast ?? []).entries()) {
+      const issue = storyCastBindingIssue(roleRef, story, entities);
+      if (issue) report('story.reference', ['cast', index, 'roleRef'], issue);
+    }
     const inputs = new Set<string>();
     for (const [index, input] of (story.inputs ?? []).entries()) {
       const entity = entities.get(input.entityRef);

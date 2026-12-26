@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyDomainModel, type Assumption } from '@evidence/schema';
 import {
+  parseModelSourceFiles,
+  serializeDomainModel,
+} from '@evidence/model-core';
+import {
   createPaymentStory,
   createProcurementModel,
 } from '@evidence/model-core/testing';
@@ -9,6 +13,99 @@ import { resolveEntityInDraft } from '../mutations/resolveRef.js';
 import { applyModelPatches } from '../session/jsonPatches.js';
 
 describe('batch model commands', () => {
+  it('normalizes role keys and replaces only the cast in a cast-only upsert', () => {
+    const document = createProcurementModel();
+    const story = createPaymentStory();
+    const roleRef = story.steps[0]!.actorRef;
+    const saved = executeOperator(document, {
+      operator: 'upsert_stories',
+      input: {
+        stories: [
+          {
+            kind: 'fulfillment',
+            story: {
+              ...story,
+              cast: [{ roleRef: 'role.buyer', name: ' 小林 ' }],
+            },
+          },
+          {
+            kind: 'fulfillment',
+            story: {
+              ...story,
+              id: 'consumer',
+              prerequisites: [{ storyId: story.id, alias: 'first' }],
+            },
+          },
+        ],
+        journeys: [
+          {
+            type: 'journey',
+            id: 'replay',
+            title: '重演',
+            rootStoryId: 'consumer',
+            roleBindings: [],
+            prerequisiteBindings: [
+              {
+                targetRef: 'first',
+                instanceOverrides: {
+                  cast: [{ roleRef: 'role.buyer', name: '小周' }],
+                },
+              },
+            ],
+          },
+        ],
+      },
+    }).document;
+    const reloaded = parseModelSourceFiles(serializeDomainModel(saved), {
+      validate: true,
+    });
+    expect(reloaded.issues).toEqual([]);
+    const persistedStory = reloaded.document.stories.find(
+      ({ id }) => id === story.id,
+    );
+    expect(persistedStory?.cast).toEqual([{ roleRef, name: '小林' }]);
+    const [persistedJourney] = reloaded.document.journeys;
+    expect(
+      persistedJourney?.prerequisiteBindings[0]?.instanceOverrides?.cast,
+    ).toEqual([{ roleRef, name: '小周' }]);
+    const edited = executeOperator(saved, {
+      operator: 'upsert_stories',
+      input: {
+        stories: [{ kind: 'fulfillment', storyId: story.id, cast: [] }],
+      },
+    }).document;
+    expect(edited.stories[0]).toEqual({ ...saved.stories[0], cast: [] });
+  });
+
+  it('rejects unknown, duplicate, non-role, and unused cast refs', () => {
+    const document = createProcurementModel();
+    const story = createPaymentStory();
+    const roleRef = story.steps[0]!.actorRef;
+    const save = (cast: NonNullable<typeof story.cast>) =>
+      executeOperator(document, {
+        operator: 'upsert_stories',
+        input: {
+          stories: [{ kind: 'fulfillment', story: { ...story, cast } }],
+        },
+      });
+    expect(() => save([{ roleRef: 'role.missing', name: '小林' }])).toThrow(
+      'role.missing',
+    );
+    expect(() =>
+      save([
+        { roleRef, name: '小林' },
+        { roleRef: 'role.buyer', name: '小周' },
+      ]),
+    ).toThrow('duplicate cast binding');
+    expect(() =>
+      save([{ roleRef: story.primaryContextRef, name: '小林' }]),
+    ).toThrow('expected a role');
+    expect(() =>
+      save([{ roleRef: 'role.catalogue-item', name: '小林' }]),
+    ).toThrow('must act or receive');
+    expect(document.stories).toEqual([]);
+  });
+
   it('validates mutual story and assumption references against the complete batch', () => {
     const document = createProcurementModel();
     const original = structuredClone(document);

@@ -55,7 +55,9 @@ describe('published FM JSON Schemas', () => {
       validate({
         model,
         ...collections,
-        stories: [story],
+        stories: [
+          { ...story, cast: [{ roleRef: step.actorRef, name: '小林' }] },
+        ],
       }),
     ).toBe(true);
     expect(

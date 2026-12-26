@@ -7,6 +7,7 @@ import {
   canonicalStepRef,
 } from '@evidence/schema';
 import { isAllowedPlaysRoleEndpoints } from '../validation/validateRelationship.js';
+import { storyCastBindingIssue } from './storyCast.js';
 import {
   applyStoryRehearsal,
   findRehearsalClockConflict,
@@ -109,6 +110,16 @@ export function expandJourney(
         [...entry.path, 'stepId'],
         `unknown story anchor '${providerStoryId}#${stepId}'`,
       );
+    for (const [index, { roleRef }] of (
+      instanceOverrides?.cast ?? []
+    ).entries()) {
+      const issue = storyCastBindingIssue(roleRef, provider, entities);
+      if (issue)
+        throw new JourneyLineageError(
+          [...entry.path, 'instanceOverrides', 'cast', index, 'roleRef'],
+          issue,
+        );
+    }
     const error = missingRemedyEvidence(
       stories.get(ownerId)!,
       edge,

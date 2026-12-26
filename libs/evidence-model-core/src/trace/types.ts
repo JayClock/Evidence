@@ -76,6 +76,8 @@ export interface FlowStepTrace extends StepFingerprintInput {
   readonly origin: StoryFactOrigin;
   readonly prerequisiteAlias?: string;
   readonly instanceLabel?: string;
+  readonly actorInstanceName?: string;
+  readonly recipientInstanceName?: string;
   readonly sequence: number;
   readonly callStack?: readonly StoryCallFrame[];
   readonly stepHash: string;

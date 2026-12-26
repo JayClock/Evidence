@@ -127,6 +127,8 @@ export interface StoryRoleRef {
 
 export interface StoryRole extends StoryRoleRef {
   readonly parties: readonly StoryPartyRef[];
+  /** A person or organization named for this role in the current story instance. */
+  readonly instanceName?: string;
 }
 
 export interface StoryFulfillmentRequest {

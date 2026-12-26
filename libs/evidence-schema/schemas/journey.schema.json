@@ -59,6 +59,30 @@
                 "type": "string",
                 "pattern": "^([+-]?)P(?=\\d+D|T\\d)(?:(\\d+)D)?(?:T(?=\\d)(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+(?:\\.\\d{1,3})?)S)?)?$"
               },
+              "cast": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "roleRef": {
+                      "type": "string",
+                      "minLength": 36,
+                      "maxLength": 36,
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": [
+                    "roleRef",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "本例中担当指定角色的人或机构的显示名。省略时显示角色称谓。"
+              },
               "steps": {
                 "type": "object",
                 "propertyNames": {

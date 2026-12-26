@@ -33,7 +33,7 @@ export function isStoryValueOfType(value: unknown, type: ValueType): boolean {
 
 const nonEmptyText = z.string().regex(/\S/u, 'must be a non-empty string');
 export const StoryNarrationSchema = nonEmptyText.describe(
-  '首稿用一句中文（最多 30 字）写本步业务动作，样本数值与时标写入 values 和 asOf。审阅修订时按需补充直接相关的单据、角色或关键数值。不提内部 role.domain 实现角色或计算动作。',
+  '首稿用一句自然中文写本步进展，可沿用明确的指代。样本数值与时标写入 values 和 asOf。审阅修订时按需补充直接相关的单据、角色或关键数值。不提内部 role.domain 实现角色或计算动作。',
 );
 const uniqueTexts = z
   .array(nonEmptyText)
@@ -102,6 +102,28 @@ export const StoryExpectationSchema = JsonObjectSchema.refine(
   'expect keys must be JSONPath expressions',
 );
 
+export const StoryCastBindingSchema = z.strictObject({
+  roleRef: EntityIdSchema,
+  name: nonEmptyText.trim(),
+});
+export type StoryCastBinding = z.infer<typeof StoryCastBindingSchema>;
+
+export const StoryCastSchema = z
+  .array(StoryCastBindingSchema)
+  .superRefine((cast, ctx) => {
+    const roles = new Set<string>();
+    for (const [index, { roleRef }] of cast.entries()) {
+      if (roles.has(roleRef))
+        ctx.addIssue({
+          code: 'custom',
+          path: [index, 'roleRef'],
+          message: `duplicate cast binding for role '${roleRef}'`,
+        });
+      roles.add(roleRef);
+    }
+  })
+  .describe('本例中担当指定角色的人或机构的显示名。省略时显示角色称谓。');
+
 /** Fixed-duration shifts of the rehearsal clock, in days and time units. */
 export const StoryTimeShiftPattern =
   /^([+-]?)P(?=\d+D|T\d)(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d{1,3})?)S)?)?$/u;
@@ -113,6 +135,7 @@ export const StoryInstanceOverridesSchema = z.strictObject({
     .regex(/^(?!''')[^\r\n\t\u2028\u2029]+$/u)
     .optional(),
   timeShift: z.string().regex(StoryTimeShiftPattern).optional(),
+  cast: StoryCastSchema.optional(),
   steps: z
     .record(
       StoryStepIdSchema,
@@ -184,6 +207,7 @@ export const DomainStoryASTSyntaxSchema = z
     primaryContextRef: EntityIdSchema,
     prerequisites: z.array(StoryPrerequisiteSchema).optional(),
     inputs: z.array(StoryInputSlotSchema).optional(),
+    cast: StoryCastSchema.optional(),
     tags: uniqueTexts.optional(),
     description: nonEmptyText.optional(),
     forkedFrom: StoryForkAnchorSchema.optional(),

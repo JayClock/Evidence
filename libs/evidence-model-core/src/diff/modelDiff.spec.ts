@@ -33,6 +33,16 @@ describe('diffDomainModels', () => {
     expect(summary.modifiedCount).toBe(1);
   });
 
+  it('shows a new participant name in review without changing the payment steps', () => {
+    const base = clone();
+    base.stories.push(createPaymentStory());
+    const target = structuredClone(base);
+    const story = target.stories[0]!;
+    story.cast = [{ roleRef: story.steps[0]!.actorRef, name: '小林' }];
+    expect(diffDomainModels(base, target).stories).toMatchObject([
+      { changeType: 'modified', fields: ['cast'] },
+    ]);
+  });
   it('returns target step identities for additions and order changes', () => {
     const base = clone();
     base.stories.push(createPaymentStory());

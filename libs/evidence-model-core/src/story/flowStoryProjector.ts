@@ -317,8 +317,10 @@ const nextExpectation = (
   };
 };
 
+const actorName = ({ actor }: DomainActivity) =>
+  actor.instanceName ?? actor.roleLabel;
 const activitySentence = (activity: DomainActivity) =>
-  `${activity.actor.roleLabel}${activity.actionPhrase}`;
+  `${actorName(activity)}${activity.actionPhrase}`;
 
 // Qualified refs distinguish nested aliases and calls even when they share a display alias.
 export const storyActKeyOf = ({ ref }: Pick<FlowStepTrace, 'ref'>) =>
@@ -510,12 +512,13 @@ function projectStoryFactsWithGraph(
     rightHolder: storyRole(pair?.request.responsibleRoleRef),
     obligor: storyRole(pair?.obligorRoleRef),
   });
-  const storyRole = (roleId: string | undefined) => {
+  const storyRole = (roleId: string | undefined, instanceName?: string) => {
     const label = roleLabel(roleId);
     return roleId && label
       ? {
           roleId,
           roleLabel: label,
+          ...(instanceName && { instanceName }),
           parties: (graph?.partiesOfRole(roleId) ?? []).map(
             ({ id, label }) => ({ partyId: id, partyLabel: label }),
           ),
@@ -587,7 +590,7 @@ function projectStoryFactsWithGraph(
         graph,
         roleLabel,
       );
-      const actor = storyRole(step.actorRef) ?? {
+      const actor = storyRole(step.actorRef, step.actorInstanceName) ?? {
         roleId: '',
         roleLabel: '经办方待明确',
         parties: [],
@@ -609,7 +612,10 @@ function projectStoryFactsWithGraph(
                 requests: requestsByConfirmation.get(step) ?? [],
               }
             : undefined;
-      const recipient = storyRole(step.targetActorRef);
+      const recipient = storyRole(
+        step.targetActorRef,
+        step.recipientInstanceName,
+      );
       const verb = step.activity;
       const referenceCode = documentReferenceOf(step);
       const activity: DomainActivity = {
@@ -633,7 +639,7 @@ function projectStoryFactsWithGraph(
           {
             previousStepIndex: sequence,
             previousLocalIndex: localIndexes.get(sequence),
-            fromActorLabel: prior.activity.actor.roleLabel,
+            fromActorLabel: actorName(prior.activity),
             workObjectLabel: prior.activity.workObject.entityLabel,
             businessSummary: activitySentence(prior.activity),
           },
@@ -747,7 +753,7 @@ function projectStoryFactsWithGraph(
             graph,
             (ref) => referenceLabel(step, ref),
             {
-              actorLabel: actor.roleLabel,
+              actorLabel: actorName(activity),
               verb: step.activity,
               isBreach,
               sourceOf: (ref) => {

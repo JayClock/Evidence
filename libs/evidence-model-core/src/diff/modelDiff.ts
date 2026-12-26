@@ -208,6 +208,7 @@ const STORY_FIELDS = Object.keys({
   tags: true,
   notes: true,
   forkedFrom: true,
+  cast: true,
   fixtures: true,
   steps: true,
   primaryContextRef: true,

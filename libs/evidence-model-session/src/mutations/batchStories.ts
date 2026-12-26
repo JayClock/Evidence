@@ -8,11 +8,14 @@ import {
   DomainStoryASTSchema,
   DomainStoryASTSyntaxSchema,
   DomainStoryStepSchema,
+  JourneyPrerequisiteBindingSchema,
   ReadStorySchema,
   ReadStoryStepSchema,
+  StoryCastBindingSchema,
   StoryFixtureASTSchema,
   StoryForkAnchorSchema,
   StoryInputSlotSchema,
+  StoryInstanceOverridesSchema,
   StoryStepASTSchema,
   StoryStepIdSchema,
   type DomainModelDocument,
@@ -31,8 +34,12 @@ const StepDraftSchema = StoryStepASTSchema.extend({
   workObjectRef: EntityRefSchema,
   targetActorRef: EntityRefSchema.optional(),
 });
+const CastDraftSchema = z
+  .array(StoryCastBindingSchema.extend({ roleRef: EntityRefSchema }))
+  .describe('本例中担当指定角色的人或机构的显示名。');
 const FullStoryDraftSchema = DomainStoryASTSyntaxSchema.extend({
   primaryContextRef: EntityRefSchema,
+  cast: CastDraftSchema.optional(),
   inputs: z
     .array(StoryInputSlotSchema.extend({ entityRef: EntityRefSchema }))
     .optional(),
@@ -77,6 +84,9 @@ const FulfillmentStoryItemSchema = z
     kind: z.literal('fulfillment'),
     story: FullStoryDraftSchema.optional(),
     storyId: DomainIdSchema.optional(),
+    cast: CastDraftSchema.optional().describe(
+      '替换本故事的角色显示名，空数组清空。',
+    ),
     forkFrom: StoryForkAnchorSchema.optional(),
     steps: z
       .strictObject({
@@ -87,9 +97,11 @@ const FulfillmentStoryItemSchema = z
       .optional(),
   })
   .refine(
-    ({ story, storyId, steps, forkFrom }) =>
-      story ? !storyId && !steps : Boolean(storyId && steps && !forkFrom),
-    '请提交完整 story，或使用 storyId 和 steps 修改本地步骤。',
+    ({ story, storyId, steps, forkFrom, cast }) =>
+      story
+        ? !storyId && !steps && cast === undefined
+        : Boolean(storyId && (steps || cast) && !forkFrom),
+    '请提交完整 story，或使用 storyId 和 steps 或 cast 修改故事。',
   );
 const StoryItemSchema = z.discriminatedUnion('kind', [
   FulfillmentStoryItemSchema,
@@ -124,10 +136,24 @@ const StoryItemSchema = z.discriminatedUnion('kind', [
     }),
   }),
 ]);
+const JourneyDraftSchema = DomainJourneyASTSchema.extend({
+  prerequisiteBindings: z
+    .array(
+      JourneyPrerequisiteBindingSchema.safeExtend({
+        instanceOverrides: StoryInstanceOverridesSchema.extend({
+          cast: CastDraftSchema.optional().describe(
+            '只替换这次故事复用的角色显示名，空数组清空。',
+          ),
+        }).optional(),
+      }),
+    )
+    .default([]),
+});
+
 export const UpsertStoriesInputSchema = z
   .strictObject({
     stories: z.array(StoryItemSchema).optional(),
-    journeys: z.array(DomainJourneyASTSchema).optional(),
+    journeys: z.array(JourneyDraftSchema).optional(),
     descriptions: z
       .array(
         z.strictObject({
@@ -173,19 +199,28 @@ function resolveStep(
   };
 }
 
+function resolveCast(
+  draft: DomainModelDocument,
+  cast: z.output<typeof CastDraftSchema>,
+) {
+  return cast.map(({ roleRef, name }) => ({
+    roleRef: entityIdOf(draft, roleRef),
+    name,
+  }));
+}
+
 function editSteps(
   draft: DomainModelDocument,
-  id: string,
+  story: z.output<typeof DomainStoryASTSchema>,
   edits: NonNullable<z.output<typeof FulfillmentStoryItemSchema>['steps']>,
 ) {
-  const story = requireStory(draft, id);
   const steps = new Map(story.steps.map((step) => [step.id, step]));
   for (const { removeValues, replaceValues, ...patch } of edits.upsert ?? []) {
     const existing = steps.get(patch.id);
     const values = replaceValues ?? { ...existing?.values, ...patch.values };
     for (const key of removeValues ?? []) {
       if (!Object.hasOwn(values, key))
-        throw new Error(`找不到演练字段 ${id}#${patch.id}.${key}。`);
+        throw new Error(`找不到演练字段 ${story.id}#${patch.id}.${key}。`);
       delete values[key];
     }
     const next = StepDraftSchema.parse({ ...existing, ...patch, values });
@@ -202,12 +237,9 @@ function editSteps(
       order.some((key) => !steps.has(key)))
   )
     throw new Error('Step order must include each local step exactly once');
-  return DomainStoryASTSchema.parse({
-    ...story,
-    steps: order
-      ? order.map((key, index) => ({ ...steps.get(key)!, sequence: index + 1 }))
-      : [...steps.values()].sort((a, b) => a.sequence - b.sequence),
-  });
+  return order
+    ? order.map((key, index) => ({ ...steps.get(key)!, sequence: index + 1 }))
+    : [...steps.values()].sort((a, b) => a.sequence - b.sequence);
 }
 
 // Stories and assumptions can reference each other. Validate cross-references
@@ -234,7 +266,12 @@ export function upsertStories(
   for (const item of input.stories ?? []) {
     if (item.kind === 'fulfillment') {
       if (!item.story) {
-        const edited = editSteps(draft, item.storyId!, item.steps!);
+        const story = requireStory(draft, item.storyId!);
+        const edited = DomainStoryASTSchema.parse({
+          ...story,
+          ...(item.cast && { cast: resolveCast(draft, item.cast) }),
+          ...(item.steps && { steps: editSteps(draft, story, item.steps) }),
+        });
         stageById(draft.stories, edited, createdIds);
         continue;
       }
@@ -242,6 +279,7 @@ export function upsertStories(
       const next = {
         ...source,
         primaryContextRef: entityIdOf(draft, source.primaryContextRef),
+        ...(source.cast && { cast: resolveCast(draft, source.cast) }),
         ...(source.inputs && {
           inputs: source.inputs.map((slot) => ({
             ...slot,
@@ -298,8 +336,33 @@ export function upsertStories(
       stageById(draft.readStories, next, createdIds);
     }
   }
-  for (const journey of input.journeys ?? [])
-    stageById(draft.journeys, journey, createdIds);
+  for (const journey of input.journeys ?? []) {
+    if (
+      !journey.prerequisiteBindings.some(
+        ({ instanceOverrides }) => instanceOverrides?.cast,
+      )
+    ) {
+      stageById(draft.journeys, journey, createdIds);
+      continue;
+    }
+    const prerequisiteBindings = journey.prerequisiteBindings.map((binding) => {
+      const overrides = binding.instanceOverrides;
+      return overrides?.cast
+        ? {
+            ...binding,
+            instanceOverrides: {
+              ...overrides,
+              cast: resolveCast(draft, overrides.cast),
+            },
+          }
+        : binding;
+    });
+    stageById(
+      draft.journeys,
+      DomainJourneyASTSchema.parse({ ...journey, prerequisiteBindings }),
+      createdIds,
+    );
+  }
   for (const { type, id, description } of input.descriptions ?? []) {
     const items = {
       journey: draft.journeys,

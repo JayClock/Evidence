@@ -89,8 +89,10 @@ export function buildBaselineNarration(
       ? role.label
       : undefined;
   };
-  const recipient = roleLabel(activity.recipient?.roleId);
-  const actor = roleLabel(activity.actor.roleId) ?? '经办方';
+  const recipient =
+    activity.recipient?.instanceName ?? roleLabel(activity.recipient?.roleId);
+  const actor =
+    activity.actor.instanceName ?? roleLabel(activity.actor.roleId) ?? '经办方';
   const isRequest = activity.workObject.entityKind === 'fulfillment_request';
   const roleBasis = (supportingContext?.referencedEvidenceRoles ?? []).map(
     ({ entity, providers }) => {

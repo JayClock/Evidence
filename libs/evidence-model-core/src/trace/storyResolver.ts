@@ -60,6 +60,8 @@ export interface ResolvedStoryStep extends StoryStepAST {
   origin: StoryFactOrigin;
   prerequisiteAlias?: string;
   instanceLabel?: string;
+  actorInstanceName?: string;
+  recipientInstanceName?: string;
 }
 
 export interface ResolvedStoryFixture extends StoryFixtureAST {
@@ -212,7 +214,7 @@ function expand(
     return ids;
   };
   const steps = lineage.steps.map(
-    ({ step, resolveRef, rehearsal, ...owner }, index) => {
+    ({ step, resolveRef, rehearsal, cast, ...owner }, index) => {
       const resolve = (ref: string) =>
         redirects.get(resolveRef(ref)) ?? resolveRef(ref);
       const dependencies = (step.basedOn ?? []).map(resolve);
@@ -240,9 +242,17 @@ function expand(
         ]);
       // Without replay identities, traversing ancestors cannot change any value.
       const ids = replayIdByRef.size ? idsFor(owner.ref, values.id) : undefined;
+      const actorInstanceName = cast?.find(
+        ({ roleRef }) => roleRef === step.actorRef,
+      )?.name;
+      const recipientInstanceName = cast?.find(
+        ({ roleRef }) => roleRef === step.targetActorRef,
+      )?.name;
       const result = {
         ...copy,
         ...owner,
+        ...(actorInstanceName && { actorInstanceName }),
+        ...(recipientInstanceName && { recipientInstanceName }),
         sequence: index + 1,
         values: replaceReplayIds(values, ids) as StoryStepAST['values'],
         basedOn: dependencies,
@@ -425,6 +435,7 @@ export function resolveStoryTraces(
         derivedAssertions: step.expect,
       };
       const { values, receiptFields } = rehearsal.get(step.ref)!;
+      const { actorInstanceName, recipientInstanceName } = step;
       const trace: FlowStepTrace = {
         ...input,
         values,
@@ -437,6 +448,8 @@ export function resolveStoryTraces(
         origin: step.origin,
         prerequisiteAlias: step.prerequisiteAlias,
         ...(step.instanceLabel && { instanceLabel: step.instanceLabel }),
+        ...(actorInstanceName && { actorInstanceName }),
+        ...(recipientInstanceName && { recipientInstanceName }),
         stepHash: computeStepHash(input),
         entityLabel: entity.label,
         contextRef: entity.contextRef,
