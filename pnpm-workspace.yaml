@@ -35,14 +35,14 @@ allowBuilds:
 # the modeling agent runtime, pinned to exact versions, so it is exempted by
 # version rather than by scope: a later release has to be reviewed again.
 minimumReleaseAgeExclude:
-  - '@earendil-works/pi-agent-core@1.5.2'
-  - '@earendil-works/pi-ai@1.5.2'
-  - '@earendil-works/pi-coding-agent@1.5.2'
-  - '@earendil-works/pi-codemode@1.5.2'
-  - '@earendil-works/pi-mcp@1.5.2'
-  - '@earendil-works/pi-schema@1.5.2'
-  - '@earendil-works/pi-telemetry@1.5.2'
-  - '@earendil-works/pi-tui@1.5.2'
+  - '@earendil-works/pi-agent-core@1.12.0'
+  - '@earendil-works/pi-ai@1.12.0'
+  - '@earendil-works/pi-coding-agent@1.12.0'
+  - '@earendil-works/pi-codemode@1.12.0'
+  - '@earendil-works/pi-mcp@1.12.0'
+  - '@earendil-works/pi-schema@1.12.0'
+  - '@earendil-works/pi-telemetry@1.12.0'
+  - '@earendil-works/pi-tui@1.12.0'
 
 patchedDependencies:
   # Prism's shared AJV registry can skip validation when a response schema ID repeats.

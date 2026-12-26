@@ -40,8 +40,8 @@
     ]
   },
   "dependencies": {
-    "@earendil-works/pi-ai": "^1.5.2",
-    "@earendil-works/pi-coding-agent": "^1.5.2",
+    "@earendil-works/pi-ai": "1.12.0",
+    "@earendil-works/pi-coding-agent": "1.12.0",
     "@evidence/agent": "workspace:*",
     "@evidence/desktop-contracts": "workspace:*",
     "@evidence/mcp": "workspace:*",
