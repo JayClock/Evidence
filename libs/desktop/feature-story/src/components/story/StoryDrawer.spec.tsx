@@ -1,6 +1,6 @@
 import type { StoryReviewFocus } from '@evidence/desktop-contracts/agentIpc';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 import { useMemo, useState } from 'react';
 import {
   createEmptyDomainModel,
@@ -694,7 +694,8 @@ describe('StoryDrawer', () => {
     )!;
     const receiptEntity = model.entities.find(
       ({ id }) => id === request!.workObjectRef,
-    )!;
+    );
+    assert(receiptEntity?.category === 'evidence');
     const measure = {
       meaning: '单位为人民币分',
       valueType: 'int',
@@ -725,6 +726,7 @@ describe('StoryDrawer', () => {
       id: 'rule.net',
       label: '扣除预付抵扣后核算分成',
       description: '毛分成减去预付款。',
+      contextRef: receiptEntity.contextRef,
       kind: 'derivation',
       bindings: {
         request: { ref: receiptEntity.id },

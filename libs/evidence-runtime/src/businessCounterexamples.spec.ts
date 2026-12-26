@@ -170,7 +170,7 @@ it('counts a modeled refusal as a match and a throwing rule as an execution fail
     const receipt = flow?.steps.find(({ stepId }) => stepId === 'step-4');
     assert(request && receipt);
     const entity = initial.index.graph.getEntity(receipt.entityId);
-    assert(entity?.contextRef);
+    assert(entity?.category === 'evidence' && entity.contextRef);
     for (const field of entity.attributes ?? []) {
       if (['booking_ref', 'amount_minor', 'request_ids'].includes(field.name))
         field.required = false;

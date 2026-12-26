@@ -982,6 +982,8 @@ it('explains a money result from the matching stage and includes only receipts w
   )!.steps[0]!;
   request.values = { ...request.values, period_start: '2026-08-11T00:00:00Z' };
   const entity = model.entities.find(({ id }) => id === request.workObjectRef)!;
+  if (!isFulfillmentRequest(entity))
+    throw new Error('Expected royalty request');
   const payment = model.entities.find(
     ({ key }) => key === 'confirmation.subscription-payment',
   )!;
@@ -1006,6 +1008,7 @@ it('explains a money result from the matching stage and includes only receipts w
       kind: 'derivation',
       label,
       description: label,
+      contextRef: entity.contextRef,
       resultType: 'money',
       expression: `{"currency":dyn("CNY"), "minorUnits":dyn(${calculation})}`,
       bindings: {
