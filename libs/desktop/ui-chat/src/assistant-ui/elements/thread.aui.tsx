@@ -512,8 +512,11 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
               (expanded
                 ? 'max-h-[min(6.75rem,16dvh)] overscroll-contain'
                 : 'max-h-7'),
+            compact && !multiline && 'placeholder-shown:overflow-hidden',
           )}
           minRows={multiline ? 3 : 1}
+          // Size for the draft, not a wrapping placeholder on a narrow canvas.
+          maxRows={compact && !multiline && !text ? 1 : undefined}
           rows={multiline ? 3 : 1}
           readOnly={disabled}
           disabled={disabled}

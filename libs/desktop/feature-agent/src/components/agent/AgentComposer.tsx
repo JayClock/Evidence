@@ -952,7 +952,10 @@ function ScopedAgentComposer(
               )}
             </div>
           )}
-          <div className="flex min-h-11 min-w-0 items-center gap-1.5 py-1.5 pr-1.5 pl-3">
+          <div
+            data-slot="editor-ai-input-row"
+            className="flex min-h-11 min-w-0 items-center gap-1.5 py-1.5 pr-1.5 pl-3"
+          >
             <Sparkles
               aria-hidden="true"
               className="size-4 shrink-0 text-primary"

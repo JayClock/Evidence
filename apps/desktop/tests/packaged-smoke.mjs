@@ -638,6 +638,7 @@ async function run() {
   const canvas = editor.locator('[data-region="canvas-viewport"]');
   const stage = editor.locator('[data-region="story-first-stage"]');
   const composer = stage.locator('[data-region="editor-ai-composer"]');
+  const inputRow = composer.locator('[data-slot="editor-ai-input-row"]');
   const world = canvas.locator('.react-flow__viewport');
   await review.waitFor();
   assert.equal(await review.getByLabel('业务检查器').count(), 0);
@@ -663,14 +664,21 @@ async function run() {
   const graphBounds = await graph.boundingBox();
   const stageBounds = await stage.boundingBox();
   const composerBounds = await composer.boundingBox();
-  assert(canvasBounds && graphBounds && stageBounds && composerBounds);
+  const inputRowBounds = await inputRow.boundingBox();
+  assert(
+    canvasBounds &&
+      graphBounds &&
+      stageBounds &&
+      composerBounds &&
+      inputRowBounds,
+  );
   assert.equal(stageBounds.x + stageBounds.width, graphBounds.x);
   assert.equal(graphBounds.y, (await topBar.boundingBox()).height);
   assert(
     canvasBounds.y > graphBounds.y,
     'The concept glossary toolbar belongs above the graph',
   );
-  assert.equal(composerBounds.height, 44);
+  assert.equal(inputRowBounds.height, 44);
   assert.equal(
     composerBounds.x + composerBounds.width / 2,
     stageBounds.x + stageBounds.width / 2,

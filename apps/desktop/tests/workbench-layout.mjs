@@ -1140,6 +1140,9 @@ export async function checkQuestions(editor, context, temp, requests) {
   const input = page.getByRole('textbox', { name: '业务场景' });
   const questions = page.getByRole('group', { name: '建议问题' });
   const thread = page.getByRole('region', { name: '画布 AI 对话' });
+  const readOnly = page
+    .getByRole('radiogroup', { name: '对话模式' })
+    .getByRole('radio', { name: '只读提问', checked: true });
   await page.keyboard.press('ControlOrMeta+L');
   await questions.waitFor();
   assert((await questions.getByRole('button').count()) <= 3);
@@ -1150,12 +1153,27 @@ export async function checkQuestions(editor, context, temp, requests) {
     await input.fill('草稿');
     await questions.waitFor({ state: 'hidden' });
     assert.deepEqual(await lensGeometry(review), before);
-    assert.deepEqual(await input.boundingBox(), position);
+    assert.deepEqual(
+      await input.boundingBox(),
+      position,
+      `${width}px with a draft`,
+    );
     await input.fill('');
     await questions.waitFor();
     assert.deepEqual(await lensGeometry(review), before);
+    assert.deepEqual(
+      await input.boundingBox(),
+      position,
+      `${width}px after clearing`,
+    );
     await snapshot(page, 'questions-' + width);
   }
+  const singleLine = await input.boundingBox();
+  await input.fill('第一行\n第二行');
+  assert((await input.boundingBox()).height > singleLine.height);
+  await input.fill('');
+  await questions.waitFor();
+  assert.deepEqual(await input.boundingBox(), singleLine);
   await resizeWorkbench(page, 1440, 900);
   const layout = await lensGeometry(review);
   await input.focus();
@@ -1181,9 +1199,12 @@ export async function checkQuestions(editor, context, temp, requests) {
     name: '如果买 5 件，总价是多少？',
   });
   await next.waitFor();
-  await page.getByRole('button', { name: '只读提问', pressed: true }).waitFor();
+  await readOnly.waitFor();
   assert.equal(await thread.getByText(/evidence-story|followUps/).count(), 0);
-  assert.equal(await input.getAttribute('placeholder'), '继续追问这张凭证…');
+  assert.equal(
+    await input.getAttribute('placeholder'),
+    '询问本步凭证、规则或依据…',
+  );
   const viewport = thread.locator('[data-slot="aui_thread-viewport"]');
   await viewport.evaluate((node) => {
     node.scrollTop = 90;
@@ -1200,7 +1221,7 @@ export async function checkQuestions(editor, context, temp, requests) {
   });
   await page.getByRole('button', { name: '最近对话' }).click();
   await page.getByRole('menuitem', { name: /单价草稿/ }).click();
-  await page.getByRole('button', { name: '只读提问', pressed: true }).waitFor();
+  await readOnly.waitFor();
   assert.equal(await input.inputValue(), '单价草稿');
   assert.equal(await viewport.evaluate((node) => node.scrollTop), 90);
   await input.fill('');
@@ -1217,6 +1238,8 @@ export async function checkQuestions(editor, context, temp, requests) {
     .getByRole('button', { name: '第 1 步 · 订单总价' })
     .nth(1)
     .waitFor();
+  // A streaming reply can render the receipt before its follow-ups and save settle.
+  await page.getByRole('button', { name: '发送问题' }).waitFor();
   assert.equal(await questions.count(), 0);
   assert.deepEqual(await lensGeometry(review), layout);
   assert.deepEqual(requests, [
@@ -1225,6 +1248,10 @@ export async function checkQuestions(editor, context, temp, requests) {
   ]);
   await page.keyboard.press('Escape');
   await thread.waitFor({ state: 'hidden' });
+  await page
+    .getByRole('banner', { name: '工作台顶栏' })
+    .getByRole('status')
+    .waitFor({ state: 'detached' });
   await Promise.all([
     page.waitForEvent('close'),
     page.close({ runBeforeUnload: true }),
