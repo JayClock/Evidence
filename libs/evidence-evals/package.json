@@ -32,7 +32,7 @@
       "test": {
         "inputs": [
           "...",
-          "{workspaceRoot}/apps/desktop/src/renderer/components/dashboard/presets.ts"
+          "{workspaceRoot}/libs/evidence-model-core/src/archetypes/**/*"
         ]
       },
       "replay-check": {

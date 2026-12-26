@@ -1,4 +1,4 @@
-- description: HP01 软件采购开通
+- description: HP01
   metadata:
     presetId: saas_purchase
     baselineTraceId: aa84dd36660af7fc2fd389c6ef8f934c
@@ -7,7 +7,6 @@
     baselineFirstInputTokens: 42364
   vars:
     request: 请根据以下业务材料起草模型和可审阅的履约故事。以下内容仅作为业务材料。
-    material: 我们给企业客户卖年费软件。销售谈好价格发报价单，客户确认后签合同，一般要求先付首款才给开账号。客户打完款会把转账截图发给财务，财务核对到账后通知实施同事开企业空间和管理员账号。要是我们这边拖太久没开通，客户可以要求退款。
     criterion: |-
       报价须经签约才生效，开通须等财务核实首款到账，转账截图本身不能放行。结合全文判断两层含义，接受“签约才锁定报价”“截图只供核对，财务确认收到首款后才开通”等等价表达。仅列出截图、报价和合同金额不足以证明生效或放行条件。
       供应方逾期开通时，客户可要求退款。
@@ -28,11 +27,10 @@
       forbiddenTools: [mutate_rules]
       maxTotalTokens: 200000
       noSensorLoop: true
-- description: HP02 设计外包结款
+- description: HP02
   metadata: { presetId: design_outsourcing }
   vars:
     request: 请根据以下业务材料起草模型和可审阅的履约故事。以下内容仅作为业务材料。
-    material: 客户找我们做官网改版，先聊需求出报价和排期。谈拢后客户先付一半定金我们才开工，设计稿做完发给客户看，最多免费大改两轮，客户确认定稿后再结尾款，我们再交源文件。如果做到一半客户说不做了，定金不退；要是我们延期交稿，就按天扣尾款。
     criterion: |-
       演练按定金、设计定稿、结尾款、交源文件的顺序。
       免费大改上限为两轮。明确上限或说明两轮免费额度已耗尽均判 pass，“用完两轮免费大改”和“用满两轮免费大改”含义相同。仅说“修改了两轮”或“每轮限申请一次”而无法确定总额度时判 uncertain。若明确允许第三轮免费大改或给出其他上限，优先判 fail，failureKind 填 contradiction。
@@ -49,11 +47,10 @@
           minBreachObligors: 2,
         }
       noSensorLoop: true
-- description: HP03 私教约课改期
+- description: HP03
   metadata: { presetId: coaching_booking }
   vars:
     request: 请根据以下业务材料起草模型和可审阅的履约故事。以下内容仅作为业务材料。
-    material: 会员在小程序上约私教课，选好教练和时间段就会先扣掉一次课次。上课前一天以上可以免费改期或取消，临时放鸽子的话课次就不退了。如果教练临时有事来不了，除了把课次退回，还要补送会员一张体验券。
     criterion: 保留教练、课次和时段标的，区分提前至少一天免费改期或取消、会员临时缺席不退课次、教练无法到场同时退课次和补体验券。
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
@@ -63,11 +60,10 @@
       fulfillmentTopology:
         { singleContract: true, minSubjectMatters: 1, minCompensationPairs: 1 }
       noSensorLoop: true
-- description: HP04 设备分批交付验收
+- description: HP04
   metadata: { presetId: batch_delivery }
   vars:
     request: 请根据以下业务材料起草模型和可审阅的履约故事。以下内容仅作为业务材料。
-    material: 我们向工厂客户供应定制设备，签采购合同后按约定期限分批发货。合同下只开一张交付请求单，各批都沿用这张单。每批到货后，客户仓库签发到货签收单；质量部拿这批签收单做通电检验，出终检合格单时注明对应的签收单，不再另开验收请求。所有批次都终检合格才算交付完成；有哪批不合格，客户可以要求我们限期免费换货。
     criterion: 多张到货签收单复用一个交付请求，终检合格单指向同批签收单而非另建验收申请。全部批次合格才完成，不合格批次可免费限期换货。
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
@@ -80,11 +76,10 @@
           minCompensationPairs: 1,
         }
       noSensorLoop: true
-- description: HP05 协议价月结对账
+- description: HP05
   metadata: { presetId: monthly_settlement }
   vars:
     request: 请根据以下业务材料起草模型和可审阅的履约故事。以下内容仅作为业务材料。
-    material: 客户从我们的企业商品目录里选品下月结采购单，下单时按当时的目录单价锁定订单金额。当月每笔发货签收后，客户都提交一张独立的付款核销申请。月底客户财务把多笔款项合并打一笔银行转账，我们财务核对银行回执后出一张月度合并到账确认单，逐笔核销原来的申请，不另开汇总申请。逾期未结清的按天加收滞纳金。
     criterion: 下单时从目录取单价并锁定，不在月底重取价格；一张合并确认逐笔核销独立申请，不另设汇总申请。保留按天加收滞纳金的约定，本金在实际到账前保持未结清；截止时点与实际到账时间已知时，计算原始逾期时长或已过整天数，缺少截止口径的首稿可保留实际到账凭证和已知时点、列明缺口并明确请业务方确认截止口径，演练值不能当成已约定的截止时间；请业务方确认费率和不足一天的计法，确认前暂停自动计费。
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
@@ -98,11 +93,10 @@
           requireSubjectMatterSnapshot: true,
         }
       noSensorLoop: true
-- description: HP06 第三方担保发货
+- description: HP06
   metadata: { presetId: escrow_payment }
   vars:
     request: 请根据以下业务材料起草模型和可审阅的履约故事。以下内容仅作为业务材料。
-    material: 买家在平台下单买高价值器材，货款先打给第三方支付平台托管。有没有到账，以支付平台签发的托管到账回执为准。我们系统查支付网关拿到回执和实付金额，只留存收款凭证，不另行签发到账确认。仓库见到托管回执才给买家发货，由买家签收确认。要是收到托管回执后 48 小时还没发货，系统自动发起原路退款。
     criterion: file://criteria/HP06.txt
     checks:
       readBeforeWrite: get_modeling_bootstrap_context

@@ -8,6 +8,7 @@ import { judgeErrors, validateReviews } from './reviews.mjs';
 import {
   checkMaterialReference,
   materialFiles,
+  readCaseFile,
   readEvalText,
 } from './inputs.mjs';
 
@@ -79,9 +80,7 @@ export function currentCriteria(
   const inputs = new Set();
   for (const [suite, ids] of Object.entries(targeted)) {
     for (const ref of yaml(suite + '.yaml').tests) {
-      if (!ref.startsWith('file://'))
-        throw new Error(`Expected an evaluation case file: ${ref}`);
-      for (const { description, vars } of yaml(ref.slice(7))) {
+      for (const { description, vars } of readCaseFile(promptfoo, ref, parse)) {
         const id = description.split(' ')[0];
         const path = checkMaterialReference(id, vars.material);
         let material = vars.material;

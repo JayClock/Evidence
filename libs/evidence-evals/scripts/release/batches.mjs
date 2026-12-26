@@ -10,6 +10,7 @@ import { evidence, indexTrials, key, sha256, targeted } from '../p5/trials.mjs';
 import {
   checkMaterialReference,
   containedPath,
+  readCaseFile,
   readEvalText,
 } from '../p5/inputs.mjs';
 
@@ -119,7 +120,9 @@ export function preflight(
   for (const batch of [...fullBatches, ...calibrationBatches]) {
     const { suite, ids, repeat, echo } = batch;
     const suiteConfig = yaml(suite + '.yaml');
-    const tests = suiteConfig.tests.flatMap((file) => yaml(file.slice(7)));
+    const tests = suiteConfig.tests.flatMap((ref) =>
+      readCaseFile(promptfooRoot, ref, parse),
+    );
     const actual = tests.map((test) => test.description.split(' ')[0]);
     if (
       actual.length !== ids.length ||

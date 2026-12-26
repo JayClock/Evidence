@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
+import { homepagePresetsFile } from '../p5/inputs.mjs';
 import {
   calibrationCoverage,
   calibrationEvidence,
@@ -63,6 +64,9 @@ test('requires approval for the matching calibration fingerprint', (t) => {
   cpSync(new URL('../../promptfoo', import.meta.url), join(lib, 'promptfoo'), {
     recursive: true,
   });
+  const homepagePresets = join(root, homepagePresetsFile);
+  mkdirSync(dirname(homepagePresets), { recursive: true });
+  writeFileSync(homepagePresets, 'homepage material');
   writeFileSync(join(lib, 'dist/promptfoo/judgeAssert.js'), 'fixture parser');
   writeFileSync(
     join(lib, 'dist/promptfoo/magpieReceipt.js'),
@@ -142,11 +146,14 @@ test('requires approval for the matching calibration fingerprint', (t) => {
   writeFileSync(join(lib, 'promptfoo/materials/S06.txt'), 'updated terms');
   const changedMaterial = judgeFingerprint(root, settings);
   assert.notEqual(changedMaterial, changedInline);
+  writeFileSync(homepagePresets, 'updated homepage material');
+  const changedHomepage = judgeFingerprint(root, settings);
+  assert.notEqual(changedHomepage, changedMaterial);
   assert.throws(
     () =>
       verifyCalibration(
-        { ...record, fingerprint: changedInline },
-        changedMaterial,
+        { ...record, fingerprint: changedMaterial },
+        changedHomepage,
         date,
       ),
     /changed/,

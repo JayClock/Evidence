@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -10,6 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { businessPresets } from '../../../evidence-model-core/src/archetypes/presets.ts';
 import { checkedJson, indexTrials, pairCalls, sha256 } from './trials.mjs';
 import { compare, currentCriteria, merge } from './replay.mjs';
 
@@ -80,12 +82,22 @@ test('checks bytes and exact keys before replay', () => {
 test('replay binds the exact cases and rejects missing, empty or escaped material', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'eval-replay-inputs-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const promptfoo = join(root, 'promptfoo');
+  const promptfoo = join(root, 'libs/evidence-evals/promptfoo');
   cpSync(new URL('../../promptfoo', import.meta.url), promptfoo, {
     recursive: true,
   });
+  const archetypes = join(root, 'libs/evidence-model-core/src/archetypes');
+  mkdirSync(archetypes, { recursive: true });
+  cpSync(
+    new URL(
+      '../../../evidence-model-core/src/archetypes/presets.ts',
+      import.meta.url,
+    ),
+    join(archetypes, 'presets.ts'),
+  );
   const criteria = () => currentCriteria(promptfoo);
-  assert.deepEqual([...criteria().keys()].sort(), [
+  const inputs = criteria();
+  assert.deepEqual([...inputs.keys()].sort(), [
     'HP02',
     'HP03',
     'HP06',
@@ -94,6 +106,10 @@ test('replay binds the exact cases and rejects missing, empty or escaped materia
     'S07',
     'V01',
   ]);
+  assert.equal(
+    inputs.get('HP06').material,
+    businessPresets.find(({ id }) => id === 'escrow_payment').content,
+  );
   const material = join(promptfoo, 'materials/S06.txt');
   const content = readFileSync(material, 'utf8');
   assert.equal(criteria().get('S06').material, content.trim());

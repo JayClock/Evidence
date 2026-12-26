@@ -1,5 +1,11 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
+
+const require = createRequire(import.meta.url);
+
+export const homepagePresetsFile =
+  'libs/evidence-model-core/src/archetypes/presets.ts';
 
 const materialCases = new Set(['R01', 'S01', 'S02', 'S06', 'S07']);
 export const materialFiles = [...materialCases].map(
@@ -26,6 +32,18 @@ export function readEvalText(root, path) {
   const text = readFileSync(file, 'utf8').trim();
   if (!text) throw new Error(`Empty evaluation input: ${path}`);
   return text;
+}
+
+export function readCaseFile(root, ref, parse) {
+  if (!ref.startsWith('file://'))
+    throw new Error(`Expected an evaluation case file: ${ref}`);
+  const path = ref.slice(7);
+  const yaml = (file) => parse(readEvalText(root, file));
+  if (path === 'homepageCases.mjs') {
+    const { loadHomepageCases } = require(containedPath(root, path));
+    return loadHomepageCases(yaml);
+  }
+  return yaml(path);
 }
 
 export function checkMaterialReference(id, material) {

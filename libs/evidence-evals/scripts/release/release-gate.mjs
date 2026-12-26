@@ -24,7 +24,11 @@ import {
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
-import { containedPath, materialFiles } from '../p5/inputs.mjs';
+import {
+  containedPath,
+  homepagePresetsFile,
+  materialFiles,
+} from '../p5/inputs.mjs';
 import {
   groupViews,
   scheduledBatches,
@@ -78,6 +82,7 @@ const engineeringProjects = [
 ];
 const projectRoot = (name) => (name === 'cli' ? 'apps/cli' : `libs/${name}`);
 const evaluation = 'libs/evidence-evals';
+const promptfooInputs = [`${evaluation}/promptfoo`, homepagePresetsFile];
 const fixtureIds = [
   'agreement',
   'catalog',
@@ -144,7 +149,7 @@ export function snapshot(root, revision, extra = []) {
   const builds = engineeringProjects.map((name) => `${projectRoot(name)}/dist`);
   return {
     lock: sha256(readFileSync(join(root, 'pnpm-lock.yaml'))),
-    promptfoo: digestTree(root, ['libs/evidence-evals/promptfoo']),
+    promptfoo: digestTree(root, promptfooInputs),
     fixtures: fixtureDigest(root),
     build: digestTree(root, builds),
     external: extra.map((path) => sha256(readFileSync(path))),
@@ -1146,7 +1151,7 @@ export async function main(options, signal) {
       });
       eligibility.inputs = {
         judge: eligibility.fingerprint,
-        promptfoo: digestTree(root, ['libs/evidence-evals/promptfoo']),
+        promptfoo: digestTree(root, promptfooInputs),
         fixtures,
         checks: sha256(readFileSync(join(root, release, 'checks.json'))),
         graders: digestTree(root, ['libs/evidence-evals/dist/graders']),
