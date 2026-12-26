@@ -1,9 +1,9 @@
+import { rootedAggregatePaths } from './aggregatePaths.js';
 import {
   indexAggregateOwnerParties,
   indexDomainHierarchies,
   isContextEntity,
   isRoleEntity,
-  rootedAggregatePaths,
   type DomainModelDocument,
   type ParticipantEntityAST,
 } from '@evidence/schema';

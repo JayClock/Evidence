@@ -186,8 +186,6 @@ export {
   domainHierarchy,
   indexAggregateOwnerParties,
   indexDomainHierarchies,
-  aggregatePaths,
-  rootedAggregatePaths,
   rootedAggregateRefs,
   type DomainHierarchy,
 } from './queries/domainHierarchy.js';

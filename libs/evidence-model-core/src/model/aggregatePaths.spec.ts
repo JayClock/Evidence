@@ -1,16 +1,14 @@
 import { expect, it } from 'vitest';
 import {
   createEmptyDomainModel,
-  type DomainModelDocument,
-} from '../model/document.js';
-import type { ContextEntityAST } from '../model/entity.js';
-import { strictValidateDomainModel } from '../validation/strictValidate.js';
-import {
-  aggregatePaths,
   domainHierarchy,
   indexDomainHierarchies,
   rootedAggregateRefs,
-} from './domainHierarchy.js';
+  strictValidateDomainModel,
+  type ContextEntityAST,
+  type DomainModelDocument,
+} from '@evidence/schema';
+import { aggregatePaths } from './aggregatePaths.js';
 
 const id = (n: number) =>
   `c0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
