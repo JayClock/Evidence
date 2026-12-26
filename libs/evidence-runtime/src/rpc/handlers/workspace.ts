@@ -1,5 +1,6 @@
 import { deriveModelId } from '../../modelId.js';
 import type { EvidenceMcpAppRequest, McpPatchInput } from '@evidence/mcp';
+import { isProjectTemplateId } from '@evidence/model-core';
 import type { Params } from '@evidence/protocol';
 import { createEmptyDomainModel } from '@evidence/schema';
 import { listBusinessCounterexamples } from '../../businessCounterexamples.js';
@@ -39,15 +40,14 @@ export function createWorkspaceHandlers(
     modelId = deriveModelId(name),
     createDirectory,
   }: Params<'workspace.create'>) {
-    const template = starters
-      ?.listProjectTemplates()
-      .find((t) => t.id === templateId);
-    if (!template && templateId !== 'blank')
+    if (
+      !isProjectTemplateId(templateId) ||
+      (!starters && templateId !== 'blank')
+    )
       throw Error('TEMPLATE_UNAVAILABLE');
-    const document =
-      template && starters
-        ? starters.createStarterDocument(template.id, { modelId, name })
-        : createEmptyDomainModel({ name, id: modelId });
+    const document = starters
+      ? starters.createStarterDocument(templateId, { modelId, name })
+      : createEmptyDomainModel({ name, id: modelId });
     if (root) {
       await createWorkspace(root, document, { createDirectory });
       return open(root);

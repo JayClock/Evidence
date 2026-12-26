@@ -1,0 +1,1945 @@
+{
+  "manifest": {
+    "type": "fm_model",
+    "id": "venue-reservation",
+    "name": "场地预订与阶梯退改",
+    "description": "提前通知按 72 / 24 小时阶梯核算，超售后更换场地并支付差价。",
+    "ruleLanguage": "CEL",
+    "entryContextRefs": ["64124c83-d61a-5260-a54f-b5196d34bb8d"]
+  },
+  "entities": [
+    {
+      "type": "entity",
+      "id": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "category": "context",
+      "kind": "contract",
+      "key": "context.venue-booking",
+      "name": "Venue Booking",
+      "label": "场地预订合同",
+      "rootRefs": ["351bebaa-63ad-53cb-a866-66e24ea3bcd4"]
+    },
+    {
+      "type": "entity",
+      "id": "a25fb513-234d-5417-a629-8a2ab3358b0c",
+      "category": "context",
+      "kind": "domain",
+      "key": "context.participants",
+      "name": "Venue Operations",
+      "label": "场地运营",
+      "rootRefs": [
+        "bbeff493-a2f4-575b-a138-55959e620e0f",
+        "3bc3ad40-ee4b-5891-ac53-daded6e683e8"
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "6f732fdd-1a7b-5321-a68a-ce0135b0c628",
+      "category": "context",
+      "kind": "domain",
+      "key": "context.venue-catalog",
+      "name": "Venue Catalog",
+      "label": "场地档期目录",
+      "rootRefs": ["8e6b6924-c3f8-5171-af72-59d7a682cd82"]
+    },
+    {
+      "type": "entity",
+      "id": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "category": "evidence",
+      "kind": "contract",
+      "key": "contract.venue-booking",
+      "name": "Venue Booking",
+      "label": "场地预订合同",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "roleRefs": [
+        "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+        "a8359a02-949a-5476-a85d-ee02bf3d5750"
+      ],
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "signed_at",
+          "label": "签订时间",
+          "meaning": "签订时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "slot_id",
+          "label": "场地档期编号",
+          "meaning": "场地档期编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "check_in_at",
+          "label": "预约使用时间",
+          "meaning": "预约使用时间",
+          "valueType": "timestamp",
+          "required": true
+        },
+        {
+          "name": "deposit_minor",
+          "label": "押金（分）",
+          "meaning": "押金（分）",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "hold_id",
+          "label": "占位编号",
+          "meaning": "占位编号",
+          "valueType": "id",
+          "required": true,
+          "source": {
+            "kind": "capability-output",
+            "roleRef": "8d00fd6a-8eaf-5b06-a82d-79d5b952163f",
+            "operation": "hold_slot",
+            "output": "hold_id"
+          }
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.cancellation",
+      "name": "Cancellation Refund",
+      "label": "退改结算凭证",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "responsibleRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "charge_minor",
+          "label": "退改扣款（分）",
+          "meaning": "退改扣款（分）",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.cancellation-charge"
+        },
+        {
+          "name": "refund_minor",
+          "label": "退回押金（分）",
+          "meaning": "退回押金（分）",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.cancellation-refund"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.check-in",
+      "name": "Check In Receipt",
+      "label": "到场核销回执",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "responsibleRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.deposit",
+      "name": "Deposit Receipt",
+      "label": "押金到账回执",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "responsibleRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "paid_minor",
+          "label": "实收押金（分）",
+          "meaning": "实收押金（分）",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.deposit-paid"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "5d224393-6b0e-5799-a83e-593302b19cd7",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.upgrade",
+      "name": "Upgrade Compensation Receipt",
+      "label": "升级与差价赔付回执",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "responsibleRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "replacement_slot",
+          "label": "替换档期编号",
+          "meaning": "替换档期编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "compensation_minor",
+          "label": "差价赔付（分）",
+          "meaning": "差价赔付（分）",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.upgrade-difference"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.cancellation",
+      "name": "Cancellation Request",
+      "label": "预订退改申请",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "responsibleRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "fulfillmentAction": "按提出时间核对退改档位并返还可退押金",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.cancellation-deadline"
+        },
+        {
+          "name": "no_show",
+          "label": "未到场",
+          "meaning": "未到场",
+          "valueType": "bool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "09524520-f28d-5838-a312-ff4045219d8b",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.check-in",
+      "name": "Check In Request",
+      "label": "场地核销申请",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "responsibleRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "fulfillmentAction": "在预约窗口交付所订场地并核销到场凭证",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.check-in-deadline"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "4a753228-c420-5c82-af74-684f9833900c",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.deposit",
+      "name": "Deposit Request",
+      "label": "押金支付申请",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "responsibleRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "fulfillmentAction": "按预订合同缴纳押金",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.deposit-deadline"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.upgrade",
+      "name": "Upgrade Compensation Request",
+      "label": "超售升级补偿申请",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "responsibleRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "fulfillmentAction": "免费升级到可用场地并承担升级差价",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.upgrade-deadline"
+        },
+        {
+          "name": "upgrade_rate_minor",
+          "label": "升级场地价（分）",
+          "meaning": "升级场地价（分）",
+          "valueType": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "bbeff493-a2f4-575b-a138-55959e620e0f",
+      "category": "participant",
+      "kind": "party",
+      "key": "party.guest",
+      "name": "Event Organizer",
+      "label": "活动主办方",
+      "contextRef": "a25fb513-234d-5417-a629-8a2ab3358b0c",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "编号",
+          "meaning": "编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "名称",
+          "meaning": "名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "3bc3ad40-ee4b-5891-ac53-daded6e683e8",
+      "category": "participant",
+      "kind": "party",
+      "key": "party.venue",
+      "name": "Venue Operator",
+      "label": "场地运营商",
+      "contextRef": "a25fb513-234d-5417-a629-8a2ab3358b0c",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "编号",
+          "meaning": "编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "名称",
+          "meaning": "名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "8e6b6924-c3f8-5171-af72-59d7a682cd82",
+      "category": "participant",
+      "kind": "thing",
+      "key": "thing.venue-slot",
+      "name": "Bookable Slot",
+      "label": "可预订档期",
+      "contextRef": "6f732fdd-1a7b-5321-a68a-ce0135b0c628",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "档期编号",
+          "meaning": "档期编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "档期名称",
+          "meaning": "档期名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "8d00fd6a-8eaf-5b06-a82d-79d5b952163f",
+      "category": "role",
+      "kind": "domain",
+      "key": "role.availability-allocator",
+      "name": "Availability Allocator",
+      "label": "场地库存分配器",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "capabilities": [
+        {
+          "name": "hold_slot",
+          "label": "锁定指定档期",
+          "description": "核对档期余量，临时占位并返回占位凭证编号。",
+          "inputs": [
+            {
+              "name": "slot_id",
+              "label": "场地档期编号",
+              "meaning": "场地档期编号",
+              "valueType": "id",
+              "required": true
+            },
+            {
+              "name": "check_in_at",
+              "label": "预约使用时间",
+              "meaning": "预约使用时间",
+              "valueType": "timestamp",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "hold_id",
+              "label": "占位编号",
+              "meaning": "占位编号",
+              "valueType": "id",
+              "required": true
+            }
+          ],
+          "errors": [
+            {
+              "code": "SLOT_UNAVAILABLE",
+              "label": "档期已满",
+              "httpStatus": 409,
+              "retryable": false
+            }
+          ],
+          "idempotency": "natural-key"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "category": "role",
+      "kind": "party",
+      "key": "role.guest",
+      "name": "Booking Customer",
+      "label": "预订人",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d"
+    },
+    {
+      "type": "entity",
+      "id": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "category": "role",
+      "kind": "party",
+      "key": "role.venue",
+      "name": "Venue Host",
+      "label": "场地方",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d"
+    }
+  ],
+  "relationships": [
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.cancellation-request.cancellation",
+      "kind": "references",
+      "sourceRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+      "targetRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "label": "凭退改结算凭证确认预订退改申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.check-in-request.check-in",
+      "kind": "references",
+      "sourceRef": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+      "targetRef": "09524520-f28d-5838-a312-ff4045219d8b",
+      "label": "凭到场核销回执确认场地核销申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.deposit-request.deposit",
+      "kind": "references",
+      "sourceRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+      "targetRef": "4a753228-c420-5c82-af74-684f9833900c",
+      "label": "凭押金到账回执确认押金支付申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.upgrade-request.upgrade",
+      "kind": "references",
+      "sourceRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+      "targetRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "label": "凭升级与差价赔付回执确认超售升级补偿申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.contract.venue-booking-role.availability-allocator",
+      "kind": "references",
+      "sourceRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "targetRef": "8d00fd6a-8eaf-5b06-a82d-79d5b952163f",
+      "label": "调用库存分配器锁定目录中的档期"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.contract.venue-booking-thing.venue-slot",
+      "kind": "references",
+      "sourceRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "targetRef": "8e6b6924-c3f8-5171-af72-59d7a682cd82",
+      "label": "在场地目录选定同一档期",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.guest-role.guest",
+      "kind": "plays_role",
+      "sourceRef": "bbeff493-a2f4-575b-a138-55959e620e0f",
+      "targetRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "label": "以预订人身份履约"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.venue-role.venue",
+      "kind": "plays_role",
+      "sourceRef": "3bc3ad40-ee4b-5891-ac53-daded6e683e8",
+      "targetRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "label": "以场地方身份履约"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.cancellation-confirmation.deposit",
+      "kind": "references",
+      "sourceRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "targetRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+      "label": "退改时引用押金到账凭证",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.cancellation-contract.venue-booking",
+      "kind": "references",
+      "sourceRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "targetRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "label": "依据上游凭证发出预订退改申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.check-in-confirmation.deposit",
+      "kind": "references",
+      "sourceRef": "09524520-f28d-5838-a312-ff4045219d8b",
+      "targetRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+      "label": "押金到账后安排到场核销",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.check-in-contract.venue-booking",
+      "kind": "references",
+      "sourceRef": "09524520-f28d-5838-a312-ff4045219d8b",
+      "targetRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "label": "依据上游凭证发出场地核销申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.deposit-contract.venue-booking",
+      "kind": "references",
+      "sourceRef": "4a753228-c420-5c82-af74-684f9833900c",
+      "targetRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "label": "依据上游凭证发出押金支付申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.upgrade-contract.venue-booking",
+      "kind": "references",
+      "sourceRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "targetRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "label": "依据上游凭证发出超售升级补偿申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.upgrade-request.check-in",
+      "kind": "references",
+      "sourceRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "targetRef": "09524520-f28d-5838-a312-ff4045219d8b",
+      "label": "原档期超售后触发升级补偿",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      },
+      "flowKind": "breach_compensation"
+    }
+  ],
+  "rules": [
+    {
+      "type": "rule",
+      "id": "rule.cancel-before-checkin",
+      "kind": "precondition",
+      "label": "已核销到场的预订不能再取消",
+      "description": "已核销到场的预订不能再取消",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "bindings": {
+        "admissions": {
+          "ref": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+          "cardinality": "many"
+        },
+        "paid": {
+          "ref": "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+        }
+      },
+      "expression": "!admissions.exists(r, r.confirmed_at >= paid.confirmed_at)",
+      "resultType": "bool",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1"
+      },
+      "counterexamples": [
+        {
+          "id": "already-checked-in",
+          "title": "已经核销到场的订单拒绝取消",
+          "storyId": "late-cancel-within-24h",
+          "atStepId": "cancel",
+          "basedOn": ["prior-paid", "prior-used"]
+        }
+      ]
+    },
+    {
+      "type": "rule",
+      "id": "rule.cancellation-charge",
+      "kind": "derivation",
+      "label": "距预约至少 72 小时不扣款，至少 24 小时扣半，其余或未到场全扣",
+      "description": "距预约至少 72 小时不扣款，至少 24 小时扣半，其余或未到场全扣",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "bindings": {
+        "booking": {
+          "ref": "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+        },
+        "cancel": {
+          "ref": "57a65853-3b10-507d-ae3f-6bcfce95aaa1"
+        },
+        "paid": {
+          "ref": "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+        }
+      },
+      "expression": "cancel.no_show ? paid.paid_minor : booking.check_in_at - cancel.started_at >= duration('72h') ? 0 : booking.check_in_at - cancel.started_at >= duration('24h') ? paid.paid_minor / 2 : paid.paid_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+        "attribute": "charge_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.cancellation-deadline",
+      "kind": "derivation",
+      "label": "预订退改申请的办理时限",
+      "description": "预订退改申请的办理时限",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "bindings": {
+        "request": {
+          "ref": "57a65853-3b10-507d-ae3f-6bcfce95aaa1"
+        }
+      },
+      "expression": "request.started_at + duration('24h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.cancellation-refund",
+      "kind": "derivation",
+      "label": "押金减去退改扣款后退回",
+      "description": "押金减去退改扣款后退回",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "bindings": {
+        "paid": {
+          "ref": "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+        },
+        "refund": {
+          "ref": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784"
+        }
+      },
+      "expression": "paid.paid_minor - refund.charge_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+        "attribute": "refund_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.check-in-deadline",
+      "kind": "derivation",
+      "label": "场地核销申请的办理时限",
+      "description": "场地核销申请的办理时限",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "bindings": {
+        "request": {
+          "ref": "09524520-f28d-5838-a312-ff4045219d8b"
+        }
+      },
+      "expression": "request.started_at + duration('2h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "09524520-f28d-5838-a312-ff4045219d8b",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.checked-in",
+      "kind": "completion",
+      "label": "到场回执须在预约核销窗口内登记",
+      "description": "到场回执须在预约核销窗口内登记",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "bindings": {
+        "visit": {
+          "ref": "09524520-f28d-5838-a312-ff4045219d8b"
+        },
+        "used": {
+          "ref": "a5a471d1-9e7f-525e-a026-138a1e5e04ee"
+        }
+      },
+      "expression": "used.confirmed_at <= visit.expired_at",
+      "resultType": "bool",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+        "requestRef": "09524520-f28d-5838-a312-ff4045219d8b"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.deposit-completed",
+      "kind": "completion",
+      "label": "押金须在支付窗口内到账",
+      "description": "押金须在支付窗口内到账",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "bindings": {
+        "payment": {
+          "ref": "4a753228-c420-5c82-af74-684f9833900c"
+        },
+        "paid": {
+          "ref": "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+        }
+      },
+      "expression": "paid.confirmed_at <= payment.expired_at",
+      "resultType": "bool",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+        "requestRef": "4a753228-c420-5c82-af74-684f9833900c"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.deposit-deadline",
+      "kind": "derivation",
+      "label": "押金支付申请的办理时限",
+      "description": "押金支付申请的办理时限",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "bindings": {
+        "request": {
+          "ref": "4a753228-c420-5c82-af74-684f9833900c"
+        }
+      },
+      "expression": "request.started_at + duration('24h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "4a753228-c420-5c82-af74-684f9833900c",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.deposit-paid",
+      "kind": "derivation",
+      "label": "押金到账金额按已签预订合同确认",
+      "description": "押金到账金额按已签预订合同确认",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "bindings": {
+        "booking": {
+          "ref": "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+        }
+      },
+      "expression": "booking.deposit_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+        "attribute": "paid_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.oversold-slot",
+      "kind": "breach",
+      "label": "到场核销窗口结束，场地方仍未交付可用场地",
+      "description": "到场核销窗口结束，场地方仍未交付可用场地",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "bindings": {
+        "visit": {
+          "ref": "09524520-f28d-5838-a312-ff4045219d8b"
+        },
+        "asOf": {
+          "type": "timestamp"
+        }
+      },
+      "expression": "asOf > visit.expired_at",
+      "resultType": "bool",
+      "trigger": {
+        "event": "on_deadline",
+        "subjectRef": "09524520-f28d-5838-a312-ff4045219d8b"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.upgrade-deadline",
+      "kind": "derivation",
+      "label": "超售升级补偿申请的办理时限",
+      "description": "超售升级补偿申请的办理时限",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "bindings": {
+        "request": {
+          "ref": "3bef52ba-7b96-5810-a845-02bb50a1fb70"
+        }
+      },
+      "expression": "request.started_at + duration('24h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.upgrade-difference",
+      "kind": "derivation",
+      "label": "升级价超出原押金的差额由场地方赔付",
+      "description": "升级价超出原押金的差额由场地方赔付",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "bindings": {
+        "booking": {
+          "ref": "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+        },
+        "upgrade": {
+          "ref": "3bef52ba-7b96-5810-a845-02bb50a1fb70"
+        }
+      },
+      "expression": "upgrade.upgrade_rate_minor > booking.deposit_minor ? upgrade.upgrade_rate_minor - booking.deposit_minor : 0",
+      "resultType": "int",
+      "target": {
+        "entityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+        "attribute": "compensation_minor"
+      }
+    }
+  ],
+  "stories": [
+    {
+      "type": "story",
+      "id": "free-cancel-before-72h",
+      "title": "提前 72 小时取消，退还全部押金",
+      "kind": "primary",
+      "primaryContextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "steps": [
+        {
+          "id": "book",
+          "sequence": 1,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "签署",
+          "workObjectRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+          "asOf": "2026-09-01T09:00:00Z",
+          "basedOn": [],
+          "narration": "预订人签署合同，库存分配器锁定场地档期，押金为 800 元。",
+          "values": {
+            "id": "free-cancel-before-72h-book",
+            "slot_id": "slot-main-6",
+            "check_in_at": "2026-09-06T09:00:00Z",
+            "deposit_minor": 80000,
+            "hold_id": "hold-main-6"
+          }
+        },
+        {
+          "id": "deposit",
+          "sequence": 2,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "发起",
+          "workObjectRef": "4a753228-c420-5c82-af74-684f9833900c",
+          "asOf": "2026-09-01T10:00:00Z",
+          "basedOn": ["book"],
+          "narration": "场地方按合同发出押金支付申请。",
+          "values": {
+            "id": "free-cancel-before-72h-deposit"
+          }
+        },
+        {
+          "id": "paid",
+          "sequence": 3,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "确认",
+          "workObjectRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+          "asOf": "2026-09-01T11:00:00Z",
+          "basedOn": ["deposit"],
+          "narration": "预订人付款并登记 800 元到账回执。",
+          "values": {
+            "id": "free-cancel-before-72h-paid"
+          }
+        },
+        {
+          "id": "cancel",
+          "sequence": 4,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "发起",
+          "workObjectRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+          "asOf": "2026-09-03T09:00:00Z",
+          "basedOn": ["paid"],
+          "narration": "预订人申请退改，引用这笔预订的押金回执。",
+          "values": {
+            "id": "free-cancel-before-72h-cancel",
+            "no_show": false
+          }
+        },
+        {
+          "id": "refunded",
+          "sequence": 5,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "确认",
+          "workObjectRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+          "asOf": "2026-09-03T09:00:00Z",
+          "basedOn": ["cancel"],
+          "narration": "场地方按取消时间对应的档位核算扣款和退款。",
+          "values": {
+            "id": "free-cancel-before-72h-refunded"
+          }
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "id": "half-charge-at-24h",
+      "title": "提前 24 小时取消，扣除一半押金",
+      "kind": "primary",
+      "primaryContextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "steps": [
+        {
+          "id": "book",
+          "sequence": 1,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "签署",
+          "workObjectRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+          "asOf": "2026-09-01T09:00:00Z",
+          "basedOn": [],
+          "narration": "预订人签署合同，库存分配器锁定场地档期，押金为 800 元。",
+          "values": {
+            "id": "half-charge-at-24h-book",
+            "slot_id": "slot-main-6",
+            "check_in_at": "2026-09-06T09:00:00Z",
+            "deposit_minor": 80000,
+            "hold_id": "hold-main-6"
+          }
+        },
+        {
+          "id": "deposit",
+          "sequence": 2,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "发起",
+          "workObjectRef": "4a753228-c420-5c82-af74-684f9833900c",
+          "asOf": "2026-09-01T10:00:00Z",
+          "basedOn": ["book"],
+          "narration": "场地方按合同发出押金支付申请。",
+          "values": {
+            "id": "half-charge-at-24h-deposit"
+          }
+        },
+        {
+          "id": "paid",
+          "sequence": 3,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "确认",
+          "workObjectRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+          "asOf": "2026-09-01T11:00:00Z",
+          "basedOn": ["deposit"],
+          "narration": "预订人付款并登记 800 元到账回执。",
+          "values": {
+            "id": "half-charge-at-24h-paid"
+          }
+        },
+        {
+          "id": "cancel",
+          "sequence": 4,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "发起",
+          "workObjectRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+          "asOf": "2026-09-05T09:00:00Z",
+          "basedOn": ["paid"],
+          "narration": "预订人申请退改，引用这笔预订的押金回执。",
+          "values": {
+            "id": "half-charge-at-24h-cancel",
+            "no_show": false
+          }
+        },
+        {
+          "id": "refunded",
+          "sequence": 5,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "确认",
+          "workObjectRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+          "asOf": "2026-09-05T09:00:00Z",
+          "basedOn": ["cancel"],
+          "narration": "场地方按取消时间对应的档位核算扣款和退款。",
+          "values": {
+            "id": "half-charge-at-24h-refunded"
+          }
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "id": "late-cancel-within-24h",
+      "title": "比照已完成预订，临近预约取消另一笔预订",
+      "kind": "primary",
+      "primaryContextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "steps": [
+        {
+          "id": "prior-book",
+          "sequence": 1,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "签署",
+          "workObjectRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+          "asOf": "2026-09-01T09:00:00Z",
+          "basedOn": [],
+          "narration": "预订人签署合同，库存分配器锁定场地档期，押金为 800 元。",
+          "values": {
+            "id": "late-cancel-within-24h-prior-book",
+            "slot_id": "slot-prior-2",
+            "check_in_at": "2026-09-02T09:00:00Z",
+            "deposit_minor": 80000,
+            "hold_id": "hold-prior-2"
+          }
+        },
+        {
+          "id": "prior-deposit",
+          "sequence": 2,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "发起",
+          "workObjectRef": "4a753228-c420-5c82-af74-684f9833900c",
+          "asOf": "2026-09-01T10:00:00Z",
+          "basedOn": ["prior-book"],
+          "narration": "场地方按合同发出押金支付申请。",
+          "values": {
+            "id": "late-cancel-within-24h-prior-deposit"
+          }
+        },
+        {
+          "id": "prior-paid",
+          "sequence": 3,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "确认",
+          "workObjectRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+          "asOf": "2026-09-01T11:00:00Z",
+          "basedOn": ["prior-deposit"],
+          "narration": "预订人付款并登记 800 元到账回执。",
+          "values": {
+            "id": "late-cancel-within-24h-prior-paid"
+          }
+        },
+        {
+          "id": "prior-visit",
+          "sequence": 4,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "发起",
+          "workObjectRef": "09524520-f28d-5838-a312-ff4045219d8b",
+          "asOf": "2026-09-02T09:00:00Z",
+          "basedOn": ["prior-paid"],
+          "narration": "预订人按约定时间到场，申请核销。",
+          "values": {
+            "id": "late-cancel-within-24h-prior-visit"
+          }
+        },
+        {
+          "id": "prior-used",
+          "sequence": 5,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "确认",
+          "workObjectRef": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+          "asOf": "2026-09-02T10:00:00Z",
+          "basedOn": ["prior-visit"],
+          "narration": "场地方交付场地并核销到场。",
+          "values": {
+            "id": "late-cancel-within-24h-prior-used"
+          }
+        },
+        {
+          "id": "book",
+          "sequence": 6,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "签署",
+          "workObjectRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+          "asOf": "2026-09-03T09:00:00Z",
+          "basedOn": [],
+          "narration": "预订人签署合同，库存分配器锁定场地档期，押金为 800 元。",
+          "values": {
+            "id": "late-cancel-within-24h-book",
+            "slot_id": "slot-main-6",
+            "check_in_at": "2026-09-06T09:00:00Z",
+            "deposit_minor": 80000,
+            "hold_id": "hold-main-6"
+          }
+        },
+        {
+          "id": "deposit",
+          "sequence": 7,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "发起",
+          "workObjectRef": "4a753228-c420-5c82-af74-684f9833900c",
+          "asOf": "2026-09-03T10:00:00Z",
+          "basedOn": ["book"],
+          "narration": "场地方按合同发出押金支付申请。",
+          "values": {
+            "id": "late-cancel-within-24h-deposit"
+          }
+        },
+        {
+          "id": "paid",
+          "sequence": 8,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "确认",
+          "workObjectRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+          "asOf": "2026-09-03T11:00:00Z",
+          "basedOn": ["deposit"],
+          "narration": "预订人付款并登记 800 元到账回执。",
+          "values": {
+            "id": "late-cancel-within-24h-paid"
+          }
+        },
+        {
+          "id": "cancel",
+          "sequence": 9,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "发起",
+          "workObjectRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+          "asOf": "2026-09-05T20:00:00Z",
+          "basedOn": ["paid"],
+          "narration": "预订人申请退改，引用这笔预订的押金回执。",
+          "values": {
+            "id": "late-cancel-within-24h-cancel",
+            "no_show": false
+          }
+        },
+        {
+          "id": "refunded",
+          "sequence": 10,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "确认",
+          "workObjectRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+          "asOf": "2026-09-05T20:00:00Z",
+          "basedOn": ["cancel"],
+          "narration": "场地方按取消时间对应的档位核算扣款和退款。",
+          "values": {
+            "id": "late-cancel-within-24h-refunded"
+          }
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "id": "no-show",
+      "title": "预约时点后未到场，押金全扣",
+      "kind": "primary",
+      "primaryContextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "steps": [
+        {
+          "id": "book",
+          "sequence": 1,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "签署",
+          "workObjectRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+          "asOf": "2026-09-01T09:00:00Z",
+          "basedOn": [],
+          "narration": "预订人签署合同，库存分配器锁定场地档期，押金为 800 元。",
+          "values": {
+            "id": "no-show-book",
+            "slot_id": "slot-main-6",
+            "check_in_at": "2026-09-06T09:00:00Z",
+            "deposit_minor": 80000,
+            "hold_id": "hold-main-6"
+          }
+        },
+        {
+          "id": "deposit",
+          "sequence": 2,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "发起",
+          "workObjectRef": "4a753228-c420-5c82-af74-684f9833900c",
+          "asOf": "2026-09-01T10:00:00Z",
+          "basedOn": ["book"],
+          "narration": "场地方按合同发出押金支付申请。",
+          "values": {
+            "id": "no-show-deposit"
+          }
+        },
+        {
+          "id": "paid",
+          "sequence": 3,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "确认",
+          "workObjectRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+          "asOf": "2026-09-01T11:00:00Z",
+          "basedOn": ["deposit"],
+          "narration": "预订人付款并登记 800 元到账回执。",
+          "values": {
+            "id": "no-show-paid"
+          }
+        },
+        {
+          "id": "cancel",
+          "sequence": 4,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "发起",
+          "workObjectRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+          "asOf": "2026-09-06T12:00:00Z",
+          "basedOn": ["paid"],
+          "narration": "预约时间已过且未到场，登记未到场结算。",
+          "values": {
+            "id": "no-show-cancel",
+            "no_show": true
+          }
+        },
+        {
+          "id": "refunded",
+          "sequence": 5,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "确认",
+          "workObjectRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+          "asOf": "2026-09-06T12:00:00Z",
+          "basedOn": ["cancel"],
+          "narration": "场地方按取消时间对应的档位核算扣款和退款。",
+          "values": {
+            "id": "no-show-refunded"
+          }
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "id": "oversell-upgrade-compensation",
+      "title": "超售未按时交付，免费升级并赔付差价",
+      "kind": "breach_branch",
+      "primaryContextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "forkedFrom": {
+        "storyId": "standard-check-in",
+        "stepId": "visit"
+      },
+      "steps": [
+        {
+          "id": "upgrade",
+          "sequence": 1,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "发起",
+          "workObjectRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+          "asOf": "2026-09-06T12:00:00Z",
+          "basedOn": ["standard-check-in#visit"],
+          "narration": "核销窗口结束仍无可用档期。预订人要求升级：替换档期价为 1000 元。",
+          "values": {
+            "id": "oversell-upgrade-compensation-upgrade",
+            "upgrade_rate_minor": 100000
+          }
+        },
+        {
+          "id": "compensated",
+          "sequence": 2,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "确认",
+          "workObjectRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+          "asOf": "2026-09-06T13:00:00Z",
+          "basedOn": ["upgrade"],
+          "narration": "场地方提供备用档期并承担 200 元差价。",
+          "values": {
+            "id": "oversell-upgrade-compensation-compensated",
+            "replacement_slot": "slot-upgraded"
+          }
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "id": "standard-check-in",
+      "title": "按约定档期到场核销",
+      "kind": "primary",
+      "primaryContextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "steps": [
+        {
+          "id": "book",
+          "sequence": 1,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "签署",
+          "workObjectRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+          "asOf": "2026-09-01T09:00:00Z",
+          "basedOn": [],
+          "narration": "预订人签署合同，库存分配器锁定场地档期，押金为 800 元。",
+          "values": {
+            "id": "standard-check-in-book",
+            "slot_id": "slot-main-6",
+            "check_in_at": "2026-09-06T09:00:00Z",
+            "deposit_minor": 80000,
+            "hold_id": "hold-main-6"
+          }
+        },
+        {
+          "id": "deposit",
+          "sequence": 2,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "发起",
+          "workObjectRef": "4a753228-c420-5c82-af74-684f9833900c",
+          "asOf": "2026-09-01T10:00:00Z",
+          "basedOn": ["book"],
+          "narration": "场地方按合同发出押金支付申请。",
+          "values": {
+            "id": "standard-check-in-deposit"
+          }
+        },
+        {
+          "id": "paid",
+          "sequence": 3,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "确认",
+          "workObjectRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+          "asOf": "2026-09-01T11:00:00Z",
+          "basedOn": ["deposit"],
+          "narration": "预订人付款并登记 800 元到账回执。",
+          "values": {
+            "id": "standard-check-in-paid"
+          }
+        },
+        {
+          "id": "visit",
+          "sequence": 4,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "activity": "发起",
+          "workObjectRef": "09524520-f28d-5838-a312-ff4045219d8b",
+          "asOf": "2026-09-06T09:00:00Z",
+          "basedOn": ["paid"],
+          "narration": "预订人按约定时间到场，申请核销。",
+          "values": {
+            "id": "standard-check-in-visit"
+          }
+        },
+        {
+          "id": "used",
+          "sequence": 5,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "activity": "确认",
+          "workObjectRef": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+          "asOf": "2026-09-06T10:00:00Z",
+          "basedOn": ["visit"],
+          "narration": "场地方交付场地并核销到场。",
+          "values": {
+            "id": "standard-check-in-used"
+          }
+        }
+      ]
+    }
+  ],
+  "readStories": [
+    {
+      "type": "read_story",
+      "id": "read.context-venue-booking-03a4890bf08c",
+      "title": "查阅超售未按时交付，免费升级并赔付差价 · 场地预订合同",
+      "origin": "ai_derived",
+      "primaryContextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "prerequisites": [
+        {
+          "storyId": "oversell-upgrade-compensation"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "oversell-upgrade-compensation#upgrade"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "oversell-upgrade-compensation#upgrade"
+        },
+        {
+          "id": "get-3",
+          "sequence": 3,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "oversell-upgrade-compensation#compensated"
+        },
+        {
+          "id": "get-4",
+          "sequence": 4,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "oversell-upgrade-compensation#compensated"
+        },
+        {
+          "id": "get-5",
+          "sequence": 5,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "oversell-upgrade-compensation#compensated"
+        },
+        {
+          "id": "get-6",
+          "sequence": 6,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "oversell-upgrade-compensation#compensated"
+        },
+        {
+          "id": "get-7",
+          "sequence": 7,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "oversell-upgrade-compensation#upgrade"
+        },
+        {
+          "id": "get-8",
+          "sequence": 8,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "oversell-upgrade-compensation#upgrade"
+        }
+      ]
+    },
+    {
+      "type": "read_story",
+      "id": "read.context-venue-booking-50df38d5e080",
+      "title": "查阅按约定档期到场核销 · 场地预订合同",
+      "origin": "ai_derived",
+      "primaryContextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "prerequisites": [
+        {
+          "storyId": "standard-check-in"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "09524520-f28d-5838-a312-ff4045219d8b",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "standard-check-in#visit"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "09524520-f28d-5838-a312-ff4045219d8b",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "standard-check-in#visit"
+        },
+        {
+          "id": "get-3",
+          "sequence": 3,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "standard-check-in#used"
+        },
+        {
+          "id": "get-4",
+          "sequence": 4,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "standard-check-in#used"
+        },
+        {
+          "id": "get-5",
+          "sequence": 5,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "standard-check-in#used"
+        },
+        {
+          "id": "get-6",
+          "sequence": 6,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "standard-check-in#used"
+        },
+        {
+          "id": "get-7",
+          "sequence": 7,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "09524520-f28d-5838-a312-ff4045219d8b",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "standard-check-in#visit"
+        },
+        {
+          "id": "get-8",
+          "sequence": 8,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "09524520-f28d-5838-a312-ff4045219d8b",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "standard-check-in#visit"
+        }
+      ]
+    },
+    {
+      "type": "read_story",
+      "id": "read.context-venue-booking-e5a0cd4bef2f",
+      "title": "查阅提前 72 小时取消，退还全部押金 · 场地预订合同",
+      "origin": "ai_derived",
+      "primaryContextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "prerequisites": [
+        {
+          "storyId": "free-cancel-before-72h"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+          "readKind": "top_level_collection",
+          "sourceStepRef": "free-cancel-before-72h#book"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+          "readKind": "top_level_collection",
+          "sourceStepRef": "free-cancel-before-72h#book"
+        },
+        {
+          "id": "get-3",
+          "sequence": 3,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "free-cancel-before-72h#cancel"
+        },
+        {
+          "id": "get-4",
+          "sequence": 4,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "free-cancel-before-72h#cancel"
+        },
+        {
+          "id": "get-5",
+          "sequence": 5,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "4a753228-c420-5c82-af74-684f9833900c",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "free-cancel-before-72h#deposit"
+        },
+        {
+          "id": "get-6",
+          "sequence": 6,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "4a753228-c420-5c82-af74-684f9833900c",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "free-cancel-before-72h#deposit"
+        },
+        {
+          "id": "get-7",
+          "sequence": 7,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "free-cancel-before-72h#refunded"
+        },
+        {
+          "id": "get-8",
+          "sequence": 8,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "free-cancel-before-72h#refunded"
+        },
+        {
+          "id": "get-9",
+          "sequence": 9,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "free-cancel-before-72h#paid"
+        },
+        {
+          "id": "get-10",
+          "sequence": 10,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "free-cancel-before-72h#paid"
+        },
+        {
+          "id": "get-11",
+          "sequence": 11,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "free-cancel-before-72h#refunded"
+        },
+        {
+          "id": "get-12",
+          "sequence": 12,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "free-cancel-before-72h#refunded"
+        },
+        {
+          "id": "get-13",
+          "sequence": 13,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "free-cancel-before-72h#paid"
+        },
+        {
+          "id": "get-14",
+          "sequence": 14,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "free-cancel-before-72h#paid"
+        },
+        {
+          "id": "get-15",
+          "sequence": 15,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "free-cancel-before-72h#book"
+        },
+        {
+          "id": "get-16",
+          "sequence": 16,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "free-cancel-before-72h#book"
+        },
+        {
+          "id": "get-17",
+          "sequence": 17,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "free-cancel-before-72h#cancel"
+        },
+        {
+          "id": "get-18",
+          "sequence": 18,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "free-cancel-before-72h#cancel"
+        },
+        {
+          "id": "get-19",
+          "sequence": 19,
+          "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+          "targetEntityRef": "4a753228-c420-5c82-af74-684f9833900c",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "free-cancel-before-72h#deposit"
+        },
+        {
+          "id": "get-20",
+          "sequence": 20,
+          "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+          "targetEntityRef": "4a753228-c420-5c82-af74-684f9833900c",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "free-cancel-before-72h#deposit"
+        }
+      ]
+    }
+  ],
+  "journeys": []
+}

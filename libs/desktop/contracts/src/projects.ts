@@ -1,5 +1,9 @@
 import type { DomainModelDocument } from '@evidence/schema';
 import type { DeliveryTopologySummary } from '@evidence/api';
+import type {
+  ProjectTemplateId,
+  ProjectTemplateMeta,
+} from '@evidence/model-core';
 
 /** A directory that owns a canonical .evidence workspace. */
 export interface EvidenceProjectSummary {
@@ -82,28 +86,7 @@ export type OpenProjectDialogResult =
 /** What the delivery hub shows before anything is written. */
 export type DeliveryPreview = DeliveryTopologySummary;
 
-/**
- * Starter models a new project can be seeded with.
- *
- * Every id but `blank` ships a complete, statically valid `.evidence/model` tree so
- * a first-time reader sees Contracts, Fulfillment pairs and Evidence instead of
- * an empty canvas.
- */
-export type ProjectTemplateId =
-  | 'blank'
-  | 'procurement'
-  | 'subscription'
-  | 'service_blueprint';
-
-/** What the dashboard shows on a template card. */
-export interface ProjectTemplateMeta {
-  id: ProjectTemplateId;
-  name: string;
-  description: string;
-  entityCount: number;
-  relationshipCount: number;
-  ruleCount: number;
-}
+export type { ProjectTemplateId, ProjectTemplateMeta };
 
 export interface CreateProjectInput {
   /** Absolute path of the selected workspace directory. */

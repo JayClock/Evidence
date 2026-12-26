@@ -218,6 +218,17 @@ it.each(samples)('grounds suggestions in %s', (brief, expected, local, ask) => {
   ).toEqual([]);
 });
 
+it('does not turn a service quotation into a goods purchase', () => {
+  const result = matchBusinessPatterns(
+    '官网改版，工作室先给客户报价，分阶段验收。',
+  );
+  expect(result.matches).toEqual([]);
+  expect(result.patterns.map(({ patternId }) => patternId)).toEqual([
+    'request-quote',
+    'staged-delivery',
+  ]);
+});
+
 it('keeps related questions separate from evidence and exposes only role candidates', () => {
   const { patterns, questions } = matchBusinessPatterns(rental);
   expect(patterns).toMatchObject([

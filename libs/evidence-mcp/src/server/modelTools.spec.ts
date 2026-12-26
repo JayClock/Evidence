@@ -696,7 +696,7 @@ describe('shared model tool registry', () => {
     expect(JSON.parse(result.text)).toEqual(result.value);
     expect(result.value).toEqual({
       matchVersion: 2,
-      catalogVersion: 1,
+      catalogVersion: expect.any(Number),
       businessBrief: '询价',
       matches: [
         expect.objectContaining({

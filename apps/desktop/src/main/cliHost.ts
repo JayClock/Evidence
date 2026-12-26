@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { starterModelAssetNames } from '@evidence/runtime/native';
 import {
   handshake,
   isCurrentVersion,
@@ -46,9 +47,7 @@ export async function launchCli(options: CliOptions) {
     throw Error('PROTOCOL_VERSION_MISMATCH');
   for (const name of [
     'dist/cli.js',
-    ...['blank', 'procurement', 'subscription', 'service_blueprint'].map(
-      (id) => `dist/starter-models/${id}.json`,
-    ),
+    ...starterModelAssetNames.map((name) => `dist/starter-models/${name}`),
     'scalar/scalar.js',
     'scalar/scalar.LICENSE.txt',
     ...inventory.workflowFiles,

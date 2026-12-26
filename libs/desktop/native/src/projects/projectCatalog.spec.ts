@@ -14,9 +14,9 @@ const document = createEmptyDomainModel({
   name: '桌面端项目（Desktop Project）',
 });
 const now = () => new Date('2026-11-11T08:00:00.000Z');
-const store = () =>
+const store = (starterModelsDirectory = root) =>
   createProjectCatalog({
-    starterModelsDirectory: root,
+    starterModelsDirectory,
     recentProjectsFile: path.join(root, RECENT_PROJECTS_FILE),
     draftDirectory: path.join(root, 'drafts'),
     now,
@@ -82,12 +82,29 @@ it.each(['', '{', '[{}]'])('recovers invalid history %j', async (text) => {
   catalog.remember({ root, document });
   expect(await store().listRecent()).toHaveLength(1);
 });
-it('lists templates and recognizes only direct draft children', async () => {
-  const ids = ['blank', 'procurement', 'subscription', 'service_blueprint'];
-  for (const id of ids)
-    await writeFile(path.join(root, id + '.json'), JSON.stringify(document));
+it('lists shipped models with their public template and archetype IDs', () => {
+  const starterModelsDirectory = path.resolve(
+    import.meta.dirname,
+    '../../../../../apps/desktop/starter-models',
+  );
+  expect(store(starterModelsDirectory).listTemplates()).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: 'blank', entityCount: 0 }),
+      expect.objectContaining({
+        id: 'procurement',
+        archetypeId: 'goods-procurement',
+      }),
+      expect.objectContaining({
+        id: 'freight-transport',
+        archetypeId: 'freight-transport',
+        name: '三方货运调度与托运履约',
+      }),
+    ]),
+  );
+});
+
+it('recognizes only direct draft children', async () => {
   const catalog = store();
-  expect(catalog.listTemplates().map((t) => t.id)).toEqual(ids);
   const id = 'e0d0675e-06b3-5915-af89-0107287723fe';
   for (const name of ['drafts', 'drafts-other', 'drafts/nested']) {
     const dir = path.join(root, name, id);

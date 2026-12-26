@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { cp, readFile, realpath, writeFile, stat, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { starterModelAssetNames } from '../../../libs/evidence-model-core/src/starterModelRegistry.ts';
 import { execute, root, readJson } from './packages.mjs';
 
 const [scalarAssets, inventory] = await Promise.all([
@@ -10,12 +11,9 @@ const [scalarAssets, inventory] = await Promise.all([
   ),
   readJson(path.join(root, 'apps/desktop/delivery-resources.json')),
 ]);
-const templates = [
-  'blank',
-  'procurement',
-  'service_blueprint',
-  'subscription',
-].map((id) => `dist/starter-models/${id}.json`);
+const templates = starterModelAssetNames.map(
+  (name) => `dist/starter-models/${name}`,
+);
 // The npm package's dist/browser/standalone.js and LICENSE ship beside dist/.
 const scalarDigests = new Map(
   Object.entries(scalarAssets.files).map(([name, digest]) => [

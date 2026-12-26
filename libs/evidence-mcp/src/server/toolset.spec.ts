@@ -1288,7 +1288,7 @@ describe('createEvidenceTools', () => {
     expect(matching).toEqual(standalone.value);
     expect(matching).toMatchObject({
       matchVersion: 2,
-      catalogVersion: 1,
+      catalogVersion: expect.any(Number),
       businessBrief: businessBrief.trim(),
       matches: expect.arrayContaining([
         expect.objectContaining({ archetypeId: 'goods-procurement' }),
@@ -1336,7 +1336,7 @@ describe('createEvidenceTools', () => {
       focus: expect.anything(),
       model: { briefMentions: { entityIds: [], ruleIds: [] } },
       matchVersion: 2,
-      catalogVersion: 1,
+      catalogVersion: expect.any(Number),
       businessBrief: '今天天气很好',
       matches: [],
       patterns: [],

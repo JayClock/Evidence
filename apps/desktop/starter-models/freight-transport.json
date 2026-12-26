@@ -1,0 +1,2667 @@
+{
+  "manifest": {
+    "type": "fm_model",
+    "id": "freight-transport",
+    "name": "三方货运调度与托运履约",
+    "description": "货主与司机签发运单，平台确认撮合并按签收和到货时刻收取运费、开具发票。",
+    "ruleLanguage": "CEL",
+    "entryContextRefs": [
+      "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f"
+    ]
+  },
+  "entities": [
+    {
+      "type": "entity",
+      "id": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "category": "context",
+      "kind": "contract",
+      "name": "Freight Settlement",
+      "label": "运费结算与开票",
+      "rootRefs": ["ea172db3-7015-55ca-b76d-eddaadc8c3f8"],
+      "key": "context.freight-settlement"
+    },
+    {
+      "type": "entity",
+      "id": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "category": "context",
+      "kind": "contract",
+      "name": "Waybill Fulfillment",
+      "label": "货物托运合同",
+      "rootRefs": ["7d907933-1d49-5cf9-938b-3e695b1a4e7b"],
+      "key": "context.waybill-fulfillment"
+    },
+    {
+      "type": "entity",
+      "id": "87f91851-6897-5d43-b4a9-d658f6e2e7f9",
+      "category": "context",
+      "kind": "domain",
+      "name": "Carrier Network",
+      "label": "承运网络",
+      "rootRefs": ["c1f52dda-7961-5f64-bbe1-ed1a594911a1"],
+      "key": "context.carrier-network"
+    },
+    {
+      "type": "entity",
+      "id": "64b75f4b-1884-59ab-ba74-7d3881f438f9",
+      "category": "context",
+      "kind": "domain",
+      "name": "Freight Marketplace",
+      "label": "货运撮合",
+      "rootRefs": ["031522fa-9fa6-58c0-a53e-9fe3f68925a7"],
+      "key": "context.freight-marketplace"
+    },
+    {
+      "type": "entity",
+      "id": "43ec4caf-34c8-5975-871e-19be2c2d5788",
+      "category": "context",
+      "kind": "domain",
+      "name": "Shipping Customers",
+      "label": "托运客户",
+      "rootRefs": ["ac537fc4-10b0-57ab-8c02-551bb6d6d9fb"],
+      "key": "context.shipping-customers"
+    },
+    {
+      "type": "entity",
+      "id": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "category": "context",
+      "kind": "pre_contract",
+      "name": "Freight Matching",
+      "label": "货源撮合询价",
+      "rootRefs": ["bfc51985-7014-55f1-bc0c-b0c7a40126b1"],
+      "key": "context.freight-matching"
+    },
+    {
+      "type": "entity",
+      "id": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "category": "evidence",
+      "kind": "contract",
+      "name": "Freight Settlement Agreement",
+      "label": "运费结算单",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "roleRefs": [
+        "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+        "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+      ],
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "signed_at",
+          "label": "签订时间",
+          "meaning": "签订时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "signoff_id",
+          "label": "货主签收回执编号",
+          "meaning": "货主签收回执编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "penalty_minor",
+          "label": "实际逾期扣款",
+          "meaning": "实际逾期扣款，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.late-deduction"
+        },
+        {
+          "name": "payable_minor",
+          "label": "结算应付运费",
+          "meaning": "结算应付运费，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.net-freight"
+        }
+      ],
+      "key": "contract.freight-settlement"
+    },
+    {
+      "type": "entity",
+      "id": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "category": "evidence",
+      "kind": "contract",
+      "name": "Waybill",
+      "label": "货物运单",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "roleRefs": [
+        "1adcf302-bead-54f7-93cf-98115bcce8a3",
+        "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+      ],
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "signed_at",
+          "label": "签订时间",
+          "meaning": "签订时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "base_minor",
+          "label": "基础运费",
+          "meaning": "基础运费，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "surcharge_minor",
+          "label": "装卸附加费",
+          "meaning": "装卸附加费，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "deliver_by",
+          "label": "约定送达时间",
+          "meaning": "约定送达时间",
+          "valueType": "timestamp",
+          "required": true
+        },
+        {
+          "name": "daily_penalty_minor",
+          "label": "每逾期一天的扣款",
+          "meaning": "每逾期一天的扣款，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "freight_minor",
+          "label": "运单总运费",
+          "meaning": "运单总运费，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.waybill-total"
+        }
+      ],
+      "key": "contract.waybill"
+    },
+    {
+      "type": "entity",
+      "id": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Cargo Signoff",
+      "label": "货主签收回执",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "responsibleRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "seal_id",
+          "label": "货主签收的封签号",
+          "meaning": "货主签收的封签号",
+          "valueType": "id",
+          "required": true
+        }
+      ],
+      "key": "confirmation.cargo-signoff"
+    },
+    {
+      "type": "entity",
+      "id": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Dispatch Receipt",
+      "label": "平台撮合回执",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "responsibleRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "callbackRoleRefs": ["aef1158a-db1d-5eee-baea-614152695b54"],
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "dispatch_id",
+          "label": "平台派车流水号",
+          "meaning": "平台派车流水号",
+          "valueType": "id",
+          "required": true,
+          "source": {
+            "kind": "capability-output",
+            "roleRef": "aef1158a-db1d-5eee-baea-614152695b54",
+            "operation": "match_capacity",
+            "output": "dispatch_id"
+          },
+          "keyData": true
+        }
+      ],
+      "key": "confirmation.dispatch"
+    },
+    {
+      "type": "entity",
+      "id": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Freight Payment Receipt",
+      "label": "运费支付回执",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "responsibleRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "paid_minor",
+          "label": "结清运费",
+          "meaning": "结清运费，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.freight-paid"
+        }
+      ],
+      "key": "confirmation.freight-payment"
+    },
+    {
+      "type": "entity",
+      "id": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Freight Invoice",
+      "label": "运费发票",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "responsibleRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "invoice_number",
+          "label": "发票号码",
+          "meaning": "发票号码",
+          "valueType": "string",
+          "required": true
+        },
+        {
+          "name": "invoiced_minor",
+          "label": "票面运费",
+          "meaning": "票面运费，单位为人民币分",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.invoice-amount"
+        }
+      ],
+      "key": "confirmation.invoice"
+    },
+    {
+      "type": "entity",
+      "id": "95cd5e52-866e-57cf-8a99-44af5f80a176",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Loading Receipt",
+      "label": "装货打卡凭证",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "responsibleRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "seal_id",
+          "label": "装货封签号",
+          "meaning": "装货封签号",
+          "valueType": "id",
+          "required": true
+        }
+      ],
+      "key": "confirmation.loading"
+    },
+    {
+      "type": "entity",
+      "id": "3197146f-effb-5209-9879-6e8e738f3236",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "name": "Unloading Receipt",
+      "label": "卸货送达回执",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "responsibleRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "seal_id",
+          "label": "卸货核验的封签号",
+          "meaning": "卸货核验的封签号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "late_days",
+          "label": "逾期天数",
+          "meaning": "逾期天数",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.late-days"
+        }
+      ],
+      "key": "confirmation.unloading"
+    },
+    {
+      "type": "entity",
+      "id": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Cargo Signoff Request",
+      "label": "货物签收申请",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "responsibleRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "fulfillmentAction": "核对封签并签收货物",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.cargo-signoff-deadline"
+        }
+      ],
+      "key": "request.cargo-signoff"
+    },
+    {
+      "type": "entity",
+      "id": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Dispatch Request",
+      "label": "撮合确认申请",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "responsibleRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "fulfillmentAction": "确认司机承接本次托运",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.dispatch-deadline"
+        }
+      ],
+      "key": "request.dispatch"
+    },
+    {
+      "type": "entity",
+      "id": "107e3743-f9cc-5238-808b-121c32be78f7",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Freight Payment Request",
+      "label": "运费支付申请",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "responsibleRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+      "fulfillmentAction": "支付本单结算运费",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.freight-payment-deadline"
+        }
+      ],
+      "key": "request.freight-payment"
+    },
+    {
+      "type": "entity",
+      "id": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Invoice Request",
+      "label": "运费开票申请",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "responsibleRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+      "fulfillmentAction": "按已付运费开具发票",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.invoice-deadline"
+        }
+      ],
+      "key": "request.invoice"
+    },
+    {
+      "type": "entity",
+      "id": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Loading Request",
+      "label": "装货申请",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "responsibleRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "fulfillmentAction": "到起运地装货",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.request.loading-deadline"
+        }
+      ],
+      "key": "request.loading"
+    },
+    {
+      "type": "entity",
+      "id": "00b1db17-3200-570d-b681-29c7953cbfb9",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "name": "Unloading Request",
+      "label": "卸货送达申请",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "responsibleRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "fulfillmentAction": "将货物送达指定卸货地",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.delivery-deadline"
+        }
+      ],
+      "key": "request.unloading"
+    },
+    {
+      "type": "entity",
+      "id": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+      "category": "evidence",
+      "kind": "proposal",
+      "name": "Freight Quote",
+      "label": "司机运费报价",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "responsibleRoleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.proposal.freight-quote-deadline"
+        },
+        {
+          "name": "base_minor",
+          "label": "基础运费",
+          "meaning": "基础运费，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "surcharge_minor",
+          "label": "装卸附加费",
+          "meaning": "装卸附加费，单位为人民币分",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "deliver_by",
+          "label": "约定送达时间",
+          "meaning": "约定送达时间",
+          "valueType": "timestamp",
+          "required": true
+        }
+      ],
+      "key": "proposal.freight-quote"
+    },
+    {
+      "type": "entity",
+      "id": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+      "category": "evidence",
+      "kind": "rfp",
+      "subjectMatter": "service",
+      "name": "Load RFP",
+      "label": "货源询价单",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "responsibleRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.rfp.load-offer-deadline"
+        },
+        {
+          "name": "origin",
+          "label": "装货地",
+          "meaning": "装货地",
+          "valueType": "string",
+          "required": true
+        },
+        {
+          "name": "destination",
+          "label": "卸货地",
+          "meaning": "卸货地",
+          "valueType": "string",
+          "required": true
+        }
+      ],
+      "key": "rfp.load-offer"
+    },
+    {
+      "type": "entity",
+      "id": "ac537fc4-10b0-57ab-8c02-551bb6d6d9fb",
+      "category": "participant",
+      "kind": "party",
+      "name": "Cargo Owner",
+      "label": "托运货主",
+      "key": "party.cargo-owner",
+      "contextRef": "43ec4caf-34c8-5975-871e-19be2c2d5788",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "托运货主编号",
+          "meaning": "唯一标识托运货主的编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "托运货主名称",
+          "meaning": "托运货主对业务人员展示的名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "c1f52dda-7961-5f64-bbe1-ed1a594911a1",
+      "category": "participant",
+      "kind": "party",
+      "name": "Carrier Driver",
+      "label": "承运司机",
+      "key": "party.driver",
+      "contextRef": "87f91851-6897-5d43-b4a9-d658f6e2e7f9",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "承运司机编号",
+          "meaning": "唯一标识承运司机的编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "承运司机名称",
+          "meaning": "承运司机对业务人员展示的名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "031522fa-9fa6-58c0-a53e-9fe3f68925a7",
+      "category": "participant",
+      "kind": "party",
+      "name": "Freight Platform",
+      "label": "货运撮合平台",
+      "key": "party.freight-platform",
+      "contextRef": "64b75f4b-1884-59ab-ba74-7d3881f438f9",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "货运撮合平台编号",
+          "meaning": "唯一标识货运撮合平台的编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "货运撮合平台名称",
+          "meaning": "货运撮合平台对业务人员展示的名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "category": "role",
+      "kind": "party",
+      "name": "Carrier",
+      "label": "承运方",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "key": "role.carrier"
+    },
+    {
+      "type": "entity",
+      "id": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+      "category": "role",
+      "kind": "party",
+      "name": "Freight Bidder",
+      "label": "承运报价方",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "key": "role.freight-bidder"
+    },
+    {
+      "type": "entity",
+      "id": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+      "category": "role",
+      "kind": "party",
+      "name": "Freight Payer",
+      "label": "运费支付方",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "key": "role.freight-payer"
+    },
+    {
+      "type": "entity",
+      "id": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+      "category": "role",
+      "kind": "party",
+      "name": "Freight Shipper",
+      "label": "托运需求方",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "key": "role.freight-shipper"
+    },
+    {
+      "type": "entity",
+      "id": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+      "category": "role",
+      "kind": "party",
+      "name": "Settlement Agent",
+      "label": "结算开票方",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "key": "role.settlement-agent"
+    },
+    {
+      "type": "entity",
+      "id": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "category": "role",
+      "kind": "party",
+      "name": "Shipper",
+      "label": "托运方",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "key": "role.shipper"
+    },
+    {
+      "type": "entity",
+      "id": "aef1158a-db1d-5eee-baea-614152695b54",
+      "category": "role",
+      "kind": "third_party",
+      "name": "Matching Service",
+      "label": "撮合服务商",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "notes": "由货运撮合平台回调派车结果。货主与司机承担运单上的托运和承运义务。",
+      "key": "role.matching-service",
+      "capabilities": [
+        {
+          "name": "match_capacity",
+          "label": "匹配运输运力",
+          "description": "依据货源起讫地和交付期限确认派车流水。",
+          "inputs": [
+            {
+              "name": "origin",
+              "label": "始发地",
+              "meaning": "始发地",
+              "valueType": "string",
+              "required": true
+            },
+            {
+              "name": "destination",
+              "label": "目的地",
+              "meaning": "目的地",
+              "valueType": "string",
+              "required": true
+            },
+            {
+              "name": "deliver_by",
+              "label": "送达期限",
+              "meaning": "送达期限",
+              "valueType": "timestamp",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "dispatch_id",
+              "label": "平台派车流水号",
+              "meaning": "平台派车流水号",
+              "valueType": "id",
+              "required": true
+            }
+          ],
+          "errors": [
+            {
+              "code": "NO_CAPACITY",
+              "label": "无可用运力",
+              "httpStatus": 409,
+              "retryable": false
+            }
+          ],
+          "idempotency": "idempotency-key"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.cargo-signoff-request.cargo-signoff",
+      "kind": "references",
+      "sourceRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "targetRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+      "label": "对本次申请出具回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.dispatch-request.dispatch",
+      "kind": "references",
+      "sourceRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "targetRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+      "label": "对本次申请出具回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.freight-payment-request.freight-payment",
+      "kind": "references",
+      "sourceRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "targetRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+      "label": "对本次申请出具回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.invoice-request.invoice",
+      "kind": "references",
+      "sourceRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+      "targetRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "label": "对本次申请出具回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.loading-request.loading",
+      "kind": "references",
+      "sourceRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
+      "targetRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+      "label": "对本次申请出具回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.unloading-request.unloading",
+      "kind": "references",
+      "sourceRef": "3197146f-effb-5209-9879-6e8e738f3236",
+      "targetRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+      "label": "对本次申请出具回执",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.contract.freight-settlement-confirmation.cargo-signoff",
+      "kind": "references",
+      "sourceRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "targetRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "label": "仅结算货主已签收的运单",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.contract.freight-settlement-confirmation.unloading",
+      "kind": "references",
+      "sourceRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "targetRef": "3197146f-effb-5209-9879-6e8e738f3236",
+      "label": "按对应送达回执核算逾期天数",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.cargo-owner-role.freight-payer",
+      "kind": "plays_role",
+      "sourceRef": "ac537fc4-10b0-57ab-8c02-551bb6d6d9fb",
+      "targetRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+      "label": "担任运费支付方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.cargo-owner-role.shipper",
+      "kind": "plays_role",
+      "sourceRef": "ac537fc4-10b0-57ab-8c02-551bb6d6d9fb",
+      "targetRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "label": "担任托运方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.driver-role.carrier",
+      "kind": "plays_role",
+      "sourceRef": "c1f52dda-7961-5f64-bbe1-ed1a594911a1",
+      "targetRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "label": "担任承运方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.freight-platform-role.settlement-agent",
+      "kind": "plays_role",
+      "sourceRef": "031522fa-9fa6-58c0-a53e-9fe3f68925a7",
+      "targetRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+      "label": "担任结算开票方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.cargo-owner-role.freight-shipper",
+      "kind": "plays_role",
+      "sourceRef": "ac537fc4-10b0-57ab-8c02-551bb6d6d9fb",
+      "targetRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+      "label": "托运货主扮演托运需求方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.driver-role.freight-bidder",
+      "kind": "plays_role",
+      "sourceRef": "c1f52dda-7961-5f64-bbe1-ed1a594911a1",
+      "targetRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+      "label": "承运司机扮演承运报价方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.proposal.freight-quote-rfp.load-offer",
+      "kind": "references",
+      "sourceRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+      "targetRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+      "label": "按指定装卸地点报出运价",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.proposal.freight-quote-signs-contract.waybill",
+      "kind": "signs",
+      "sourceRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+      "targetRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "label": "接受司机报价并签发运单",
+      "sourceCardinality": {
+        "min": 1,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 0,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.cargo-signoff-confirmation.unloading",
+      "kind": "references",
+      "sourceRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+      "targetRef": "3197146f-effb-5209-9879-6e8e738f3236",
+      "label": "凭送达回执请货主验收",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.cargo-signoff-contract.waybill",
+      "kind": "references",
+      "sourceRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+      "targetRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "label": "依据已签订的合同发起申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.dispatch-contract.waybill",
+      "kind": "references",
+      "sourceRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+      "targetRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "label": "依据已签订的合同发起申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.freight-payment-contract.freight-settlement",
+      "kind": "references",
+      "sourceRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+      "targetRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "label": "依据已签订的合同发起申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.invoice-confirmation.freight-payment",
+      "kind": "references",
+      "sourceRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "targetRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "label": "按同笔支付回执开票",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.invoice-contract.freight-settlement",
+      "kind": "references",
+      "sourceRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "targetRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "label": "依据已签订的合同发起申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.loading-confirmation.dispatch",
+      "kind": "references",
+      "sourceRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+      "targetRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "label": "凭平台派车回执装货",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.loading-contract.waybill",
+      "kind": "references",
+      "sourceRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+      "targetRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "label": "依据已签订的合同发起申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.unloading-confirmation.loading",
+      "kind": "references",
+      "sourceRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+      "targetRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
+      "label": "凭已装货封签安排送达",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.unloading-contract.waybill",
+      "kind": "references",
+      "sourceRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+      "targetRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "label": "依据已签订的合同发起申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "rule",
+      "id": "rule.delivery-deadline",
+      "kind": "derivation",
+      "label": "沿用签发运单约定的送达时刻",
+      "description": "沿用签发运单约定的送达时刻",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "bindings": {
+        "bill": {
+          "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+        }
+      },
+      "expression": "bill.deliver_by",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.freight-paid",
+      "kind": "derivation",
+      "label": "按结算单应付运费结清",
+      "description": "按结算单应付运费结清",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "bindings": {
+        "statement": {
+          "ref": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+        }
+      },
+      "expression": "statement.payable_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+        "attribute": "paid_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.invoice-amount",
+      "kind": "derivation",
+      "label": "票面金额等于对应支付回执的结清运费",
+      "description": "票面金额等于对应支付回执的结清运费",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "bindings": {
+        "payment": {
+          "ref": "e3b3cdc3-ec40-5c50-83d4-d102866addd1"
+        }
+      },
+      "expression": "payment.paid_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+        "attribute": "invoiced_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.late-arrival",
+      "kind": "breach",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "3197146f-effb-5209-9879-6e8e738f3236",
+        "requestRef": "00b1db17-3200-570d-b681-29c7953cbfb9"
+      },
+      "label": "司机确认卸货的时间超过运单约定送达时间",
+      "description": "司机确认卸货的时间超过运单约定送达时间",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "bindings": {
+        "arrival": {
+          "ref": "3197146f-effb-5209-9879-6e8e738f3236"
+        },
+        "delivery": {
+          "ref": "00b1db17-3200-570d-b681-29c7953cbfb9"
+        }
+      },
+      "expression": "arrival.confirmed_at > delivery.expired_at",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.late-days",
+      "kind": "derivation",
+      "label": "超过送达时刻后按每满或不足二十四小时计一天",
+      "description": "超过送达时刻后按每满或不足二十四小时计一天",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "bindings": {
+        "arrival": {
+          "ref": "3197146f-effb-5209-9879-6e8e738f3236"
+        },
+        "delivery": {
+          "ref": "00b1db17-3200-570d-b681-29c7953cbfb9"
+        }
+      },
+      "expression": "arrival.confirmed_at <= delivery.expired_at ? 0 : ((arrival.confirmed_at - delivery.expired_at).getMilliseconds() + 86399999) / 86400000",
+      "resultType": "int",
+      "target": {
+        "entityRef": "3197146f-effb-5209-9879-6e8e738f3236",
+        "attribute": "late_days"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.late-deduction",
+      "kind": "derivation",
+      "label": "按逾期天数扣款，最多扣除本单总运费",
+      "description": "按逾期天数扣款，最多扣除本单总运费",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "bindings": {
+        "arrival": {
+          "ref": "3197146f-effb-5209-9879-6e8e738f3236"
+        },
+        "bill": {
+          "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+        }
+      },
+      "expression": "cel.bind(deduction, arrival.late_days * bill.daily_penalty_minor, deduction < bill.freight_minor ? deduction : bill.freight_minor)",
+      "resultType": "int",
+      "target": {
+        "entityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+        "attribute": "penalty_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.net-freight",
+      "kind": "derivation",
+      "label": "应付运费等于运单总运费减去逾期扣款",
+      "description": "应付运费等于运单总运费减去逾期扣款",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "bindings": {
+        "statement": {
+          "ref": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+        },
+        "bill": {
+          "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+        }
+      },
+      "expression": "bill.freight_minor - statement.penalty_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+        "attribute": "payable_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.proposal.freight-quote-deadline",
+      "kind": "derivation",
+      "label": "司机运费报价自发起起 12 小时有效",
+      "description": "司机运费报价自发起起 12 小时有效",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "bindings": {
+        "self": {
+          "ref": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
+        }
+      },
+      "expression": "self.started_at + duration(\"12h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.cargo-signoff-deadline",
+      "kind": "derivation",
+      "label": "货物签收申请自发起起 24 小时有效",
+      "description": "货物签收申请自发起起 24 小时有效",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "bindings": {
+        "self": {
+          "ref": "f312814a-0c0f-5f33-ba5c-c46243a90158"
+        }
+      },
+      "expression": "self.started_at + duration(\"24h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.dispatch-deadline",
+      "kind": "derivation",
+      "label": "撮合确认申请自发起起 24 小时有效",
+      "description": "撮合确认申请自发起起 24 小时有效",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "bindings": {
+        "self": {
+          "ref": "b825defb-c148-50ee-b88f-1ecc27c0f465"
+        }
+      },
+      "expression": "self.started_at + duration(\"24h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.freight-payment-deadline",
+      "kind": "derivation",
+      "label": "运费支付申请自发起起 24 小时有效",
+      "description": "运费支付申请自发起起 24 小时有效",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "bindings": {
+        "self": {
+          "ref": "107e3743-f9cc-5238-808b-121c32be78f7"
+        }
+      },
+      "expression": "self.started_at + duration(\"24h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.invoice-deadline",
+      "kind": "derivation",
+      "label": "运费开票申请自发起起 48 小时有效",
+      "description": "运费开票申请自发起起 48 小时有效",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "bindings": {
+        "self": {
+          "ref": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf"
+        }
+      },
+      "expression": "self.started_at + duration(\"48h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.request.loading-deadline",
+      "kind": "derivation",
+      "label": "装货申请自发起起 24 小时有效",
+      "description": "装货申请自发起起 24 小时有效",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "bindings": {
+        "self": {
+          "ref": "ebfd2d23-a7e1-5b3b-a521-24583c363d83"
+        }
+      },
+      "expression": "self.started_at + duration(\"24h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.rfp.load-offer-deadline",
+      "kind": "derivation",
+      "label": "货源询价单自发起起 24 小时有效",
+      "description": "货源询价单自发起起 24 小时有效",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "bindings": {
+        "self": {
+          "ref": "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
+        }
+      },
+      "expression": "self.started_at + duration(\"24h\")",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.settlement-signoff",
+      "kind": "precondition",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+      },
+      "label": "结算单必须指定货主已签发的本单签收回执",
+      "description": "结算单必须指定货主已签发的本单签收回执",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "bindings": {
+        "statement": {
+          "ref": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+        },
+        "signoff": {
+          "ref": "9e93b844-2d83-5013-92ab-08d5b1963d1b"
+        }
+      },
+      "expression": "statement.signoff_id == signoff.id && signoff.confirmed_at <= statement.signed_at",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.waybill-quote",
+      "kind": "precondition",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+      },
+      "label": "在报价期限内按中选运价和送达时间签发运单",
+      "description": "在报价期限内按中选运价和送达时间签发运单",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "bindings": {
+        "bill": {
+          "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+        },
+        "quote": {
+          "ref": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
+        }
+      },
+      "expression": "bill.signed_at >= quote.started_at && bill.signed_at <= quote.expired_at && bill.base_minor == quote.base_minor && bill.surcharge_minor == quote.surcharge_minor && bill.deliver_by == quote.deliver_by",
+      "resultType": "bool"
+    },
+    {
+      "type": "rule",
+      "id": "rule.waybill-total",
+      "kind": "derivation",
+      "label": "运单总运费等于基础运费加附加费",
+      "description": "运单总运费等于基础运费加附加费",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "bindings": {
+        "bill": {
+          "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+        }
+      },
+      "expression": "bill.base_minor + bill.surcharge_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+        "attribute": "freight_minor"
+      }
+    }
+  ],
+  "stories": [
+    {
+      "type": "story",
+      "id": "late-settlement",
+      "title": "延迟送达后的运费结算与开票",
+      "kind": "primary",
+      "primaryContextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "prerequisites": [
+        {
+          "storyId": "late-waybill-fulfillment"
+        }
+      ],
+      "steps": [
+        {
+          "id": "settle",
+          "sequence": 1,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "activity": "签发",
+          "workObjectRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+          "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "asOf": "2026-08-04T13:00:00Z",
+          "basedOn": [
+            "late-waybill-fulfillment#signed",
+            "late-waybill-fulfillment#arrived"
+          ],
+          "values": {
+            "id": "late-settlement-settle",
+            "signoff_id": "late-settlement-signed"
+          },
+          "narration": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。"
+        },
+        {
+          "id": "bill",
+          "sequence": 2,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "activity": "发出",
+          "workObjectRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+          "targetActorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "asOf": "2026-08-04T13:00:00Z",
+          "basedOn": ["settle"],
+          "values": {
+            "id": "late-settlement-bill"
+          },
+          "narration": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付800元。付款申请有效至8月5日 13:00（UTC）。"
+        },
+        {
+          "id": "paid",
+          "sequence": 3,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "activity": "出具",
+          "workObjectRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+          "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "asOf": "2026-08-04T14:00:00Z",
+          "basedOn": ["bill"],
+          "values": {
+            "id": "late-settlement-paid"
+          },
+          "narration": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付800元。"
+        },
+        {
+          "id": "invoice",
+          "sequence": 4,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "activity": "提交",
+          "workObjectRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+          "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "asOf": "2026-08-04T15:00:00Z",
+          "basedOn": ["paid"],
+          "values": {
+            "id": "late-settlement-invoice"
+          },
+          "narration": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的800元开票。申请有效至8月6日 15:00（UTC）。"
+        },
+        {
+          "id": "issued",
+          "sequence": 5,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "activity": "开具",
+          "workObjectRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+          "targetActorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "asOf": "2026-08-04T16:00:00Z",
+          "basedOn": ["invoice"],
+          "values": {
+            "id": "late-settlement-issued",
+            "invoice_number": "INV-882"
+          },
+          "narration": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-882，票面金额为800元。"
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "id": "late-waybill-fulfillment",
+      "title": "货物延迟送达与签收",
+      "kind": "breach_branch",
+      "primaryContextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "steps": [
+        {
+          "id": "arrived",
+          "sequence": 1,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "activity": "出具",
+          "workObjectRef": "3197146f-effb-5209-9879-6e8e738f3236",
+          "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "asOf": "2026-08-04T11:00:00Z",
+          "basedOn": ["waybill-fulfillment#unload"],
+          "values": {
+            "id": "late-settlement-arrived",
+            "seal_id": "seal-381"
+          },
+          "narration": "承运方（承运司机）按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。"
+        },
+        {
+          "id": "ask-signoff",
+          "sequence": 2,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "activity": "发出",
+          "workObjectRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+          "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "asOf": "2026-08-04T11:00:00Z",
+          "basedOn": ["arrived"],
+          "values": {
+            "id": "late-settlement-ask-signoff"
+          },
+          "narration": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月5日 11:00（UTC）。"
+        },
+        {
+          "id": "signed",
+          "sequence": 3,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "activity": "签发",
+          "workObjectRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+          "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "asOf": "2026-08-04T12:00:00Z",
+          "basedOn": ["ask-signoff"],
+          "values": {
+            "id": "late-settlement-signed",
+            "seal_id": "seal-381"
+          },
+          "narration": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月4日 12:00（UTC）。"
+        }
+      ],
+      "forkedFrom": {
+        "storyId": "waybill-fulfillment",
+        "stepId": "unload",
+        "reason": "司机在约定送达时间之后卸货",
+        "triggerRuleRef": "rule.late-arrival"
+      }
+    },
+    {
+      "type": "story",
+      "id": "on-time-settlement",
+      "title": "按期送达后的运费结算与开票",
+      "kind": "primary",
+      "primaryContextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "prerequisites": [
+        {
+          "storyId": "waybill-fulfillment"
+        }
+      ],
+      "steps": [
+        {
+          "id": "settle",
+          "sequence": 1,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "activity": "签发",
+          "workObjectRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+          "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "asOf": "2026-08-03T03:00:00Z",
+          "basedOn": [
+            "waybill-fulfillment#signed",
+            "waybill-fulfillment#arrived"
+          ],
+          "values": {
+            "id": "on-time-settlement-settle",
+            "signoff_id": "on-time-settlement-signed"
+          },
+          "narration": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。"
+        },
+        {
+          "id": "bill",
+          "sequence": 2,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "activity": "发出",
+          "workObjectRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+          "targetActorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "asOf": "2026-08-03T03:00:00Z",
+          "basedOn": ["settle"],
+          "values": {
+            "id": "on-time-settlement-bill"
+          },
+          "narration": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付850元。付款申请有效至8月4日 03:00（UTC）。"
+        },
+        {
+          "id": "paid",
+          "sequence": 3,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "activity": "出具",
+          "workObjectRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+          "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "asOf": "2026-08-03T04:00:00Z",
+          "basedOn": ["bill"],
+          "values": {
+            "id": "on-time-settlement-paid"
+          },
+          "narration": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付850元。"
+        },
+        {
+          "id": "invoice",
+          "sequence": 4,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "activity": "提交",
+          "workObjectRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+          "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "asOf": "2026-08-03T05:00:00Z",
+          "basedOn": ["paid"],
+          "values": {
+            "id": "on-time-settlement-invoice"
+          },
+          "narration": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的850元开票。申请有效至8月5日 05:00（UTC）。"
+        },
+        {
+          "id": "issued",
+          "sequence": 5,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "activity": "开具",
+          "workObjectRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+          "targetActorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "asOf": "2026-08-03T06:00:00Z",
+          "basedOn": ["invoice"],
+          "values": {
+            "id": "on-time-settlement-issued",
+            "invoice_number": "INV-881"
+          },
+          "narration": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-881，票面金额为850元。"
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "id": "waybill-fulfillment-freight-matching",
+      "title": "货物托运与按期签收：货源撮合询价",
+      "kind": "primary",
+      "primaryContextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "steps": [
+        {
+          "id": "post-load",
+          "sequence": 1,
+          "actorRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+          "activity": "发布",
+          "workObjectRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+          "targetActorRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+          "asOf": "2026-08-01T09:00:00Z",
+          "basedOn": [],
+          "values": {
+            "id": "on-time-settlement-post-load",
+            "origin": "宁波",
+            "destination": "杭州"
+          },
+          "narration": "托运需求方（托运货主）向承运报价方（承运司机）发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。"
+        },
+        {
+          "id": "quote",
+          "sequence": 2,
+          "actorRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+          "activity": "提交",
+          "workObjectRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+          "targetActorRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+          "asOf": "2026-08-01T10:00:00Z",
+          "basedOn": ["post-load"],
+          "values": {
+            "id": "on-time-settlement-quote",
+            "base_minor": 80000,
+            "surcharge_minor": 5000,
+            "deliver_by": "2026-08-03T09:00:00Z"
+          },
+          "narration": "承运报价方就《货源询价单》向托运需求方报价，基础运费800元，装卸附加费50元。承诺送达时间为8月3日 09:00（UTC），这份《司机运费报价》有效至8月1日 22:00（UTC）。"
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "id": "waybill-fulfillment",
+      "title": "货物托运与按期签收",
+      "kind": "primary",
+      "primaryContextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "steps": [
+        {
+          "id": "waybill",
+          "sequence": 1,
+          "actorRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+          "activity": "签发",
+          "workObjectRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+          "targetActorRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+          "asOf": "2026-08-01T11:00:00Z",
+          "basedOn": ["waybill-fulfillment-freight-matching#quote"],
+          "values": {
+            "id": "on-time-settlement-waybill",
+            "base_minor": 80000,
+            "surcharge_minor": 5000,
+            "deliver_by": "2026-08-03T09:00:00Z",
+            "daily_penalty_minor": 2500
+          },
+          "narration": "托运需求方在货运撮合渠道接受承运报价方的《司机运费报价》，签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。"
+        },
+        {
+          "id": "dispatch",
+          "sequence": 2,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "activity": "提交",
+          "workObjectRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+          "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "asOf": "2026-08-01T12:00:00Z",
+          "basedOn": ["waybill"],
+          "values": {
+            "id": "on-time-settlement-dispatch"
+          },
+          "narration": "托运方凭《货物运单》向承运方提交《撮合确认申请》，请核实司机接单情况。申请有效至8月2日 12:00（UTC）。"
+        },
+        {
+          "id": "matched",
+          "sequence": 3,
+          "actorRef": "aef1158a-db1d-5eee-baea-614152695b54",
+          "activity": "出具",
+          "workObjectRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+          "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "asOf": "2026-08-01T12:00:00Z",
+          "basedOn": ["dispatch"],
+          "values": {
+            "id": "on-time-settlement-matched",
+            "dispatch_id": "dispatch-381"
+          },
+          "narration": "撮合服务商响应《撮合确认申请》，确认司机接单，并将《平台撮合回执》回传给托运方。回执载明本次派车流水号 dispatch-381。"
+        },
+        {
+          "id": "load",
+          "sequence": 4,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "activity": "发出",
+          "workObjectRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+          "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "asOf": "2026-08-01T13:00:00Z",
+          "basedOn": ["matched"],
+          "values": {
+            "id": "on-time-settlement-load"
+          },
+          "narration": "托运方凭《平台撮合回执》向承运方发出《装货申请》，安排司机装货。申请截止时间为8月2日 13:00（UTC）。"
+        },
+        {
+          "id": "loaded",
+          "sequence": 5,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "activity": "出具",
+          "workObjectRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
+          "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "asOf": "2026-08-01T14:00:00Z",
+          "basedOn": ["load"],
+          "values": {
+            "id": "on-time-settlement-loaded",
+            "seal_id": "seal-381"
+          },
+          "narration": "承运方按《装货申请》装货，向托运方出具《装货打卡凭证》。凭证记录了封签 seal-381 和装货时间8月1日 14:00（UTC）。"
+        },
+        {
+          "id": "unload",
+          "sequence": 6,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "activity": "提交",
+          "workObjectRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+          "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "asOf": "2026-08-01T15:00:00Z",
+          "basedOn": ["loaded"],
+          "values": {
+            "id": "on-time-settlement-unload"
+          },
+          "narration": "托运方凭《装货打卡凭证》向承运方提交《卸货送达申请》。这票货物须在8月3日 09:00（UTC）前送达卸货。"
+        },
+        {
+          "id": "arrived",
+          "sequence": 7,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "activity": "出具",
+          "workObjectRef": "3197146f-effb-5209-9879-6e8e738f3236",
+          "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "asOf": "2026-08-03T01:00:00Z",
+          "basedOn": ["unload"],
+          "values": {
+            "id": "on-time-settlement-arrived",
+            "seal_id": "seal-381"
+          },
+          "narration": "承运方按《卸货送达申请》核对封签 seal-381，在8月3日 01:00（UTC）向托运方出具《卸货送达回执》。实际卸货时间早于申请截止时间，回执记为逾期0天。"
+        },
+        {
+          "id": "ask-signoff",
+          "sequence": 8,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "activity": "发出",
+          "workObjectRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+          "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "asOf": "2026-08-03T01:00:00Z",
+          "basedOn": ["arrived"],
+          "values": {
+            "id": "on-time-settlement-ask-signoff"
+          },
+          "narration": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月4日 01:00（UTC）。"
+        },
+        {
+          "id": "signed",
+          "sequence": 9,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "activity": "签发",
+          "workObjectRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+          "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "asOf": "2026-08-03T02:00:00Z",
+          "basedOn": ["ask-signoff"],
+          "values": {
+            "id": "on-time-settlement-signed",
+            "seal_id": "seal-381"
+          },
+          "narration": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月3日 02:00（UTC）。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "storyId": "waybill-fulfillment-freight-matching"
+        }
+      ]
+    }
+  ],
+  "readStories": [
+    {
+      "type": "read_story",
+      "id": "read.context-freight-matching-0fab5e287552",
+      "title": "查阅货物托运与按期签收：货源撮合询价 · 货源撮合询价",
+      "origin": "ai_derived",
+      "primaryContextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "prerequisites": [
+        {
+          "storyId": "waybill-fulfillment-freight-matching"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+          "targetEntityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+          "readKind": "top_level_collection",
+          "sourceStepRef": "waybill-fulfillment-freight-matching#post-load"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+          "targetEntityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+          "readKind": "top_level_collection",
+          "sourceStepRef": "waybill-fulfillment-freight-matching#post-load"
+        },
+        {
+          "id": "get-3",
+          "sequence": 3,
+          "actorRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+          "targetEntityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "waybill-fulfillment-freight-matching#quote"
+        },
+        {
+          "id": "get-4",
+          "sequence": 4,
+          "actorRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+          "targetEntityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "waybill-fulfillment-freight-matching#quote"
+        },
+        {
+          "id": "get-5",
+          "sequence": 5,
+          "actorRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+          "targetEntityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "waybill-fulfillment-freight-matching#quote"
+        },
+        {
+          "id": "get-6",
+          "sequence": 6,
+          "actorRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+          "targetEntityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "waybill-fulfillment-freight-matching#quote"
+        },
+        {
+          "id": "get-7",
+          "sequence": 7,
+          "actorRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+          "targetEntityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "waybill-fulfillment-freight-matching#post-load"
+        },
+        {
+          "id": "get-8",
+          "sequence": 8,
+          "actorRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+          "targetEntityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "waybill-fulfillment-freight-matching#post-load"
+        }
+      ]
+    },
+    {
+      "type": "read_story",
+      "id": "read.context-freight-matching-e798b29cf8b1",
+      "title": "查阅货物延迟送达与签收 · 货源撮合询价",
+      "origin": "ai_derived",
+      "primaryContextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "prerequisites": [
+        {
+          "storyId": "late-waybill-fulfillment"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+          "targetEntityRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+          "targetEntityRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+          "readKind": "contextual_collection"
+        }
+      ]
+    },
+    {
+      "type": "read_story",
+      "id": "read.context-freight-settlement-31cda1d92021",
+      "title": "查阅延迟送达与运费结算 · 运费结算与开票",
+      "origin": "ai_derived",
+      "primaryContextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "prerequisites": [
+        {
+          "storyId": "journey-late-delivery-settlement"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "targetEntityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+          "readKind": "top_level_collection"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "targetEntityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+          "readKind": "top_level_collection"
+        },
+        {
+          "id": "get-3",
+          "sequence": 3,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "targetEntityRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-4",
+          "sequence": 4,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "targetEntityRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-5",
+          "sequence": 5,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "targetEntityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-6",
+          "sequence": 6,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "targetEntityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-7",
+          "sequence": 7,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "targetEntityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-8",
+          "sequence": 8,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "targetEntityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-9",
+          "sequence": 9,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "targetEntityRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-10",
+          "sequence": 10,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "targetEntityRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-11",
+          "sequence": 11,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "targetEntityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-12",
+          "sequence": 12,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "targetEntityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-13",
+          "sequence": 13,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "targetEntityRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-14",
+          "sequence": 14,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "targetEntityRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-15",
+          "sequence": 15,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "targetEntityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-16",
+          "sequence": 16,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "targetEntityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-17",
+          "sequence": 17,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "targetEntityRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-18",
+          "sequence": 18,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "targetEntityRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-19",
+          "sequence": 19,
+          "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "targetEntityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-20",
+          "sequence": 20,
+          "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+          "targetEntityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+          "readKind": "canonical_detail"
+        }
+      ]
+    },
+    {
+      "type": "read_story",
+      "id": "read.context-waybill-fulfillment-e798b29cf8b1",
+      "title": "查阅货物延迟送达与签收 · 货物托运合同",
+      "origin": "ai_derived",
+      "primaryContextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "prerequisites": [
+        {
+          "storyId": "late-waybill-fulfillment"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "late-waybill-fulfillment#ask-signoff"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "late-waybill-fulfillment#ask-signoff"
+        },
+        {
+          "id": "get-3",
+          "sequence": 3,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-4",
+          "sequence": 4,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-5",
+          "sequence": 5,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-6",
+          "sequence": 6,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-7",
+          "sequence": 7,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-8",
+          "sequence": 8,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-9",
+          "sequence": 9,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "late-waybill-fulfillment#signed"
+        },
+        {
+          "id": "get-10",
+          "sequence": 10,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "late-waybill-fulfillment#signed"
+        },
+        {
+          "id": "get-11",
+          "sequence": 11,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-12",
+          "sequence": 12,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-13",
+          "sequence": 13,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-14",
+          "sequence": 14,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
+          "readKind": "contextual_collection"
+        },
+        {
+          "id": "get-15",
+          "sequence": 15,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "3197146f-effb-5209-9879-6e8e738f3236",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "late-waybill-fulfillment#arrived"
+        },
+        {
+          "id": "get-16",
+          "sequence": 16,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "3197146f-effb-5209-9879-6e8e738f3236",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "late-waybill-fulfillment#arrived"
+        },
+        {
+          "id": "get-17",
+          "sequence": 17,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "late-waybill-fulfillment#signed"
+        },
+        {
+          "id": "get-18",
+          "sequence": 18,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "late-waybill-fulfillment#signed"
+        },
+        {
+          "id": "get-19",
+          "sequence": 19,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-20",
+          "sequence": 20,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-21",
+          "sequence": 21,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-22",
+          "sequence": 22,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-23",
+          "sequence": 23,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "3197146f-effb-5209-9879-6e8e738f3236",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "late-waybill-fulfillment#arrived"
+        },
+        {
+          "id": "get-24",
+          "sequence": 24,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "3197146f-effb-5209-9879-6e8e738f3236",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "late-waybill-fulfillment#arrived"
+        },
+        {
+          "id": "get-25",
+          "sequence": 25,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-26",
+          "sequence": 26,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-27",
+          "sequence": 27,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "late-waybill-fulfillment#ask-signoff"
+        },
+        {
+          "id": "get-28",
+          "sequence": 28,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "late-waybill-fulfillment#ask-signoff"
+        },
+        {
+          "id": "get-29",
+          "sequence": 29,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-30",
+          "sequence": 30,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-31",
+          "sequence": 31,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-32",
+          "sequence": 32,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-33",
+          "sequence": 33,
+          "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+          "targetEntityRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+          "readKind": "canonical_detail"
+        },
+        {
+          "id": "get-34",
+          "sequence": 34,
+          "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+          "targetEntityRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+          "readKind": "canonical_detail"
+        }
+      ]
+    }
+  ],
+  "journeys": [
+    {
+      "type": "journey",
+      "id": "journey-late-delivery-settlement",
+      "title": "延迟送达与运费结算",
+      "rootStoryId": "late-settlement"
+    }
+  ]
+}

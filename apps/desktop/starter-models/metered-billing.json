@@ -1,0 +1,1974 @@
+{
+  "manifest": {
+    "type": "fm_model",
+    "id": "metered-billing",
+    "name": "SaaS 周期用量计费",
+    "description": "按账期汇总 API 用量，超额分档计价；欠费冻结，补缴后恢复申请。",
+    "ruleLanguage": "CEL",
+    "entryContextRefs": ["d66edb68-d7ae-58c3-aed4-59ffab2ceba1"]
+  },
+  "entities": [
+    {
+      "type": "entity",
+      "id": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "category": "context",
+      "kind": "contract",
+      "key": "context.api-subscription",
+      "name": "API Subscription",
+      "label": "企业用量订阅",
+      "rootRefs": ["c7596d5f-63ca-5493-ae49-26788960654d"]
+    },
+    {
+      "type": "entity",
+      "id": "e82c437a-2509-5c9f-ac09-4b4baf3e17ee",
+      "category": "context",
+      "kind": "domain",
+      "key": "context.participants",
+      "name": "API Metering",
+      "label": "用量服务",
+      "rootRefs": [
+        "482dfe0b-2a29-54a9-a7e4-3618aabd5e43",
+        "edac9582-3480-5e4a-a54f-50f573caaa3e"
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "c7596d5f-63ca-5493-ae49-26788960654d",
+      "category": "evidence",
+      "kind": "contract",
+      "key": "contract.api-subscription",
+      "name": "API Subscription",
+      "label": "企业用量订阅",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "roleRefs": [
+        "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+        "5fecb0f7-e2f7-54b9-af44-e58885d4a402"
+      ],
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "signed_at",
+          "label": "签订时间",
+          "meaning": "签订时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "plan",
+          "label": "套餐编码",
+          "meaning": "套餐编码",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "included",
+          "label": "账期基础额度",
+          "meaning": "账期基础额度",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "label": "账期用量硬上限",
+          "meaning": "账期用量硬上限",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "tier_one_rate",
+          "label": "超额首档单价（分）",
+          "meaning": "超额首档单价（分）",
+          "valueType": "int",
+          "required": true,
+          "source": {
+            "kind": "capability-output",
+            "roleRef": "0d5acb97-064d-505b-af78-8e2411f0be18",
+            "operation": "quote_rates",
+            "output": "tier_one_rate"
+          }
+        },
+        {
+          "name": "tier_two_rate",
+          "label": "超额次档单价（分）",
+          "meaning": "超额次档单价（分）",
+          "valueType": "int",
+          "required": true,
+          "source": {
+            "kind": "capability-output",
+            "roleRef": "0d5acb97-064d-505b-af78-8e2411f0be18",
+            "operation": "quote_rates",
+            "output": "tier_two_rate"
+          }
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.arrears",
+      "name": "Arrears Receipt",
+      "label": "补缴到账回执",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "responsibleRoleRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "paid_minor",
+          "label": "补缴金额（分）",
+          "meaning": "补缴金额（分）",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.arrears-amount"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "1abff0cb-95e9-5e09-a185-8eec38361063",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.restoration",
+      "name": "Service Restoration Receipt",
+      "label": "订阅恢复回执",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "responsibleRoleRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "e6239336-288f-59ed-a143-af258cb33303",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.statement",
+      "name": "Usage Statement",
+      "label": "用量账单",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "responsibleRoleRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "total_units",
+          "label": "已核销的实际用量",
+          "meaning": "已核销的实际用量",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.total-units"
+        },
+        {
+          "name": "overage_units",
+          "label": "超出基础额度的用量",
+          "meaning": "超出基础额度的用量",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.overage-units"
+        },
+        {
+          "name": "amount_minor",
+          "label": "超额费用（分）",
+          "meaning": "超额费用（分）",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.overage-price"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "f312049b-acde-5e0a-a961-01993ab84857",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.suspension",
+      "name": "Subscription Suspension Receipt",
+      "label": "订阅冻结回执",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "responsibleRoleRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.usage-payment",
+      "name": "Invoice Payment Receipt",
+      "label": "超额缴费回执",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "responsibleRoleRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "paid_minor",
+          "label": "实缴超额费用（分）",
+          "meaning": "实缴超额费用（分）",
+          "valueType": "int",
+          "required": true,
+          "derivedByRuleRef": "rule.paid-amount"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.usage",
+      "name": "Usage Receipt",
+      "label": "用量凭证",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "responsibleRoleRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "cycle",
+          "label": "用量账期",
+          "meaning": "用量账期",
+          "valueType": "string",
+          "required": true
+        },
+        {
+          "name": "units",
+          "label": "实际消耗单位",
+          "meaning": "实际消耗单位",
+          "valueType": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.arrears",
+      "name": "Arrears Payment Request",
+      "label": "补缴申请",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "responsibleRoleRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "fulfillmentAction": "缴清到期未缴的超额费用",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.arrears-deadline"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "2d49a039-8655-52c2-ad87-200281de8db1",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.billing",
+      "name": "Billing Request",
+      "label": "账期结算申请",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "responsibleRoleRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "fulfillmentAction": "汇总所选账期的不同用量凭证，出具账单",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.billing-deadline"
+        },
+        {
+          "name": "cycle",
+          "label": "用量账期",
+          "meaning": "用量账期",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.suspension",
+      "name": "Subscription Suspension Request",
+      "label": "欠费冻结通知",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "responsibleRoleRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "fulfillmentAction": "暂停欠费订阅的新额度申请，保留原账单",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.suspension-deadline"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.usage-grant",
+      "name": "Usage Grant Request",
+      "label": "额度申请",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "responsibleRoleRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "fulfillmentAction": "在业务账期与配额上限内授权一次 API 调用",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.usage-grant-deadline"
+        },
+        {
+          "name": "cycle",
+          "label": "用量账期",
+          "meaning": "用量账期",
+          "valueType": "string",
+          "required": true
+        },
+        {
+          "name": "units",
+          "label": "申请用量",
+          "meaning": "申请用量",
+          "valueType": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "c65d40c2-240c-5a81-a194-c8274d64631a",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.usage-payment",
+      "name": "Invoice Payment Request",
+      "label": "账单付款申请",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "responsibleRoleRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "fulfillmentAction": "在付款窗口内缴清超额费用",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.usage-payment-deadline"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "482dfe0b-2a29-54a9-a7e4-3618aabd5e43",
+      "category": "participant",
+      "kind": "party",
+      "key": "party.customer",
+      "name": "Enterprise Client",
+      "label": "企业客户",
+      "contextRef": "e82c437a-2509-5c9f-ac09-4b4baf3e17ee",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "编号",
+          "meaning": "编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "名称",
+          "meaning": "名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "edac9582-3480-5e4a-a54f-50f573caaa3e",
+      "category": "participant",
+      "kind": "party",
+      "key": "party.provider",
+      "name": "API Platform",
+      "label": "接口服务商",
+      "contextRef": "e82c437a-2509-5c9f-ac09-4b4baf3e17ee",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "编号",
+          "meaning": "编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "名称",
+          "meaning": "名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "0d5acb97-064d-505b-af78-8e2411f0be18",
+      "category": "role",
+      "kind": "domain",
+      "key": "role.billing-calculator",
+      "name": "Billing Calculator",
+      "label": "套餐计费计算器",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "capabilities": [
+        {
+          "name": "quote_rates",
+          "label": "读取订阅套餐阶梯费率",
+          "description": "按订阅套餐返回签约时锁定的两档单价。",
+          "inputs": [
+            {
+              "name": "plan",
+              "label": "套餐编码",
+              "meaning": "套餐编码",
+              "valueType": "id",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "tier_one_rate",
+              "label": "超额首档单价（分）",
+              "meaning": "超额首档单价（分）",
+              "valueType": "int",
+              "required": true
+            },
+            {
+              "name": "tier_two_rate",
+              "label": "超额次档单价（分）",
+              "meaning": "超额次档单价（分）",
+              "valueType": "int",
+              "required": true
+            }
+          ],
+          "errors": [
+            {
+              "code": "PLAN_NOT_AVAILABLE",
+              "label": "套餐已停售",
+              "httpStatus": 409,
+              "retryable": false
+            }
+          ],
+          "idempotency": "natural-key"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "category": "role",
+      "kind": "party",
+      "key": "role.customer",
+      "name": "API Customer",
+      "label": "订阅客户",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1"
+    },
+    {
+      "type": "entity",
+      "id": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "category": "role",
+      "kind": "party",
+      "key": "role.provider",
+      "name": "Billing Operator",
+      "label": "计费服务方",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1"
+    }
+  ],
+  "relationships": [
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.arrears-request.arrears",
+      "kind": "references",
+      "sourceRef": "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+      "targetRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "label": "凭补缴到账回执确认补缴申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.restoration-confirmation.arrears",
+      "kind": "references",
+      "sourceRef": "1abff0cb-95e9-5e09-a185-8eec38361063",
+      "targetRef": "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+      "label": "补缴到账后才能恢复",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.restoration-contract.api-subscription",
+      "kind": "references",
+      "sourceRef": "1abff0cb-95e9-5e09-a185-8eec38361063",
+      "targetRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+      "label": "凭订阅恢复回执确认企业用量订阅",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.statement-request.billing",
+      "kind": "references",
+      "sourceRef": "e6239336-288f-59ed-a143-af258cb33303",
+      "targetRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+      "label": "凭用量账单确认账期结算申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.suspension-request.suspension",
+      "kind": "references",
+      "sourceRef": "f312049b-acde-5e0a-a961-01993ab84857",
+      "targetRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+      "label": "凭订阅冻结回执确认欠费冻结通知",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.usage-payment-request.usage-payment",
+      "kind": "references",
+      "sourceRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+      "targetRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+      "label": "凭超额缴费回执确认账单付款申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.usage-request.usage-grant",
+      "kind": "references",
+      "sourceRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+      "targetRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "label": "凭用量凭证确认额度申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.contract.api-subscription-role.billing-calculator",
+      "kind": "references",
+      "sourceRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+      "targetRef": "0d5acb97-064d-505b-af78-8e2411f0be18",
+      "label": "签约时锁定套餐费率"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.customer-role.customer",
+      "kind": "plays_role",
+      "sourceRef": "482dfe0b-2a29-54a9-a7e4-3618aabd5e43",
+      "targetRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "label": "以订阅客户身份履约"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.provider-role.provider",
+      "kind": "plays_role",
+      "sourceRef": "edac9582-3480-5e4a-a54f-50f573caaa3e",
+      "targetRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "label": "以计费服务方身份履约"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.arrears-contract.api-subscription",
+      "kind": "references",
+      "sourceRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "targetRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+      "label": "依据上游凭证发出补缴申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.arrears-request.suspension",
+      "kind": "references",
+      "sourceRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "targetRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+      "label": "冻结后按同一账单补缴",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.billing-confirmation.usage",
+      "kind": "references",
+      "sourceRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+      "targetRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+      "label": "结算归档同账期的多笔用量",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": "many"
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.billing-contract.api-subscription",
+      "kind": "references",
+      "sourceRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+      "targetRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+      "label": "依据上游凭证发出账期结算申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.suspension-contract.api-subscription",
+      "kind": "references",
+      "sourceRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+      "targetRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+      "label": "依据上游凭证发出欠费冻结通知",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.suspension-request.usage-payment",
+      "kind": "references",
+      "sourceRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+      "targetRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+      "label": "因缺少到账回执触发冻结",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      },
+      "flowKind": "breach_compensation"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.usage-grant-contract.api-subscription",
+      "kind": "references",
+      "sourceRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "targetRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+      "label": "依据上游凭证发出额度申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": "many"
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.usage-payment-confirmation.statement",
+      "kind": "references",
+      "sourceRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+      "targetRef": "e6239336-288f-59ed-a143-af258cb33303",
+      "label": "按出具的用量账单缴费",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.usage-payment-contract.api-subscription",
+      "kind": "references",
+      "sourceRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+      "targetRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+      "label": "依据上游凭证发出账单付款申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "rule",
+      "id": "rule.arrears-amount",
+      "kind": "derivation",
+      "label": "冻结不改变原账单，补缴金额沿用原账单",
+      "description": "冻结不改变原账单，补缴金额沿用原账单",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "billed": {
+          "ref": "e6239336-288f-59ed-a143-af258cb33303"
+        }
+      },
+      "expression": "billed.amount_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+        "attribute": "paid_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.arrears-deadline",
+      "kind": "derivation",
+      "label": "补缴申请的办理时限",
+      "description": "补缴申请的办理时限",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "request": {
+          "ref": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6"
+        }
+      },
+      "expression": "request.started_at + duration('24h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.billing-deadline",
+      "kind": "derivation",
+      "label": "账期结算申请的办理时限",
+      "description": "账期结算申请的办理时限",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "request": {
+          "ref": "2d49a039-8655-52c2-ad87-200281de8db1"
+        }
+      },
+      "expression": "request.started_at + duration('24h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.no-usage-while-suspended",
+      "kind": "precondition",
+      "label": "冻结期间不能申请新额度，须等待补缴后恢复",
+      "description": "冻结期间不能申请新额度，须等待补缴后恢复",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "frozen": {
+          "ref": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+          "cardinality": "many"
+        },
+        "resumed": {
+          "ref": "1abff0cb-95e9-5e09-a185-8eec38361063",
+          "cardinality": "many"
+        }
+      },
+      "expression": "!frozen.exists(s, !resumed.exists(r, r.confirmed_at >= s.started_at))",
+      "resultType": "bool",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5"
+      },
+      "counterexamples": [
+        {
+          "id": "frozen-new-grant",
+          "title": "冻结后补缴前拒绝申请新额度",
+          "storyId": "delinquent-suspend-and-restore",
+          "atStepId": "resume-use",
+          "basedOn": ["freeze"]
+        }
+      ]
+    },
+    {
+      "type": "rule",
+      "id": "rule.overage-price",
+      "kind": "derivation",
+      "label": "超额前 100 单位按首档，余量按次档计费",
+      "description": "超额前 100 单位按首档，余量按次档计费",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "billed": {
+          "ref": "e6239336-288f-59ed-a143-af258cb33303"
+        },
+        "sub": {
+          "ref": "c7596d5f-63ca-5493-ae49-26788960654d"
+        }
+      },
+      "expression": "billed.overage_units <= 100 ? billed.overage_units * sub.tier_one_rate : 100 * sub.tier_one_rate + (billed.overage_units - 100) * sub.tier_two_rate",
+      "resultType": "int",
+      "target": {
+        "entityRef": "e6239336-288f-59ed-a143-af258cb33303",
+        "attribute": "amount_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.overage-units",
+      "kind": "derivation",
+      "label": "扣减基础包用量，不足时超额计零",
+      "description": "扣减基础包用量，不足时超额计零",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "billed": {
+          "ref": "e6239336-288f-59ed-a143-af258cb33303"
+        },
+        "sub": {
+          "ref": "c7596d5f-63ca-5493-ae49-26788960654d"
+        }
+      },
+      "expression": "billed.total_units > sub.included ? billed.total_units - sub.included : 0",
+      "resultType": "int",
+      "target": {
+        "entityRef": "e6239336-288f-59ed-a143-af258cb33303",
+        "attribute": "overage_units"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.overdue-invoice",
+      "kind": "breach",
+      "label": "付款窗口届满仍未结清用量账单",
+      "description": "付款窗口届满仍未结清用量账单",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "charge": {
+          "ref": "c65d40c2-240c-5a81-a194-c8274d64631a"
+        },
+        "asOf": {
+          "type": "timestamp"
+        }
+      },
+      "expression": "asOf > charge.expired_at",
+      "resultType": "bool",
+      "trigger": {
+        "event": "on_deadline",
+        "subjectRef": "c65d40c2-240c-5a81-a194-c8274d64631a"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.paid-amount",
+      "kind": "derivation",
+      "label": "确认到账金额等于已出具账单",
+      "description": "确认到账金额等于已出具账单",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "billed": {
+          "ref": "e6239336-288f-59ed-a143-af258cb33303"
+        }
+      },
+      "expression": "billed.amount_minor",
+      "resultType": "int",
+      "target": {
+        "entityRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+        "attribute": "paid_minor"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.paid-in-window",
+      "kind": "completion",
+      "label": "付款须在窗口内到账",
+      "description": "付款须在窗口内到账",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "paid": {
+          "ref": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63"
+        },
+        "charge": {
+          "ref": "c65d40c2-240c-5a81-a194-c8274d64631a"
+        }
+      },
+      "expression": "paid.confirmed_at <= charge.expired_at",
+      "resultType": "bool",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+        "requestRef": "c65d40c2-240c-5a81-a194-c8274d64631a"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.quota-cap",
+      "kind": "precondition",
+      "label": "同账期已用额度加本次申请不得超过硬上限",
+      "description": "同账期已用额度加本次申请不得超过硬上限",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "sub": {
+          "ref": "c7596d5f-63ca-5493-ae49-26788960654d"
+        },
+        "use": {
+          "ref": "be7764ca-6a00-5394-ae30-a34b0b7927f5"
+        },
+        "receipts": {
+          "ref": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+          "cardinality": "many"
+        }
+      },
+      "expression": "use.units > 0 && use.units + receipts.filter(r, r.cycle == use.cycle).map(r, r.units).sum() <= sub.limit",
+      "resultType": "bool",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5"
+      },
+      "counterexamples": [
+        {
+          "id": "quota-exhausted",
+          "title": "申请量超过账期硬上限",
+          "storyId": "within-quota-and-overage-paid",
+          "atStepId": "grant-extra",
+          "inputs": {
+            "units": 500
+          }
+        }
+      ]
+    },
+    {
+      "type": "rule",
+      "id": "rule.suspension-deadline",
+      "kind": "derivation",
+      "label": "欠费冻结通知的办理时限",
+      "description": "欠费冻结通知的办理时限",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "request": {
+          "ref": "e8864ca3-4e1b-553e-ad4c-cffa96552eba"
+        }
+      },
+      "expression": "request.started_at + duration('24h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.total-units",
+      "kind": "derivation",
+      "label": "只累计本账期的用量凭证",
+      "description": "只累计本账期的用量凭证",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "statement": {
+          "ref": "2d49a039-8655-52c2-ad87-200281de8db1"
+        },
+        "receipts": {
+          "ref": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+          "cardinality": "many"
+        }
+      },
+      "expression": "receipts.filter(r, r.cycle == statement.cycle).map(r, r.units).sum()",
+      "resultType": "int",
+      "target": {
+        "entityRef": "e6239336-288f-59ed-a143-af258cb33303",
+        "attribute": "total_units"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.usage-grant-deadline",
+      "kind": "derivation",
+      "label": "额度申请的办理时限",
+      "description": "额度申请的办理时限",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "request": {
+          "ref": "be7764ca-6a00-5394-ae30-a34b0b7927f5"
+        }
+      },
+      "expression": "request.started_at + duration('24h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.usage-payment-deadline",
+      "kind": "derivation",
+      "label": "账单付款申请的办理时限",
+      "description": "账单付款申请的办理时限",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "request": {
+          "ref": "c65d40c2-240c-5a81-a194-c8274d64631a"
+        }
+      },
+      "expression": "request.started_at + duration('24h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.usage-recorded",
+      "kind": "completion",
+      "label": "用量凭证须在窗口内计量，同账期且不超过获授权的额度",
+      "description": "用量凭证须在窗口内计量，同账期且不超过获授权的额度",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "bindings": {
+        "used": {
+          "ref": "02aef249-c4dc-5ec5-aba3-29bb08c6c800"
+        },
+        "use": {
+          "ref": "be7764ca-6a00-5394-ae30-a34b0b7927f5"
+        }
+      },
+      "expression": "used.confirmed_at <= use.expired_at && used.cycle == use.cycle && used.units > 0 && used.units <= use.units",
+      "resultType": "bool",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+        "requestRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5"
+      }
+    }
+  ],
+  "stories": [
+    {
+      "type": "story",
+      "id": "delinquent-suspend-and-restore",
+      "title": "欠费冻结，原账单补缴后恢复",
+      "kind": "breach_branch",
+      "primaryContextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "forkedFrom": {
+        "storyId": "within-quota-and-overage-paid",
+        "stepId": "charge"
+      },
+      "steps": [
+        {
+          "id": "freeze",
+          "sequence": 1,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "activity": "发起",
+          "workObjectRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+          "asOf": "2026-10-01T12:00:00Z",
+          "basedOn": ["within-quota-and-overage-paid#charge"],
+          "narration": "付款窗口已过且未到账，进入欠费冻结。",
+          "values": {
+            "id": "delinquent-suspend-and-restore-freeze"
+          }
+        },
+        {
+          "id": "suspended",
+          "sequence": 2,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "activity": "确认",
+          "workObjectRef": "f312049b-acde-5e0a-a961-01993ab84857",
+          "asOf": "2026-10-01T13:00:00Z",
+          "basedOn": ["freeze"],
+          "narration": "登记冻结回执，此时拒绝新额度申请。",
+          "values": {
+            "id": "delinquent-suspend-and-restore-suspended"
+          }
+        },
+        {
+          "id": "arrears",
+          "sequence": 3,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "activity": "发起",
+          "workObjectRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+          "asOf": "2026-10-02T09:00:00Z",
+          "basedOn": ["freeze"],
+          "narration": "客户补缴原账单未付的 400 分。",
+          "values": {
+            "id": "delinquent-suspend-and-restore-arrears"
+          }
+        },
+        {
+          "id": "collected",
+          "sequence": 4,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "activity": "确认",
+          "workObjectRef": "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+          "asOf": "2026-10-02T10:00:00Z",
+          "basedOn": ["arrears"],
+          "narration": "计费服务确认补缴到账。",
+          "values": {
+            "id": "delinquent-suspend-and-restore-collected"
+          }
+        },
+        {
+          "id": "restore",
+          "sequence": 5,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "activity": "确认",
+          "workObjectRef": "1abff0cb-95e9-5e09-a185-8eec38361063",
+          "asOf": "2026-10-02T11:00:00Z",
+          "basedOn": ["collected"],
+          "narration": "计费服务签发恢复回执。",
+          "values": {
+            "id": "delinquent-suspend-and-restore-restore"
+          }
+        },
+        {
+          "id": "resume-use",
+          "sequence": 6,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "activity": "发起",
+          "workObjectRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+          "asOf": "2026-10-03T09:00:00Z",
+          "basedOn": ["restore"],
+          "narration": "订阅恢复后，客户可以为下一个账期申请新额度。",
+          "values": {
+            "id": "delinquent-suspend-and-restore-resume-use",
+            "cycle": "2026-10",
+            "units": 40
+          }
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "id": "within-quota-and-overage-paid",
+      "title": "聚合基础额度与两档超额费并完成缴费",
+      "kind": "primary",
+      "primaryContextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "steps": [
+        {
+          "id": "subscribe",
+          "sequence": 1,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "activity": "签署",
+          "workObjectRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+          "asOf": "2026-09-01T09:00:00Z",
+          "basedOn": [],
+          "narration": "企业客户签订 API 套餐：每期含 100 单位，可按阶梯购买超额用量，硬上限为 500。",
+          "values": {
+            "id": "within-quota-and-overage-paid-subscribe",
+            "plan": "api-standard",
+            "included": 100,
+            "limit": 500,
+            "tier_one_rate": 2,
+            "tier_two_rate": 4
+          }
+        },
+        {
+          "id": "grant-base",
+          "sequence": 2,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "activity": "发起",
+          "workObjectRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+          "asOf": "2026-09-02T09:00:00Z",
+          "basedOn": ["subscribe"],
+          "narration": "申请 80 单位，仍在基础额度内。",
+          "values": {
+            "id": "within-quota-and-overage-paid-grant-base",
+            "cycle": "2026-09",
+            "units": 80
+          }
+        },
+        {
+          "id": "used-base",
+          "sequence": 3,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "activity": "确认",
+          "workObjectRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+          "asOf": "2026-09-02T10:00:00Z",
+          "basedOn": ["grant-base"],
+          "narration": "登记第一笔 80 单位用量凭证。",
+          "values": {
+            "id": "within-quota-and-overage-paid-used-base",
+            "cycle": "2026-09",
+            "units": 80
+          }
+        },
+        {
+          "id": "grant-extra",
+          "sequence": 4,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "activity": "发起",
+          "workObjectRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+          "asOf": "2026-09-04T09:00:00Z",
+          "basedOn": ["subscribe", "used-base"],
+          "narration": "同账期再申请 170 单位。",
+          "values": {
+            "id": "within-quota-and-overage-paid-grant-extra",
+            "cycle": "2026-09",
+            "units": 170
+          }
+        },
+        {
+          "id": "used-extra",
+          "sequence": 5,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "activity": "确认",
+          "workObjectRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+          "asOf": "2026-09-04T10:00:00Z",
+          "basedOn": ["grant-extra"],
+          "narration": "登记第二笔用量，累计 250。",
+          "values": {
+            "id": "within-quota-and-overage-paid-used-extra",
+            "cycle": "2026-09",
+            "units": 170
+          }
+        },
+        {
+          "id": "billing",
+          "sequence": 6,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "activity": "发起",
+          "workObjectRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+          "asOf": "2026-09-30T09:00:00Z",
+          "basedOn": ["subscribe", "used-base", "used-extra"],
+          "narration": "归集两份同账期凭证并申请出账。",
+          "values": {
+            "id": "within-quota-and-overage-paid-billing",
+            "cycle": "2026-09"
+          }
+        },
+        {
+          "id": "statement",
+          "sequence": 7,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "activity": "确认",
+          "workObjectRef": "e6239336-288f-59ed-a143-af258cb33303",
+          "asOf": "2026-09-30T10:00:00Z",
+          "basedOn": ["billing"],
+          "narration": "基础抵扣 100，超额 150；前 100 单位每单位 2 分，其余 50 单位每单位 4 分。",
+          "values": {
+            "id": "within-quota-and-overage-paid-statement"
+          }
+        },
+        {
+          "id": "charge",
+          "sequence": 8,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "activity": "发起",
+          "workObjectRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+          "asOf": "2026-09-30T11:00:00Z",
+          "basedOn": ["statement"],
+          "narration": "计费服务方请求在一天内缴清 400 分。",
+          "values": {
+            "id": "within-quota-and-overage-paid-charge"
+          }
+        },
+        {
+          "id": "paid",
+          "sequence": 9,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "activity": "确认",
+          "workObjectRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+          "asOf": "2026-09-30T12:00:00Z",
+          "basedOn": ["charge"],
+          "narration": "客户在期限内缴清超额费用。",
+          "values": {
+            "id": "within-quota-and-overage-paid-paid"
+          }
+        }
+      ]
+    }
+  ],
+  "readStories": [
+    {
+      "type": "read_story",
+      "id": "read.context-api-subscription-1c3d4c629cda",
+      "title": "查阅聚合基础额度与两档超额费并完成缴费 · 企业用量订阅",
+      "origin": "ai_derived",
+      "primaryContextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "prerequisites": [
+        {
+          "storyId": "within-quota-and-overage-paid"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#billing"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#billing"
+        },
+        {
+          "id": "get-3",
+          "sequence": 3,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#grant-base"
+        },
+        {
+          "id": "get-4",
+          "sequence": 4,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#grant-base"
+        },
+        {
+          "id": "get-5",
+          "sequence": 5,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+          "readKind": "top_level_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#subscribe"
+        },
+        {
+          "id": "get-6",
+          "sequence": 6,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+          "readKind": "top_level_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#subscribe"
+        },
+        {
+          "id": "get-7",
+          "sequence": 7,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#charge"
+        },
+        {
+          "id": "get-8",
+          "sequence": 8,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#charge"
+        },
+        {
+          "id": "get-9",
+          "sequence": 9,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "e6239336-288f-59ed-a143-af258cb33303",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#statement"
+        },
+        {
+          "id": "get-10",
+          "sequence": 10,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "e6239336-288f-59ed-a143-af258cb33303",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#statement"
+        },
+        {
+          "id": "get-11",
+          "sequence": 11,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#used-base"
+        },
+        {
+          "id": "get-12",
+          "sequence": 12,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#used-base"
+        },
+        {
+          "id": "get-13",
+          "sequence": 13,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#paid"
+        },
+        {
+          "id": "get-14",
+          "sequence": 14,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "within-quota-and-overage-paid#paid"
+        },
+        {
+          "id": "get-15",
+          "sequence": 15,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "e6239336-288f-59ed-a143-af258cb33303",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#statement"
+        },
+        {
+          "id": "get-16",
+          "sequence": 16,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "e6239336-288f-59ed-a143-af258cb33303",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#statement"
+        },
+        {
+          "id": "get-17",
+          "sequence": 17,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#used-base"
+        },
+        {
+          "id": "get-18",
+          "sequence": 18,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#used-base"
+        },
+        {
+          "id": "get-19",
+          "sequence": 19,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#paid"
+        },
+        {
+          "id": "get-20",
+          "sequence": 20,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#paid"
+        },
+        {
+          "id": "get-21",
+          "sequence": 21,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#subscribe"
+        },
+        {
+          "id": "get-22",
+          "sequence": 22,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#subscribe"
+        },
+        {
+          "id": "get-23",
+          "sequence": 23,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#billing"
+        },
+        {
+          "id": "get-24",
+          "sequence": 24,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#billing"
+        },
+        {
+          "id": "get-25",
+          "sequence": 25,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#grant-base"
+        },
+        {
+          "id": "get-26",
+          "sequence": 26,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#grant-base"
+        },
+        {
+          "id": "get-27",
+          "sequence": 27,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#charge"
+        },
+        {
+          "id": "get-28",
+          "sequence": 28,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "within-quota-and-overage-paid#charge"
+        }
+      ]
+    },
+    {
+      "type": "read_story",
+      "id": "read.context-api-subscription-a6caed745066",
+      "title": "查阅欠费冻结，原账单补缴后恢复 · 企业用量订阅",
+      "origin": "ai_derived",
+      "primaryContextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "prerequisites": [
+        {
+          "storyId": "delinquent-suspend-and-restore"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "delinquent-suspend-and-restore#arrears"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "delinquent-suspend-and-restore#arrears"
+        },
+        {
+          "id": "get-3",
+          "sequence": 3,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "delinquent-suspend-and-restore#collected"
+        },
+        {
+          "id": "get-4",
+          "sequence": 4,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "delinquent-suspend-and-restore#collected"
+        },
+        {
+          "id": "get-5",
+          "sequence": 5,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "1abff0cb-95e9-5e09-a185-8eec38361063",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "delinquent-suspend-and-restore#restore"
+        },
+        {
+          "id": "get-6",
+          "sequence": 6,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "1abff0cb-95e9-5e09-a185-8eec38361063",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "delinquent-suspend-and-restore#restore"
+        },
+        {
+          "id": "get-7",
+          "sequence": 7,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "f312049b-acde-5e0a-a961-01993ab84857",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "delinquent-suspend-and-restore#suspended"
+        },
+        {
+          "id": "get-8",
+          "sequence": 8,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "f312049b-acde-5e0a-a961-01993ab84857",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "delinquent-suspend-and-restore#suspended"
+        },
+        {
+          "id": "get-9",
+          "sequence": 9,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "delinquent-suspend-and-restore#freeze"
+        },
+        {
+          "id": "get-10",
+          "sequence": 10,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "delinquent-suspend-and-restore#freeze"
+        },
+        {
+          "id": "get-11",
+          "sequence": 11,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "delinquent-suspend-and-restore#collected"
+        },
+        {
+          "id": "get-12",
+          "sequence": 12,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "delinquent-suspend-and-restore#collected"
+        },
+        {
+          "id": "get-13",
+          "sequence": 13,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "1abff0cb-95e9-5e09-a185-8eec38361063",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "delinquent-suspend-and-restore#restore"
+        },
+        {
+          "id": "get-14",
+          "sequence": 14,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "1abff0cb-95e9-5e09-a185-8eec38361063",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "delinquent-suspend-and-restore#restore"
+        },
+        {
+          "id": "get-15",
+          "sequence": 15,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "f312049b-acde-5e0a-a961-01993ab84857",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "delinquent-suspend-and-restore#suspended"
+        },
+        {
+          "id": "get-16",
+          "sequence": 16,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "f312049b-acde-5e0a-a961-01993ab84857",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "delinquent-suspend-and-restore#suspended"
+        },
+        {
+          "id": "get-17",
+          "sequence": 17,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "delinquent-suspend-and-restore#arrears"
+        },
+        {
+          "id": "get-18",
+          "sequence": 18,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "delinquent-suspend-and-restore#arrears"
+        },
+        {
+          "id": "get-19",
+          "sequence": 19,
+          "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+          "targetEntityRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "delinquent-suspend-and-restore#freeze"
+        },
+        {
+          "id": "get-20",
+          "sequence": 20,
+          "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+          "targetEntityRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "delinquent-suspend-and-restore#freeze"
+        }
+      ]
+    }
+  ],
+  "journeys": []
+}
