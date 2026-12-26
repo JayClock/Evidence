@@ -1,9 +1,9 @@
+import type { JsonPatchOperation } from './jsonPatchSchema.js';
 import { z } from 'zod';
 import {
   equalJsonData,
   isDomainModelDocumentShape,
   type DomainModelDocument,
-  type JsonPatchOperation,
   type ToolFailureTarget,
 } from '@evidence/schema';
 import {

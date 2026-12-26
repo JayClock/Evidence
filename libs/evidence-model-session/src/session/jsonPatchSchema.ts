@@ -1,15 +1,6 @@
+import { isJsonValue, unescapeJsonPointerSegment } from '@evidence/schema';
 import jsonPatch from 'fast-json-patch';
 import { z } from 'zod';
-import { isJsonValue } from './json.js';
-
-export const {
-  escapePathComponent: escapeJsonPointerSegment,
-  unescapePathComponent: unescapeJsonPointerSegment,
-} = jsonPatch;
-export const encodeUriJsonPointerSegment = (key: string) =>
-  encodeURIComponent(escapeJsonPointerSegment(key));
-export const decodeUriJsonPointerSegment = (key: string) =>
-  unescapeJsonPointerSegment(decodeURIComponent(key));
 
 // Story facts intentionally carry Record<string, unknown>. Accept their
 // object types at compile time; the boundary guard validates every nested value.

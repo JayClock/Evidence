@@ -136,10 +136,11 @@ Every query is side-effect-free so the canvas, inspector, ledger, and gate senso
 - **Entity Type Guards**: `isContextEntity`, `isContractContext`, `isEvidenceEntity`, `isContractEntity`, `isFulfillmentRequest`, `isFulfillmentConfirmation`, `isEvidenceMoment`, `isParticipantEntity`, `isRoleEntity`, `isPartyRole`, `isCapabilityRole`, `entitySignature`, `entityKindLabel`.
 - **Time Attribute Helpers**: `EVIDENCE_TIME_ATTRIBUTES`, `evidenceTimeRolesOf`, `timeAttributeOf`, `canonicalTimeAttributeName`, `canonicalTimeRoleForName`.
 
-### 3.4 Primitives, Canonical JSON & JSON Patch
+### 3.4 Primitives, Canonical JSON & JSON Pointer
 
 - **Identifiers & Value Types**: `DomainIdSchema`, `EntityIdSchema`, `EntityKeySchema`, `AttributeNameSchema`, `CEL_VARIABLE_PATTERN`, `VALUE_TYPES`, `HTTP_VALUE_SCHEMAS`.
-- **Canonical Serialization & Patch**: `prettyCanonicalJson`, `compactCanonicalJson` (deterministic key-sorted serialization for stable hashes and clean Git diffs), and `JsonPatchSchema` (RFC 6902, for previews and replay).
+- `prettyCanonicalJson` and `compactCanonicalJson` sort keys for stable hashes and Git diffs. `escapeJsonPointerSegment` and `unescapeJsonPointerSegment` encode and decode JSON Pointer segments.
+- Import `JsonPatchSchema` and `JsonPatchOperation` from `@evidence/model-session/contracts` for previews and replay.
 
 ### 3.5 External Collaboration Contracts & Published JSON Schemas
 

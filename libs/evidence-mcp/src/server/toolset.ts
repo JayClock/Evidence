@@ -3,11 +3,11 @@ import {
   EntityRefSchema,
   resolveEntityInDraft,
   StoryReviewFocusSchema,
+  JsonPatchSchema,
 } from '@evidence/model-session/contracts';
 import {
   DomainIdSchema,
   EntityIdSchema,
-  JsonPatchSchema,
   implementationQuerySchema,
   type DomainModelDocument,
   type ToolFailure,

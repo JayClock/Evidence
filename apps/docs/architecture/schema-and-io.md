@@ -25,11 +25,11 @@ covers:
 
 ## 1. 输入与输出边界
 
-| 维度       | 说明                                                                                                                                                                           |
-| :--------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **输入**   | 工作区 `.evidence/model/`（`model.json`、`entities/*.json`、`relationships/*.json`、`rules/*.json`、`stories/*.json`）及 `.evidence/config.json`、外部传入的 JSON Patch 请求。 |
-| **输出**   | 经过 Zod 语法与跨对象语义校验的 `DomainModelDocument`（`ruleLanguage: "CEL"`）、路径级诊断列表、以及排序后 bytes 计算得到的 `SHA-256` 模型摘要。                               |
-| **不变量** | 底层 Schema 层绝对不反向依赖域计算、API 投影或验收执行（`onlyDependOnLibsWithTags: []`）；所有受管路径禁止通过符号链接逃逸工作区根目录。                                       |
+| 维度       | 说明                                                                                                                                               |
+| :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **输入**   | 工作区 `.evidence/model/`（`model.json`、`entities/*.json`、`relationships/*.json`、`rules/*.json`、`stories/*.json`）及 `.evidence/config.json`。 |
+| **输出**   | 经过 Zod 语法与跨对象语义校验的 `DomainModelDocument`（`ruleLanguage: "CEL"`）、路径级诊断列表、以及排序后 bytes 计算得到的 `SHA-256` 模型摘要。   |
+| **不变量** | 底层 Schema 层绝对不反向依赖域计算、API 投影或验收执行（`onlyDependOnLibsWithTags: []`）；所有受管路径禁止通过符号链接逃逸工作区根目录。           |
 
 ---
 
@@ -40,7 +40,7 @@ covers:
 1. **L0 原语层（`primitives/`）**
    - 标识与正则契约：`DomainIdSchema`、`AttributeNameSchema`、`CEL_VARIABLE_PATTERN`。
    - 值类型与 HTTP Schema 映射：`VALUE_TYPES` 与 `HTTP_VALUE_SCHEMAS`（确保 `int`/`uint`/`decimal`/`money`/`timestamp` 等在后续 OpenAPI 投影时口径一致）。
-   - 规范化序列化：`prettyCanonicalJson` / `compactCanonicalJson` 与 `JsonPatchSchema`（RFC 6902）。
+   - `prettyCanonicalJson` 和 `compactCanonicalJson` 提供规范化序列化。JSON Patch 请求由 `@evidence/model-session/contracts` 的 `JsonPatchSchema`（RFC 6902）校验。
 2. **L1 模型 AST（`model/`）**
    - `DomainModelManifestSchema`：校验模型标识、名称、`ruleLanguage: "CEL"` 与 `entryContextRefs`。
    - 四类核心 AST：`EntityASTSchema`（`context` / `participant` / `role` / `evidence`）、`RelationshipASTSchema`（`references` / `plays_role`）、`RuleASTSchema`（6 类规则）与 `DomainStoryASTSchema`（`primary` / `breach_branch`）。

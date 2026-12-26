@@ -1,4 +1,7 @@
-import type { StoryReviewRequest } from '@evidence/model-session/contracts';
+import type {
+  StoryReviewRequest,
+  JsonPatchOperation,
+} from '@evidence/model-session/contracts';
 import type {
   ApiNetworkQuery,
   ApiNetworkQueryResult,
@@ -16,7 +19,6 @@ import type { WhatIfTriggerEvaluation } from '@evidence/fulfillment';
 import type {
   DomainModelDocument,
   ImplementationQuery,
-  JsonPatchOperation,
 } from '@evidence/schema';
 import type { CheckFailure, ModelWriteReceipt } from './writeOutcomes.js';
 

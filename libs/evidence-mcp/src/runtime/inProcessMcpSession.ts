@@ -1,3 +1,4 @@
+import { JsonPatchSchema } from '@evidence/model-session/contracts';
 import { randomUUID } from 'node:crypto';
 import {
   applyModelPatches,
@@ -17,7 +18,6 @@ import {
 } from '@evidence/model-core';
 import {
   DomainModelValidationError,
-  JsonPatchSchema,
   strictValidateDomainModel,
   type DeliveryProjectionPolicy,
   type DomainModelDocument,

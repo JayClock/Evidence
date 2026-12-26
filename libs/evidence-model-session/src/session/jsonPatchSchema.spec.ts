@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JsonPatchItemSchema, JsonPatchSchema } from './jsonPatch.js';
+import { JsonPatchItemSchema, JsonPatchSchema } from './jsonPatchSchema.js';
 
 describe('JSON Patch tool/IPC contract', () => {
   it.each([

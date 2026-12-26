@@ -53,13 +53,11 @@ export {
   writeCanonicalJson,
 } from './primitives/canonicalJson.js';
 export {
-  JsonPatchSchema,
   escapeJsonPointerSegment,
   unescapeJsonPointerSegment,
   encodeUriJsonPointerSegment,
   decodeUriJsonPointerSegment,
-  type JsonPatchOperation,
-} from './primitives/jsonPatch.js';
+} from './primitives/jsonPointer.js';
 
 // L1 Model AST
 export * from './model/readStory.js';

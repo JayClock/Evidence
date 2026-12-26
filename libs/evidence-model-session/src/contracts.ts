@@ -224,3 +224,7 @@ export {
   type RoleifyConfirmationIntent,
 } from './operators/inputSchemas.js';
 export * from './operators/storyReviewInputs.js';
+export {
+  JsonPatchSchema,
+  type JsonPatchOperation,
+} from './session/jsonPatchSchema.js';

@@ -1,12 +1,11 @@
+import { JsonPatchSchema, type JsonPatchOperation } from './jsonPatchSchema.js';
 import { enablePatches, produce, type Draft, type Patch } from 'immer';
 import jsonPatch from 'fast-json-patch';
 import {
   DomainModelDocumentSyntaxSchema,
-  JsonPatchSchema,
   escapeJsonPointerSegment,
   unescapeJsonPointerSegment,
   type DomainModelDocument,
-  type JsonPatchOperation,
 } from '@evidence/schema';
 enablePatches();
 

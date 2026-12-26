@@ -136,10 +136,11 @@ FM 的静态校验直接编码了履约建模法的业务不变量。下面 6 �
 - **实体判别**：`isContextEntity`、`isContractContext`、`isEvidenceEntity`、`isContractEntity`、`isFulfillmentRequest`、`isFulfillmentConfirmation`、`isEvidenceMoment`、`isParticipantEntity`、`isRoleEntity`、`isPartyRole`、`isCapabilityRole`、`entitySignature`、`entityKindLabel`。
 - **时间属性工具**：`EVIDENCE_TIME_ATTRIBUTES`、`evidenceTimeRolesOf`、`timeAttributeOf`、`canonicalTimeAttributeName`、`canonicalTimeRoleForName`。
 
-### 3.4 原语、规范序列化与 JSON Patch
+### 3.4 原语、规范序列化与 JSON Pointer
 
 - **标识与值类型**：`DomainIdSchema`、`EntityIdSchema`、`EntityKeySchema`、`AttributeNameSchema`、`CEL_VARIABLE_PATTERN`、`VALUE_TYPES`、`HTTP_VALUE_SCHEMAS`。
-- **确定性序列化与补丁**：`prettyCanonicalJson`、`compactCanonicalJson`（基于键排序稳定序列化，确保跨平台哈希与 Git diff 确定性）、`JsonPatchSchema`（RFC 6902，仅用于试算和重放）。
+- `prettyCanonicalJson` 和 `compactCanonicalJson` 按键排序，保证哈希和 Git 差异稳定。`escapeJsonPointerSegment` 和 `unescapeJsonPointerSegment` 负责 JSON Pointer 片段的转义和还原。
+- 试算和重放使用的 `JsonPatchSchema` 和 `JsonPatchOperation` 从 `@evidence/model-session/contracts` 导入。
 
 ### 3.5 外部协作契约与正式 JSON Schema
 

@@ -1,5 +1,5 @@
+import { JsonPatchSchema, type JsonPatchOperation } from './jsonPatchSchema.js';
 import { describe, expect, it } from 'vitest';
-import { JsonPatchSchema, type JsonPatchOperation } from '@evidence/schema';
 import {
   applyModelPatches,
   prepareCommittedTransaction,
