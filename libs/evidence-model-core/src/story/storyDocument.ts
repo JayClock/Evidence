@@ -19,6 +19,7 @@ import {
 import type {
   DocumentCardField,
   StoryDocumentCard,
+  StoryFieldHop,
   StoryReceiptSource,
 } from './types.js';
 
@@ -47,7 +48,7 @@ export const documentReferenceOf = ({
   return undefined;
 };
 
-const internalIdentifierText = (value: string) =>
+export const internalIdentifierText = (value: string) =>
   value.includes('#') ||
   /^(?:[\da-f]{32,}|[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/iu.test(value);
 
@@ -97,9 +98,12 @@ export interface BuildStoryDocumentContext {
   readonly verb: string;
   readonly isBreach: boolean;
   readonly sourceOf?: (ref: string) => StoryReceiptSource | undefined;
+  readonly trailFor?: (
+    field: DocumentCardField,
+  ) => (() => readonly StoryFieldHop[]) | undefined;
 }
 
-function fieldProvenance(
+export function fieldProvenance(
   entity: EntityAST | undefined,
   attribute: AttributeAST | undefined,
   graph: DomainGraph | undefined,
@@ -287,47 +291,52 @@ export function storyDocumentReferences(
   };
 }
 
+export function storyReceiptValue(
+  value: unknown,
+  attribute: AttributeAST | undefined,
+  name: string,
+  origin: DocumentCardField['origin'],
+  graph?: DomainGraph,
+  referenceLabel?: (ref: string) => string | undefined,
+): string {
+  if (value === null) return '空值（null）';
+  if (typeof value === 'boolean') return value ? '是' : '否';
+  if (
+    attribute?.valueType === 'money' ||
+    attribute?.valueType === 'int' ||
+    attribute?.valueType === 'uint'
+  ) {
+    const money = formatBusinessQuantity(attribute, value, 'symbol');
+    if (money) return money;
+  }
+  if (Array.isArray(value))
+    return value
+      .map((item: unknown) =>
+        storyReceiptValue(item, attribute, name, origin, graph, referenceLabel),
+      )
+      .join('、');
+  if (typeof value !== 'string') return compactCanonicalJson(value);
+  // A carried-over scalar is the recorded value, even if it resembles a document reference.
+  if (origin === 'referenced') return businessDate(value) ?? value;
+  return businessTextValue(
+    value,
+    attribute ?? { name, valueType: 'dynamic' },
+    graph,
+    referenceLabel,
+  );
+}
+
 function storyDocumentFields(
   step: FlowStepTrace,
   graph: DomainGraph | undefined,
   referenceLabel?: (ref: string) => string | undefined,
   sourceOf?: (ref: string) => StoryReceiptSource | undefined,
+  trailFor?: BuildStoryDocumentContext['trailFor'],
 ) {
   const entity = graph?.getEntity(step.entityId);
   const attributes = new Map(
     entity?.attributes?.map((attribute) => [attribute.name, attribute]),
   );
-
-  const displayValue = (
-    value: unknown,
-    attribute: AttributeAST | undefined,
-    name: string,
-    origin: DocumentCardField['origin'],
-  ): string => {
-    if (value === null) return '空值（null）';
-    if (typeof value === 'boolean') return value ? '是' : '否';
-    if (
-      attribute?.valueType === 'money' ||
-      attribute?.valueType === 'int' ||
-      attribute?.valueType === 'uint'
-    ) {
-      const money = formatBusinessQuantity(attribute, value, 'symbol');
-      if (money) return money;
-    }
-    if (Array.isArray(value))
-      return value
-        .map((item: unknown) => displayValue(item, attribute, name, origin))
-        .join('、');
-    if (typeof value !== 'string') return compactCanonicalJson(value);
-    // A carried-over scalar is the recorded value, even if it resembles a document reference.
-    if (origin === 'referenced') return businessDate(value) ?? value;
-    return businessTextValue(
-      value,
-      attribute ?? { name, valueType: 'dynamic' },
-      graph,
-      referenceLabel,
-    );
-  };
   const priority = (name: string): number => {
     const attribute = attributes.get(name);
     if (attribute?.timeRole)
@@ -388,7 +397,14 @@ function storyDocumentFields(
     const provenance = fieldProvenance(entity, attribute, graph);
     const rawValue = step.values[name];
     const emphasis = fieldEmphasis(name, attribute, rawValue);
-    const value = displayValue(rawValue, attribute, name, provenance.origin);
+    const value = storyReceiptValue(
+      rawValue,
+      attribute,
+      name,
+      provenance.origin,
+      graph,
+      referenceLabel,
+    );
     const display = receiptFieldValue(attribute, rawValue, value);
     // Older models may link a prior step by ID without declaring an explicit source.
     const references = Array.isArray(rawValue) ? rawValue : [rawValue];
@@ -438,7 +454,14 @@ function storyDocumentFields(
             const shown = receiptFieldValue(
               field,
               value,
-              displayValue(value, field, attribute, 'derived'),
+              storyReceiptValue(
+                value,
+                field,
+                attribute,
+                'derived',
+                graph,
+                referenceLabel,
+              ),
             );
             const minor =
               field.valueType === 'money' &&
@@ -575,7 +598,7 @@ function storyDocumentFields(
     }
     const fields =
       provenance.origin === 'submitted' ? submittedFields : systemFields;
-    fields.push({
+    const field: DocumentCardField = {
       name,
       label: attribute?.label ?? name,
       rawValue,
@@ -587,7 +610,11 @@ function storyDocumentFields(
       ...(emphasis && { emphasis }),
       ...(source && { source }),
       ...(derivation && { derivation }),
-    });
+    };
+    const trail = trailFor?.(field);
+    if (trail)
+      Object.defineProperty(field, 'trail', { enumerable: true, get: trail });
+    fields.push(field);
   }
   return { submittedFields, systemFields, attributes };
 }
@@ -649,9 +676,15 @@ export const buildStoryDocument = (
   step: FlowStepTrace,
   graph: DomainGraph | undefined,
   referenceLabel: (ref: string) => string | undefined,
-  { actorLabel, verb, isBreach, sourceOf }: BuildStoryDocumentContext,
+  { actorLabel, verb, isBreach, sourceOf, trailFor }: BuildStoryDocumentContext,
 ): StoryDocumentCard => {
-  const fields = storyDocumentFields(step, graph, referenceLabel, sourceOf);
+  const fields = storyDocumentFields(
+    step,
+    graph,
+    referenceLabel,
+    sourceOf,
+    trailFor,
+  );
   const { submittedFields, systemFields } = fields;
   const calculation =
     step.acceptanceStatus === 'compiled'

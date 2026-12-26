@@ -47,6 +47,28 @@ export interface StoryReceiptDerivation {
   readonly consumedByDerivation?: true;
 }
 
+export interface StoryFieldHop {
+  /** A check names a modeled comparison. Its presence does not imply the rule passed. */
+  readonly kind: 'check' | 'reference' | 'operand';
+  readonly title: string;
+  readonly fieldLabel: string;
+  readonly value: string;
+  readonly date?: string;
+  readonly referenceCode?: string;
+  readonly instanceLabel?: string;
+  readonly ruleLabel?: string;
+  readonly stepIndex?: number;
+  readonly fieldName: string;
+  readonly entityId: string;
+  readonly facts?: readonly {
+    readonly label: string;
+    readonly value: string;
+  }[];
+  /** Immediate predecessors have depth 1. */
+  readonly depth: number;
+  readonly origin: DocumentCardFieldOrigin | 'fixture';
+}
+
 /** The recorded value and its business provenance on a receipt. */
 export interface DocumentCardField {
   readonly name: string;
@@ -62,6 +84,8 @@ export interface DocumentCardField {
   readonly isMoney?: true;
   readonly source?: StoryReceiptSource & { readonly fieldLabel?: string };
   readonly derivation?: StoryReceiptDerivation;
+  /** Upstream fields in depth-first discovery order. Entries are omitted when the link or value is unavailable. */
+  readonly trail?: readonly StoryFieldHop[];
 }
 
 export type StoryStateChangeSource =

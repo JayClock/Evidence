@@ -30,6 +30,7 @@ import {
   storyDocumentReferences,
   storyReceiptSourceOf,
 } from './storyDocument.js';
+import { createStoryFieldTrails } from './storyFieldTrail.js';
 import { summarizeStoryReceiptFields } from './storyReceiptSummary.js';
 import {
   indexStoryReview,
@@ -578,6 +579,23 @@ function projectStoryFactsWithGraph(
   const fixturesByRef = new Map(
     (trace.fixtures ?? []).map((fixture) => [fixture.ref, fixture]),
   );
+  const fieldTrails =
+    graph &&
+    ordered.some(
+      ({ entityId, entityKind, receiptFields }) =>
+        receiptFields ||
+        (entityKind === 'fulfillment_confirmation' &&
+          rulesByTrigger
+            ?.get(entityId)
+            ?.some(({ kind }) => kind === 'completion')),
+    )
+      ? createStoryFieldTrails(
+          graph,
+          ordered,
+          trace.fixtures ?? [],
+          rulesByTrigger,
+        )
+      : undefined;
   const receiptSources = new Map<string, StoryReceiptSource>();
   const priorScenes = new Map<number, StoryScene>();
   const scenes = ordered
@@ -756,6 +774,7 @@ function projectStoryFactsWithGraph(
               actorLabel: actorName(activity),
               verb: step.activity,
               isBreach,
+              trailFor: fieldTrails?.(step),
               sourceOf: (ref) => {
                 const fixture = fixturesByRef.get(ref);
                 return (
