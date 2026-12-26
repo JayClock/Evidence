@@ -448,7 +448,7 @@ function RuleReading({
 function RuleExpression({ expression }: { expression: string }) {
   return (
     <ReaderSection title="规则表达式">
-      <pre className="rounded-md bg-code-surface p-2 font-mono text-control-xs whitespace-pre-wrap wrap-anywhere text-code-foreground">
+      <pre className="rounded-card bg-code-surface p-2 font-mono text-control-xs whitespace-pre-wrap wrap-anywhere text-code-foreground">
         <code>{expression}</code>
       </pre>
     </ReaderSection>

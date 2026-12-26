@@ -352,11 +352,8 @@ export function EntityNodeShell({
           color: token.text,
         }),
         backgroundColor: standard ? 'var(--color-surface)' : token.businessFill,
-        borderRadius: reading
-          ? readingReceipt
-            ? 4
-            : 12
-          : compact
+        borderRadius:
+          compact && !reading
             ? standard
               ? 10
               : box.height / 2

@@ -482,7 +482,7 @@ function GlossaryDialogSession({
       <DialogContent
         ref={content}
         data-workbench-glossary=""
-        className="flex h-[min(80vh,720px)] max-w-[min(94vw,var(--spacing-ledger-dialog-max-width))] flex-col overflow-hidden overscroll-contain max-[730px]:h-dvh max-[730px]:max-w-none max-[730px]:rounded-none"
+        className="flex h-[min(80dvh,var(--spacing-ledger-dialog-max-height))] max-w-[min(94vw,var(--spacing-ledger-dialog-max-width))] flex-col overflow-clip overscroll-contain max-[731px]:h-dvh max-[731px]:max-w-none max-[731px]:rounded-none"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           if (
@@ -490,8 +490,7 @@ function GlossaryDialogSession({
             resolvedTerm &&
             !termNotice &&
             !occurrenceNotice &&
-            (narrowReading ||
-              !window.matchMedia?.('(max-width: 730px)').matches)
+            (narrowReading || !window.matchMedia?.('(width < 731px)').matches)
           ) {
             focusReading(true);
           } else if (
@@ -503,14 +502,14 @@ function GlossaryDialogSession({
         }}
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        <header className="shrink-0 border-b border-border px-4 py-2.5">
-          <DialogTitle asChild>
-            <h1 className="pr-9 text-base font-semibold">业务概念词典</h1>
+        <header className="shrink-0 border-b border-border px-4 pt-2.5 pb-3">
+          <DialogTitle asChild className="pr-9 text-base font-semibold">
+            <h1>业务概念词典</h1>
           </DialogTitle>
           <DialogDescription className="sr-only">
             查阅业务对象、字段、规则及其来源
           </DialogDescription>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div className="mt-1 flex flex-wrap items-center gap-2">
             <Input
               ref={search}
               type="search"
@@ -703,14 +702,14 @@ function GlossaryDialogSession({
             )}
           </div>
         ) : (
-          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,250px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] max-[730px]:grid-cols-1">
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,250px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] max-[731px]:grid-cols-1">
             <GlossaryIndex
               terms={indexTerms}
               selected={resolvedTerm?.ref}
               engineering={session.engineering}
               searched={Boolean(query.trim())}
               recent={session.dictionaryCategory === 'recent'}
-              className={cn(!showIndex && 'max-[730px]:hidden')}
+              className={cn(!showIndex && 'max-[731px]:hidden')}
               getScroll={getIndexScroll}
               onScrollPositionChange={(scroll) => {
                 if (open && positions.current) positions.current.index = scroll;
@@ -739,7 +738,7 @@ function GlossaryDialogSession({
                   scroll,
                 });
               }}
-              className={cn(showIndex && 'max-[730px]:hidden')}
+              className={cn(showIndex && 'max-[731px]:hidden')}
             >
               {projection && stories && resolvedTerm ? (
                 <GlossaryReader
@@ -816,7 +815,7 @@ function GlossaryDialogSession({
           </div>
         )}
         {onReturn || history.length > 0 || (!inList && resolvedTerm) ? (
-          <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border px-3 py-2">
+          <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border px-4 py-2">
             {onReturn ? (
               <Button size="xs" variant="outline" onClick={onReturn}>
                 <ArrowLeft aria-hidden="true" />

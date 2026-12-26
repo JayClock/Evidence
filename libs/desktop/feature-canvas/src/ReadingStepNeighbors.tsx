@@ -1,5 +1,5 @@
 import { FileText } from 'lucide-react';
-import { Button } from '@evidence/desktop-ui-kit';
+import { Button, CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
 import type { ReadingStepLayout } from './state/readingStepLayout';
 
 export function ReadingStepNeighbors({
@@ -19,7 +19,7 @@ export function ReadingStepNeighbors({
       >
         <svg
           aria-hidden="true"
-          className="absolute left-[177px] overflow-visible text-slate-400"
+          className="absolute left-[177px] overflow-visible text-neutral-dot"
           style={{ bottom: 0, height: gap }}
           width="2"
         >
@@ -43,7 +43,8 @@ export function ReadingStepNeighbors({
           variant="outline"
           aria-label={`定位第 ${step.sequence} 步：${step.workObjectLabel}`}
           disabled={step.progressState === 'blocked'}
-          className="nopan pointer-events-auto absolute left-[88px] z-10 h-[46px] w-[180px] rounded-[4px] border-rose-400/60 bg-rose-50 text-[14px] font-semibold text-rose-800 hover:border-primary hover:bg-rose-100"
+          className="nopan pointer-events-auto absolute left-[88px] z-10 h-[46px] w-[180px] border-domain-evidence-border/40 bg-domain-evidence-business text-sm font-semibold text-domain-evidence hover:border-primary hover:bg-domain-evidence-subtle"
+          style={{ borderRadius: CATEGORY_TOKENS.evidence.radius }}
           onClick={() => onSelect(step.sequence)}
         >
           <FileText aria-hidden="true" className="size-4" />

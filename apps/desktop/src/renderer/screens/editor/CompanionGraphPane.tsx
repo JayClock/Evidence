@@ -64,7 +64,7 @@ export function CompanionGraphPane({
     >
       <div
         ref={contentRef}
-        className="pointer-events-auto absolute inset-y-0 right-0 flex min-h-0 flex-col border-l border-border bg-background"
+        className="pointer-events-auto absolute inset-y-0 right-0 flex min-h-0 flex-col border-l border-border bg-background @container/companion"
       >
         <div className="flex h-[54px] shrink-0 items-center justify-between gap-2 border-b border-border bg-surface pl-5 pr-4">
           <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
@@ -104,7 +104,7 @@ export function CompanionGraphPane({
         </div>
         <div className="relative flex min-h-0 flex-1 flex-col bg-background">
           {(onRangeChange || changeLabel || !following) && (
-            <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2 @max-[360px]/companion:gap-x-1 @max-[360px]/companion:px-2">
               {onRangeChange && (
                 <ToggleGroup
                   type="single"
@@ -161,7 +161,7 @@ export function CompanionGraphPane({
         </div>
         <div
           aria-label="四色图图例"
-          className="flex min-h-[53px] shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1.5 border-t border-border bg-surface px-2 py-2 text-[11px] text-muted-foreground"
+          className="flex min-h-[53px] shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1.5 border-t border-border bg-surface px-2 py-2 text-[11px] text-muted-foreground @max-[300px]/companion:gap-x-2"
         >
           {LEGEND.map((category) => {
             const { label, stroke, businessFill } = CATEGORY_TOKENS[category];
