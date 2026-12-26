@@ -33,6 +33,7 @@ it('saves input and a user-selected refusal separately, then shows refusal and e
   );
   const save = vi
     .spyOn(api, 'saveCounterexample')
+    .mockRejectedValueOnce(new Error('写入失败'))
     .mockImplementation(async ({ name, expected }) => {
       saved = { id: 'case-id', name, expected, input, source };
       return saved;
@@ -92,20 +93,34 @@ it('saves input and a user-selected refusal separately, then shows refusal and e
   expect(screen.getByText('来源 · What-If 推演')).toBeVisible();
   const submit = screen.getByRole('button', { name: '保存到业务回归集' });
   expect(submit).toBeDisabled();
-  chooseOption(
-    screen.getByRole('combobox', { name: '预期布尔或业务结果' }),
-    /拒收/,
-  );
+  chooseOption(screen.getByRole('combobox', { name: '预期业务结果' }), /拒收/);
+  const name = screen.getByRole('textbox', { name: '反例名称' });
+  fireEvent.change(name, { target: { value: '确认超过时限' } });
   fireEvent.click(submit);
+  expect(await screen.findByRole('alert')).toHaveTextContent('写入失败');
+  expect(name).toHaveValue('确认超过时限');
+  fireEvent.click(
+    screen.getByRole('button', { name: '保存业务反例', expanded: true }),
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: '保存业务反例', expanded: false }),
+  );
+  expect(screen.getByRole('textbox', { name: '反例名称' })).toHaveValue(
+    '确认超过时限',
+  );
+  fireEvent.click(screen.getByRole('button', { name: '重试保存' }));
   expect(await screen.findByText('已保存到业务回归集。')).toBeVisible();
-  expect(save).toHaveBeenCalledWith(
+  expect(save).toHaveBeenLastCalledWith(
     expect.objectContaining({
+      name: '确认超过时限',
       revision: 4,
       expected: refusal,
       stepRef: source.stepRef,
     }),
   );
-  const row = await screen.findByText('待复测');
+  const row = await screen.findByRole('button', {
+    name: /确认超过时限 · 待复测/,
+  });
   fireEvent.click(row);
   expect(screen.getByText('预期 · 规则 on-time 拒收 receipt')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '用当前模型复测全部' }));
@@ -115,12 +130,62 @@ it('saves input and a user-selected refusal separately, then shows refusal and e
     revision: 4,
     id: undefined,
   });
-  fireEvent.click(screen.getByRole('button', { name: '复测 迟到确认' }));
+  fireEvent.click(screen.getByRole('button', { name: '复测 确认超过时限' }));
   expect(await screen.findByText('判定 · 规则执行失败')).toBeVisible();
   expect(screen.getByText('除数为零')).toBeVisible();
   expect(run).toHaveBeenNthCalledWith(2, {
     rootPath: '/workspace',
     revision: 4,
     id: 'case-id',
+  });
+});
+
+it('retries a failed read and reruns only the failed counterexample', async () => {
+  const api = installDesktopApi().story;
+  const expected = { kind: 'result', value: 'breached' } as const;
+  vi.spyOn(api, 'counterexamples')
+    .mockRejectedValueOnce(new Error('读取中断'))
+    .mockResolvedValue([
+      {
+        id: 'late',
+        name: '超时',
+        expected,
+        input: {},
+        source: {
+          kind: 'what_if',
+          flowId: 'delivery',
+          flowTitle: '签收流程',
+          stepRef: 'delivery#request',
+          entityRef: 'delivery-request',
+          entityLabel: '交付请求',
+          category: 'late_confirmation',
+          triggerId: 'late',
+          label: '迟到确认',
+          summary: '到期后提交确认',
+        },
+      },
+    ]);
+  const run = vi
+    .spyOn(api, 'runCounterexamples')
+    .mockRejectedValueOnce(new Error('复测中断'))
+    .mockResolvedValueOnce([
+      { id: 'late', verdict: 'matched', actual: expected },
+    ]);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <BusinessRegressionSet api={api} rootPath="/workspace" revision={4} />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent('读取中断');
+  fireEvent.click(screen.getByRole('button', { name: '重试读取' }));
+  fireEvent.click(await screen.findByRole('button', { name: /超时 · 待复测/ }));
+  fireEvent.click(screen.getByRole('button', { name: '复测 超时' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('复测中断');
+  fireEvent.click(screen.getByRole('button', { name: '重新复测' }));
+  expect(await screen.findByText('判定 · 符合预期')).toBeVisible();
+  expect(run).toHaveBeenLastCalledWith({
+    rootPath: '/workspace',
+    revision: 4,
+    id: 'late',
   });
 });

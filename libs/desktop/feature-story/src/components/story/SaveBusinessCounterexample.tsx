@@ -2,6 +2,8 @@ import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Button,
+  Collapsible,
+  CollapsibleContent,
   Input,
   SelectField,
   SelectItem,
@@ -12,6 +14,7 @@ import type {
   WhatIfTriggerEvaluation,
 } from '@evidence/fulfillment';
 import { storyReadError } from '../../state/storyQueries';
+import { TrialDisclosure, TrialError } from './StoryTrialControls';
 import {
   BusinessHypothesisInput,
   businessCounterexamplesKey,
@@ -110,79 +113,98 @@ export function SaveBusinessCounterexample({
       }),
   });
   return (
-    <details className="min-w-0 rounded-md border border-border bg-surface px-2 py-1.5">
-      <summary className="cursor-pointer font-semibold">保存业务反例</summary>
-      <form
-        className="mt-2 flex min-w-0 flex-col items-start gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (expected && name.trim() && !save.isPending && !save.isSuccess)
-            saveCase(expected);
-        }}
-      >
-        <div className="wrap-anywhere">
-          <p className="font-medium">来源 · What-If 推演</p>
-          <p>
-            {flowTitle} · {entityLabel} · {trigger.label}
-          </p>
-          <p className="text-muted-foreground">{trigger.triggerSummary}</p>
-        </div>
-        <BusinessHypothesisInput input={trigger.hypothesis} />
-        <div className="flex w-full min-w-0 flex-col gap-1">
-          <label htmlFor={`${formId}-name`} className="font-medium">
-            反例名称
-          </label>
-          <Input
-            id={`${formId}-name`}
-            required
-            maxLength={160}
-            value={name}
-            disabled={save.isPending}
-            onChange={(event) => {
-              setName(event.target.value);
-              save.reset();
-            }}
-          />
-        </div>
-        <div className="flex w-full min-w-0 flex-col gap-1">
-          <label htmlFor={`${formId}-expected`} className="font-medium">
-            预期布尔或业务结果
-          </label>
-          <SelectField
-            id={`${formId}-expected`}
-            placeholder="选择预期"
-            className="w-full min-w-0"
-            required
-            value={selection}
-            disabled={save.isPending}
-            onValueChange={(value) => {
-              setSelection(value);
-              save.reset();
-            }}
-          >
-            {options.map(({ id, label }) => (
-              <SelectItem key={id} value={id}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectField>
-        </div>
-        <Button
-          type="submit"
-          size="xs"
-          disabled={
-            !name.trim() || !expected || save.isPending || save.isSuccess
-          }
+    <Collapsible className="min-w-0 border-t border-border pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <TrialDisclosure>保存业务反例</TrialDisclosure>
+        <span className="text-control-xs text-muted-foreground">
+          来源 · {trigger.label}
+        </span>
+      </div>
+      <CollapsibleContent asChild>
+        <form
+          className="mt-2 flex min-w-0 flex-col gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (expected && name.trim() && !save.isPending && !save.isSuccess)
+              saveCase(expected);
+          }}
         >
-          {save.isPending ? '保存中…' : '保存到业务回归集'}
-        </Button>
-        {save.isSuccess && <p role="status">已保存到业务回归集。</p>}
-        {save.isError && (
-          <p role="alert" className="wrap-anywhere">
-            保存失败 · {storyReadError(save.error)}
-          </p>
-        )}
-      </form>
-    </details>
+          <div className="grid gap-2 rounded-control bg-background p-2 @sm/trial:grid-cols-2">
+            <div className="wrap-anywhere">
+              <p className="font-medium">来源 · What-If 推演</p>
+              <p>
+                {flowTitle} · {entityLabel} · {trigger.label}
+              </p>
+              <p className="text-muted-foreground">{trigger.triggerSummary}</p>
+            </div>
+            <BusinessHypothesisInput input={trigger.hypothesis} />
+          </div>
+          <div className="grid gap-3 @sm/trial:grid-cols-2">
+            <div className="flex w-full min-w-0 flex-col gap-1">
+              <label htmlFor={`${formId}-name`} className="font-medium">
+                反例名称
+              </label>
+              <Input
+                id={`${formId}-name`}
+                name="counterexample-name"
+                required
+                maxLength={160}
+                value={name}
+                disabled={save.isPending}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  save.reset();
+                }}
+              />
+            </div>
+            <div className="flex w-full min-w-0 flex-col gap-1">
+              <label htmlFor={`${formId}-expected`} className="font-medium">
+                预期业务结果
+              </label>
+              <SelectField
+                id={`${formId}-expected`}
+                placeholder="选择预期"
+                className="w-full min-w-0"
+                required
+                value={selection}
+                disabled={save.isPending}
+                onValueChange={(value) => {
+                  setSelection(value);
+                  save.reset();
+                }}
+              >
+                {options.map(({ id, label }) => (
+                  <SelectItem key={id} value={id}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectField>
+            </div>
+          </div>
+          {save.isError ? (
+            <TrialError title="保存失败" action="重试保存" onRetry="submit">
+              已保留填写内容。{storyReadError(save.error)}
+            </TrialError>
+          ) : (
+            <Button
+              type="submit"
+              size="xs"
+              variant="default"
+              className="self-start"
+              disabled={
+                !name.trim() || !expected || save.isPending || save.isSuccess
+              }
+            >
+              {save.isPending ? '保存中…' : '保存到业务回归集'}
+            </Button>
+          )}
+          {save.isSuccess && (
+            <p role="status" className="text-success">
+              已保存到业务回归集。
+            </p>
+          )}
+        </form>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

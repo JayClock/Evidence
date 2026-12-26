@@ -1,6 +1,11 @@
 import { useId, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from '@evidence/desktop-ui-kit';
+import {
+  Button,
+  Collapsible,
+  CollapsibleContent,
+} from '@evidence/desktop-ui-kit';
+import { TrialDisclosure, TrialError } from './StoryTrialControls';
 import type {
   BusinessCounterexample,
   BusinessExpectation,
@@ -123,11 +128,13 @@ function SavedCounterexample({
           ? '执行失败'
           : '待复测';
   return (
-    <details className="rounded-md border border-border bg-surface px-2 py-1.5">
-      <summary className="cursor-pointer wrap-anywhere">
-        {name} · <span className="text-muted-foreground">{status}</span>
-      </summary>
-      <div className="mt-2 flex min-w-0 flex-col items-start gap-2">
+    <Collapsible className="min-w-0 rounded-control border border-border bg-surface p-1">
+      <TrialDisclosure>
+        <span className="min-w-0">
+          {name} · {status}
+        </span>
+      </TrialDisclosure>
+      <CollapsibleContent className="flex min-w-0 flex-col items-start gap-2 p-2">
         <div className="wrap-anywhere">
           <p className="font-medium">来源 · What-If 推演</p>
           <p>
@@ -157,8 +164,8 @@ function SavedCounterexample({
         >
           复测此反例
         </Button>
-      </div>
-    </details>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -208,7 +215,10 @@ function RegressionResults({
       className="flex min-w-0 flex-col gap-2 border-t border-border pt-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 id={heading} className="font-semibold">
+        <h4
+          id={heading}
+          className="text-control-md font-semibold text-foreground"
+        >
           业务回归集
         </h4>
         <Button
@@ -221,36 +231,34 @@ function RegressionResults({
           用当前模型复测全部
         </Button>
       </div>
-      {list.isPending && <p role="status">正在读取业务反例…</p>}
-      {list.isError && (
-        <div className="flex flex-col items-start gap-1">
-          <p role="alert" className="wrap-anywhere">
-            无法读取业务回归集 · {storyReadError(list.error)}
-          </p>
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            onClick={() => void list.refetch()}
-          >
-            重试读取
-          </Button>
-        </div>
+      {list.isFetching && <p role="status">正在读取业务反例…</p>}
+      {list.isError && !list.isFetching && (
+        <TrialError
+          title="读取失败"
+          action="重试读取"
+          onRetry={() => void list.refetch()}
+        >
+          无法读取业务回归集 · {storyReadError(list.error)}
+        </TrialError>
       )}
       {list.data?.length === 0 && (
         <p className="text-muted-foreground">
           可在 What-If 推演中保存业务反例。
         </p>
       )}
-      <div role="status">
+      <div role="status" className="tabular-nums empty:hidden">
         {run.isPending && '正在用当前模型复测…'}
         {run.data &&
           `复测完成 · ${matched} 项符合预期 · ${mismatched} 项与预期不符 · ${failed} 项执行失败`}
       </div>
       {run.isError && (
-        <p role="alert" className="wrap-anywhere">
-          无法复测业务回归集 · {storyReadError(run.error)}
-        </p>
+        <TrialError
+          title="复测失败"
+          action="重新复测"
+          onRetry={() => runCases(run.variables)}
+        >
+          {storyReadError(run.error)}
+        </TrialError>
       )}
       {list.data?.map((item) => (
         <SavedCounterexample
