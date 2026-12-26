@@ -88,6 +88,7 @@ const api: EvidenceDesktopApi = {
     startDraft: request(WORKSPACE.startDraft),
     saveDraft: request(WORKSPACE.saveDraft),
     listTemplates: query(WORKSPACE.templates),
+    openExample: request(WORKSPACE.openExample),
     async open(rootPath, reload) {
       const ticket = ++opening;
       const result = await ipcRenderer.invoke(WORKSPACE.open, rootPath, reload);
