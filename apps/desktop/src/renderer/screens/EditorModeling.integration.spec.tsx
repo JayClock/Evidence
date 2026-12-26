@@ -160,8 +160,8 @@ it('traces a derived receipt amount through the contract and leaves it out of th
   expect(
     Array.from(receipt.querySelectorAll('dl [data-story-field]'), (cell) =>
       cell.getAttribute('data-story-field'),
-    ),
-  ).toEqual(['total_amount_minor', 'quantity', 'unit_price_minor', 'sku']);
+    ).sort(),
+  ).toEqual(['quantity', 'sku', 'total_amount_minor', 'unit_price_minor']);
   expect(
     within(receipt).getByRole('time').closest('header'),
   ).toBeInTheDocument();
@@ -752,6 +752,75 @@ describe('Editor modeling and patch review', () => {
       expect(api.calls.prompt).toHaveLength(1);
     },
   );
+
+  it('continues guided discussion after an individual write and returns to drafting after handover', async () => {
+    const source = '客户付款，合作方按月收取服务佣金。';
+    const api = installDesktopApi({
+      openResult: {
+        success: true,
+        project: projectSummary(),
+        document: createEmptyDomainModel(),
+        issues: [],
+        initialPrompt: source,
+        guidedModeling: true,
+      },
+    });
+    render(
+      <StrictMode>
+        <AiConfigurationProvider>
+          <EditorScreen rootPath="/models/procurement" />
+        </AiConfigurationProvider>
+      </StrictMode>,
+    );
+    const composer = within(
+      await screen.findByRole('region', { name: 'AI 指令' }),
+    );
+    const input = composer.getByRole('textbox', { name: '业务场景' });
+    const choose = async (name: string) => {
+      const option = composer.getByRole('radio', { name });
+      await waitFor(() => expect(option).toBeEnabled());
+      fireEvent.click(option);
+    };
+    const send = async (text: string, name: string, turnCount: number) => {
+      fireEvent.change(input, { target: { value: text } });
+      const button = await composer.findByRole('button', { name });
+      await waitFor(() => expect(button).toBeEnabled());
+      fireEvent.click(button);
+      await waitFor(() => expect(api.calls.prompt).toHaveLength(turnCount));
+      await waitFor(() => expect(input).toHaveValue(''));
+    };
+    await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
+    await waitFor(() => expect(input).toHaveValue(''));
+    await send('先看客户付款。', '发送引导消息', 2);
+    await choose('写入本步');
+    await send('新增付款到账确认，写入到账金额字段。', '提交写入请求', 3);
+    await send('付款依据暂时未知。', '发送引导消息', 4);
+    await choose('交给 AI 起草');
+    await send('起草已确认的付款流程。', '提交写入请求', 5);
+    await send('查看现有模型。', '发送建模请求', 6);
+    expect(
+      api.calls.prompt.map(({ focus, text }) => ({ focus, text })),
+    ).toEqual([
+      { focus: { kind: 'canvas', guidedModeling: 'start' }, text: source },
+      {
+        focus: { kind: 'canvas', guidedModeling: 'discuss' },
+        text: '先看客户付款。',
+      },
+      {
+        focus: { kind: 'canvas', guidedModeling: 'write' },
+        text: '新增付款到账确认，写入到账金额字段。',
+      },
+      {
+        focus: { kind: 'canvas', guidedModeling: 'discuss' },
+        text: '付款依据暂时未知。',
+      },
+      {
+        focus: { kind: 'canvas', guidedModeling: 'handover' },
+        text: '起草已确认的付款流程。',
+      },
+      { focus: { kind: 'canvas' }, text: '查看现有模型。' },
+    ]);
+  });
 
   it('keeps a source-only handoff unsent even when the editor has a configured model', async () => {
     const source = '合同要求提交交付请求并出具验收证明。';

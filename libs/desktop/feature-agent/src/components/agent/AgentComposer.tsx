@@ -25,6 +25,7 @@ import {
   type ThreadMessageLike,
   useAui,
 } from '@evidence/desktop-ui-chat';
+import type { GuidedModelingPhase } from '@evidence/desktop-contracts/agentIpc';
 import { agentReplayBlock } from '../../state/agentReplay';
 import {
   requestsModelChange,
@@ -152,6 +153,10 @@ interface AgentComposerProps
   ) => ReactNode;
   settings?: ReactNode;
   sendLabel?: string;
+  guided?: {
+    action: Exclude<GuidedModelingPhase, 'start'>;
+    setAction: (action: Exclude<GuidedModelingPhase, 'start'>) => void;
+  };
   mode?: {
     setReadOnly: (enabled: boolean) => void;
     writeDraftScope: string | undefined;
@@ -343,6 +348,7 @@ function ScopedAgentComposer(
     readOnlyStoryScope,
     readOnlyMode,
     mode,
+    guided,
     activeFocus,
     label,
     emptyModel,
@@ -511,15 +517,21 @@ function ScopedAgentComposer(
       ? '询问词条定义、边界或依据…'
       : readOnlyStoryScope
         ? '询问本步凭证、规则或依据…'
-        : readOnlyMode
-          ? '询问当前模型的对象、规则或依据…'
-          : empty
-            ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
-            : activeFocus.kind === 'what_if'
-              ? '讲出接下来的异常故事，或说明为何不算违约…'
-              : mode
-                ? '描述要分析或修改的模型内容…'
-                : '询问 AI，或描述修改意见…';
+        : guided?.action === 'write'
+          ? '写明本次要落下的凭证、字段或规则…'
+          : guided?.action === 'handover'
+            ? '写明交给 AI 起草的范围…'
+            : guided
+              ? '回答当前问题，或说明哪些信息还不确定…'
+              : readOnlyMode
+                ? '询问当前模型的对象、规则或依据…'
+                : empty
+                  ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
+                  : activeFocus.kind === 'what_if'
+                    ? '讲出接下来的异常故事，或说明为何不算违约…'
+                    : mode
+                      ? '描述要分析或修改的模型内容…'
+                      : '询问 AI，或描述修改意见…';
   const [dismissedPatch, setDismissedPatch] = useState<string>();
   const patch = checkpoints.latest;
   const latestResponse = agent.messages.findLast(
@@ -792,10 +804,40 @@ function ScopedAgentComposer(
         <div
           className={cn(
             'pointer-events-auto w-full min-w-0 border border-input bg-surface shadow-hud focus-within:border-primary',
-            mode || threadOpen ? 'rounded-2xl' : 'rounded-full',
+            mode || guided || threadOpen ? 'rounded-2xl' : 'rounded-full',
             engineeringLens && 'border-dev-border',
           )}
         >
+          {guided && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2.5 pt-1.5">
+              <span className="text-xs text-muted-foreground">引导式建模</span>
+              <ToggleGroup
+                aria-label="引导式建模操作"
+                role="radiogroup"
+                type="single"
+                value={guided.action}
+                disabled={modelActionsBlocked || composing}
+                onValueChange={(value) => {
+                  if (
+                    value === 'discuss' ||
+                    value === 'write' ||
+                    value === 'handover'
+                  )
+                    guided.setAction(value);
+                }}
+              >
+                <ToggleGroupItem type="button" value="discuss">
+                  继续讨论
+                </ToggleGroupItem>
+                <ToggleGroupItem type="button" value="write">
+                  写入本步
+                </ToggleGroupItem>
+                <ToggleGroupItem type="button" value="handover">
+                  交给 AI 起草
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </div>
+          )}
           {mode && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2.5 pt-1.5">
               <ToggleGroup

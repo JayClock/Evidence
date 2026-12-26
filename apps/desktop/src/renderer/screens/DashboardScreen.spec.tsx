@@ -308,6 +308,25 @@ it('expands on the AI shortcut, preserves the draft on collapse, and starts AI w
   expect(api.calls.showCreateDialog).toBe(0);
 });
 
+it('hands the chosen guided modeling intent and original material to the editor', async () => {
+  const api = installDesktopApi({ createResult: created(suggestedPath) });
+  const startDraft = vi.spyOn(api.projects, 'startDraft');
+  renderWithAi();
+  const input = await screen.findByRole('textbox', { name: '业务原文' });
+  fireEvent.change(input, { target: { value: source } });
+  fireEvent.click(screen.getByRole('radio', { name: '引导式建模' }));
+  expect(startDraft).not.toHaveBeenCalled();
+  fireEvent.click(await screen.findByRole('button', { name: '开始引导' }));
+  await waitFor(() =>
+    expect(startDraft).toHaveBeenCalledWith({
+      name: '新履约模型',
+      initialPrompt: source,
+      startAiDraft: true,
+      guidedModeling: true,
+    }),
+  );
+});
+
 it('keeps the draft when configuring AI and hands the text off without auto-sending when AI is unavailable', async () => {
   const api = installDesktopApi({ createResult: created(suggestedPath) });
   api.aiConfig.getStatus = async () =>

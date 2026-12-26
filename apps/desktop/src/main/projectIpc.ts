@@ -72,6 +72,7 @@ export interface ProjectIpcOptions {
     rootPath: string,
     initialPrompt?: string,
     startAiDraft?: boolean,
+    guidedModeling?: ProjectSourceHandoff['guidedModeling'],
   ) => unknown;
   ownsProject?: (sender: WebContents, rootPath: string) => boolean;
   takeInitialPrompt?: (sender: WebContents) => ProjectSourceHandoff | undefined;
@@ -198,7 +199,8 @@ export function registerProjectIpc({
         typeof input.initialPrompt !== 'string' ||
         !input.initialPrompt.trim() ||
         (input.startAiDraft !== undefined &&
-          typeof input.startAiDraft !== 'boolean')
+          typeof input.startAiDraft !== 'boolean') ||
+        (input.guidedModeling !== undefined && input.guidedModeling !== true)
       )
         return { success: false, error: '缺少有效的业务原文。' } as const;
       const result = await projects.create({ name: input.name });
@@ -208,6 +210,7 @@ export function registerProjectIpc({
           result.project.rootPath,
           input.initialPrompt,
           input.startAiDraft,
+          input.guidedModeling,
         );
         if (
           (await preferences.get().catch(() => undefined))

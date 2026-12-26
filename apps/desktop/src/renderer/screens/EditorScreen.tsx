@@ -26,6 +26,7 @@ import {
   resolveStoryTraces,
   zoomableContextForStep,
   type SensorIssue,
+  type StoryFieldHop,
 } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
 import {
@@ -131,6 +132,7 @@ export const EditorScreen = ({ rootPath }: { rootPath: string }) => {
           persistenceId,
           initialPrompt,
           startAiDraft,
+          guidedModeling,
         }) => (
           <EditorWorkspace
             project={project}
@@ -138,6 +140,7 @@ export const EditorScreen = ({ rootPath }: { rootPath: string }) => {
             persistenceId={persistenceId}
             initialPrompt={initialPrompt}
             startAiDraft={startAiDraft}
+            guidedModeling={guidedModeling}
           />
         )}
       </ProjectLoader>
@@ -151,6 +154,7 @@ interface EditorWorkspaceProps {
   snapshot: EditorSnapshot;
   initialPrompt?: string;
   startAiDraft?: boolean;
+  guidedModeling?: true;
 }
 
 const EditorWorkspace = ({
@@ -159,6 +163,7 @@ const EditorWorkspace = ({
   persistenceId,
   initialPrompt,
   startAiDraft,
+  guidedModeling,
 }: EditorWorkspaceProps) => {
   const [projection] = useState(() => {
     return remoteProjection(
@@ -197,7 +202,12 @@ const EditorWorkspace = ({
       : undefined;
   useStoryQueryScope(storyHandle, project.rootPath, state.persistenceRevision);
   const reviewComments = useStoryReviewComments(state.persistenceId);
-  const modeling = useEditorModeling(state, surfaces, reviewComments);
+  const modeling = useEditorModeling(
+    state,
+    surfaces,
+    reviewComments,
+    guidedModeling,
+  );
   const { liveModel, modelActionsBlocked } = modeling;
   const review = useEditorReview(state, surfaces, modeling);
   const [commentListOpen, setCommentListOpen] = useState(false);
@@ -238,6 +248,7 @@ const EditorWorkspace = ({
     >();
   const [fieldReviewRequest, requestFieldReview] = useState(0);
   const [activeField, setActiveField] = useState<string>();
+  const [traceHop, setTraceHop] = useState<StoryFieldHop>();
   const { storyLocation } = surfaces;
   const navigatorHandoff = useRef(false);
   const showLocatedStory = () => {
@@ -2269,6 +2280,7 @@ ${intent.prompt}`,
               }
               fieldReviewRequest={fieldReviewRequest}
               onActiveFieldChange={setActiveField}
+              onTraceHop={setTraceHop}
               onVisitField={(fieldName) => {
                 if (selectedFlowId && currentRef)
                   tool.open({
@@ -2836,6 +2848,7 @@ ${intent.prompt}`,
               readingRouteLabel={readingRouteLabel}
               storyScenes={storyScenes}
               activeField={activeField}
+              traceHop={traceHop}
               readingScene={
                 !story.stale &&
                 story.scene?.stepIndex === surfaces.activeFlowStep

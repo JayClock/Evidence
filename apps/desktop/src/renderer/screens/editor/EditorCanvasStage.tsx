@@ -18,6 +18,7 @@ import {
   type DocumentCardField,
   type SensorIssue,
   type StoryScene,
+  type StoryFieldHop,
 } from '@evidence/model-core';
 import type { EditorPlayback } from './useEditorPlayback';
 
@@ -39,6 +40,7 @@ export const EditorCanvasStage = ({
   readingScene,
   storyScenes,
   activeField,
+  traceHop,
   readingRouteLabel,
   onNavigateGraphStory,
   diagnosticsAvailable,
@@ -61,6 +63,7 @@ export const EditorCanvasStage = ({
   readingScene?: StoryScene;
   storyScenes?: ReadonlyMap<number, StoryScene>;
   activeField?: string;
+  traceHop?: StoryFieldHop;
   readingRouteLabel?: string;
   onGraphStep: (sequence: number | null) => void;
   onNavigateGraphStory: (
@@ -109,6 +112,14 @@ export const EditorCanvasStage = ({
   }, [readingScene, storyScenes, state.graph]);
   const { activeFlowId, stale, step } = playback.story;
   const { selectedFlowId, activeFlowStep } = surfaces;
+  const selectedTrail = useMemo(() => {
+    if (!activeField || !readingScene || canvasLens === 'engineering') return;
+    const { submittedFields, systemFields } = readingScene.documentCard;
+    return (
+      submittedFields.find(({ name }) => name === activeField) ??
+      systemFields.find(({ name }) => name === activeField)
+    )?.trail;
+  }, [activeField, readingScene, canvasLens]);
   const receiptEvidencePath = useMemo(() => {
     if (
       stale ||
@@ -128,9 +139,11 @@ export const EditorCanvasStage = ({
       trace,
       step,
       field: activeField,
+      trail: selectedTrail,
     });
   }, [
     activeField,
+    selectedTrail,
     activeFlowId,
     activeFlowStep,
     playback.localFlows,
@@ -240,6 +253,17 @@ export const EditorCanvasStage = ({
               : undefined
           }
           receiptEvidencePath={receiptEvidencePath}
+          traceHop={
+            traceHop &&
+            selectedTrail?.find(
+              (source) =>
+                source.entityId === traceHop.entityId &&
+                source.fieldName === traceHop.fieldName &&
+                source.stepIndex === traceHop.stepIndex &&
+                source.depth === traceHop.depth &&
+                source.value === traceHop.value,
+            )
+          }
           readingRouteLabel={engineering ? readingRouteLabel : undefined}
           onSelectFlowStep={onGraphStep}
           onPreviewFlowStep={surfaces.setPreviewFlowStep}

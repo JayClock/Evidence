@@ -6,7 +6,15 @@ import {
   type Ref,
 } from 'react';
 import { Paperclip, Sparkles } from 'lucide-react';
-import { Button, Card, Input, Kbd, Textarea } from '@evidence/desktop-ui-kit';
+import {
+  Button,
+  Card,
+  Input,
+  Kbd,
+  Textarea,
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@evidence/desktop-ui-kit';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { businessPresets } from '@evidence/model-core';
 import { BusinessMatchPreview } from './BusinessMatchPreview';
@@ -38,6 +46,7 @@ export function DashboardAiComposer({
 }) {
   const [collapsed, setCollapsed] = useState(true);
   const [content, setContent] = useState('');
+  const [guided, setGuided] = useState(false);
   const [suggestion, setSuggestion] = useState<string>();
   const [fileName, setFileName] = useState<string>();
   const [busy, setBusy] = useState<'reading' | 'creating'>();
@@ -111,10 +120,12 @@ export function DashboardAiComposer({
         name: DEFAULT_PROJECT_NAME,
         initialPrompt: content,
         startAiDraft: aiConfigured,
+        ...(guided && { guidedModeling: true }),
       });
       if (!result.success) throw new Error(result.error);
       onCreated(result.project);
       updateSource('');
+      setGuided(false);
       setCollapsed(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '无法创建并打开模型。');
@@ -225,6 +236,23 @@ export function DashboardAiComposer({
                 已载入原文：{fileName}
               </p>
             )}
+            <ToggleGroup
+              aria-label="建模方式"
+              role="radiogroup"
+              type="single"
+              value={guided ? 'guided' : 'rapid'}
+              disabled={blocked}
+              onValueChange={(value) => {
+                if (value) setGuided(value === 'guided');
+              }}
+            >
+              <ToggleGroupItem type="button" value="rapid">
+                快速起草
+              </ToggleGroupItem>
+              <ToggleGroupItem type="button" value="guided">
+                引导式建模
+              </ToggleGroupItem>
+            </ToggleGroup>
             <Textarea
               ref={source}
               aria-label="业务原文"
@@ -320,10 +348,14 @@ export function DashboardAiComposer({
               {busy === 'reading'
                 ? '正在读取业务材料…'
                 : busy === 'creating'
-                  ? '正在打开草稿，准备起草业务剧本…'
-                  : aiConfigured
-                    ? '从业务材料起草履约主线，标出待拍板事项与争议举证。'
-                    : '原文会带到画布，不会自动发送给 AI。'}
+                  ? guided
+                    ? '正在打开草稿，准备开始引导…'
+                    : '正在打开草稿，准备起草业务剧本…'
+                  : !aiConfigured
+                    ? '原文会带到画布，不会自动发送给 AI。'
+                    : guided
+                      ? '从资金流或指标出发，逐项核对凭证和字段。'
+                      : '从业务材料起草履约主线，标出待拍板事项与争议举证。'}
             </p>
             <Button
               type="submit"
@@ -340,7 +372,11 @@ export function DashboardAiComposer({
                 className="size-4"
                 data-icon="inline-start"
               />
-              {aiConfigured ? '开始 AI 起草' : '打开草稿'}
+              {!aiConfigured
+                ? '打开草稿'
+                : guided
+                  ? '开始引导'
+                  : '开始 AI 起草'}
               <span aria-hidden="true">{shortcut}↵</span>
             </Button>
           </div>

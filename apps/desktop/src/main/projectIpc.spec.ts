@@ -1137,12 +1137,18 @@ it('starts a draft with source text and saves persisted changes into an existing
       name: '维修业务',
       initialPrompt: '修好后交付客户。',
       startAiDraft: true,
+      guidedModeling: true,
     });
     if (!started.success) throw new Error(started.error);
     const draftRoot = started.project.rootPath;
     expect(started.project.draft).toBe(true);
     expect(path.dirname(draftRoot)).toBe(draftDirectory);
-    expect(open).toHaveBeenCalledWith(draftRoot, '修好后交付客户。', true);
+    expect(open).toHaveBeenCalledWith(
+      draftRoot,
+      '修好后交付客户。',
+      true,
+      true,
+    );
     expect(mocks.pickDirectory).not.toHaveBeenCalled();
     const loaded = await invoke<OpenProjectResult>(
       channels.open,

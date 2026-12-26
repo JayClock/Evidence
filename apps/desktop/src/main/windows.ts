@@ -105,6 +105,7 @@ export const openEditorWindow = async (
   rootPath: string,
   initialPrompt?: string,
   startAiDraft?: boolean,
+  guidedModeling?: ProjectSourceHandoff['guidedModeling'],
 ): Promise<BrowserWindow> => {
   // A symlink and its target must never open independent writers.
   try {
@@ -150,6 +151,7 @@ export const openEditorWindow = async (
     initialPrompts.set(window.webContents, {
       initialPrompt,
       ...(startAiDraft !== undefined && { startAiDraft }),
+      ...(guidedModeling && { guidedModeling }),
     });
   window.on('closed', () => {
     if (editorWindows.get(rootPath) === window) {

@@ -14,6 +14,7 @@ import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { AgentComposer } from '@evidence/desktop-feature-agent';
 import {
   type AgentTurnFocus,
+  type GuidedModelingPhase,
   type InquiryFocus,
 } from '@evidence/desktop-contracts/agentIpc';
 import { AiModelStatusPill } from '../../components/settings/AiModelStatusPill';
@@ -253,8 +254,12 @@ export const EditorAiComposer = ({
   const scope = review.scope ?? storyConversation.currentScope;
   const toolDraft = !!(composerDraft?.intent || variationDraft || whatIfFocus);
   const canChooseMode = !glossary && !reviewSubject && !toolDraft;
+  const guided = canChooseMode && !storyCommentDraft && modeling.guided;
+  const [guidedAction, setGuidedAction] =
+    useState<Exclude<GuidedModelingPhase, 'start'>>('discuss');
   const modeScope = conversationDraftScope ?? 'canvas';
-  const readOnlyMode = canChooseMode && readOnlyScopes.has(modeScope);
+  const readOnlyMode =
+    !guided && canChooseMode && readOnlyScopes.has(modeScope);
   const readOnlyStory = readOnlyMode && !!storyQuestion;
   const blocked =
     modelActionsBlocked ||
@@ -468,8 +473,13 @@ export const EditorAiComposer = ({
       emptyModel={!state.document.entities.length}
       readOnlyMode={readOnlyMode}
       readOnlyStoryScope={readOnlyStory ? scope : undefined}
+      guided={
+        guided
+          ? { action: guidedAction, setAction: setGuidedAction }
+          : undefined
+      }
       mode={
-        canChooseMode
+        canChooseMode && !guided
           ? {
               setReadOnly: (enabled) => setReadOnly(modeScope, enabled),
               writeDraftScope: conversationDraftScope,
@@ -483,11 +493,15 @@ export const EditorAiComposer = ({
       sendLabel={
         reviewSubject
           ? '发送审阅问题'
-          : glossary || readOnlyMode || composerDraft?.intent?.readOnly
-            ? '发送问题'
-            : whatIfFocus
-              ? '发送推演请求'
-              : '发送建模请求'
+          : guided
+            ? guidedAction === 'discuss'
+              ? '发送引导消息'
+              : '提交写入请求'
+            : glossary || readOnlyMode || composerDraft?.intent?.readOnly
+              ? '发送问题'
+              : whatIfFocus
+                ? '发送推演请求'
+                : '发送建模请求'
       }
       suggestions={questions}
       onQuestion={glossary ? undefined : onQuestion}
@@ -537,6 +551,14 @@ export const EditorAiComposer = ({
       }
       dispatchIntent={(intent) => {
         if (glossary) return Promise.resolve(false);
+        if (guided) {
+          return modeling
+            .submitGuided(intent, guidedAction, conversationDraftScope)
+            .then((sent) => {
+              if (sent) setGuidedAction('discuss');
+              return sent;
+            });
+        }
         const draft =
           composerDraft?.intent && activeFocus === composerDraft.focus
             ? composerDraft

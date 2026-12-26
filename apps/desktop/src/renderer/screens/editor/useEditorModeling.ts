@@ -1,5 +1,8 @@
 import { matchesCanvasFocus } from '@evidence/model-session/view';
-import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
+import type {
+  GuidedModelingPhase,
+  WhatIfFocus,
+} from '@evidence/desktop-contracts/agentIpc';
 import type {
   CanvasAiIntent,
   ModelOverlay,
@@ -61,6 +64,7 @@ export const useEditorModeling = (
   state: EditorSessionState,
   surfaces: EditorSurfaces,
   reviewComments: StoryReviewComments,
+  startGuided = false,
 ) => {
   const { project, session, selection, persistenceId } = state;
   const currentWorkspace = useRef<string | null>(null);
@@ -78,6 +82,7 @@ export const useEditorModeling = (
   } = surfaces;
   const ai = useAiConfiguration();
   const [dock, setDock] = useState(closedDock);
+  const [guided, setGuided] = useState(startGuided);
   useLayoutEffect(() => {
     currentWorkspace.current = persistenceId;
     setDock((current) =>
@@ -541,6 +546,38 @@ export const useEditorModeling = (
     [dispatchIntent, session, submitBatch],
   );
 
+  const submitGuided = useCallback(
+    async (
+      intent: CanvasAiIntent,
+      phase: Exclude<GuidedModelingPhase, 'start'>,
+      composerScope?: string,
+    ) => {
+      const { focus } = intent;
+      if (focus.kind === 'what_if') return false;
+      const guidedModeling =
+        phase === 'discuss' && focus.kind === 'canvas' && !agent.messages.length
+          ? 'start'
+          : phase;
+      const guidedFocus: CanvasAiIntent['focus'] =
+        focus.kind === 'canvas'
+          ? { ...focus, guidedModeling }
+          : { ...focus, guidedModeling: phase };
+      const sent = await dispatchIntent(
+        { ...intent, focus: guidedFocus },
+        '',
+        composerScope,
+      );
+      if (
+        sent &&
+        phase === 'handover' &&
+        currentWorkspace.current === persistenceId
+      )
+        setGuided(false);
+      return sent;
+    },
+    [agent.messages.length, dispatchIntent, persistenceId],
+  );
+
   const startImportedSketch = useCallback(
     async (prompt: string) => {
       if (session.getDocument().entities.length !== 0) {
@@ -552,11 +589,14 @@ export const useEditorModeling = (
         return false;
       }
       return dispatchIntent(
-        { focus: { kind: 'canvas' }, prompt },
-        importedSourcePrefix,
+        {
+          focus: { kind: 'canvas', ...(guided && { guidedModeling: 'start' }) },
+          prompt,
+        },
+        guided ? '' : importedSourcePrefix,
       );
     },
-    [session, dispatchIntent],
+    [session, guided, dispatchIntent],
   );
 
   const retryLastTurn = useCallback(
@@ -601,6 +641,8 @@ export const useEditorModeling = (
     changedTargetsByMessageId,
     modelActionsBlocked,
     dock,
+    guided,
+    submitGuided,
     startImportedSketch,
     retryLastTurn,
     threadOpen,
