@@ -34,6 +34,7 @@ import {
 } from '@evidence/desktop-testing/story';
 import { createStoryIndex, diffDomainModels } from '@evidence/model-core';
 import { createApprovals, type Approval } from '@evidence/runtime';
+import { isDomainModelDocumentShape } from '@evidence/schema';
 import type { SensorsEngine } from '@evidence/sensors';
 import {
   AgentTurnCancelledError,
@@ -133,7 +134,11 @@ const readStagedDocument = async (
     { method: 'get_domain_model' },
     { sessionToken },
   );
-  if (!snapshot || !('document' in snapshot))
+  if (
+    !snapshot ||
+    !('document' in snapshot) ||
+    !isDomainModelDocumentShape(snapshot.document)
+  )
     throw new Error('Expected the staged model snapshot');
   return snapshot.document;
 };
