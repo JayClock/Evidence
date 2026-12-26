@@ -59,6 +59,46 @@ import {
 export const isMcpModelWrite = (name: string) =>
   Object.hasOwn(MODEL_OPERATORS, name);
 
+function requiresGuidedConfirmation(command: McpPatchInput['command']) {
+  switch (command.operator) {
+    case 'delete_entities':
+    case 'delete_relationships':
+    case 'delete_stories':
+    case 'rename_ubiquitous_term':
+    case 'roleify_and_invert_dependency':
+      return true;
+    case 'rename_flow':
+      return command.input.rename.mode === 'id';
+    case 'mutate_rules':
+      return Boolean(command.input.removeIds?.length);
+    case 'upsert_entities':
+      return command.input.entities.some(
+        ({ attributes, capabilities, transform }) =>
+          attributes?.remove?.length ||
+          capabilities?.remove?.length ||
+          transform,
+      );
+    case 'upsert_stories':
+      return (
+        (command.input.descriptions?.length ?? 0) > 1 ||
+        command.input.descriptions?.some(
+          ({ description }) => description === null,
+        ) ||
+        command.input.stories?.some(
+          (item) =>
+            item.kind === 'fulfillment' &&
+            (item.steps?.remove?.length ||
+              item.steps?.upsert?.some(
+                (step) =>
+                  step.removeValues?.length || step.replaceValues !== undefined,
+              )),
+        )
+      );
+    default:
+      return false;
+  }
+}
+
 function canvasContextFor(
   projectRoot: string,
   graph: DomainGraph,
@@ -159,6 +199,7 @@ type ActiveTurn = {
   canvas: CanvasContext;
   focusNodeId: string | null;
   readOnly: boolean;
+  guidedUnconfirmed?: boolean;
   writeScope?: TurnWriteScope;
   rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
@@ -277,6 +318,12 @@ export function createRuntimeMcpSession({
       );
     try {
       const command = request.command;
+      if (turn?.guidedUnconfirmed && requiresGuidedConfirmation(command))
+        return reject(
+          '删除、批量修改或其他高影响变更须先说明影响并取得确认，未提交模型变更。',
+          undefined,
+          'WRITE_SCOPE_CONFIRMATION_REQUIRED',
+        );
       if (review?.rejected) return reject('本轮审阅已失效，请重新核对。');
       if (review?.rewrite) {
         if (

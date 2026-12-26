@@ -782,9 +782,22 @@ it('accepts a stated fact on explicit guided writes while preserving questions a
   for (const [phase, prompt, permitted] of [
     [undefined, fact, false],
     ['write', '客户要在几天内付清？', false],
+    ['write', '把付款期限改成24小时可以吗？', false],
+    ['write', '假设把付款期限改成24小时。', false],
+    ['write', '把所有付款期限改成24小时。', false],
+    ['write', '把旧规则删除。', false],
+    ['write', '确认并更新：\n把旧规则删除。', false],
+    ['write', '好的。', false],
+    ['write', '按刚才的建议更新。', false],
+    ['handover', '先别改模型。', false],
     ['handover', '只读，先不要修改。', false],
     ['write', fact, true],
     ['handover', '订阅款应在当天付清。', true],
+    [
+      'handover',
+      '请按已确认的约定起草：到期未付清时，订阅订单自动作废。',
+      true,
+    ],
   ] as const) {
     const taskId = randomUUID();
     const before = await t.snapshot();
@@ -806,6 +819,78 @@ it('accepts a stated fact on explicit guided writes while preserving questions a
       permitted ? prompt : story.description,
     );
   }
+});
+
+it('applies a confirmed batch within the named fields and excludes impact text from authorization', async () => {
+  const t = await setup(true, accountingModel());
+  const before = await t.snapshot();
+  const [journey] = before.data.document.journeys;
+  const [story] = before.data.document.stories;
+  const [domain] = before.data.document.domainStories!;
+  const descriptions = [
+    { type: journey.type, id: journey.id, description: '已核对全程口径' },
+    { type: story.type, id: story.id, description: '已核对履约口径' },
+  ];
+  const changes = [
+    `更新旅程《${journey.title}》的说明为“${descriptions[0].description}”。`,
+    `更新履约故事《${story.title}》的说明为“${descriptions[1].description}”。`,
+  ].join('\n');
+  const impact = `不要写入：更新领域故事《${domain.title}》的说明。`;
+  const taskId = randomUUID();
+  t.prompt.mockImplementationOnce(async () => {
+    const unauthorized = await t.tool('upsert_stories', {
+      descriptions: [
+        ...descriptions,
+        { type: domain.type, id: domain.id, description: '越权领域口径' },
+      ],
+    });
+    expect(JSON.stringify(unauthorized)).toContain('本轮只允许修改');
+    const saved = await t.tool('upsert_stories', { descriptions });
+    expect(saved.result.isError).not.toBe(true);
+  });
+  await t.start(taskId, {
+    prompt: `确认并更新：\n${changes}\n影响范围：${impact}`,
+    focus: { kind: 'canvas', guidedModeling: 'write' },
+  });
+  await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+  expect(t.prompt).toHaveBeenLastCalledWith(
+    expect.stringContaining(`确认并更新：\n${changes}`),
+    undefined,
+  );
+  expect(t.prompt).toHaveBeenLastCalledWith(
+    expect.not.stringContaining(impact),
+    undefined,
+  );
+  const after = await t.snapshot();
+  expect(after.revision).toBe(before.revision + 1);
+  expect(after.data.document.journeys[0].description).toBe(
+    descriptions[0].description,
+  );
+  expect(after.data.document.stories[0].description).toBe(
+    descriptions[1].description,
+  );
+  expect(after.data.document.domainStories![0]).toEqual(domain);
+});
+
+it('requires confirmation for destructive tools during a direct guided write', async () => {
+  const t = await setup(true, accountingModel());
+  const before = await t.snapshot();
+  const [rule] = before.data.document.rules;
+  const taskId = randomUUID();
+  t.prompt.mockImplementationOnce(async () => {
+    const attempted = await t.tool('mutate_rules', {
+      removeIds: [rule.id],
+      cascade: true,
+    });
+    expect(attempted.result.isError).toBe(true);
+    expect(JSON.stringify(attempted)).toContain('须先说明影响并取得确认');
+  });
+  await t.start(taskId, {
+    prompt: '把付款期限改成24小时。',
+    focus: { kind: 'canvas', guidedModeling: 'write' },
+  });
+  await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+  expect((await t.snapshot()).revision).toBe(before.revision);
 });
 
 it('refuses a writable retry of a read-only or unknown turn while allowing an ordinary retry', async () => {

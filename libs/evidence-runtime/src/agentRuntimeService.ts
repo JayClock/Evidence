@@ -65,6 +65,7 @@ import { acceptedQuestions, followUpInstructions } from './followUps.js';
 import { prepareStoryQuestion } from './storyQuestion.js';
 import { createLocalConfig } from './localConfig.js';
 import {
+  prepareGuidedWrite,
   resolveTurnWriteAccess,
   type TurnWriteScope,
 } from './turnWriteScope.js';
@@ -156,6 +157,7 @@ type Turn = {
   canvas: CanvasContext;
   focusNodeId: string | null;
   readOnly: boolean;
+  guidedUnconfirmed: boolean;
   writeScope?: TurnWriteScope;
   rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
@@ -736,18 +738,33 @@ export const createAgentRuntime = ({
           : undefined;
       const guided =
         focus?.kind === 'what_if' ? undefined : focus?.guidedModeling;
+      const guidedWrite = guided === 'write' || guided === 'handover';
+      const guidedIntent = guidedWrite
+        ? prepareGuidedWrite(text, guided)
+        : undefined;
       const readOnly =
         guided === 'start' ||
         guided === 'discuss' ||
+        (guidedWrite && !guidedIntent) ||
         !!(focus && 'readOnly' in focus && focus.readOnly);
       const writeAccess =
         readOnly || rehearsalSteps || review || storyReviewFocus
           ? undefined
           : resolveTurnWriteAccess(
-              text,
+              guidedIntent?.changes ?? text,
               before,
-              guided === 'write' || guided === 'handover',
+              guidedWrite,
             );
+      const guidedUnconfirmed = guidedIntent?.confirmed === false;
+      const writeScope =
+        writeAccess?.kind === 'scoped' ? writeAccess.scope : undefined;
+      const unconfirmedBatch =
+        guidedUnconfirmed &&
+        !!writeScope &&
+        (writeScope.targets.length > 1 ||
+          writeScope.targets.some(({ fields }) => fields.size > 1));
+      const turnReadOnly =
+        readOnly || writeAccess?.kind === 'read-only' || unconfirmedBatch;
       const priorTrace = retryOfTurnId
         ? traces.get(retryOfTurnId)?.trace
         : undefined;
@@ -761,9 +778,9 @@ export const createAgentRuntime = ({
           : undefined,
         canvas,
         focusNodeId,
-        readOnly: readOnly || writeAccess?.kind === 'read-only',
-        writeScope:
-          writeAccess?.kind === 'scoped' ? writeAccess.scope : undefined,
+        readOnly: turnReadOnly,
+        guidedUnconfirmed,
+        writeScope: turnReadOnly ? undefined : writeScope,
         rehearsalSteps,
         whatIf,
         review: review && { request: review, rewrite },
@@ -875,6 +892,9 @@ export const createAgentRuntime = ({
           needsModelingFallback ? modelingFallback : '',
           reviewInstructions,
           guided ? GUIDED_MODELING_INSTRUCTIONS[guided] : '',
+          guidedWrite && turn.readOnly
+            ? '本轮没有写入授权，只回答或追问。'
+            : '',
         ]
           .filter(Boolean)
           .join('\n')}\n\n`;
@@ -971,7 +991,9 @@ export const createAgentRuntime = ({
             active.access = access;
             if (retryOfTurnId) feedback(retryOfTurnId, 'retry_turn');
             return active.client.prompt(
-              preparedDiscussion ? preamble : preamble + text,
+              preparedDiscussion
+                ? preamble
+                : preamble + (guidedIntent?.prompt ?? text),
               active.agentId === BUILTIN_AGENT_ID
                 ? {
                     turnId,
