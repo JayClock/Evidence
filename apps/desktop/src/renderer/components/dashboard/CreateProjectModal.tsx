@@ -3,8 +3,8 @@ import {
   Input,
   Label,
   Button,
-  ToggleGroup,
-  ToggleGroupItem,
+  SelectField,
+  SelectItem,
 } from '@evidence/desktop-ui-kit';
 import { useState } from 'react';
 
@@ -23,7 +23,7 @@ import {
 export interface CreateProjectModalProps {
   templates: readonly ProjectTemplateMeta[];
   /** Template the dashboard already had in mind, if any. */
-  initialTemplateId?: ProjectTemplateId;
+  initialTemplateId: ProjectTemplateId;
   homeDirectory?: string;
   baseDirectory?: string;
   onCreated: (project: EvidenceProjectSummary) => void;
@@ -35,7 +35,7 @@ export interface CreateProjectModalProps {
 /** Create at the suggested path unless the user explicitly changes location. */
 export const CreateProjectModal = ({
   templates,
-  initialTemplateId = 'procurement',
+  initialTemplateId,
   homeDirectory,
   baseDirectory,
   onCreated,
@@ -46,6 +46,7 @@ export const CreateProjectModal = ({
   const [name, setName] = useState(DEFAULT_PROJECT_NAME);
   const [templateId, setTemplateId] =
     useState<ProjectTemplateId>(initialTemplateId);
+  const selected = templates.find(({ id }) => id === templateId)!;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<EvidenceProjectSummary>();
@@ -113,44 +114,31 @@ export const CreateProjectModal = ({
             onChange={(event) => setName(event.target.value)}
           />
         </div>
-        <fieldset className="min-w-0" disabled={blocked || Boolean(created)}>
-          <legend
-            id="create-template-label"
-            className="mb-1.5 text-xs font-medium text-secondary-foreground"
-          >
-            起点模板
-          </legend>
-          <ToggleGroup
-            type="single"
-            aria-labelledby="create-template-label"
-            disabled={blocked || Boolean(created)}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor="create-template">起点模板</Label>
+          <SelectField
+            id="create-template"
             value={templateId}
+            disabled={blocked || Boolean(created)}
             onValueChange={(value) => {
-              if (value) setTemplateId(value as ProjectTemplateId);
+              const template = templates.find(({ id }) => id === value);
+              if (template) setTemplateId(template.id);
             }}
-            className="grid w-full gap-2 bg-transparent p-0 sm:grid-cols-2"
           >
-            {templates.map((template) => (
-              <ToggleGroupItem
-                key={template.id}
-                value={template.id}
-                className="grid h-auto w-full min-w-0 content-start justify-stretch gap-1 rounded-md border border-border px-2.5 py-2 text-left wrap-anywhere hover:bg-muted data-[state=on]:border-primary data-[state=on]:bg-accent"
-              >
-                <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                  <span className="text-xs font-medium text-foreground">
-                    {template.name}
-                  </span>
-                  <span className="shrink-0 text-[10px] text-muted-foreground">
-                    {template.entityCount} 业务对象 · {template.ruleCount} 规则
-                  </span>
-                </span>
-                <span className="text-[11px] text-secondary-foreground">
-                  {template.description}
-                </span>
-              </ToggleGroupItem>
+            {templates.map(({ id, name }) => (
+              <SelectItem key={id} value={id}>
+                {name}
+              </SelectItem>
             ))}
-          </ToggleGroup>
-        </fieldset>
+          </SelectField>
+          <p className="text-xs text-secondary-foreground">
+            {selected.description}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {selected.entityCount} 业务对象 · {selected.relationshipCount} 关系
+            · {selected.ruleCount} 规则
+          </p>
+        </div>
         <ProjectLocation
           location={location}
           homeDirectory={homeDirectory}
