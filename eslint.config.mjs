@@ -139,6 +139,32 @@ const runtimeImportSyntax = (pattern, message) => {
   ];
 };
 
+// Nx sees a single project on both sides of these imports. Keep the
+// package-wide import restrictions when enforcing directions inside it.
+function internalBoundary(
+  files,
+  pattern,
+  message,
+  { exceptions = [], syntax = [] } = {},
+) {
+  const escaped = pattern.replaceAll('/', '\\/');
+  return {
+    files,
+    ignores: [...tests, ...exceptions],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: `:matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration)[source.value=/${escaped}/]`,
+          message,
+        },
+        ...syntax,
+        ...runtimeImportSyntax(pattern, message),
+      ],
+    },
+  };
+}
+
 const desktopEditorSyntax = [
   ...desktopSyntax,
   ...runtimeImportSyntax(rendererSensorsPattern, rendererSensorsMessage),
@@ -638,6 +664,31 @@ export default defineConfig(
       ],
     },
   },
+  internalBoundary(
+    ['libs/evidence-model-io/src/{workspaceFiles,workspaceConfig}.ts'],
+    String.raw`^(?:@evidence/model-io$|\..*/(?:workspace|workspaceConfig|index)(?:\.[jt]s)?$)`,
+    'Workspace files and configuration cannot depend on workspace discovery or initialization.',
+  ),
+  internalBoundary(
+    ['libs/evidence-runtime/src/rpc/handlers/**/*.ts'],
+    String.raw`^(?:(?:node:)?fs(?:/|$)|@evidence/(?:model-io|runtime|agent|acceptance)(?:/|$)|\..*/host(?:\.[jt]s)?$)`,
+    'Use the session and Runtime services for files, agent turns and acceptance execution.',
+  ),
+  internalBoundary(
+    ['libs/evidence-acceptance-compiler/src/*.ts'],
+    String.raw`^(?:@evidence/acceptance-compiler/|\..*/)(?:implementation|products|verification|extensions|extensionRegistry)(?:/|\.|$)`,
+    'Story compilation cannot depend on implementation planning, product selection, verification or extensions.',
+    {
+      exceptions: ['**/{schemaArtifacts,extensions,extensionRegistry}.ts'],
+      syntax: runtimeImportSyntax(fsPattern, fsMessage),
+    },
+  ),
+  internalBoundary(
+    ['libs/evidence-acceptance-compiler/src/products/**/*.ts'],
+    String.raw`^(?:\.\./|@evidence/(?!schema$))`,
+    'Keep product definitions independent of compilation and execution. Use shared schema contracts.',
+    { syntax: runtimeImportSyntax(fsPattern, fsMessage) },
+  ),
   {
     files: ['libs/desktop/native/src/ai/acp/launchResolver.ts'],
     rules: {
