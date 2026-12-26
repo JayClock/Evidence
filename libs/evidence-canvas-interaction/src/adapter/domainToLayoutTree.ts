@@ -9,7 +9,7 @@ import {
   getNodeDescriptor,
   resolveEntityNodeType,
 } from '../layout/nodeDescriptors.js';
-import type { LayoutEdgeKind } from '../layout/types.js';
+import type { LayoutEdgeKind, ResponsibilityLink } from '../layout/types.js';
 import type { LayoutTreeNode } from './layoutTree.js';
 
 // Internal ids cannot collide with ids authored in a document.
@@ -48,6 +48,36 @@ export const canvasRelationships = (
       })),
     ),
 ];
+
+export function collectResponsibilityLinks(
+  graph: DomainGraph,
+  nodes: ReadonlyMap<string, unknown>,
+): ResponsibilityLink[] {
+  const links: ResponsibilityLink[] = [];
+  for (const entity of graph.entities()) {
+    if (entity.category !== 'evidence') continue;
+    if (entity.kind === 'contract') {
+      for (const roleId of signingRoleIds(graph, entity)) {
+        links.push({
+          sourceRef: entity.id,
+          roleId,
+          kind: 'contract_party',
+        });
+      }
+    }
+    if (
+      entity.responsibleRoleRef !== undefined &&
+      nodes.has(entity.responsibleRoleRef)
+    ) {
+      links.push({
+        sourceRef: entity.id,
+        roleId: entity.responsibleRoleRef,
+        kind: 'responsibility',
+      });
+    }
+  }
+  return links;
+}
 
 /** Construct a fresh compound tree without changing the document or indexes. */
 export const buildLayoutTree = (

@@ -22,6 +22,7 @@ import {
   type ValidationResult,
 } from '@evidence/schema';
 import type {
+  CanvasSemanticIndex,
   CollapsedContextProjection,
   DomainGraphLayout,
 } from '@evidence/canvas-interaction';
@@ -45,8 +46,7 @@ export interface EditorSessionState {
   ) => Promise<AgentPromptResult>;
   document: DomainModelDocument;
   graph: DomainGraph;
-  layout: DomainGraphLayout;
-  layoutError: string | null;
+  semantics: CanvasSemanticIndex;
   canvas: {
     projection: CollapsedContextProjection;
     layout: DomainGraphLayout;
@@ -240,7 +240,7 @@ export const useEditorSession = (
       validation: session.validate(),
     };
   }, [project, projection, session, version]);
-  const { placement, canvas } = useCanvasProjection(
+  const { semantics, canvas } = useCanvasProjection(
     snapshot.graph,
     collapsedContextIds,
     layoutGeneration,
@@ -248,7 +248,7 @@ export const useEditorSession = (
   return {
     state: {
       ...snapshot,
-      ...placement,
+      semantics,
       canvas,
       persistence: status,
       persistenceId,

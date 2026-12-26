@@ -1,27 +1,31 @@
 import { useMemo } from 'react';
 import type { DomainGraph } from '@evidence/model-core';
 import {
+  buildCanvasSemanticIndex,
   businessCanvasGraph,
   collapseContextProjection,
 } from '@evidence/canvas-interaction';
-import { placeGraph, useGraphLayout } from './useGraphLayout';
+import { useGraphLayout } from './useGraphLayout';
 
 export function useCanvasProjection(
   graph: DomainGraph,
   collapsedContextIds: ReadonlySet<string>,
   generation = 0,
 ) {
-  const placement = useGraphLayout(graph, generation);
-  const canvas = useMemo(() => {
-    const projection = collapseContextProjection({
-      graph: businessCanvasGraph(graph),
-      collapsedContextIds,
-    });
-    const visible =
-      projection.graph === graph
-        ? placement
-        : placeGraph(projection.graph, projection);
-    return { projection, ...visible };
-  }, [graph, collapsedContextIds, placement]);
-  return { placement, canvas };
+  const semantics = useMemo(() => buildCanvasSemanticIndex(graph), [graph]);
+  const business = useMemo(() => businessCanvasGraph(graph), [graph]);
+  const projection = useMemo(
+    () => collapseContextProjection({ graph: business, collapsedContextIds }),
+    [business, collapsedContextIds],
+  );
+  const placement = useGraphLayout(
+    projection.graph,
+    generation,
+    projection.placeholders.size ? projection : undefined,
+  );
+  const canvas = useMemo(
+    () => ({ projection, ...placement }),
+    [projection, placement],
+  );
+  return { semantics, canvas };
 }

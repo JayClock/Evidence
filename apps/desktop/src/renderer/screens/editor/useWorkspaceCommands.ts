@@ -42,17 +42,18 @@ export const useWorkspaceCommands = (
   const [paletteOpen, setPaletteOpen] = useState(false);
   const commandTargets = useMemo<readonly CommandTarget[]>(
     () =>
-      state.layout.nodes.map((node) => {
-        const context = node.contextId && state.graph.getEntity(node.contextId);
+      state.semantics.nodes.map((node) => {
+        const context = node.contextId
+          ? state.semantics.contextGroupById.get(node.contextId)
+          : undefined;
         return {
           id: node.nodeId,
           label: node.entity.label,
           category: CATEGORY_TOKENS[node.entity.category].label,
-          path:
-            context && context.category === 'context' ? [context.label] : [],
+          path: context ? [context.entity.label] : [],
         };
       }),
-    [state.layout.nodes, state.graph],
+    [state.semantics],
   );
 
   const temporaryPaneOpen = layout.sidebarOverlay || layout.companionOverlay;

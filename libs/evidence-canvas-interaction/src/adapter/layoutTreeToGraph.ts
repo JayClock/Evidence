@@ -5,13 +5,12 @@ import type {
   ContextLayoutGroup,
   DomainGraphLayout,
   LayoutNode,
-  ResponsibilityLink,
 } from '../layout/types.js';
 import {
   canvasRelationships,
+  collectResponsibilityLinks,
   pairEdgeId,
   relationshipEdgeId,
-  signingRoleIds,
 } from './domainToLayoutTree.js';
 import type { LayoutTreeNode } from './layoutTree.js';
 
@@ -134,28 +133,6 @@ export const layoutTreeToGraph = (
           ];
     }),
   );
-  const responsibilityLinks: ResponsibilityLink[] = [];
-  for (const entity of graph.entities()) {
-    if (entity.category !== 'evidence') continue;
-    if (entity.kind === 'contract') {
-      for (const roleId of signingRoleIds(graph, entity))
-        responsibilityLinks.push({
-          sourceRef: entity.id,
-          roleId,
-          kind: 'contract_party',
-        });
-    }
-    if (
-      entity.responsibleRoleRef !== undefined &&
-      nodeById.has(entity.responsibleRoleRef)
-    ) {
-      responsibilityLinks.push({
-        sourceRef: entity.id,
-        roleId: entity.responsibleRoleRef,
-        kind: 'responsibility',
-      });
-    }
-  }
   return {
     bounds: rect(0, 0, root.width ?? 0, root.height ?? 0),
     nodes,
@@ -165,6 +142,6 @@ export const layoutTreeToGraph = (
     edges,
     edgeById: new Map(edges.map((edge) => [edge.relationshipId, edge])),
     fulfillmentPairs,
-    responsibilityLinks,
+    responsibilityLinks: collectResponsibilityLinks(graph, nodeById),
   };
 };

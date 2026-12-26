@@ -53,7 +53,16 @@ export type {
   LayoutNode,
 } from './layout/types.js';
 export {
+  buildCanvasSemanticIndex,
+  resolveCanvasIssueTarget,
+  type CanvasContext,
+  type CanvasSemanticIndex,
+} from './selection/canvasSemanticIndex.js';
+export {
+  computeContextMembership,
   computeContextScope,
+  placeContextScope,
+  type ContextMembership,
   type ContextScope,
 } from './selection/contextScope.js';
 export {

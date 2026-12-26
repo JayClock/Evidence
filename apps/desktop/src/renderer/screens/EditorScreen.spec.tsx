@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
+import * as canvasInteraction from '@evidence/canvas-interaction';
 import type { SensorReport } from '@evidence/model-core';
 import {
   candidateRoute,
@@ -447,6 +448,41 @@ describe('EditorScreen', () => {
       expect(receipt()).toHaveAttribute('aria-pressed', 'true'),
     );
     expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('searches business objects and scopes while layout is down and restores the selected target after retry', async () => {
+    const place = vi.spyOn(canvasInteraction, 'computeFulfillmentLayout');
+    onTestFinished(() => place.mockRestore());
+    place.mockImplementation(() => {
+      throw new Error('routing unavailable');
+    });
+    readyProject();
+    render(<EditorScreen rootPath="/models/layout-retry" />);
+    await screen.findByText(/画布布局失败：routing unavailable/);
+
+    const scope = screen.getByLabelText('业务边界');
+    chooseOption(scope, '商品采购');
+    expect(scope).toHaveTextContent('商品采购');
+    fireEvent.click(screen.getByRole('button', { name: '打开快速命令' }));
+    fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
+      target: { value: '交付请求' },
+    });
+    const targets = within(
+      await screen.findByRole('group', { name: '业务对象' }),
+    );
+    fireEvent.click(
+      targets.getByRole('option', { name: /交付请求.*商品采购/ }),
+    );
+    await screen.findByText('已定位「交付请求」');
+    expect(scope).toHaveTextContent('商品采购');
+
+    place.mockRestore();
+    fireEvent.click(screen.getByRole('button', { name: '重试布局' }));
+    const selected = await screen.findByRole('button', {
+      name: '交付请求（履约请求）',
+    });
+    expect(selected).toHaveAttribute('aria-pressed', 'true');
+    expect(scope).toHaveTextContent('商品采购');
   });
 
   it('asks AI to expand an unbound context role without writing a contract', async () => {
@@ -2917,6 +2953,60 @@ describe('EditorScreen sensors', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     },
   );
+
+  it('locates the original relationship from a finding while routing is unavailable', async () => {
+    const place = vi.spyOn(canvasInteraction, 'computeFulfillmentLayout');
+    onTestFinished(() => place.mockRestore());
+    place.mockImplementation(() => {
+      throw new Error('routing unavailable');
+    });
+    const api = readyProject();
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf({
+          ...api.agentMock.liveModel()!,
+          ...input,
+        }),
+      }),
+    );
+    const report = healthyReport({
+      passed: false,
+      blockCount: 1,
+      isStageGateReady: false,
+      issues: [
+        {
+          ...missingConfirmation,
+          message: '请检查交付请求与采购合同的引用关系',
+          targetNodeId: 'relation.delivery-references-contract',
+        },
+      ],
+    });
+    render(<EditorScreen rootPath="/models/edge-finding" />);
+    await screen.findByText(/画布布局失败：routing unavailable/);
+    act(() =>
+      api.emitArtifactStatus({
+        persistenceId: 'editor',
+        revision: 0,
+        sourceDigest: 'disk',
+        delivery: { kind: 'running' },
+        acceptance: { kind: 'empty' },
+        sensors: { kind: 'checked', report },
+      }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: '交付 · 1 项阻断' }),
+    );
+    const blockers = within(
+      await screen.findByRole('region', { name: '阻断交付' }),
+    );
+    fireEvent.click(
+      await blockers.findByRole('button', { name: '在工程视角定位' }),
+    );
+    expect(
+      await screen.findByRole('group', { name: '关系操作' }),
+    ).toHaveTextContent('交付请求依据采购合同');
+  });
 
   it('shows an MCP change in the glossary and removes it after undo', async () => {
     const api = readyProject();

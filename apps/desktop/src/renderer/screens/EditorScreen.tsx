@@ -1778,13 +1778,14 @@ ${intent.prompt}`,
     source: ToolSource,
     entityId: string,
     lens?: 'engineering',
+    attributeName?: string | null,
   ) => {
     handoffTool(source, { kind: 'entity', entityId }, () => {
       if (!state.graph.getEntity(entityId)) return false;
       surfaces.giveUpChainFocus();
       if (lens) surfaces.showEngineering();
       else showReview();
-      revealOnGraph(entityId);
+      revealOnGraph(entityId, attributeName);
       return true;
     });
   };
@@ -1852,7 +1853,15 @@ ${intent.prompt}`,
       } else {
         const target = item.sensor && resolveIssueTarget(item.sensor);
         const entityId = target?.kind === 'node' ? target.id : item.entityId;
-        if (entityId) visitEntity('check', entityId, 'engineering');
+        if (entityId)
+          visitEntity(
+            'check',
+            entityId,
+            'engineering',
+            target && target.kind !== 'relationship' && target.id === entityId
+              ? target.attributeName
+              : undefined,
+          );
         else if (target && item.sensor) {
           closeDeliveryForAction();
           surfaces.exitStageView();
@@ -3162,7 +3171,7 @@ ${intent.prompt}`,
               : (!!finding.sensor &&
                   resolveIssueTarget(finding.sensor) !== null) ||
                 (!!finding.entityId &&
-                  state.layout.nodeById.has(finding.entityId)))
+                  state.semantics.nodeById.has(finding.entityId)))
         }
         canRestore={
           !delivery.loading &&
@@ -3334,10 +3343,10 @@ ${intent.prompt}`,
         storyIndex={storySearchIndex}
         onOpenStory={(result) => openSearchResult(result, 'command')}
         onFocusTarget={(id) => {
-          const target = commandTargets.find((item) => item.id === id);
+          const target = state.semantics.nodeById.get(id);
           if (!target) return;
           revealOnGraph(id);
-          setAnnouncement(`已定位「${target.label}」`);
+          setAnnouncement(`已定位「${target.entity.label}」`);
         }}
         restoreFocus={focusCommandTrigger}
       />

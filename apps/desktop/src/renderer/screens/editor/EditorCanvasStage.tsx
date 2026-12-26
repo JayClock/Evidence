@@ -288,7 +288,8 @@ export const EditorCanvasStage = ({
           diagnostics={diagnosticsAvailable ? diagnostics : undefined}
           onOpenIssues={onOpenIssues}
           scope={scope}
-          scopeGroups={state.layout.contextGroups}
+          selectedScope={navigation.selectedScope}
+          scopeGroups={state.semantics.contextGroups}
           onScopeChange={changeScope}
           onSelectNode={(id, additive) => {
             if (additive) state.session.toggleSelectNode(id);

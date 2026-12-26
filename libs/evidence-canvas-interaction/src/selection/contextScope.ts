@@ -1,57 +1,65 @@
 import { boundsOfRects, type Rect } from '../geometry.js';
 import type { DomainGraphLayout } from '../layout/types.js';
+import type { CanvasSemanticIndex } from './canvasSemanticIndex.js';
 
-export interface ContextScope {
+export interface ContextMembership {
   contextId: string;
   /** Core objects plus explicit one-hop neighbours, including free participants. */
   nodeIds: ReadonlySet<string>;
   /** Frames needed to understand the core and neighbour objects. */
   contextIds: ReadonlySet<string>;
   edgeIds: ReadonlySet<string>;
+}
+
+interface ContextScopeMembership extends ContextMembership {
+  frameIds: ReadonlySet<string>;
+}
+
+export interface ContextScope extends ContextMembership {
   /** The selected frame plus neighbour boxes, without unrelated frames. */
   bounds: Rect;
 }
 
-/** A mask over the canonical placement, not a second filtered layout. */
-export const computeContextScope = (
-  layout: DomainGraphLayout,
+export const computeContextMembership = (
+  source: Pick<
+    CanvasSemanticIndex,
+    'nodeById' | 'contextGroupById' | 'edges' | 'responsibilityLinks'
+  >,
   contextId: string | null,
-): ContextScope | null => {
+): ContextScopeMembership | null => {
   const selected =
-    contextId === null ? undefined : layout.contextGroupById.get(contextId);
+    contextId === null ? undefined : source.contextGroupById.get(contextId);
   if (!selected) return null;
 
   const coreNodeIds = new Set(selected.nodeIds);
   const nodeIds = new Set(coreNodeIds);
   const contextIds = new Set([selected.contextId]);
   const edgeIds = new Set<string>();
-  const neighbourFrames: Rect[] = [];
+  const frameIds = new Set([selected.contextId]);
   const isCore = (ref: string) =>
     coreNodeIds.has(ref) || ref === selected.contextId;
   const include = (ref: string) => {
-    const node = layout.nodeById.get(ref);
-    if (node) nodeIds.add(ref);
-    const group = layout.contextGroupById.get(ref);
-    if (group) {
+    if (source.nodeById.has(ref)) nodeIds.add(ref);
+    if (source.contextGroupById.has(ref)) {
       contextIds.add(ref);
-      if (ref !== selected.contextId) neighbourFrames.push(group.worldBox);
+      frameIds.add(ref);
     }
   };
 
-  for (const edge of layout.edges) {
+  for (const edge of source.edges) {
     if (!isCore(edge.sourceRef) && !isCore(edge.targetRef)) continue;
     edgeIds.add(edge.relationshipId);
     include(edge.sourceRef);
     include(edge.targetRef);
   }
-  for (const link of layout.responsibilityLinks) {
+  for (const link of source.responsibilityLinks) {
     if (!isCore(link.sourceRef) && !isCore(link.roleId)) continue;
     include(link.sourceRef);
     include(link.roleId);
   }
 
   for (const id of nodeIds) {
-    const owner = layout.nodeById.get(id)?.contextId;
+    const owner = source.nodeById.get(id)?.contextId;
     if (owner) contextIds.add(owner);
   }
 
@@ -60,10 +68,32 @@ export const computeContextScope = (
     nodeIds,
     contextIds,
     edgeIds,
-    bounds: boundsOfRects([
-      selected.worldBox,
-      ...neighbourFrames,
-      ...[...nodeIds].map((id) => layout.nodeById.get(id)!.worldBox),
-    ])!,
+    frameIds,
   };
 };
+
+export function placeContextScope(
+  membership: ContextScopeMembership | null,
+  layout: DomainGraphLayout,
+): ContextScope | null {
+  if (!membership || !layout.contextGroupById.has(membership.contextId))
+    return null;
+  const { frameIds, ...scope } = membership;
+  const boxes: Rect[] = [];
+  for (const id of frameIds) {
+    const box = layout.contextGroupById.get(id)?.worldBox;
+    if (box) boxes.push(box);
+  }
+  for (const id of scope.nodeIds) {
+    const box = layout.nodeById.get(id)?.worldBox;
+    if (box) boxes.push(box);
+  }
+  return { ...scope, bounds: boundsOfRects(boxes)! };
+}
+
+/** A mask over the canonical placement, not a second filtered layout. */
+export const computeContextScope = (
+  layout: DomainGraphLayout,
+  contextId: string | null,
+): ContextScope | null =>
+  placeContextScope(computeContextMembership(layout, contextId), layout);

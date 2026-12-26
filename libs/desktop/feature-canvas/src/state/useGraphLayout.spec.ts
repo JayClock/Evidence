@@ -76,27 +76,36 @@ describe('useGraphLayout', () => {
   });
 });
 
-it('keeps full geometry stable while switching the visible context projection', () => {
+it('places only the visible graph and keeps original objects available through a layout retry', () => {
   const graph = graphOf();
   const context = 'e0d0675e-06b3-5915-af89-0107287723fe';
-  const expanded = new Set<string>();
+  const request = '9f790b4d-f91f-59f1-afa0-5408679f49dd';
+  const collapsed = new Set([context]);
+  compute.mockImplementationOnce(() => {
+    throw new Error('routing failed');
+  });
   const { result, rerender } = renderHook(
-    (collapsed) => useCanvasProjection(graph, collapsed),
-    { initialProps: expanded },
+    ({ collapsed, generation }) =>
+      useCanvasProjection(graph, collapsed, generation),
+    { initialProps: { collapsed, generation: 0 } },
   );
-  const full = result.current.placement;
-  const visible = result.current.canvas;
-  const calls = compute.mock.calls.length;
-  rerender(expanded);
-  expect(result.current.canvas).toBe(visible);
-  expect(compute).toHaveBeenCalledTimes(calls);
-  rerender(new Set([context]));
-  expect(result.current.placement).toBe(full);
-  expect(result.current.canvas.projection.hiddenOwners.get(context)).toBe(
-    context,
+  const { semantics, canvas } = result.current;
+  expect(canvas.layoutError).toBe('routing failed');
+  expect(canvas.projection.hiddenOwners.get(request)).toBe(context);
+  expect(semantics.nodeById.get(request)?.contextId).toBe(context);
+  expect(compute).toHaveBeenCalledExactlyOnceWith(
+    canvas.projection.graph,
+    canvas.projection,
   );
-  expect(compute).toHaveBeenCalledTimes(calls + 1);
-  rerender(expanded);
-  expect(result.current.canvas.projection.hiddenOwners.size).toBe(0);
-  expect(result.current.placement).toBe(full);
+
+  rerender({ collapsed, generation: 1 });
+  expect(result.current.semantics).toBe(semantics);
+  expect(result.current.canvas.projection).toBe(canvas.projection);
+  expect(result.current.canvas.layoutError).toBeNull();
+  expect(result.current.canvas.layout.nodeById.has(request)).toBe(false);
+
+  rerender({ collapsed: new Set<string>(), generation: 1 });
+  expect(result.current.semantics).toBe(semantics);
+  expect(result.current.canvas.layout.nodeById.has(request)).toBe(true);
+  expect(compute).toHaveBeenCalledTimes(3);
 });

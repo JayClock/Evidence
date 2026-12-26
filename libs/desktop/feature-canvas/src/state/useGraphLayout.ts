@@ -16,7 +16,7 @@ const EMPTY_LAYOUT: DomainGraphLayout = {
   edgeById: new Map(),
 };
 
-export const placeGraph = (
+const placeGraph = (
   graph: DomainGraph,
   projection?: CollapsedContextProjection,
 ) => {
@@ -34,8 +34,12 @@ export const placeGraph = (
 };
 
 /** Lens, selection and playback updates must not recompute journey geometry. */
-export const useGraphLayout = (graph: DomainGraph, generation = 0) =>
+export const useGraphLayout = (
+  graph: DomainGraph,
+  generation = 0,
+  projection?: CollapsedContextProjection,
+) =>
   useMemo(() => {
     void generation;
-    return placeGraph(graph);
-  }, [graph, generation]);
+    return placeGraph(graph, projection);
+  }, [graph, generation, projection]);

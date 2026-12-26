@@ -1,9 +1,13 @@
 import { createDomainGraph } from '@evidence/model-core';
 import { describe, expect, it } from 'vitest';
 import {
+  buildCanvasSemanticIndex,
+  collapseContextProjection,
+  computeContextMembership,
   computeContextScope,
   computeFulfillmentLayout,
   rectContainsRect,
+  resolveCanvasIssueTarget,
   toSerializableLayout,
 } from '../index.js';
 import {
@@ -11,7 +15,49 @@ import {
   createFixtureModel,
 } from '../../tests/support/fixtureModel.js';
 
-const { layout } = createFixtureModel();
+const { graph, layout } = createFixtureModel();
+
+it('looks up original objects, attributes, relationships and Contexts when they are folded', () => {
+  const context = 'b42f9151-623d-5450-b4a0-8d9713d923bf';
+  const request = '6ac6863c-9d02-5af7-a463-9c4021c495f4';
+  const edge = 'relation.request-references-product';
+  const projection = collapseContextProjection({
+    graph,
+    collapsedContextIds: new Set([context]),
+  });
+  expect(projection.hiddenOwners.get(request)).toBe(context);
+  const collapsedEdge = [...projection.edgeOrigins].find(([, origins]) =>
+    origins.relationshipIds.includes(edge),
+  )?.[0];
+  expect(collapsedEdge).toBeDefined();
+
+  const index = buildCanvasSemanticIndex(graph);
+  const membership = computeContextMembership(index, context)!;
+  expect(membership.nodeIds.has(request)).toBe(true);
+  expect(membership.edgeIds.has(edge)).toBe(true);
+  expect(membership.edgeIds.has(collapsedEdge!)).toBe(false);
+  expect(
+    resolveCanvasIssueTarget(index, { targetNodeId: `${request}#expired_at` }),
+  ).toEqual({ kind: 'node', id: request, attributeName: 'expired_at' });
+  expect(
+    resolveCanvasIssueTarget(index, { targetNodeId: `${request}#deleted` }),
+  ).toEqual({ kind: 'node', id: request, attributeName: null });
+  expect(
+    resolveCanvasIssueTarget(index, {
+      targetNodeId: edge,
+      contextRef: context,
+    }),
+  ).toEqual({ kind: 'relationship', id: edge });
+  expect(
+    resolveCanvasIssueTarget(index, {
+      targetNodeId: 'missing',
+      contextRef: context,
+    }),
+  ).toEqual({ kind: 'context', id: context, attributeName: null });
+  expect(
+    resolveCanvasIssueTarget(index, { targetNodeId: collapsedEdge }),
+  ).toBeNull();
+});
 
 describe('computeContextScope', () => {
   it('includes directly owned objects and one-hop neighbours without mutating the layout', () => {

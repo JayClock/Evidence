@@ -10,8 +10,8 @@ import {
   cn,
 } from '@evidence/desktop-ui-kit';
 import type {
+  CanvasContext,
   CanvasViewMode,
-  ContextLayoutGroup,
 } from '@evidence/canvas-interaction';
 import { useCanvasChainPresentation } from './CanvasChainPresentation';
 import { chainStatusStyle } from './nodes/shared/chainStatusStyle';
@@ -58,7 +58,7 @@ export function CanvasScopeLegendPill({
 }: {
   compact?: boolean;
   viewMode?: CanvasViewMode;
-  contextGroups?: readonly ContextLayoutGroup[];
+  contextGroups?: readonly CanvasContext[];
   selectedScope?: string | null;
   onScopeChange?: (id: string | null) => void;
 }) {

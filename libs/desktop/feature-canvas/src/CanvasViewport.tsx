@@ -39,6 +39,7 @@ import {
   computeCameraFollow,
   computeHighlight,
   emptyHighlight,
+  type CanvasContext,
   type FlowHighlightResult,
   type CanvasViewMode,
   type CollapsedContextProjection,
@@ -147,7 +148,8 @@ interface CanvasViewportProps {
   diagnostics?: DiagnosticIndex;
   onOpenIssues?: (issues: readonly SensorIssue[]) => void;
   scope?: ContextScope | null;
-  scopeGroups?: DomainGraphLayout['contextGroups'];
+  selectedScope?: string | null;
+  scopeGroups?: readonly CanvasContext[];
   suspendFlowShortcuts?: boolean;
   companionFlowControls?: boolean;
   selectStoryOnActivate?: boolean;
@@ -313,6 +315,7 @@ const CanvasSurface = ({
   diagnostics,
   onOpenIssues,
   scope: contextScope = null,
+  selectedScope = null,
   scopeGroups = modelLayout.contextGroups,
   onScopeChange,
   suspendFlowShortcuts = false,
@@ -1456,7 +1459,7 @@ const CanvasSurface = ({
           <CanvasScopeLegendPill
             compact={viewportWidth < 680}
             contextGroups={scopeGroups}
-            selectedScope={scope?.contextId ?? null}
+            selectedScope={scope?.contextId ?? selectedScope}
             onScopeChange={onScopeChange}
             viewMode={viewMode}
           />

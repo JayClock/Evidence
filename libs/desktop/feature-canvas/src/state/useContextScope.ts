@@ -1,22 +1,51 @@
-import { useMemo, useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
+import type { DomainGraph } from '@evidence/model-core';
 import {
-  computeContextScope,
+  buildCanvasSemanticIndex,
+  computeContextMembership,
+  placeContextScope,
+  type CanvasSemanticIndex,
+  type CollapsedContextProjection,
+  type ContextMembership,
+  type ContextScope,
   type DomainGraphLayout,
 } from '@evidence/canvas-interaction';
 
-/** A jump can target a collapsed owner. Resolve it against the full layout before revealing it. */
 export function useContextScope(
-  visible: DomainGraphLayout,
-  full: DomainGraphLayout,
+  graph: DomainGraph,
+  full: CanvasSemanticIndex,
+  {
+    layout,
+    projection,
+  }: { layout: DomainGraphLayout; projection: CollapsedContextProjection },
   selectedScope: string | null,
-) {
-  const scope = useMemo(
-    () => computeContextScope(visible, selectedScope),
+): {
+  membership: ContextMembership | null;
+  scope: ContextScope | null;
+  scopeFor: (id: string | null) => ContextMembership | null;
+} {
+  const hasScope = selectedScope !== null;
+  const visible = useMemo(
+    () =>
+      hasScope && projection.graph !== graph
+        ? buildCanvasSemanticIndex(
+            projection.graph,
+            projection.collapsedPlaceholderIds,
+          )
+        : full,
+    [full, graph, hasScope, projection],
+  );
+  const membership = useMemo(
+    () => computeContextMembership(visible, selectedScope),
     [visible, selectedScope],
   );
+  const scope = useMemo(
+    () => placeContextScope(membership, layout),
+    [membership, layout],
+  );
   const scopeFor = useCallback(
-    (id: string | null) => computeContextScope(full, id),
+    (id: string | null) => computeContextMembership(full, id),
     [full],
   );
-  return { scope, scopeFor };
+  return { membership, scope, scopeFor };
 }
