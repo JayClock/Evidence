@@ -9,6 +9,7 @@ import { BusinessRegressionSet } from './BusinessRegressionSet';
 
 export const StorySandboxPane = ({
   playback,
+  engineering,
   actions,
   focusRequested,
   onInteraction,
@@ -25,6 +26,7 @@ export const StorySandboxPane = ({
   onInteraction?: () => void;
   onFocused?: () => void;
   playback: StoryPlaybackController;
+  engineering?: boolean;
   aiConfigured: boolean;
   onOpenBranchEntity?: (nodeId: string) => void;
   onPlayBranch: StoryPlaybackController['selectFlow'];
@@ -118,6 +120,7 @@ export const StorySandboxPane = ({
               trigger.current?.focus();
             }}
             playback={playback}
+            engineering={engineering}
             capability={capability}
             availableForks={availableForks}
             aiConfigured={aiConfigured}

@@ -8,6 +8,10 @@ import {
 import type { Ref } from 'react';
 import { storyRoleLabel, type StoryScene } from '@evidence/model-core';
 import { ACCEPTANCE_STATUS_LABELS, Badge, cn } from '@evidence/desktop-ui-kit';
+import {
+  businessStoryRoleLabel,
+  storyStepHeading,
+} from '../../model/storyPresentation';
 import { SemanticTermChip, type RenameSemanticTerm } from './SemanticTermChip';
 
 export function PictogramSentenceRow({
@@ -22,6 +26,7 @@ export function PictogramSentenceRow({
   onToggle,
   onRename,
   editActivity,
+  engineering = false,
 }: {
   scene: StoryScene;
   open: boolean;
@@ -34,15 +39,16 @@ export function PictogramSentenceRow({
   onToggle: () => void;
   onRename?: RenameSemanticTerm;
   editActivity?: boolean;
+  engineering?: boolean;
 }) {
-  const { narrative, acceptanceStatus } = scene;
+  const { acceptanceStatus } = scene;
   const status = acceptanceStatus && ACCEPTANCE_STATUS_LABELS[acceptanceStatus];
   return (
     <div className="relative flex flex-wrap items-center min-h-[58px] gap-x-2 gap-y-1 rounded-[inherit] px-[17px] py-2 text-[13px] hover:bg-muted/50">
       <button
         ref={buttonRef}
         type="button"
-        aria-label={narrative.headline}
+        aria-label={storyStepHeading(scene, engineering)}
         data-story-step-toggle=""
         aria-expanded={open}
         aria-controls={contentId}
@@ -53,6 +59,7 @@ export function PictogramSentenceRow({
         scene={scene}
         onRename={onRename}
         editActivity={editActivity}
+        engineering={engineering}
         timeline
       />
       {blockLabel ? (
@@ -92,14 +99,22 @@ export function PictogramTerms({
   showParties = false,
   editActivity = false,
   timeline = false,
+  engineering = false,
 }: {
   scene: StoryScene;
   showParties?: boolean;
   timeline?: boolean;
   editActivity?: boolean;
+  engineering?: boolean;
   onRename?: RenameSemanticTerm;
 }) {
   const { actor, recipient, verb, workObject } = scene.activity;
+  const showRecipient =
+    recipient &&
+    (engineering ||
+      (!actor.instanceName && !recipient.instanceName) ||
+      recipient.roleId !== actor.roleId);
+  const roleCaption = engineering ? storyRoleLabel : businessStoryRoleLabel;
   const arrow = (
     <ArrowRight
       aria-hidden="true"
@@ -115,7 +130,11 @@ export function PictogramTerms({
     >
       <SemanticTermChip
         label={actor.roleLabel}
-        caption={showParties ? storyRoleLabel(actor) : undefined}
+        caption={
+          showParties || (!engineering && actor.instanceName)
+            ? roleCaption(actor)
+            : undefined
+        }
         tone="role"
         icon={timeline ? UserRound : undefined}
         sentence={timeline}
@@ -146,13 +165,17 @@ export function PictogramTerms({
         target={{ kind: 'entity', entityId: workObject.entityId }}
         onRename={onRename}
       />
-      {recipient && (
+      {showRecipient && (
         <>
           {arrow}
           {showParties && <span className="sr-only">接收方：</span>}
           <SemanticTermChip
             label={recipient.roleLabel}
-            caption={showParties ? storyRoleLabel(recipient) : undefined}
+            caption={
+              showParties || (!engineering && recipient.instanceName)
+                ? roleCaption(recipient)
+                : undefined
+            }
             tone="role"
             plain={timeline}
             sentence={timeline}

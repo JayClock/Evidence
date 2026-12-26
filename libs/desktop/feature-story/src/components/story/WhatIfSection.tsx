@@ -4,6 +4,7 @@ import { Badge, Button } from '@evidence/desktop-ui-kit';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import type { WhatIfTrigger } from '@evidence/fulfillment';
 import type { FlowStepTrace } from '@evidence/model-core';
+import { businessStoryRoleLabel } from '../../model/storyPresentation';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import type { StoryFork } from '../../state/storyForks';
 import type { WhatIfCapability } from '../../state/whatIfCapability';
@@ -128,6 +129,7 @@ function AgreedOutcomes({
 
 export function WhatIfSection({
   playback,
+  engineering = false,
   capability,
   aiConfigured,
   onDiscussWhatIf,
@@ -137,6 +139,7 @@ export function WhatIfSection({
   ...outcomes
 }: OutcomeProps & {
   playback: StoryPlaybackController;
+  engineering?: boolean;
   capability?: WhatIfCapability;
   aiConfigured: boolean;
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
@@ -201,6 +204,12 @@ export function WhatIfSection({
             const requestScene = playback.scenes.find(
               ({ stepIndex }) => stepIndex === request.sequence,
             );
+            const actor = requestScene?.activity.actor;
+            const actorLabel =
+              actor &&
+              (engineering
+                ? actor.roleLabel
+                : businessStoryRoleLabel(actor, false));
             return (
               <Button
                 key={request.ref}
@@ -212,9 +221,8 @@ export function WhatIfSection({
               >
                 {(act?.alias ?? request.instanceLabel) &&
                   `${act?.alias ?? request.instanceLabel} · `}
-                {requestScene?.activity.actor.roleLabel &&
-                  `${requestScene.activity.actor.roleLabel} · `}
-                第 {requestScene?.localStepIndex ?? request.sequence} 步 ·{' '}
+                {actorLabel && `${actorLabel} · `}第{' '}
+                {requestScene?.localStepIndex ?? request.sequence} 步 ·{' '}
                 {request.entityLabel}
               </Button>
             );

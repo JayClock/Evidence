@@ -1134,6 +1134,7 @@ export const StoryDrawer = ({
                     key={step.ref}
                     actions={actions}
                     playback={playback}
+                    engineering={engineering}
                     onInteraction={transport.stop}
                     focusRequested={focusWhatIf || localWhatIfStep === step.ref}
                     onFocused={() => {

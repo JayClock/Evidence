@@ -119,6 +119,145 @@ it.each([
   },
 );
 
+it('shows the cast and projected receipt highlights while editing the model role', async () => {
+  const { actor, recipient } = scene.activity;
+  const namedScene = {
+    ...scene,
+    activity: {
+      ...scene.activity,
+      actor: { ...actor, instanceName: '小林' },
+      recipient: { ...recipient!, instanceName: '青禾工作室' },
+    },
+    documentCard: {
+      ...scene.documentCard,
+      submittedFields: [
+        ...scene.documentCard.submittedFields,
+        {
+          name: 'scope',
+          label: '服务范围',
+          value: '上门服务',
+          origin: 'submitted',
+        },
+      ],
+      systemFields: [
+        {
+          name: 'subject',
+          label: '服务项目',
+          value: '空间布置',
+          origin: 'referenced',
+          emphasis: 'highlight',
+        },
+        {
+          name: 'charge',
+          label: '结算金额',
+          value: '¥0.00',
+          origin: 'derived',
+          isMoney: true,
+        },
+        {
+          name: 'title',
+          label: '内部备注',
+          value: '仅核对时查看',
+          origin: 'referenced',
+        },
+      ],
+    },
+  } satisfies typeof scene;
+  const namedProjection = { ...projection, scenes: [namedScene] };
+  const onRename = vi.fn(() => true);
+  const onViewConcept = vi.fn();
+  const props = { projection: namedProjection, onRename, onViewConcept };
+  const { rerender } = render(view(props));
+  const toggle = screen.getByRole('button', {
+    name: `小林（${actor.roleLabel}）${scene.activity.actionPhrase} · 接收方 青禾工作室（${recipient!.roleLabel}）`,
+  });
+  expect(toggle).toBeVisible();
+  const receipt = within(screen.getByRole('article', { name: '业务单据' }));
+  expect(receipt.getByText(`小林（${actor.roleLabel}）`)).toBeVisible();
+  expect(
+    receipt.getByText(`青禾工作室（${recipient!.roleLabel}）`),
+  ).toBeVisible();
+  expect(receipt.getByRole('heading', { name: '本次提交内容' })).toBeVisible();
+  expect(
+    receipt.getByRole('button', { name: '服务范围 上门服务' }),
+  ).toBeVisible();
+  expect(
+    receipt.getByRole('button', { name: '服务项目 空间布置' }),
+  ).toBeVisible();
+  expect(receipt.getByRole('button', { name: '结算金额 ¥0.00' })).toBeVisible();
+  expect(receipt.queryByText('仅核对时查看')).toBeNull();
+  fireEvent.click(
+    receipt.getByRole('button', {
+      name: `查词典 · 凭证示例 · ${scene.documentCard.title}`,
+    }),
+  );
+  expect(onViewConcept).toHaveBeenCalledExactlyOnceWith(
+    scene.activity.workObject.entityId,
+    undefined,
+    { flowId: projection.flowId, stepKey: scene.stepRef },
+  );
+
+  const rename = screen.getByRole('button', {
+    name: `改名 ${actor.roleLabel}`,
+  });
+  expect(rename).toHaveTextContent(`小林（${actor.roleLabel}）`);
+  fireEvent.click(rename);
+  const edit = within(
+    await screen.findByRole('dialog', { name: '修改统一语言术语' }),
+  );
+  const input = edit.getByRole('textbox', { name: '新术语' });
+  expect(input).toHaveValue(actor.roleLabel);
+  fireEvent.change(input, { target: { value: '委托方' } });
+  fireEvent.click(edit.getByRole('button', { name: '同步' }));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('dialog', { name: '修改统一语言术语' }),
+    ).toBeNull(),
+  );
+  expect(onRename).toHaveBeenCalledExactlyOnceWith(
+    { kind: 'entity', entityId: actor.roleId },
+    actor.roleLabel,
+    '委托方',
+  );
+
+  rerender(view({ ...props, engineering: true }));
+  expect(
+    screen.getByRole('button', { name: scene.narrative.headline }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: `改名 ${actor.roleLabel}` }),
+  ).toHaveTextContent(actor.roleLabel);
+  expect(screen.queryByRole('button', { name: /小林/ })).toBeNull();
+});
+
+it('shows identical cast and role names once and preserves the unnamed fallback', () => {
+  const actor = {
+    ...scene.activity.actor,
+    instanceName: scene.activity.actor.roleLabel,
+  };
+  const sceneWithSelfHandoff = {
+    ...scene,
+    activity: { ...scene.activity, actor, recipient: actor },
+  };
+  const { rerender } = render(
+    view({ projection: { ...projection, scenes: [sceneWithSelfHandoff] } }),
+  );
+  expect(
+    screen.getByRole('button', {
+      name: `${actor.roleLabel}${scene.activity.actionPhrase}`,
+    }),
+  ).toBeVisible();
+  const receipt = within(screen.getByRole('article', { name: '业务单据' }));
+  expect(receipt.getByText(actor.roleLabel, { exact: true })).toBeVisible();
+  expect(receipt.queryByText('接收方')).toBeNull();
+
+  rerender(view());
+  expect(
+    screen.getByRole('button', { name: scene.narrative.headline }),
+  ).toBeVisible();
+  expect(receipt.getByText('接收方')).toBeVisible();
+});
+
 it('opens the existing field list on each new request and focuses a valid active field', async () => {
   const onActiveFieldChange = vi.fn();
   const onQuestion = vi.fn();

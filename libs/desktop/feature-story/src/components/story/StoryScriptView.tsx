@@ -3,6 +3,7 @@ import type {
   StoryLocation,
   ViewStoryConcept,
 } from '../../model/storyLocation';
+import { storyStepHeading } from '../../model/storyPresentation';
 import type { RenameSemanticTerm } from './SemanticTermChip';
 import {
   Fragment,
@@ -475,6 +476,7 @@ export function StoryScriptView({
                     disputeCount={disputeCounts?.get(scene.stepIndex)?.length}
                     onRename={onRename}
                     editActivity={projection.source === 'authored'}
+                    engineering={engineering}
                     buttonRef={
                       activeStep === scene.stepIndex ? activeSummary : undefined
                     }
@@ -609,7 +611,7 @@ export function StoryScriptView({
           {diff.removedScenes.map((scene) => (
             <li key={storyProjectionStepKey(scene)}>
               <span className="text-destructive">已删除 · </span>
-              <del>{scene.narrative.headline}</del>
+              <del>{storyStepHeading(scene, engineering)}</del>
             </li>
           ))}
         </ul>

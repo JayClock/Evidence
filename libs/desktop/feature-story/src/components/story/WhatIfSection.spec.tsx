@@ -1,5 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { storyFlow } from '@evidence/desktop-testing/story';
+import {
+  createDesktopStoryFixture,
+  storyFlow,
+} from '@evidence/desktop-testing/story';
+import { projectStoryFacts } from '@evidence/model-core';
 import type {
   WhatIfTrigger,
   WhatIfTriggerEvaluation,
@@ -37,6 +41,16 @@ it('switches request instances, hides hypotheses until ready, and distinguishes 
     sequence: 4,
     instanceLabel: '第二幕',
   };
+  const projected = projectStoryFacts(flow, createDesktopStoryFixture())
+    .scenes[1]!;
+  const otherScene = {
+    ...projected,
+    stepIndex: other.sequence,
+    activity: {
+      ...projected.activity,
+      actor: { ...projected.activity.actor, instanceName: '青禾工作室' },
+    },
+  };
   const selectRequest = vi.fn();
   const selectTrigger = vi.fn();
   const resetSceneTrial = vi.fn();
@@ -44,7 +58,7 @@ it('switches request instances, hides hypotheses until ready, and distinguishes 
     step: request,
     isWhatIfRequest: true,
     whatIfRequests: [request, other],
-    scenes: [],
+    scenes: [otherScene],
     activeEvaluation: evaluation,
     blockedScenes: new Map(),
     modeledOutcomes: [],
@@ -67,9 +81,24 @@ it('switches request instances, hides hypotheses until ready, and distinguishes 
     screen.getByText('期限约定 · 未执行判定 · 缺少确认时点'),
   ).toBeVisible();
   expect(screen.queryByText('本流程后续步骤不受影响')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: /第二幕.*交付请求/ }));
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: /第二幕.*青禾工作室（供应方）.*交付请求/,
+    }),
+  );
   expect(selectRequest).toHaveBeenCalledExactlyOnceWith(other);
   expect(selectTrigger).not.toHaveBeenCalled();
+  view.rerender(
+    <WhatIfSection
+      {...props}
+      engineering
+      playback={playback}
+      capability={{ status: 'eligible', triggers: [trigger] }}
+    />,
+  );
+  expect(
+    screen.getByRole('button', { name: /第二幕 · 供应方 · .*交付请求/ }),
+  ).toBeVisible();
   view.rerender(
     <WhatIfSection
       {...props}

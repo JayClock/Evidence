@@ -9,6 +9,7 @@ import {
   cn,
 } from '@evidence/desktop-ui-kit';
 import { BookOpen, ChevronDown } from 'lucide-react';
+import { businessStoryRoleLabel } from '../../model/storyPresentation';
 import type {
   BusinessComparisonField,
   BusinessComparisonRow as Row,
@@ -320,6 +321,7 @@ export function VariationComparisonRow({
   onViewConcept?: (side: VariationComparisonSide, fieldName?: string) => void;
 }) {
   const { base, variant, fields } = row;
+  const roleLabel = engineering ? storyRoleLabel : businessStoryRoleLabel;
   const title =
     base?.scene.documentCard.title ?? variant?.scene.documentCard.title;
   const otherTitle = variant?.scene.documentCard.title;
@@ -466,9 +468,9 @@ export function VariationComparisonRow({
                             row.roleChanged && highlighted,
                           )}
                         >
-                          角色 · {storyRoleLabel(scene.activity.actor)}
+                          角色 · {roleLabel(scene.activity.actor)}
                           {scene.activity.recipient &&
-                            ` → ${storyRoleLabel(scene.activity.recipient)}`}
+                            ` → ${roleLabel(scene.activity.recipient)}`}
                           {scene.activity.workObject.playedRoles.length > 0 && (
                             <span>
                               {' · 凭证承担 '}
@@ -505,8 +507,8 @@ export function VariationComparisonRow({
                               )}
                             >
                               {[
-                                rightHolder && storyRoleLabel(rightHolder),
-                                obligor && storyRoleLabel(obligor),
+                                rightHolder && roleLabel(rightHolder),
+                                obligor && roleLabel(obligor),
                                 action,
                                 viaRole?.roleLabel,
                               ]

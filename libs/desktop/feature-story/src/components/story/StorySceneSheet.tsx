@@ -1,5 +1,6 @@
 import { type RenameSemanticTerm } from './SemanticTermChip';
 import { PictogramTerms } from './PictogramSentenceRow';
+import { businessStoryRoleLabel } from '../../model/storyPresentation';
 import {
   originLabel,
   ReceiptCalculation,
@@ -17,7 +18,8 @@ import {
 import { useId, type ReactNode } from 'react';
 import {
   stableTopologicalOrder,
-  summarizeStoryReceipt,
+  storyRoleLabel,
+  summarizeStoryReceiptFields,
   type DocumentCardField,
   type FlowGapSlot,
   type StoryBusinessChange,
@@ -271,7 +273,21 @@ export const StorySceneSheet = ({
     ({ internalIdentifier }) => engineering || !internalIdentifier,
   );
   const activeField = fields.find(({ name }) => name === selectedField);
-  const { primary, roles } = summarizeStoryReceipt(scene);
+  const { actor, recipient } = activity;
+  const hasNamedActor = !engineering && !!actor.instanceName;
+  const roleLabel = engineering ? storyRoleLabel : businessStoryRoleLabel;
+  const actorLabel =
+    !hasNamedActor && actor.roleLabel === actor.roleId
+      ? '经办方待明确'
+      : roleLabel(actor);
+  const recipientLabel =
+    recipient &&
+    recipient.roleId !== actor.roleId &&
+    (recipient.roleLabel !== recipient.roleId ||
+      (!engineering && recipient.instanceName))
+      ? roleLabel(recipient)
+      : undefined;
+  const { primary: rankedPrimary } = summarizeStoryReceiptFields(documentCard);
   const derived = fields.filter(
     (
       field,
@@ -292,9 +308,6 @@ export const StorySceneSheet = ({
   const calculations = stableTopologicalOrder(
     successors,
     (a, b) => a.derivation.order - b.derivation.order,
-  );
-  const intermediate = calculations.filter(
-    (field) => field !== primary && field.isMoney,
   );
   const referenceCode = engineering
     ? documentCard.referenceCode
@@ -319,18 +332,31 @@ export const StorySceneSheet = ({
   const timeText = [timing.displayDate, timing.relativeTime]
     .filter(Boolean)
     .join(' · ');
-  const detailFields = fields.filter(
-    (field) =>
-      field !== timingField &&
-      field !== primary &&
-      !intermediate.some((item) => item === field),
-  );
-  const primaryFields = detailFields.filter(
-    ({ origin }) => origin === 'submitted',
-  );
-  const otherSystemFields = detailFields.filter(
-    ({ origin }) => origin !== 'submitted',
-  );
+  const highlighted = rankedPrimary === timingField ? undefined : rankedPrimary;
+  const primary =
+    engineering || highlighted?.isMoney
+      ? highlighted
+      : (fields.find((field) => field !== timingField && field.isMoney) ??
+        highlighted);
+  const summaryFields: DocumentCardField[] = primary
+    ? calculations.filter(
+        (field) => field !== primary && field !== timingField && field.isMoney,
+      )
+    : [];
+  const primaryFields: DocumentCardField[] = [];
+  const otherSystemFields: DocumentCardField[] = [];
+  for (const field of fields) {
+    if (
+      field === primary ||
+      field === timingField ||
+      summaryFields.includes(field)
+    )
+      continue;
+    if (!engineering && (field.emphasis === 'highlight' || field.isMoney))
+      summaryFields.push(field);
+    else if (field.origin === 'submitted') primaryFields.push(field);
+    else otherSystemFields.push(field);
+  }
   const slots = scene.gapSlots ?? [];
   const acceptance =
     !compact && engineering && scene.acceptanceStatus
@@ -373,6 +399,7 @@ export const StorySceneSheet = ({
                 scene={scene}
                 onRename={onRename}
                 editActivity={editActivity}
+                engineering={engineering}
                 showParties
               />
             </h3>
@@ -453,15 +480,18 @@ export const StorySceneSheet = ({
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <dl className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
-                {roles.map(({ label, value }) => (
-                  <div
-                    key={label}
-                    className="flex flex-wrap items-baseline gap-x-1 wrap-anywhere"
-                  >
-                    <dt>{label}</dt>
-                    <dd className="font-medium text-foreground">{value}</dd>
+                <div className="flex flex-wrap items-baseline gap-x-1 wrap-anywhere">
+                  <dt>经办方</dt>
+                  <dd className="font-medium text-foreground">{actorLabel}</dd>
+                </div>
+                {recipientLabel && (
+                  <div className="flex flex-wrap items-baseline gap-x-1 wrap-anywhere">
+                    <dt>接收方</dt>
+                    <dd className="font-medium text-foreground">
+                      {recipientLabel}
+                    </dd>
                   </div>
-                ))}
+                )}
                 {activity.workObject.playedRoles.length > 0 && (
                   <div className="flex flex-wrap items-baseline gap-x-1 wrap-anywhere">
                     <dt>凭证用途</dt>
@@ -517,20 +547,22 @@ export const StorySceneSheet = ({
               )}
             </div>
           </header>
-          {primary && primary !== timingField && (
+          {(primary || summaryFields.length > 0) && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-2.5 py-2.5">
-              <ReceiptFields
-                fields={[primary]}
-                selectedField={selectedField}
-                onSelectField={onSelectField}
-                isBreach={isBreach}
-                featured
-                diff={diff}
-                engineering={engineering}
-              />
-              {intermediate.length > 0 && (
+              {primary && (
                 <ReceiptFields
-                  fields={intermediate}
+                  fields={[primary]}
+                  selectedField={selectedField}
+                  onSelectField={onSelectField}
+                  isBreach={isBreach}
+                  featured
+                  diff={diff}
+                  engineering={engineering}
+                />
+              )}
+              {summaryFields.length > 0 && (
+                <ReceiptFields
+                  fields={summaryFields}
                   selectedField={selectedField}
                   onSelectField={onSelectField}
                   isBreach={isBreach}
@@ -543,7 +575,8 @@ export const StorySceneSheet = ({
           {primaryFields.length > 0 && (
             <div className="grid content-center px-1.5 py-2.5">
               <h5 className="px-2 text-xs font-medium text-muted-foreground">
-                本次提交内容{submittedBy && `（${submittedBy}）`}
+                本次提交内容
+                {!hasNamedActor && submittedBy && `（${submittedBy}）`}
               </h5>
               <ReceiptFields
                 fields={primaryFields}
