@@ -3,6 +3,7 @@ import {
   type FlowSegmentRole,
   type FlowScenarioTrace,
   type FlowStepTrace,
+  type StoryFieldHop,
   type DomainGraph,
   type ResolvedStoryStep,
   isStoryWorkObject,
@@ -248,6 +249,7 @@ export function computeReceiptEvidencePath({
   trace,
   step,
   field,
+  trail,
 }: {
   graph: DomainGraph;
   layout: DomainGraphLayout;
@@ -255,8 +257,9 @@ export function computeReceiptEvidencePath({
   trace: FlowScenarioTrace;
   step: FlowStepTrace;
   field: string;
+  trail?: readonly StoryFieldHop[];
 }): Pick<ContextScope, 'nodeIds' | 'contextIds' | 'edgeIds'> | null {
-  if (!step.receiptFields?.[field]) return null;
+  if (!step.receiptFields?.[field] && !trail?.length) return null;
   const nodeIds = new Set<string>();
   const edgeIds = new Set<string>();
   const contextIds = new Set<string>();
@@ -275,6 +278,18 @@ export function computeReceiptEvidencePath({
       include(edge.targetRef);
     }
   };
+  // A reconciliation is an edge in the proof, not a derivation of the paid amount.
+  // Also keep fixture hops when the canvas only has the authored (pre-replay) trace.
+  if (trail?.length && !step.receiptFields?.[field]) {
+    const parents = [step.entityId];
+    for (const hop of trail) {
+      const parent = parents[hop.depth - 1];
+      if (!parent) continue;
+      include(hop.entityId);
+      paint(findRoute(hop.entityId, parent, role));
+      parents[hop.depth] = hop.entityId;
+    }
+  }
   const facts = new Map(trace.steps.map((fact) => [fact.ref, fact]));
   facts.set(step.ref, step);
   const seen = new Map<string, Set<string>>();

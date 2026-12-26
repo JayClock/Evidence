@@ -29,6 +29,7 @@ import {
   type DiagnosticIndex,
   type DocumentCardField,
   type StoryScene,
+  type StoryFieldHop,
 } from '@evidence/model-core';
 import { NODE_STRATEGY_MANIFEST } from './nodes';
 
@@ -138,6 +139,7 @@ export interface ConvertLayoutInput {
     'nodeIds' | 'contextIds' | 'edgeIds'
   > | null;
   storyScenes?: ReadonlyMap<number, Pick<StoryScene, 'activity'>>;
+  traceHop?: StoryFieldHop;
   storySummaries?: ReadonlyMap<
     number,
     NonNullable<EntityNodeData['storySummary']>
@@ -172,6 +174,7 @@ export const convertLayoutToReactFlow = ({
   activeStoryPath = null,
   storySummaries,
   storyScenes,
+  traceHop,
   hiddenLabels,
 }: ConvertLayoutInput): {
   nodes: CanvasFlowNode[];
@@ -270,7 +273,11 @@ export const convertLayoutToReactFlow = ({
       ? !!flowOverlay
       : highlightedNodeIds.has(node.nodeId);
     const highlighted = onEvidencePath ?? related;
-    const storyStep = storyStepByNode.get(node.nodeId);
+    const source = traceHop?.entityId === node.nodeId ? traceHop : undefined;
+    const storyStep =
+      source?.stepIndex !== undefined
+        ? stepsBySequence.get(source.stepIndex)
+        : storyStepByNode.get(node.nodeId);
     const summary = summaries.get(node.nodeId);
     const activity =
       storyStep && storyScenes?.get(storyStep.sequence)?.activity;
@@ -335,8 +342,15 @@ export const convertLayoutToReactFlow = ({
         storyStep: storyStep?.sequence,
         storyName: names.get(node.entity.id),
         storySigner: signer?.instanceName,
-        storySummary:
-          storyStep?.workObjectRef === node.nodeId
+        storySummary: source
+          ? [
+              {
+                name: source.fieldName,
+                label: source.fieldLabel,
+                value: source.value,
+              },
+            ]
+          : storyStep?.workObjectRef === node.nodeId
             ? storySummaries?.get(storyStep.sequence)
             : undefined,
         onEvidencePath,

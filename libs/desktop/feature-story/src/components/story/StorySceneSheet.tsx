@@ -2,6 +2,10 @@ import { type RenameSemanticTerm } from './SemanticTermChip';
 import { PictogramTerms } from './PictogramSentenceRow';
 import { businessStoryRoleLabel } from '../../model/storyPresentation';
 import {
+  StoryAmountTrace,
+  type ObserveStoryTraceHop,
+} from './StoryAmountTrace';
+import {
   originLabel,
   ReceiptCalculation,
   ReceiptSourceLabel,
@@ -14,8 +18,9 @@ import {
   CodeXml,
   FileText,
   Route,
+  Waypoints,
 } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import {
   stableTopologicalOrder,
   storyRoleLabel,
@@ -23,6 +28,7 @@ import {
   type DocumentCardField,
   type FlowGapSlot,
   type StoryBusinessChange,
+  type StoryFieldHop,
   type StoryScene,
   type StoryStepDiff,
 } from '@evidence/model-core';
@@ -43,6 +49,12 @@ import {
   cn,
 } from '@evidence/desktop-ui-kit';
 
+type AmountTraceControls = {
+  id: string;
+  field?: string;
+  toggle: (field: string, trigger: HTMLButtonElement) => void;
+};
+
 function ReceiptFields({
   fields,
   selectedField,
@@ -51,6 +63,7 @@ function ReceiptFields({
   diff,
   featured = false,
   engineering = false,
+  amountTrace,
 }: {
   fields: readonly DocumentCardField[];
   selectedField?: string;
@@ -59,6 +72,7 @@ function ReceiptFields({
   diff?: StoryStepDiff;
   featured?: boolean;
   engineering?: boolean;
+  amountTrace?: AmountTraceControls;
 }) {
   return (
     <dl
@@ -110,7 +124,13 @@ function ReceiptFields({
                 }}
               />
             </dt>
-            <dd>
+            <dd
+              className={
+                field.isMoney && amountTrace
+                  ? 'flex flex-wrap items-center gap-x-2 gap-y-1'
+                  : undefined
+              }
+            >
               {onSelectField ? (
                 <Button
                   size="xs"
@@ -124,6 +144,25 @@ function ReceiptFields({
                 </Button>
               ) : (
                 caption
+              )}
+              {field.isMoney && amountTrace && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  className="border-primary/40 bg-background font-semibold text-primary aria-expanded:bg-accent"
+                  aria-label={`追溯依据 · ${label}`}
+                  aria-expanded={amountTrace.field === name}
+                  aria-controls={
+                    amountTrace.field === name ? amountTrace.id : undefined
+                  }
+                  onClick={(event) =>
+                    amountTrace.toggle(name, event.currentTarget)
+                  }
+                >
+                  <Waypoints aria-hidden="true" data-icon="inline-start" />
+                  追溯依据
+                </Button>
               )}
             </dd>
             {featured && (
@@ -234,6 +273,11 @@ export const StorySceneSheet = ({
   diff,
   actions,
   onTrace,
+  onSelectTraceField,
+  onTraceHop,
+  traceSourceAction,
+  onTraceQuestion,
+  onTraceReview,
   onViewConcept,
   sharedModelingGaps = false,
   systemFieldsExpanded,
@@ -252,6 +296,11 @@ export const StorySceneSheet = ({
   diff?: StoryStepDiff;
   actions?: ReactNode;
   onTrace?: () => void;
+  onSelectTraceField?: (field: string) => void;
+  onTraceHop?: ObserveStoryTraceHop;
+  traceSourceAction?: (hop: StoryFieldHop) => (() => boolean) | undefined;
+  onTraceQuestion?: (field: string, hop?: StoryFieldHop) => void;
+  onTraceReview?: () => void;
   onViewConcept?: () => void;
   sharedModelingGaps?: boolean;
   onRename?: RenameSemanticTerm;
@@ -273,6 +322,37 @@ export const StorySceneSheet = ({
     ({ internalIdentifier }) => engineering || !internalIdentifier,
   );
   const activeField = fields.find(({ name }) => name === selectedField);
+  const amountTraceId = useId();
+  const [tracedField, setTracedField] = useState<string>();
+  const traceTrigger = useRef<HTMLButtonElement>(null);
+  const traceField =
+    onSelectTraceField &&
+    !engineering &&
+    selectedField === tracedField &&
+    activeField?.isMoney
+      ? activeField
+      : undefined;
+  if (tracedField !== undefined && !traceField) setTracedField(undefined);
+  const closeAmountTrace = () => {
+    traceTrigger.current?.focus();
+    setTracedField(undefined);
+  };
+  const amountTrace: AmountTraceControls | undefined =
+    onSelectTraceField && !engineering
+      ? {
+          id: amountTraceId,
+          field: traceField?.name,
+          toggle: (name, trigger) => {
+            if (tracedField === name) {
+              closeAmountTrace();
+              return;
+            }
+            traceTrigger.current = trigger;
+            onSelectTraceField(name);
+            setTracedField(name);
+          },
+        }
+      : undefined;
   const { actor, recipient } = activity;
   const hasNamedActor = !engineering && !!actor.instanceName;
   const roleLabel = engineering ? storyRoleLabel : businessStoryRoleLabel;
@@ -558,6 +638,7 @@ export const StorySceneSheet = ({
                   featured
                   diff={diff}
                   engineering={engineering}
+                  amountTrace={amountTrace}
                 />
               )}
               {summaryFields.length > 0 && (
@@ -568,9 +649,35 @@ export const StorySceneSheet = ({
                   isBreach={isBreach}
                   diff={diff}
                   engineering={engineering}
+                  amountTrace={amountTrace}
                 />
               )}
             </div>
+          )}
+          {traceField && (
+            <StoryAmountTrace
+              key={traceField.name}
+              id={amountTraceId}
+              field={traceField}
+              date={timing.rawIso ? timing.displayDate : undefined}
+              onClose={closeAmountTrace}
+              onTraceHop={onTraceHop}
+              sourceAction={
+                traceSourceAction &&
+                ((hop) => {
+                  const openSource = traceSourceAction(hop);
+                  if (!openSource) return;
+                  return () => {
+                    if (openSource()) setTracedField(undefined);
+                  };
+                })
+              }
+              onQuestion={
+                onTraceQuestion &&
+                ((hop) => onTraceQuestion(traceField.name, hop))
+              }
+              onReviewAmount={onTraceReview}
+            />
           )}
           {primaryFields.length > 0 && (
             <div className="grid content-center px-1.5 py-2.5">

@@ -20,12 +20,14 @@ import {
   storyProjectionStepKey,
   type BusinessStoryProjection,
   type FlowGapSlot,
+  type StoryFieldHop,
   type StoryProjectionDiff,
   type StoryScene,
 } from '@evidence/model-core';
 import { Button, Card, DisclosureContent, cn } from '@evidence/desktop-ui-kit';
 import type { Assumption } from '@evidence/schema';
 import { AssumptionCard } from './AssumptionCard';
+import type { ObserveStoryTraceHop } from './StoryAmountTrace';
 import { StoryFieldReview, storyReviewFieldName } from './StoryFieldReview';
 import { BusinessChangesTable, StorySceneSheet } from './StorySceneSheet';
 import { PictogramSentenceRow } from './PictogramSentenceRow';
@@ -58,6 +60,7 @@ export function StoryScriptView({
   fieldReviewRequest,
   onActiveFieldChange,
   onVisitField,
+  onTraceHop,
   onViewConcept,
   hasConceptField,
   glossaryOpen,
@@ -97,10 +100,11 @@ export function StoryScriptView({
   fieldReviewRequest?: number;
   onActiveFieldChange?: (fieldName?: string) => void;
   onVisitField?: (fieldName: string) => void;
+  onTraceHop?: ObserveStoryTraceHop;
   onViewConcept?: ViewStoryConcept;
   hasConceptField?: (entityId: string, fieldName: string) => boolean;
   glossaryOpen?: boolean;
-  onActiveStep?: (sequence: number) => void;
+  onActiveStep?: (sequence: number) => boolean | void;
   onComment?: (
     scene: StoryScene,
     fieldName?: string,
@@ -139,6 +143,7 @@ export function StoryScriptView({
   const [receiptFocus, setReceiptFocus] = useState<{
     key: string;
     field: string;
+    reveal?: true;
   }>();
   const [selected, setSelected] = useState<{
     key: string;
@@ -212,7 +217,13 @@ export function StoryScriptView({
     if (currentKey !== undefined) setCollapsed(undefined);
   }, [currentKey, fieldReviewRequest]);
   useLayoutEffect(() => {
-    if (!receiptFocus || engineering) return;
+    if (
+      !receiptFocus ||
+      engineering ||
+      expandedStep !== currentStep ||
+      receiptFocus.key !== currentKey
+    )
+      return;
     const step = Array.from(
       timeline.current?.querySelectorAll<HTMLElement>(
         '[data-story-step-key]',
@@ -227,9 +238,11 @@ export function StoryScriptView({
         element.dataset.storyField === receiptFocus.field ||
         element.dataset.storyFieldAlias === receiptFocus.field,
     );
-    (field ?? step)?.focus({ preventScroll: true });
+    const target = field ?? step;
+    if (receiptFocus.reveal) target?.scrollIntoView?.({ block: 'nearest' });
+    target?.focus({ preventScroll: true });
     setReceiptFocus(undefined);
-  }, [engineering, receiptFocus]);
+  }, [currentKey, currentStep, engineering, expandedStep, receiptFocus]);
   const scrollToActiveStep = useEffectEvent(() => {
     if (jumpStep === undefined && !location)
       activeSummary.current?.scrollIntoView?.({
@@ -243,6 +256,23 @@ export function StoryScriptView({
   useEffect(() => {
     if (activeStep !== undefined) scrollToActiveStep();
   }, [activeStep, stepFocusVersion, revealVersion]);
+  const receiptForHop = (hop?: StoryFieldHop) => {
+    if (!hop || hop.origin === 'fixture' || hop.stepIndex === undefined) return;
+    const source = scenes.find(
+      ({ stepIndex, activity }) =>
+        stepIndex === hop.stepIndex &&
+        activity.workObject.entityId === hop.entityId,
+    );
+    if (!source) return;
+    const { submittedFields, systemFields } = source.documentCard;
+    const hasField = [submittedFields, systemFields].some((fields) =>
+      fields.some(
+        ({ name, internalIdentifier }) =>
+          name === hop.fieldName && !internalIdentifier,
+      ),
+    );
+    return hasField ? source : undefined;
+  };
   const cards = (target?: StoryScene) =>
     assumptionsByScene.get(target)?.map((item) => (
       <AssumptionCard
@@ -315,13 +345,33 @@ export function StoryScriptView({
                 ({ name }) => name === selectedField,
               ))
             : undefined;
-        const selectReceiptField = (field: string) => {
+        const selectReceiptField = (field: string, receipt = scene) => {
           onInteraction?.();
-          setSelected({ key, field, nonce: location?.nonce });
+          const receiptKey = storyProjectionStepKey(receipt);
+          setSelected({ key: receiptKey, field, nonce: location?.nonce });
           if (
-            scene.documentCard.systemFields.some(({ name }) => name === field)
+            receipt.documentCard.systemFields.some(({ name }) => name === field)
           )
-            onSystemFieldsChange({ sceneKey, open: true });
+            onSystemFieldsChange({
+              sceneKey: JSON.stringify([projection.flowId, receiptKey]),
+              open: true,
+            });
+        };
+        const traceSourceAction = (hop: StoryFieldHop) => {
+          const source = receiptForHop(hop);
+          if (!source || (source !== scene && !onActiveStep)) return;
+          return () => {
+            if (source !== scene && onActiveStep?.(source.stepIndex) === false)
+              return false;
+            setCollapsed(undefined);
+            selectReceiptField(hop.fieldName, source);
+            setReceiptFocus({
+              key: storyProjectionStepKey(source),
+              field: hop.fieldName,
+              reveal: true,
+            });
+            return true;
+          };
         };
         const engineeringTrace = open && trace?.key === key ? trace : undefined;
         const selectField = (field: string) => {
@@ -536,6 +586,28 @@ export function StoryScriptView({
                             added={diff?.addedStepKeys.has(key)}
                             selectedField={selectedField}
                             onSelectField={selectField}
+                            onSelectTraceField={
+                              engineering ? undefined : selectReceiptField
+                            }
+                            onTraceHop={onTraceHop}
+                            traceSourceAction={traceSourceAction}
+                            onTraceQuestion={
+                              onQuestion &&
+                              ((field, hop) => {
+                                const source = receiptForHop(hop);
+                                onInteraction?.();
+                                if (source && hop)
+                                  onQuestion(source, hop.fieldName);
+                                else onQuestion(scene, field);
+                              })
+                            }
+                            onTraceReview={
+                              onDispute &&
+                              (() => {
+                                onInteraction?.();
+                                setRequestedFieldStep(key);
+                              })
+                            }
                             onViewConcept={viewConcept && (() => viewConcept())}
                             onTrace={
                               onOpenEngineering &&

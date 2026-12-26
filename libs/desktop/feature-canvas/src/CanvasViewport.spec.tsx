@@ -867,9 +867,11 @@ describe('CanvasViewport', () => {
     const Harness = ({
       step,
       range,
+      tracing,
     }: {
       step: number | null;
       range?: 'step';
+      tracing?: boolean;
     }) => {
       const [cameraMode, setCameraMode] = useState<'auto' | 'manual'>('auto');
       return (
@@ -878,6 +880,30 @@ describe('CanvasViewport', () => {
           document={doc}
           layout={extendedLayout}
           selection={{ kind: 'none' }}
+          receiptEvidencePath={
+            tracing
+              ? {
+                  nodeIds: new Set([first.nodeId!, last.nodeId!]),
+                  edgeIds: new Set(),
+                  contextIds: new Set(),
+                }
+              : undefined
+          }
+          traceHop={
+            tracing
+              ? {
+                  entityId: first.nodeId!,
+                  fieldName: 'price',
+                  fieldLabel: '成交价',
+                  value: '¥199.00',
+                  kind: 'reference',
+                  title: '订单',
+                  stepIndex: first.sequence,
+                  origin: 'submitted',
+                  depth: 1,
+                }
+              : undefined
+          }
           viewMode="simplified"
           companionFlowControls
           storyRange={range}
@@ -938,6 +964,11 @@ describe('CanvasViewport', () => {
     rerender(<Harness step={first.sequence} />);
     await waitFor(() => expectReceiptInView(first.nodeId!));
     const readingZoom = readCamera().zoom;
+    rerender(<Harness step={last.sequence} />);
+    await waitFor(() => expectReceiptInView(last.nodeId!));
+    rerender(<Harness step={last.sequence} tracing />);
+    await waitFor(() => expectReceiptInView(first.nodeId!));
+    expect(screen.getByText('¥199.00')).toBeVisible();
     rerender(<Harness step={last.sequence} />);
     await waitFor(() => expectReceiptInView(last.nodeId!));
     expect(readCamera().zoom).toBe(readingZoom);

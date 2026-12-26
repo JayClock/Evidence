@@ -157,6 +157,7 @@ interface StoryDrawerProps {
   fieldReviewRequest?: number;
   onActiveFieldChange?: (fieldName?: string) => void;
   onVisitField?: (fieldName: string) => void;
+  onTraceHop?: ComponentProps<typeof StoryScriptView>['onTraceHop'];
   onViewConcept?: React.ComponentProps<typeof StoryScriptView>['onViewConcept'];
   hasConceptField?: React.ComponentProps<
     typeof StoryScriptView
@@ -236,6 +237,7 @@ export const StoryDrawer = ({
   fieldReviewRequest,
   onActiveFieldChange,
   onVisitField,
+  onTraceHop,
   onViewConcept,
   hasConceptField,
   glossaryOpen,
@@ -1090,10 +1092,11 @@ export const StoryDrawer = ({
               }
               location={request}
               revealField={pendingReview?.fieldName}
-              onActiveStep={selectStep}
+              onActiveStep={(sequence) => !!selectStep(sequence)}
               fieldReviewRequest={fieldReviewRequest}
               onActiveFieldChange={onActiveFieldChange}
               onVisitField={onVisitField}
+              onTraceHop={onTraceHop}
               onViewConcept={
                 onViewConcept &&
                 ((entityId, attribute, location) => {

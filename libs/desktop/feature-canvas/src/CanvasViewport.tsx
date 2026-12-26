@@ -162,6 +162,7 @@ interface CanvasViewportProps {
   storySummaries?: ConvertLayoutInput['storySummaries'];
   storyScenes?: ConvertLayoutInput['storyScenes'];
   receiptEvidencePath?: ConvertLayoutInput['activeStoryPath'];
+  traceHop?: ConvertLayoutInput['traceHop'];
   readingRouteLabel?: string;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   /** One camera target per completed agent turn, independent of selection. */
@@ -331,6 +332,7 @@ const CanvasSurface = ({
   storySummaries,
   storyScenes,
   receiptEvidencePath,
+  traceHop,
   readingRouteLabel,
   frameRequest,
   onSelectNode,
@@ -355,6 +357,10 @@ const CanvasSurface = ({
     companionFlowControls && flowHighlight && storyRange === 'story'
       ? receiptEvidencePath
       : null;
+  const sourceHop =
+    traceHop && focusedReceiptPath?.nodeIds.has(traceHop.entityId)
+      ? traceHop
+      : undefined;
   const [detailFlowId, setDetailFlowId] = useState<string>();
   const readingStep = useMemo(
     () =>
@@ -552,6 +558,7 @@ const CanvasSurface = ({
             : null,
         storySummaries,
         storyScenes,
+        traceHop: sourceHop,
         focusNodeId,
         highlightedNodeIds: highlight.nodeIds,
         highlightedEdgeIds: highlight.edgeIds,
@@ -577,6 +584,7 @@ const CanvasSurface = ({
       focusedReceiptPath,
       storySummaries,
       storyScenes,
+      sourceHop,
       focusNodeId,
       highlight,
       scope,
@@ -835,10 +843,11 @@ const CanvasSurface = ({
   ]);
 
   const stepTarget =
-    activeFlowStep !== null &&
-    flowHighlight?.orderedSteps.find(
-      ({ sequence }) => sequence === activeFlowStep,
-    )?.nodeId;
+    sourceHop?.entityId ??
+    (activeFlowStep !== null &&
+      flowHighlight?.orderedSteps.find(
+        ({ sequence }) => sequence === activeFlowStep,
+      )?.nodeId);
   const stepBox = stepTarget
     ? layout.nodeById.get(stepTarget)?.worldBox
     : undefined;
@@ -856,6 +865,7 @@ const CanvasSurface = ({
   const followTarget = JSON.stringify([
     flowId,
     activeFlowStep,
+    sourceHop?.entityId,
     cameraMode,
     board,
   ]);
@@ -908,7 +918,7 @@ const CanvasSurface = ({
     }
     if (followCompanionStep) {
       const relatedBoxes = [];
-      for (const id of activeStoryPath?.nodeIds ?? []) {
+      for (const id of (focusedReceiptPath ?? activeStoryPath)?.nodeIds ?? []) {
         const box = layout.nodeById.get(id)?.worldBox;
         if (box && box !== stepBox) relatedBoxes.push(box);
       }

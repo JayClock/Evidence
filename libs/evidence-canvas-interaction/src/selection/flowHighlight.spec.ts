@@ -154,6 +154,46 @@ function highlight(...args: Parameters<typeof projectFlow>) {
   return result;
 }
 
+it('follows an independently recorded payment across its check and earlier pricing evidence', () => {
+  const doc = model();
+  story(doc, 'checked', ['request', 'unlinked', 'confirmation', 'bank.start']);
+  const graph = createDomainGraph(doc);
+  const layout = computeFulfillmentLayout(graph);
+  const trace = resolveStoryTraces(doc)[0]!;
+  const amount = { fieldName: 'amount', value: '¥199.00', fieldLabel: '金额' };
+  const path = computeReceiptEvidencePath({
+    graph,
+    layout,
+    trace,
+    step: trace.steps[3]!,
+    field: 'received',
+    trail: [
+      {
+        ...amount,
+        depth: 1,
+        kind: 'check',
+        title: '应付',
+        entityId: 'confirmation',
+        origin: 'referenced',
+      },
+      {
+        ...amount,
+        depth: 2,
+        kind: 'reference',
+        title: '成交',
+        entityId: 'request',
+        origin: 'submitted',
+      },
+    ],
+  });
+  expect(path?.nodeIds).toEqual(
+    new Set(['bank.start', 'confirmation', 'request']),
+  );
+  expect(path?.edgeIds).toEqual(
+    new Set(['bank.start-confirmation', 'confirmation-request']),
+  );
+});
+
 it('highlights the exact field lineage through reused cards and intermediate results', () => {
   const doc = model();
   story(doc, 'lineage', [
