@@ -141,7 +141,7 @@ async function checkSettings(page, workspace, width, height) {
       selected: true,
     })
     .waitFor();
-  assert.equal(await tabs.getByRole('tab').count(), workspace ? 5 : 3);
+  assert.equal(await tabs.getByRole('tab').count(), workspace ? 4 : 2);
   const rect = await dialog.boundingBox();
   assert.equal(rect.width, Math.min(960, width - 32));
   assert.equal(rect.height, Math.min(680, height - 32));
@@ -1119,7 +1119,7 @@ export async function checkBreakpoints(editor) {
   await editor.getByRole('button', { name: '收起流程导航' }).waitFor();
 }
 
-export async function checkQuestions(editor, context, temp) {
+export async function checkQuestions(editor, context, temp, requests) {
   const sample = await copyFixture(temp, 'commodity-rfp');
   const [page] = await Promise.all([
     context.waitForEvent('page'),
@@ -1219,16 +1219,10 @@ export async function checkQuestions(editor, context, temp) {
     .waitFor();
   assert.equal(await questions.count(), 0);
   assert.deepEqual(await lensGeometry(review), layout);
-  assert.deepEqual(
-    (await readFile(path.join(temp, 'requests.jsonl'), 'utf8'))
-      .trim()
-      .split('\n')
-      .map((row) => JSON.parse(row)),
-    [
-      { hypothetical: false, readOnly: true, prior: false },
-      { hypothetical: true, readOnly: true, prior: true },
-    ],
-  );
+  assert.deepEqual(requests, [
+    { hypothetical: false, readOnly: true, prior: false },
+    { hypothetical: true, readOnly: true, prior: true },
+  ]);
   await page.keyboard.press('Escape');
   await thread.waitFor({ state: 'hidden' });
   await Promise.all([

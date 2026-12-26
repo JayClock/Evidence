@@ -98,7 +98,6 @@ try {
     'assumption',
     'journey',
     'agent',
-    'acp',
     'mcp',
     'app-server',
   ];
@@ -169,6 +168,7 @@ try {
     process.cwd(),
   );
   for (const receipt of [
+    'Pi model turn and MCP read passed',
     'MCP bridge and model reads passed',
     'confirmation undone',
     'signing story undone and published routes protected',

@@ -18,6 +18,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
+import { startPiModel } from '../../../test-fixtures/piModel.mjs';
+import { answerQuestion } from './fixtures/questionModel.mjs';
 import {
   checkQuestions,
   checkBreakpoints,
@@ -409,6 +411,7 @@ async function checkAssumptionMotion(editor, context) {
 }
 
 let lastCompleted;
+let model;
 function checkpoint(stage) {
   lastCompleted = stage;
   console.log('Packaged smoke:', stage);
@@ -474,7 +477,38 @@ async function run() {
     buildId,
   });
   checkpoint('bundled app-server handshake and protocol mismatch passed');
+  const questions = [];
+  const probe = 'Read the packaged Pi probe workspace';
+  const probeName = 'Packaged Pi probe';
+  const probeAnswer = 'Read the workspace through MCP.';
+  const agentDir = questionsOnly
+    ? path.join(temp, 'profile', 'pi-agent')
+    : path.join(temp, 'pi-agent');
+  model = await startPiModel(agentDir, ({ prompt, toolResults, tools }) => {
+    if (!prompt.endsWith(probe)) return answerQuestion(prompt, questions);
+    if (!toolResults.length) {
+      assert(tools.includes('get_domain_model'));
+      return { tool: { name: 'get_domain_model', arguments: {} } };
+    }
+    assert.equal(JSON.parse(toolResults[0]).document.manifest.name, probeName);
+    return { text: probeAnswer };
+  });
+  const probeWorkspace = path.join(temp, 'pi-probe');
+  await mkdir(probeWorkspace);
+  const cli = (...args) =>
+    execute(exe, [cliEntry, ...args], {
+      cwd: probeWorkspace,
+      env: { ...env, ...model.env, ELECTRON_RUN_AS_NODE: '1' },
+      timeout: 30000,
+    });
+  await cli('init', '--no-github', '--name', probeName);
+  assert.equal(
+    (await cli('agent', 'exec', '--prompt', probe)).stdout.trim(),
+    probeAnswer,
+  );
+  checkpoint('Pi model turn and MCP read passed');
   if (runtimeOnly) return;
+
   await mkdir(workspace);
   await mkdir(path.join(temp, '.cursor'));
   const claude = mac
@@ -483,41 +517,9 @@ async function run() {
       ? path.join(temp, 'Claude')
       : undefined;
   if (claude) await mkdir(claude, { recursive: true });
-  await withRpc(
-    [cliEntry, 'acp', '--stdio'],
-    {
-      EVIDENCE_PI_AGENT_DIR: temp,
-      EVIDENCE_PI_HARNESS_CONFIG: JSON.stringify({
-        providerId: 'openai',
-        modelId: 'gpt-4o',
-        sessionDirectory: temp,
-      }),
-    },
-    async (request) => {
-      const info = await request('initialize', {
-        protocolVersion: 1,
-        clientCapabilities: {},
-      });
-      assert.equal(info.protocolVersion, 1);
-      assert.equal(info.agentInfo.name, 'evidence-pi');
-    },
-  );
-  console.log('Packaged Pi ACP handshake passed');
-
   // Windows expands the Documents known folder relative to our temporary USERPROFILE.
   if (platform === 'win32')
     await mkdir(path.join(temp, 'Documents'), { recursive: true });
-  // Keep the packaged registry lookup offline in the isolated user profile.
-  const agentDir = path.join(temp, 'profile', 'pi-agent');
-  await mkdir(agentDir, { recursive: true });
-  await writeFile(
-    path.join(agentDir, 'acp-registry-cache.json'),
-    JSON.stringify({
-      fetchedAt: new Date().toISOString(),
-      registryVersion: 'fixture',
-      agents: [],
-    }),
-  );
   // Playwright _electron.launch requires the Node CLI inspector fuse. Attach only to Chromium.
   const gui = launch(
     [
@@ -594,28 +596,15 @@ async function run() {
     );
     return quit();
   }
-  if (questionsOnly)
-    await dashboard.evaluate(
-      ({ command, args }) =>
-        window.evidenceAPI.aiConfig.selectAgent({
-          agentId: 'custom',
-          profile: {
-            name: '本地追问验证',
-            command,
-            args,
-            supportsMcpPassthrough: true,
-          },
-        }),
-      {
-        command: process.execPath,
-        args: [
-          fileURLToPath(
-            new URL('./fixtures/question-agent.mjs', import.meta.url),
-          ),
-          path.join(temp, 'requests.jsonl'),
-        ],
-      },
+  if (questionsOnly) {
+    const { providerId, modelId } = model.config;
+    const status = await dashboard.evaluate(
+      (selection) => window.evidenceAPI.aiConfig.selectModel(selection),
+      { providerId, modelId },
     );
+    assert.equal(status.activeProviderId, providerId, status.error);
+    assert.equal(status.activeModelId, modelId, status.error);
+  }
   if (motionOnly) await checkDraft(dashboard, context);
   const document = await dashboard.evaluate(async (targetPath) => {
     const api = window.evidenceAPI.projects;
@@ -822,7 +811,7 @@ async function run() {
   );
 
   if (motionOnly || questionsOnly) {
-    if (questionsOnly) await checkQuestions(editor, context, temp);
+    if (questionsOnly) await checkQuestions(editor, context, temp, questions);
     else {
       try {
         await checkMotion(editor);
@@ -1346,5 +1335,6 @@ try {
     if (child.exitCode === null && child.signalCode === null)
       child.kill('SIGKILL');
   await Promise.allSettled(children.values());
+  await model?.close();
   await rm(temp, { recursive: true, force: true, maxRetries: 3 });
 }

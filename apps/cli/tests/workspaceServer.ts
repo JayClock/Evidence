@@ -7,18 +7,15 @@ import {
   type RuntimeEvent,
 } from '@evidence/runtime/rpc';
 export const cli = resolve(import.meta.dirname, '../dist/cli.js');
-export function start(
-  drafts?: string,
-  provider?: string,
-  env?: NodeJS.ProcessEnv,
-) {
+export function start(drafts?: string, env?: NodeJS.ProcessEnv) {
   const child = spawn(process.execPath, [cli, 'app-server', '--stdio'], {
     timeout: 90000,
     env: {
       ...process.env,
+      EVIDENCE_PI_AGENT_DIR: undefined,
+      EVIDENCE_PI_HARNESS_CONFIG: undefined,
       ...env,
       EVIDENCE_DRAFTS_DIR: drafts,
-      EVIDENCE_ACP_EXECUTABLE: provider,
       FORCE_COLOR: undefined,
     },
   });

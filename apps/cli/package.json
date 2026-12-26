@@ -70,7 +70,8 @@
         ],
         "inputs": [
           "...",
-          "modelCoreFixtures"
+          "modelCoreFixtures",
+          "{workspaceRoot}/test-fixtures/**/*"
         ],
         "cache": false
       },

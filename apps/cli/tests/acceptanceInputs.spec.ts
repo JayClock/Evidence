@@ -50,7 +50,7 @@ it('rejects stale exports offline and executes the saved rule once over CLI and 
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const target = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
-  const { call, terminal, close, events } = start(undefined, undefined, env);
+  const { call, terminal, close, events } = start(undefined, env);
   try {
     await call('initialize', { version: VERSION });
     const { sessionId } = await call('workspace.open', { root });

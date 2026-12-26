@@ -22,8 +22,7 @@
       "entry": [
         "scripts/*.mjs",
         "tests/offline-documentation.mjs",
-        "tests/parity/*.mjs",
-        "tests/fixtures/review-agent.mjs"
+        "tests/parity/*.mjs"
       ],
       "project": [
         "src/**/*.{ts,tsx,css}!",

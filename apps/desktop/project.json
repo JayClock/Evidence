@@ -99,6 +99,7 @@
         "default",
         "^production",
         "{workspaceRoot}/vitest.shared.mjs",
+        "{workspaceRoot}/test-fixtures/**/*",
         "{workspaceRoot}/libs/desktop/testing/vitest.setup.ts",
         "{workspaceRoot}/libs/evidence-canvas-interaction/tests/setupRouting.ts",
         "{workspaceRoot}/libs/evidence-model-core/tests/fixtures/**/*"
