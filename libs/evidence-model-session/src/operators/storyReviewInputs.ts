@@ -1,4 +1,8 @@
-import { DomainIdSchema, DisputeFieldTargetSchema } from '@evidence/schema';
+import {
+  AssumptionSchema,
+  DisputeFieldTargetSchema,
+  DomainIdSchema,
+} from '@evidence/schema';
 import { z } from 'zod';
 
 export const AssumptionResolutionSchema = z.discriminatedUnion('action', [
@@ -14,7 +18,7 @@ export const AssumptionResolutionSchema = z.discriminatedUnion('action', [
   z.strictObject({
     id: DomainIdSchema,
     action: z.literal('override'),
-    choice: text,
+    choice: AssumptionSchema.shape.currentChoice,
   }),
 ]);
 export type AssumptionResolution = z.infer<typeof AssumptionResolutionSchema>;
