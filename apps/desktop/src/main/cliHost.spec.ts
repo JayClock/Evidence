@@ -60,6 +60,58 @@ it('creates a project from a new starter in the offline CLI host', async () => {
   }
 });
 
+it('requests subscription grants over the private host channel and fails closed after logout', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'subscription-host-'));
+  const resolveSubscription = vi.fn(
+    async (_providerId: string): Promise<never> => {
+      throw Error('private provider response');
+    },
+  );
+  const onEvent = vi.fn();
+  const host = await launchCli({
+    directory,
+    executable,
+    drafts: root,
+    onEvent,
+    resolveLaunchSpec: async (sessionDirectory) => ({
+      agentDir: root,
+      sessionDirectory,
+      providerId: 'openai',
+      modelId: 'gpt-4o-mini',
+      subscription: true,
+    }),
+    resolveSubscription,
+  });
+  try {
+    const { sessionId } = await host.call('workspace.create', {
+      root,
+      name: '订阅测试',
+    });
+    await host.call('agent.start', {
+      sessionId,
+      operationId: 'start',
+      taskId: 'expired',
+      expectedRevision: 0,
+      prompt: '检查模型',
+    });
+    await vi.waitFor(
+      () =>
+        expect(onEvent).toHaveBeenCalledWith(
+          expect.objectContaining({ taskId: 'expired', type: 'failed' }),
+        ),
+      { timeout: 5000 },
+    );
+    expect(resolveSubscription).toHaveBeenCalledWith('openai');
+    expect(JSON.stringify(onEvent.mock.calls)).not.toContain(
+      'private provider response',
+    );
+    await host.call('workspace.close', { sessionId });
+  } finally {
+    await host.shutdown();
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 10000);
+
 it('rejects a different host build before opening a workspace', async () => {
   const drafts = mkdtempSync(path.join(tmpdir(), 'host handshake '));
   try {

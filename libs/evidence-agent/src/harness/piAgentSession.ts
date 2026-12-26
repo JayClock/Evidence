@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { CredentialStore, OAuthCredential } from '@earendil-works/pi-ai';
 import { lstat, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -42,7 +43,47 @@ export interface BuiltinPiLaunchConfig {
   thinkingLevel?: Parameters<SettingsManager['setDefaultThinkingLevel']>[0];
   /** Provider credential kept in memory; not written into Pi settings or child environments. */
   apiKey?: string;
+  subscription?: true;
+  /** Bound only inside the desktop CLI host; never serialized over workspace RPC. */
+  resolveSubscription?: () => Promise<{
+    access: string;
+    expires: number;
+    availableModelIds?: string[];
+  }>;
   sessionDirectory: string;
+}
+
+// The desktop owns rotation. Resolve each request against its current grant so
+// logout and account changes also invalidate long-running Pi sessions.
+function subscriptionStore({
+  providerId,
+  resolveSubscription,
+}: BuiltinPiLaunchConfig): CredentialStore {
+  if (!resolveSubscription) throw Error('订阅授权不可用，请重新登录。');
+  const read: CredentialStore['read'] = async (id, options) => {
+    if (id !== providerId) return undefined;
+    options?.signal?.throwIfAborted();
+    const { access, expires, availableModelIds } = await resolveSubscription();
+    if (!access || !(expires > Date.now()))
+      throw Error('订阅授权已失效，请重新登录。');
+    return {
+      type: 'oauth',
+      access,
+      expires,
+      refresh: '',
+      availableModelIds,
+    } satisfies OAuthCredential;
+  };
+  return {
+    read,
+    list: async () => [{ providerId, type: 'oauth' }],
+    // Pi requests modify for a token inside its renewal window. Re-read from
+    // the sole owner rather than attempting a second refresh in this process.
+    modify: (id, _fn, options) => read(id, options),
+    async delete() {
+      throw Error('请在 AI 模型服务中退出订阅。');
+    },
+  };
 }
 
 export interface PiAgentSessionOptions {
@@ -172,10 +213,16 @@ function createSession(
       );
     const modelRuntime =
       providedModelRuntime ??
-      (await createIsolatedPiModelRuntime(
-        agentDir,
-        apiKey ? { [providerId]: apiKey } : {},
-      ));
+      (config.subscription
+        ? await createIsolatedPiModelRuntime(
+            undefined,
+            {},
+            subscriptionStore(config),
+          )
+        : await createIsolatedPiModelRuntime(
+            agentDir,
+            apiKey ? { [providerId]: apiKey } : {},
+          ));
     signal.throwIfAborted();
     const model = modelRuntime
       .getAvailableSnapshot()
@@ -287,6 +334,13 @@ function createSession(
     const done = open(signal)
       .catch((error: unknown) => {
         if (controller.signal.aborted) throw error;
+        if (
+          config.subscription &&
+          error instanceof Error &&
+          /credential|oauth|订阅授权/i.test(error.message)
+        ) {
+          throw new Error(subscriptionAuthFailure);
+        }
         throw new Error('无法启动 Pi 会话，请检查 AI 设置与 MCP 配置。');
       })
       .finally(() => {
@@ -524,7 +578,7 @@ function createSession(
           } catch (error) {
             if (signal.aborted) return { stopReason: 'cancelled' };
             if (budgetError) throw budgetError;
-            throw new Error(modelFailureMessage(error));
+            throw new Error(modelFailureMessage(error, config.subscription));
           } finally {
             session.agent.streamFunction = stream;
             unsubscribe();
@@ -657,7 +711,10 @@ const errorCodeOf = (error: unknown) => {
     : undefined;
 };
 
-function modelFailureMessage(error: unknown) {
+const subscriptionAuthFailure =
+  '订阅授权不可用，请在 AI 模型服务中重新登录或手动切换认证方式。';
+
+function modelFailureMessage(error: unknown, subscription = false) {
   const message =
     typeof error === 'string'
       ? error
@@ -665,6 +722,22 @@ function modelFailureMessage(error: unknown) {
         ? error.message
         : '';
   const code = errorCodeOf(error);
+  if (subscription) {
+    if (
+      /\b(?:429|insufficient_quota|rate_limit_error|rate_limit_exceeded)\b|usage limit|quota exceeded/iu.test(
+        `${code} ${message}`,
+      )
+    ) {
+      return '订阅额度或请求频率受限，请稍后重试或手动切换认证方式。';
+    }
+    if (
+      /\b(?:401|403)\b|credential|oauth|unauthorized|authentication|订阅授权/iu.test(
+        `${code} ${message}`,
+      )
+    ) {
+      return subscriptionAuthFailure;
+    }
+  }
   if (
     code === '529' ||
     /\b(?:overloaded_error|model (?:is )?overloaded|529)\b/iu.test(message)

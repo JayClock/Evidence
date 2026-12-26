@@ -4,6 +4,7 @@ import {
   EditorError,
 } from '@evidence/runtime';
 import { agentPorts } from './commands/agent.js';
+import type { BuiltinPiLaunchConfig } from '@evidence/agent';
 import { randomUUID } from 'node:crypto';
 import type { Readable, Writable } from 'node:stream';
 import {
@@ -179,8 +180,20 @@ export async function serve(
     });
   }
   if (automated)
-    agent.resolveLaunchSpec = (directory) =>
-      privateRequest({ directory }, 'AI_NOT_CONFIGURED');
+    agent.resolveLaunchSpec = async (directory) => {
+      const config = await privateRequest<BuiltinPiLaunchConfig>(
+        { directory },
+        'AI_NOT_CONFIGURED',
+      );
+      if (config.subscription) {
+        config.resolveSubscription = () =>
+          privateRequest(
+            { subscriptionProvider: config.providerId },
+            '订阅授权不可用，请在 AI 模型服务中重新登录。',
+          );
+      }
+      return config;
+    };
   const host = createRuntimeHost(
     (message) => {
       if (!lifetime.signal.aborted)

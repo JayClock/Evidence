@@ -50,6 +50,78 @@ type ExportedSpan = {
   }[];
 };
 
+it('refreshes the private subscription grant per turn and never routes it through custom endpoints or an ambient key', async () => {
+  const directory = await mkdtemp(
+    path.join(tmpdir(), 'evidence-pi-subscription-'),
+  );
+  let access = 'grant-one';
+  let failure = '';
+  const requests: { url: string; authorization: string | null }[] = [];
+  vi.stubEnv('KIMI_API_KEY', 'ambient-key');
+  vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+    const request = new Request(...args);
+    if (failure)
+      return new Response(JSON.stringify({ error: { message: failure } }), {
+        status: 400,
+        headers: { 'content-type': 'application/json' },
+      });
+    requests.push({
+      url: request.url,
+      authorization: request.headers.get('authorization'),
+    });
+    const body = `data: ${JSON.stringify({ id: 'reply', model: 'k3', choices: [{ index: 0, delta: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`;
+    return new Response(body, {
+      headers: { 'content-type': 'text/event-stream' },
+    });
+  });
+  const session = createPiAgentSession({
+    cwd: directory,
+    config: {
+      providerId: 'kimi-coding',
+      modelId: 'k3',
+      sessionDirectory: path.join(directory, 'sessions'),
+      agentDir: directory,
+      subscription: true,
+      resolveSubscription: async () => {
+        if (!access) throw Error('已退出订阅');
+        return { access, expires: Date.now() + 3600000 };
+      },
+    },
+    mcpServers: [],
+    instructions: [],
+  });
+  try {
+    await writeFile(
+      path.join(directory, 'models.json'),
+      JSON.stringify({
+        providers: { 'kimi-coding': { baseUrl: 'https://other.invalid' } },
+      }),
+    );
+    await session.start();
+    await session.prompt('first');
+    access = 'grant-two';
+    await session.prompt('second');
+    failure = 'insufficient_quota';
+    await expect(session.prompt('quota')).rejects.toThrow('订阅额度');
+    failure = 'unauthorized';
+    await expect(session.prompt('expired')).rejects.toThrow('重新登录');
+    failure = '';
+    access = '';
+    await expect(session.prompt('after logout')).rejects.toThrow('重新登录');
+    expect(requests).toEqual(
+      ['grant-one', 'grant-two'].map((value) => ({
+        url: 'https://api.kimi.com/coding/v1/chat/completions',
+        authorization: `Bearer ${value}`,
+      })),
+    );
+  } finally {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    await session.dispose();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 it('exports Langfuse observations for MCP, cancellation and a disconnected model stream', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'evidence-pi-'));
   const log = path.join(directory, 'calls');

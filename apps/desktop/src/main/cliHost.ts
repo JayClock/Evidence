@@ -22,6 +22,9 @@ export interface CliOptions {
   drafts: string;
   resolveProfiles?: (origins: string[], roles: string[]) => Promise<string>;
   resolveLaunchSpec?: (directory: string) => Promise<BuiltinPiLaunchConfig>;
+  resolveSubscription?: (
+    providerId: string,
+  ) => ReturnType<NonNullable<BuiltinPiLaunchConfig['resolveSubscription']>>;
   environmentReady?: Promise<void>;
   onEvent?: (event: RuntimeEvent) => void;
   onExit?: (closed: Promise<void>) => void;
@@ -96,7 +99,8 @@ export async function launchCli(options: CliOptions) {
   const { stdin: input, stdout: output } = child;
   child.on('message', (value: unknown) => {
     if (!value || typeof value !== 'object') return;
-    const { id, directory, origins, roles } = value as {
+    const { id, directory, origins, roles, subscriptionProvider } = value as {
+      subscriptionProvider?: string;
       id: string;
       directory?: string;
       origins?: string[];
@@ -106,6 +110,12 @@ export async function launchCli(options: CliOptions) {
     const reply = (selection?: unknown) => {
       if (child.connected) child.send({ id, selection }, () => undefined);
     };
+    if (typeof subscriptionProvider === 'string') {
+      void Promise.resolve()
+        .then(() => options.resolveSubscription?.(subscriptionProvider))
+        .then(reply, () => reply());
+      return;
+    }
     if (Array.isArray(origins) && Array.isArray(roles)) {
       void Promise.resolve()
         .then(() => options.resolveProfiles?.(origins, roles) ?? '')
