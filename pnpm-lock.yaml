@@ -808,9 +808,6 @@ importers:
       electron:
         specifier: ^38.4.0
         version: 38.8.6(supports-color@10.2.2)
-      ky:
-        specifier: ^2.2.0
-        version: 2.2.0
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
@@ -1078,9 +1075,6 @@ importers:
 
   libs/evidence-agent:
     dependencies:
-      '@agentclientprotocol/sdk':
-        specifier: 2.12.0
-        version: 2.12.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
       '@earendil-works/pi-ai':
         specifier: 1.5.2
         version: 1.5.2(@aws-sdk/credential-provider-node@3.972.100)(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.5)(supports-color@10.2.2)(undici@8.14.0)(ws@8.22.2)(zod@4.6.7)
@@ -1297,9 +1291,6 @@ importers:
 
   libs/evidence-evals:
     dependencies:
-      '@agentclientprotocol/sdk':
-        specifier: 2.12.0
-        version: 2.12.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
       '@earendil-works/pi-ai':
         specifier: 1.5.2
         version: 1.5.2(@aws-sdk/credential-provider-node@3.972.100)(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.5)(supports-color@10.2.2)(undici@7.30.3)(ws@8.23.1)(zod@4.6.7)
@@ -1631,15 +1622,6 @@ packages:
 
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
-
-  '@agentclientprotocol/sdk@2.12.0':
-    resolution: {integrity: sha512-nSkamfY4Lw9/AVBU5G5V9p82ScXhANDMBybQwcPH/9+euUtZm04/VFUMaLj4gLFEXxQEy+QP1VQiKgSRbYVIPg==}
-    peerDependencies:
-      '@modelcontextprotocol/server': ^2.4.0
-      zod: ^3.25.76 || ^4.0.0
-    peerDependenciesMeta:
-      '@modelcontextprotocol/server':
-        optional: true
 
   '@ai-sdk/gateway@3.0.247':
     resolution: {integrity: sha512-hS0DCTTvYuhvmSQeFAX5dFUnAEog6ySblJEk3LilXPih1AsUfSgAc4Jd22NBW1HssUfzchXmW7kNgj31pUjxDg==}
@@ -9804,10 +9786,6 @@ packages:
   kuler@2.0.0:
     resolution: {integrity: sha512-Xq9nH7KlWZmXAtodXDDRE7vs6DU1gTU8zYDHDiWLSip45Egwq3plLHzPn27NgvzL2r1LMPC1vdqh98sQxtqj4A==}
 
-  ky@2.2.0:
-    resolution: {integrity: sha512-4+B63kyZt+Y8snQiUGydK1vgY9xYQJZEh9K/nIAIEts+gYJzy1EiAw3BbK8xpWRuWUpN70SNCMjqRGTm75xxIA==}
-    engines: {node: '>=22'}
-
   language-subtag-registry@0.3.23:
     resolution: {integrity: sha512-0K65Lea881pHotoGEa5gDlMxt3pctLi2RplBb7Ezh4rRdLEOtgi7n4EwK9lamnUCkKBqaeKRVebTq6BAxSkpXQ==}
 
@@ -13179,12 +13157,6 @@ snapshots:
   '@acemir/cssom@0.9.32': {}
 
   '@adobe/css-tools@4.5.0': {}
-
-  '@agentclientprotocol/sdk@2.12.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)':
-    dependencies:
-      zod: 4.6.7
-    optionalDependencies:
-      '@modelcontextprotocol/server': 2.4.0
 
   '@ai-sdk/gateway@3.0.247(zod@4.6.7)':
     dependencies:
@@ -22760,8 +22732,6 @@ snapshots:
       - '@clack/prompts'
 
   kuler@2.0.0: {}
-
-  ky@2.2.0: {}
 
   language-subtag-registry@0.3.23: {}
 
