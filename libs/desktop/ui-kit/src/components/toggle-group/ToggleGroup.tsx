@@ -27,7 +27,7 @@ export function ToggleGroup({
     <Primitive.Root
       data-segmented={position || undefined}
       className={cn(
-        'w-fit shrink-0 items-center rounded-md bg-muted p-0.5',
+        'w-fit shrink-0 items-center rounded-control bg-muted p-0.5',
         position ? cn('group/segments', segmentedTrack) : 'inline-flex gap-0.5',
         className,
       )}

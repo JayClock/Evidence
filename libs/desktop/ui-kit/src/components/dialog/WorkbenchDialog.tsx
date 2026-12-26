@@ -15,7 +15,7 @@ const widths = {
   md: 'max-w-[580px]',
   lg: 'max-w-[620px]',
   settings:
-    'h-(--spacing-settings-modal-height) max-w-(--spacing-settings-modal-width) gap-0 overflow-hidden rounded-xl p-0',
+    'h-(--spacing-settings-modal-height) max-w-(--spacing-settings-modal-width) gap-0 overflow-hidden p-0',
 };
 
 /** Workbench.pen form dialogs share chrome without changing other overlays. */

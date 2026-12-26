@@ -47,7 +47,7 @@ export const DialogContent = ({
           ? 'fixed inset-0 z-50 bg-surface outline-none'
           : [
               'fixed top-1/2 left-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2',
-              'rounded-lg border border-border bg-surface shadow-overlay',
+              'rounded-dialog border border-border bg-surface shadow-overlay',
             ],
         className,
       )}
@@ -57,7 +57,7 @@ export const DialogContent = ({
       {showClose ? (
         <DialogPrimitive.Close
           aria-label="关闭"
-          className="absolute top-2.5 right-2.5 rounded p-1 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute top-2.5 right-2.5 grid size-control-xs place-items-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="size-3.5" />
         </DialogPrimitive.Close>

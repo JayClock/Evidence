@@ -87,8 +87,10 @@
   --spacing-control-xs: 24px;
   --spacing-control-gap: 6px;
   --spacing-card: 12px;
+  --spacing-story-stage-width: 777px;
   --radius-control: 6px;
   --radius-card: 8px;
+  --radius-dialog: 12px;
   --spacing-topbar-height: 56px;
   --spacing-dashboard-navbar-height: 56px;
   --spacing-dashboard-footer-height: 32px;
@@ -97,6 +99,7 @@
   --spacing-delivery-sheet-max-width: 1180px;
   --spacing-chain-debug-sheet-width: 760px;
   --spacing-ledger-dialog-max-width: 1120px;
+  --spacing-ledger-dialog-max-height: 720px;
 
   --color-background: #f8fafc;
   --color-surface: #ffffff;
@@ -141,6 +144,9 @@
   --color-domain-context-subtle: theme(categoryVisuals.context.tint);
   --color-domain-context-border: theme(categoryVisuals.context.stroke);
   --color-domain-evidence: theme(categoryVisuals.evidence.text);
+  --color-domain-evidence-business: theme(
+    categoryVisuals.evidence.businessFill
+  );
   --color-domain-evidence-subtle: theme(categoryVisuals.evidence.tint);
   --color-domain-evidence-border: theme(categoryVisuals.evidence.stroke);
   --color-domain-participant: theme(categoryVisuals.participant.text);

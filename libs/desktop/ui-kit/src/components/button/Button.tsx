@@ -18,7 +18,7 @@ export const controlVariants = cva(
     'select-none transition-[background-color,border-color,color,scale] duration-(--duration-state) ease-(--ease-state) outline-none',
     'focus-visible:ring-2 focus-visible:ring-ring',
     'disabled:pointer-events-none disabled:opacity-40',
-    '[&_svg]:shrink-0',
+    "[&_svg]:shrink-0 [&>svg.lucide[width='24']:not([class*='size-'])]:size-3.5",
   ],
   {
     variants: {

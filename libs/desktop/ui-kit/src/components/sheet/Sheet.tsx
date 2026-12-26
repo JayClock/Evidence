@@ -38,7 +38,7 @@ const sheetVariants = cva(
         bottom: 'inset-x-0 bottom-0 max-h-[80vh] w-full border-t',
         top: 'inset-x-0 top-0 max-h-[80vh] w-full border-b',
         center:
-          'top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border',
+          'top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-dialog border',
       },
     },
     defaultVariants: { side: 'right' },

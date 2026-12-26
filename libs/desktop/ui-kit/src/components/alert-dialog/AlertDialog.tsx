@@ -22,7 +22,7 @@ export function AlertDialogContent({
       <Primitive.Content
         data-surface-motion="dialog"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 w-[min(24rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-popover shadow-overlay outline-none',
+          'fixed top-1/2 left-1/2 z-50 w-[min(24rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-dialog border border-border bg-popover shadow-overlay outline-none',
           className,
         )}
         {...props}

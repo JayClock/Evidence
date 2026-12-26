@@ -85,7 +85,7 @@ export const CommandDialog = ({
           }
         }}
         className={cn(
-          'top-[15%] w-[calc(100%-2rem)] max-w-[500px] translate-y-0 overflow-hidden rounded-xl p-0',
+          'top-[15%] w-[calc(100%-2rem)] max-w-[500px] translate-y-0 overflow-hidden p-0',
           'border-border shadow-overlay',
           className,
         )}

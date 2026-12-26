@@ -2137,7 +2137,7 @@ ${intent.prompt}`,
               <DialogContent
                 showClose={false}
                 aria-describedby={undefined}
-                className="flex h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[940px] flex-col overflow-hidden rounded-xl sm:h-[calc(100dvh-68px)]"
+                className="flex h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[940px] flex-col overflow-hidden sm:h-[calc(100dvh-68px)]"
                 data-workbench-comparison=""
                 onCloseAutoFocus={(event) =>
                   surfaces.restoreSurfaceFocus(event, 'comparison')
