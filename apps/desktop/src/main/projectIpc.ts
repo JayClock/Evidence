@@ -9,7 +9,10 @@ import {
   type WebContents,
 } from 'electron';
 
-import { EVIDENCE_IPC_CHANNELS } from '@evidence/desktop-contracts/ipc';
+import {
+  EVIDENCE_IPC_CHANNELS,
+  getProjectExampleUrl,
+} from '@evidence/desktop-contracts/ipc';
 import { listEditorWindows } from './windows';
 import type { WorkspaceWindows } from './workspaceWindows';
 import type {
@@ -291,6 +294,31 @@ export function registerProjectIpc({
       } as const;
     }
   });
+
+  ipcMain.handle(
+    EVIDENCE_IPC_CHANNELS.openExample,
+    async ({ sender, senderFrame }, archetypeId: unknown) => {
+      if (
+        sender.isDestroyed() ||
+        !isDashboard(sender) ||
+        !senderFrame ||
+        senderFrame !== sender.mainFrame ||
+        senderFrame.url !==
+          new URL(
+            '#/dashboard',
+            MAIN_WINDOW_VITE_DEV_SERVER_URL || 'evidence://app/index.html',
+          ).href
+      ) {
+        throw new Error('仅可从工作台打开参考案例。');
+      }
+      const url =
+        typeof archetypeId === 'string'
+          ? getProjectExampleUrl(archetypeId)
+          : undefined;
+      if (!url) throw new Error('没有可打开的参考案例。');
+      await shell.openExternal(url);
+    },
+  );
 
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.open,

@@ -1,9 +1,10 @@
 import { caseChecks } from '../graders/caseChecks.js';
 import { readFileSync } from 'node:fs';
-import ts from 'typescript';
 import { parse } from 'yaml';
 import { expect, it } from 'vitest';
 import { EVIDENCE_PROMPT_SECTIONS } from '@evidence/agent';
+import { businessPresets, matchBusinessPatterns } from '@evidence/model-core';
+import generateHomepageCases from '../../promptfoo/homepageCases.mjs';
 
 function yaml(file: string) {
   return parse(
@@ -13,62 +14,44 @@ function yaml(file: string) {
     ),
   );
 }
-it('keeps all six homepage case materials identical to the desktop presets', () => {
-  const source = ts.createSourceFile(
-    'presets.ts',
-    readFileSync(
-      new URL(
-        '../../../../apps/desktop/src/renderer/components/dashboard/presets.ts',
-        import.meta.url,
-      ),
-      'utf8',
-    ),
-    ts.ScriptTarget.Latest,
-    true,
+it('keeps all six homepage cases aligned with the catalog and matcher', async () => {
+  const expected = [
+    ['HP01', 'saas_purchase', ['request-quote', 'conditional-refund']],
+    ['HP02', 'design_outsourcing', ['request-quote', 'staged-delivery']],
+    ['HP03', 'coaching_booking', []],
+    ['HP04', 'batch_delivery', ['itemized-delivery']],
+    ['HP05', 'monthly_settlement', ['periodic-billing']],
+    [
+      'HP06',
+      'escrow_payment',
+      ['third-party-verification', 'conditional-refund'],
+    ],
+  ] as const;
+  const cases = await generateHomepageCases();
+  expect(businessPresets.map(({ id }) => id)).toEqual(
+    expected.map(([, presetId]) => presetId),
   );
-  const presets = source.statements
-    .filter(ts.isVariableStatement)
-    .flatMap(({ declarationList }) => [...declarationList.declarations])
-    .find(
-      ({ name }) => ts.isIdentifier(name) && name.text === 'INGESTION_PRESETS',
-    )?.initializer;
-  if (!presets || !ts.isArrayLiteralExpression(presets))
-    throw new Error('Missing INGESTION_PRESETS array');
-  const textOf = (item: ts.Expression, key: string) => {
-    if (!ts.isObjectLiteralExpression(item))
-      throw new Error('Expected a desktop preset object');
-    const value = item.properties
-      .filter(ts.isPropertyAssignment)
-      .find(
-        ({ name }) => ts.isIdentifier(name) && name.text === key,
-      )?.initializer;
-    if (!value || !ts.isStringLiteralLike(value))
-      throw new Error(`Missing preset literal: ${key}`);
-    return value.text;
-  };
-  const cases = yaml('cases/homepage-presets') as {
-    description: string;
-    metadata: { presetId: string };
-    vars: { material: string };
-  }[];
-  expect(cases).toHaveLength(6);
-  expect(
-    cases.map(({ description, metadata, vars }) => [
-      description,
-      metadata.presetId,
-      vars.material,
-    ]),
-  ).toEqual(
-    presets.elements.map((item, i) => [
-      `HP0${i + 1} ${textOf(item, 'label')}`,
-      textOf(item, 'id'),
-      textOf(item, 'content'),
-    ]),
-  );
+  expect(cases).toHaveLength(expected.length);
+  for (const [index, [caseId, presetId, patternIds]] of expected.entries()) {
+    const item = cases[index]!;
+    const preset = businessPresets[index]!;
+    expect(item.description).toBe(`${caseId} ${preset.label}`);
+    expect(item.metadata.presetId).toBe(presetId);
+    expect(item.vars.material).toBe(preset.content);
+    expect(preset.patternIds.toSorted()).toEqual(patternIds.toSorted());
+    const { matches, patterns } = matchBusinessPatterns(item.vars.material);
+    expect(patterns.map(({ patternId }) => patternId).sort()).toEqual(
+      patternIds.toSorted(),
+    );
+    if (preset.archetypeId)
+      expect(matches.map(({ archetypeId }) => archetypeId)).toContain(
+        preset.archetypeId,
+      );
+  }
 });
 
-it('keeps HP01 performance targets out of single-run correctness checks', () => {
-  const [purchase] = yaml('cases/homepage-presets');
+it('keeps HP01 performance targets out of single-run correctness checks', async () => {
+  const [purchase] = await generateHomepageCases();
   expect(purchase.description).toMatch(/^HP01 /);
   const checks = caseChecks.parse(purchase.vars.checks);
   expect(checks).toMatchObject({
@@ -128,7 +111,7 @@ it('compares every removable section on three trials of every regression case', 
       expect.arrayContaining(yaml('regression').tests),
     );
 });
-it('checks calibration and independent holdout IDs, polarity and production inputs', () => {
+it('checks calibration and independent holdout IDs, polarity and production inputs', async () => {
   type Case = {
     description: string;
     vars: {
@@ -139,14 +122,16 @@ it('checks calibration and independent holdout IDs, polarity and production inpu
     };
     metadata?: { expectedJudgeVerdict: string };
   };
-  const production = new Map<string, Case>();
-  for (const file of [
-    'storming',
-    'second-example-variation',
-    'homepage-presets',
+  const production = new Map<
+    string,
+    Pick<Case['vars'], 'request' | 'criterion' | 'turns'>
+  >();
+  for (const item of [
+    ...(yaml('cases/storming') as Case[]),
+    ...(yaml('cases/second-example-variation') as Case[]),
+    ...(await generateHomepageCases()),
   ]) {
-    for (const item of yaml('cases/' + file) as Case[])
-      production.set(item.description.split(' ')[0]!, item);
+    production.set(item.description.split(' ')[0]!, item.vars);
   }
   const answers = new Set<string>();
   const targets = ['V01', 'S02', 'HP06', 'S06'];
@@ -170,7 +155,7 @@ it('checks calibration and independent holdout IDs, polarity and production inpu
       expect(target).toBe(
         targets[Math.floor((i - offset) / 2) % targets.length],
       );
-      const original = production.get(target!)!.vars;
+      const original = production.get(target!)!;
       expect({ criterion, request, turns }).toEqual({
         criterion: original.criterion,
         request: original.request,
@@ -300,7 +285,7 @@ it.each([
   'models',
   'grader-calibration',
   'grader-holdout',
-])('loads every case and checks the reporting policy for %s', (name) => {
+])('loads every case and checks the reporting policy for %s', async (name) => {
   const suite = yaml(name);
   if (name === 'grader-holdout') expect(suite.extensions).toBeUndefined();
   else
@@ -309,9 +294,15 @@ it.each([
     ]);
   for (const provider of suite.providers)
     expect(provider.config.suite).toBe(suite.tags.suite);
+  if (name === 'homepage-presets')
+    expect(suite.tests).toEqual(['file://homepageCases.mjs']);
   for (const ref of suite.tests) {
-    expect(ref).toMatch(/^file:\/\/cases\/.*\.yaml$/);
-    const cases = yaml(ref.slice(7, -5));
+    if (name !== 'homepage-presets')
+      expect(ref).toMatch(/^file:\/\/cases\/.*\.yaml$/);
+    const cases =
+      ref === 'file://homepageCases.mjs'
+        ? await generateHomepageCases()
+        : yaml(ref.slice(7, -5));
     expect(cases).toBeInstanceOf(Array);
     expect(cases.length).toBeGreaterThan(0);
     if (!name.startsWith('grader-'))

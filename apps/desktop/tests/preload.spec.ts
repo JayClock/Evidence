@@ -45,6 +45,18 @@ describe('sandboxed preload bridge', () => {
     );
   });
 
+  it('opens a reference example by archetype ID', async () => {
+    const invoke = vi.mocked(ipcRenderer.invoke).mockClear();
+    invoke.mockResolvedValueOnce(undefined);
+    await expect(
+      api.projects.openExample('retail-order'),
+    ).resolves.toBeUndefined();
+    expect(invoke).toHaveBeenCalledExactlyOnceWith(
+      WORKSPACE.openExample,
+      'retail-order',
+    );
+  });
+
   it('keeps the Runtime event sequence and rejects a status from another window', async () => {
     const data = {
       seq: 8,

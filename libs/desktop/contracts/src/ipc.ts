@@ -28,6 +28,8 @@ import type {
   SaveDraftResult,
 } from './projects.js';
 
+export { getProjectExampleUrl, hasProjectExample } from './projectExamples.js';
+
 /** IPC channels shared by the main process and the preload bridge. */
 export const EVIDENCE_IPC_CHANNELS = {
   workspaceSettingsGet: 'evidence:settings:workspace-get',
@@ -44,6 +46,7 @@ export const EVIDENCE_IPC_CHANNELS = {
   saveDraft: 'evidence:project:save-draft',
   showCreateDialog: 'evidence:project:show-create-dialog',
   templates: 'evidence:project:templates',
+  openExample: 'evidence:project:open-example',
 
   persistenceStatus: 'evidence:project:persistence-status',
   recent: 'evidence:project:recent',
@@ -77,6 +80,8 @@ export interface EvidenceDesktopApi {
     saveDraft: (input: SaveDraftInput) => Promise<SaveDraftResult>;
     /** Starter templates the dashboard offers, with their real counts. */
     listTemplates: () => Promise<ProjectTemplatesResult>;
+    /** Opens a pinned reference example from the dashboard. */
+    openExample: (archetypeId: string) => Promise<void>;
     open: (
       rootPath: string,
       reload?: ReloadProjectInput,

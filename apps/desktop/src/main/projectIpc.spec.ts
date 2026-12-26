@@ -22,7 +22,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/ipc';
+import {
+  EVIDENCE_IPC_CHANNELS as channels,
+  hasProjectExample,
+} from '@evidence/desktop-contracts/ipc';
 import type {
   OpenProjectResult,
   InspectDiskResult,
@@ -50,6 +53,7 @@ const mocks = vi.hoisted(() => ({
   fromWebContents: vi.fn(() => null as { isDestroyed(): boolean } | null),
   confirmClose: vi.fn(),
   reveal: vi.fn(),
+  openExternal: vi.fn(async (_url: string) => undefined),
   pickDirectory: vi.fn(),
   quit: vi.fn(),
   appEvents: new Map<string, (event: { preventDefault: () => void }) => void>(),
@@ -92,7 +96,10 @@ vi.mock('electron', () => ({
     showOpenDialog: mocks.pickDirectory,
     showMessageBox: mocks.confirmClose,
   },
-  shell: { showItemInFolder: mocks.reveal },
+  shell: {
+    showItemInFolder: mocks.reveal,
+    openExternal: mocks.openExternal,
+  },
 }));
 const hosts = new Set<ReturnType<typeof createCliSupervisor>>();
 async function stopHosts() {
@@ -351,6 +358,96 @@ it('suggests safe unused paths and only reveals known projects', async () => {
       invoke(channels.projectsRevealInFinder, sender, next),
     ).rejects.toThrow();
   } finally {
+    await stopHosts();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('opens only pinned reference examples from the dashboard main frame', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'dashboard-examples-'));
+  const dashboard = Object.assign(editor(1), {
+    mainFrame: { url: 'evidence://app/index.html#/dashboard' },
+  });
+  const projectCatalog = createProjectCatalog({
+    starterModelsDirectory,
+    recentProjectsFile: path.join(root, 'recents.json'),
+  });
+  vi.stubGlobal('MAIN_WINDOW_VITE_DEV_SERVER_URL', undefined);
+  try {
+    registerProjectIpc({
+      isDashboard: (sender) => Object.is(sender, dashboard),
+      projects: connect(projectCatalog, root),
+      projectCatalog,
+      preferences: createAppPreferences(root, root),
+      openEditorWindow: vi.fn(),
+    });
+    const openExample = async (
+      archetypeId: unknown,
+      sender: object = dashboard,
+      senderFrame: object | null = dashboard.mainFrame,
+    ) =>
+      mocks.handlers.get(channels.openExample)!(
+        { sender, senderFrame },
+        archetypeId,
+      );
+    const expectedRepos = {
+      'goods-procurement': 'commodity-rfp',
+      'freight-transport': 'freight-dispatch',
+      'insurance-settlement': 'insurance-claim',
+      'iterative-delivery': 'sprint-delivery',
+      'video-entitlement': 'video-vip-membership',
+      'content-subscription': 'column-subscription',
+      'goal-assessment': 'performance-agreement',
+      'retail-order': 'multi-channel-retail',
+      'venue-reservation': 'venue-booking-cancellation',
+      'metered-billing': 'saas-usage-billing',
+      'renovation-project': 'home-renovation',
+      'laboratory-service': 'lab-testing-commission',
+    };
+    for (const [id, repo] of Object.entries(expectedRepos)) {
+      expect(hasProjectExample(id)).toBe(true);
+      await expect(openExample(id)).resolves.toBeUndefined();
+      expect(mocks.openExternal).toHaveBeenLastCalledWith(
+        expect.stringMatching(
+          new RegExp(
+            `^https://github\\.com/evidence-modeling/example-${repo}/tree/[a-f0-9]{40}$`,
+          ),
+        ),
+      );
+    }
+
+    expect(hasProjectExample('future-archetype')).toBe(false);
+    for (const input of [
+      'future-archetype',
+      'commodity-rfp',
+      'https://github.com/evidence-modeling/example-commodity-rfp',
+      '__proto__',
+      'constructor',
+      ['goods-procurement'],
+    ]) {
+      await expect(openExample(input)).rejects.toThrow('没有可打开的参考案例');
+    }
+    await expect(openExample('goods-procurement', editor(2))).rejects.toThrow(
+      '仅可从工作台打开参考案例',
+    );
+    await expect(
+      openExample('goods-procurement', dashboard, {
+        ...dashboard.mainFrame,
+      }),
+    ).rejects.toThrow('仅可从工作台打开参考案例');
+    await expect(
+      openExample('goods-procurement', dashboard, null),
+    ).rejects.toThrow('仅可从工作台打开参考案例');
+    dashboard.mainFrame.url = 'https://example.com/#/dashboard';
+    await expect(openExample('goods-procurement')).rejects.toThrow(
+      '仅可从工作台打开参考案例',
+    );
+    expect(mocks.openExternal).toHaveBeenCalledTimes(
+      Object.keys(expectedRepos).length,
+    );
+  } finally {
+    mocks.openExternal.mockClear();
+    vi.unstubAllGlobals();
     await stopHosts();
     await rm(root, { recursive: true, force: true });
   }

@@ -131,6 +131,7 @@ export const defaultTemplates = (): readonly ProjectTemplateMeta[] => [
   },
   {
     id: 'procurement',
+    archetypeId: 'goods-procurement',
     name: '公对公商品采购履约',
     description:
       '询价与报价、采购协议，加上发货、支付、开票三组履约项与对应凭证。',
@@ -140,6 +141,7 @@ export const defaultTemplates = (): readonly ProjectTemplateMeta[] => [
   },
   {
     id: 'subscription',
+    archetypeId: 'content-subscription',
     name: '专栏订阅与断更补偿',
     description: '订阅付款与内容访问两组履约项，断更退款作为违约触发项。',
     entityCount: 24,
@@ -226,6 +228,7 @@ export interface McpMockController {
 export interface DesktopApiMock extends EvidenceDesktopApi {
   calls: {
     open: string[];
+    openExample: string[];
     persistence: LivePersistenceInput[];
     flushPersistence: string[];
     openEditorWindow: string[];
@@ -297,6 +300,7 @@ export const installDesktopApi = ({
 } = {}): DesktopApiMock => {
   const calls: DesktopApiMock['calls'] = {
     open: [],
+    openExample: [],
     persistence: [],
     flushPersistence: [],
     openEditorWindow: [],
@@ -626,6 +630,9 @@ export const installDesktopApi = ({
       },
       saveDraft: async () => ({ success: false, canceled: true }),
       listTemplates: async () => ({ success: true, templates }),
+      openExample: async (archetypeId) => {
+        calls.openExample.push(archetypeId);
+      },
       open: async (rootPath, reload) => {
         calls.open.push(rootPath);
         const replacement = reload ? reloadResult : undefined;

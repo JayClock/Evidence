@@ -276,6 +276,8 @@ export {
 
 export * from './story/storyReview.js';
 
+export { businessCatalog } from './archetypes/catalog.js';
+export { businessPresets } from './archetypes/presets.js';
 export {
   matchBusinessArchetype,
   matchBusinessPatterns,
@@ -411,3 +413,11 @@ export {
   signingContextsOf,
 } from './validation/validateRelationship.js';
 export { ruleTriggerIssues } from './validation/validateRuleTrigger.js';
+
+export {
+  isProjectTemplateId,
+  starterModelAssetNames,
+  starterModelTemplates,
+  type ProjectTemplateId,
+  type ProjectTemplateMeta,
+} from './starterModelRegistry.js';

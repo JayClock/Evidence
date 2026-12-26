@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { AcpLaunchSpec } from '@evidence/agent';
 export { createLocalConfig } from './localConfig.js';
 export { createStarterModels } from './starterModels.js';
+export { starterModelAssetNames } from '@evidence/model-core';
 export interface AgentLaunchSelection {
   agentId: string;
   launch: AcpLaunchSpec;

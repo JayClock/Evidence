@@ -26,6 +26,7 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 
 ### Added
 
+- The [desktop dashboard](apps/docs/en/guide/first-model.md) previews local business matches, supporting phrases and questions. Start from a complete offline template, adapt an archetype outline, or combine fulfillment patterns. A quotation alone no longer suggests a goods procurement project.
 - Both modeling MCP tools now return [explainable built-in suggestions](apps/docs/en/reference/mcp-tools.md) with `matchVersion: 2`. Use `matches[].archetypeId` and `patterns[].patternId` for identity. The deprecated `example` field remains available throughout v2. Rankings can change. See the [migration table and offline comparison](docs/internal/business-patterns.md) before updating strict readers.
 
 - Choose [TypeScript declarations, local HTTP replay or MSW handlers](apps/docs/en/guide/examples.md#procurement-with-typescript-http-and-msw) under `delivery.development`. Start a published flow with `evidence mock --flow <id>`. Service acceptance rejects responses marked `X-Evidence-Mock: 1`.

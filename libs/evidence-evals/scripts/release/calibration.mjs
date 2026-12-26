@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { sha256 } from '../p5/trials.mjs';
-import { materialFiles } from '../p5/inputs.mjs';
+import { homepagePresetsFile, materialFiles } from '../p5/inputs.mjs';
 
 const project = 'libs/evidence-evals/';
 const dependencies = [
@@ -11,6 +11,7 @@ const dependencies = [
   'promptfoo/rubric-prompt.txt',
   'promptfoo/grader-calibration.yaml',
   'promptfoo/grader-holdout.yaml',
+  'promptfoo/homepageCases.mjs',
   ...materialFiles.map((file) => `promptfoo/${file}`),
 ];
 
@@ -27,10 +28,10 @@ export function judgeFingerprint(root, { endpoint, grader, promptfooVersion }) {
       endpoint,
       grader,
       promptfooVersion,
-      dependencies: [...dependencies, ...cases].map((file) => [
-        file,
-        sha256(readFileSync(join(root, project, file))),
-      ]),
+      dependencies: [
+        ...[...dependencies, ...cases].map((file) => project + file),
+        homepagePresetsFile,
+      ].map((file) => [file, sha256(readFileSync(join(root, file)))]),
     }),
   );
 }

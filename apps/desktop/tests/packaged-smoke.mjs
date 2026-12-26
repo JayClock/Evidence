@@ -580,9 +580,14 @@ async function run() {
     ai.availableModels.length > 0,
     ai.error || 'Bundled Pi model catalog is empty',
   );
-  const templates = dashboard.getByRole('region', { name: '从起点模板创建' });
+  const templates = dashboard.getByRole('region', { name: '从业务模式开始' });
   await templates.getByRole('button', { name: /服务蓝图起点/ }).waitFor();
-  assert.equal(await templates.getByRole('listitem').count(), 4);
+  await templates.getByRole('button', { name: /全部 .* 个范式/ }).click();
+  await templates
+    .getByRole('article', { name: '检测委托' })
+    .getByRole('button', { name: /使用模板/ })
+    .waitFor();
+  await templates.getByRole('button', { name: '收起目录' }).click();
   if (installedDir) {
     checkpoint(
       `installed ${pkg.version} dashboard and templates loaded from ${exe}`,

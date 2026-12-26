@@ -1,21 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
-import { strictValidateDomainModel } from '@evidence/model-core';
-
-import { resolve } from 'node:path';
+import {
+  businessCatalog,
+  starterModelAssetNames,
+  starterModelTemplates,
+  strictValidateDomainModel,
+  type ProjectTemplateId,
+} from '@evidence/model-core';
 import { createStarterModels } from '@evidence/runtime';
+import { readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 
-const { createStarterDocument, listProjectTemplates } = createStarterModels(
-  resolve(import.meta.dirname, '../../starter-models'),
-);
-
+const templateDirectory = resolve(import.meta.dirname, '../../starter-models');
+const { createStarterDocument, listProjectTemplates } =
+  createStarterModels(templateDirectory);
 const starterContext = { name: '采购履约模型', modelId: 'procurement-demo' };
-
-const VALID_TEMPLATES = [
-  'procurement',
-  'subscription',
-  'service_blueprint',
-] as const;
+const nonBlankTemplates = starterModelTemplates
+  .map(({ id }) => id)
+  .filter((id) => id !== 'blank');
 
 describe('starter models', () => {
   it('gives each project its own mutable copy of the selected template', () => {
@@ -38,29 +40,26 @@ describe('starter models', () => {
     ).toBe(next.entities.length);
   });
 
-  it.each(VALID_TEMPLATES)(
-    'ships a statically valid %s model',
-    (templateId) => {
-      const document = createStarterDocument(templateId, starterContext);
-      const result = strictValidateDomainModel(document);
+  it.each(nonBlankTemplates)('ships a complete %s model', (templateId) => {
+    const document = createStarterDocument(templateId, starterContext);
+    const result = strictValidateDomainModel(document);
 
-      expect(result.issues).toEqual([]);
-      expect(result.valid).toBe(true);
-    },
-  );
+    expect(result.issues).toEqual([]);
+    expect(result.valid).toBe(true);
+    expect(document.manifest.id).toBe(starterContext.modelId);
+    expect(document.manifest.name).toBe(starterContext.name);
+    expect(document.manifest.entryContextRefs.length).toBeGreaterThan(0);
+    expect(document.entities.map(({ kind }) => kind)).toEqual(
+      expect.arrayContaining([
+        'contract',
+        'fulfillment_request',
+        'fulfillment_confirmation',
+      ]),
+    );
+    expect(document.rules.length).toBeGreaterThan(0);
+  });
 
-  it.each(VALID_TEMPLATES)(
-    'uses the caller name and id in %s',
-    (templateId) => {
-      const document = createStarterDocument(templateId, starterContext);
-
-      expect(document.manifest.id).toBe('procurement-demo');
-      expect(document.manifest.name).toBe('采购履约模型');
-      expect(document.manifest.entryContextRefs.length).toBeGreaterThan(0);
-    },
-  );
-
-  it.each(VALID_TEMPLATES)(
+  it.each(['procurement', 'subscription', 'service_blueprint'] as const)(
     'uses English business names and Chinese display labels throughout %s',
     (templateId) => {
       const { entities } = createStarterDocument(templateId, starterContext);
@@ -126,22 +125,41 @@ describe('starter models', () => {
     ).toBe(true);
   });
 
-  it('describes every template card with its real counts', () => {
+  it('ships exactly the registered model assets and attribution', () => {
+    expect(readdirSync(templateDirectory).sort()).toEqual(
+      [...starterModelAssetNames].sort(),
+    );
+  });
+
+  it('binds offline templates to distinct known archetypes and preserves legacy IDs', () => {
     const templates = listProjectTemplates();
-    const procurement = createStarterDocument('procurement', starterContext);
+    const mapped = templates.flatMap(({ id, archetypeId }) =>
+      archetypeId ? [{ id, archetypeId }] : [],
+    );
+    const ids = mapped.map(({ archetypeId }) => archetypeId);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(
+      businessCatalog.archetypes.map(({ archetypeId }) => archetypeId),
+    ).toEqual(expect.arrayContaining(ids));
+    expect(
+      templates.filter(({ archetypeId }) => !archetypeId).map(({ id }) => id),
+    ).toEqual(['blank', 'service_blueprint']);
+    const legacyArchetypes: Partial<Record<ProjectTemplateId, string>> = {
+      procurement: 'goods-procurement',
+      subscription: 'content-subscription',
+    };
+    for (const { id, archetypeId } of mapped)
+      expect(archetypeId).toBe(legacyArchetypes[id] ?? id);
+  });
 
-    expect(templates.map((template) => template.id)).toEqual([
-      'blank',
-      'procurement',
-      'subscription',
-      'service_blueprint',
-    ]);
-
-    const card = templates.find((template) => template.id === 'procurement');
-
-    expect(card?.entityCount).toBe(procurement.entities.length);
-    expect(card?.relationshipCount).toBe(procurement.relationships.length);
-    expect(card?.ruleCount).toBe(procurement.rules.length);
-    expect(templates[0]?.entityCount).toBe(0);
+  it('describes every template card with its real counts', () => {
+    for (const card of listProjectTemplates()) {
+      const document = createStarterDocument(card.id, starterContext);
+      expect(card.name.trim()).not.toBe('');
+      expect(card.description.trim()).not.toBe('');
+      expect(card.entityCount).toBe(document.entities.length);
+      expect(card.relationshipCount).toBe(document.relationships.length);
+      expect(card.ruleCount).toBe(document.rules.length);
+    }
   });
 });

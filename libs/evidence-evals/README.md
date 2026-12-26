@@ -69,7 +69,7 @@ The pull-request job runs the local engineering, contract, example and evaluatio
 
 ## Desktop homepage drafts
 
-`pnpm nx run evidence-evals:eval-homepage` runs the six desktop preset briefs three times each. The suite checks draft topology in addition to the business rubric. `suiteSync.spec.ts` compares the case material verbatim to the desktop presets. Run only the software subscription baseline with `--filter-pattern '^HP01' --repeat 1`.
+`pnpm nx run evidence-evals:eval-homepage` runs the six desktop preset briefs three times each. The suite checks draft topology in addition to the business rubric. Desktop and Promptfoo use the shared `businessPresets` catalog in model core. The suite sync test verifies the case IDs, pattern associations, and matcher results. Run only the software subscription baseline with `--filter-pattern '^HP01' --repeat 1`.
 
 Each entry in `decision.performance.hp01.trials` reports three dimensions for one HP01 attempt.
 

@@ -1,5 +1,5 @@
 /** Knowledge revision, independent of model and MCP wire versions. */
-export const catalogVersion = 1;
+export const catalogVersion = 2;
 
 interface Entry {
   title: string;
@@ -100,6 +100,8 @@ export const patterns: Pattern[] = [
     title: '分项履约',
     terms: [
       '分项交付',
+      '分项履约',
+      '分批发货',
       '逐项验收',
       '逐条登记',
       '按项履约',
@@ -120,6 +122,7 @@ export const patterns: Pattern[] = [
       '分阶段',
       '分期验收',
       '阶段付款',
+      '结尾款',
       '阶段验收',
       '里程碑交付',
       'staged delivery',
@@ -186,6 +189,8 @@ export const patterns: Pattern[] = [
       '退回押金',
       '押金退还',
       '条件退款',
+      '要求退款',
+      '原路退款',
       '取消退款',
       '取消后退款',
       '检查后退款',
@@ -213,6 +218,7 @@ export const patterns: Pattern[] = [
       '第三方检验',
       '第三方验收',
       '独立机构核验',
+      '托管到账回执',
       'third-party verification',
       'third party verification',
       'third-party inspection',
@@ -249,7 +255,8 @@ export const archetypes: Archetype[] = [
     archetypeId: 'goods-procurement',
     example: 'commodity-rfp',
     title: '商品询价采购',
-    terms: ['采购', '询价', '报价', 'quotation', 'rfq', 'procurement'],
+    // A quotation alone can belong to any service, including design work.
+    terms: ['采购', '询价', 'rfq', 'procurement'],
     spine: '询价 → 报价 → 签约 → 到货验收',
     assumption: '以报价还是签单为价格依据',
     reason: '可对照采购中的定价与签约环节。',
@@ -407,3 +414,22 @@ export const archetypes: Archetype[] = [
     patternIds: ['async-fulfillment', 'validity-window'],
   },
 ];
+
+/** Public display data, independent of the matcher's mutable signal tables. */
+export const businessCatalog = {
+  archetypes: archetypes.map(
+    ({ archetypeId, title, spine, assumption, patternIds }) => ({
+      archetypeId,
+      title,
+      spine,
+      assumption,
+      patternIds: [...patternIds] as readonly string[],
+    }),
+  ),
+  patterns: patterns.map(({ patternId, title, spine, questions }) => ({
+    patternId,
+    title,
+    spine,
+    questions: [...questions] as readonly string[],
+  })),
+} as const;

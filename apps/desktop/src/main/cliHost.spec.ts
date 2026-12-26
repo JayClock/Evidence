@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { readModelDirectory, workspacePaths } from '@evidence/model-io';
 import type { EditorSnapshot } from '@evidence/model-session';
 import { remoteProjection } from '../renderer/state/remoteProjection';
 import { workspaceBridge, type workspaceMethods } from '../workspaceBridge';
@@ -20,6 +21,45 @@ const directory = path.resolve(
   '../../../../dist/cli-host',
 );
 const executable = process.execPath;
+
+it('creates a project from a new starter in the offline CLI host', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'starter workspace '));
+  const supervisor = createCliSupervisor({
+    directory,
+    executable,
+    drafts: root,
+  });
+  try {
+    const host = await supervisor.start();
+    const { sessionId } = await host.call('workspace.create', {
+      root,
+      name: '迭代交付项目',
+      modelId: 'release-sprint',
+      templateId: 'iterative-delivery',
+    });
+    await host.call('workspace.close', { sessionId });
+
+    const { document, issues } = await readModelDirectory(
+      workspacePaths(root).model,
+    );
+    expect(issues).toEqual([]);
+    expect(document.manifest).toMatchObject({
+      id: 'release-sprint',
+      name: '迭代交付项目',
+    });
+    expect(document.entities).toContainEqual(
+      expect.objectContaining({
+        key: 'confirmation.sprint-review',
+        kind: 'fulfillment_confirmation',
+      }),
+    );
+    expect(document.stories.length).toBeGreaterThan(0);
+  } finally {
+    await supervisor.shutdown();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 it('rejects a different host build before opening a workspace', async () => {
   const drafts = mkdtempSync(path.join(tmpdir(), 'host handshake '));
   try {

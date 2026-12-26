@@ -1,0 +1,2112 @@
+{
+  "manifest": {
+    "type": "fm_model",
+    "id": "laboratory-service",
+    "name": "第三方合规检测委托",
+    "description": "先核对委托资质及样品交接，异步回传报告；在异议窗口内引用原件进行复检。",
+    "ruleLanguage": "CEL",
+    "entryContextRefs": ["803bbeac-8fdd-598d-a038-316de4ce310e"]
+  },
+  "entities": [
+    {
+      "type": "entity",
+      "id": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "category": "context",
+      "kind": "contract",
+      "key": "context.test-commission",
+      "name": "Testing Commission",
+      "label": "合规检测委托协议",
+      "rootRefs": ["fa194860-eeb4-501e-a089-e48a591bc8e3"]
+    },
+    {
+      "type": "entity",
+      "id": "fe2837b5-3a56-5457-aa59-7b6ac1955e29",
+      "category": "context",
+      "kind": "domain",
+      "key": "context.participants",
+      "name": "Testing Organization",
+      "label": "合规检验业务",
+      "rootRefs": [
+        "7a104569-a4b3-5a84-a496-2c821e3237e3",
+        "4ebceccf-a642-510f-a211-7a7ff083efb4"
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "4e3348ea-2ee6-514f-abe1-e97fa6b7a833",
+      "category": "context",
+      "kind": "pre_contract",
+      "key": "context.testing-qualification",
+      "name": "Testing Qualification",
+      "label": "检测资质初审",
+      "rootRefs": ["ce85d33e-f6f0-5987-a4f0-82992b782da9"]
+    },
+    {
+      "type": "entity",
+      "id": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+      "category": "evidence",
+      "kind": "contract",
+      "key": "contract.test-commission",
+      "name": "Testing Commission",
+      "label": "合规检测委托协议",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "roleRefs": [
+        "b1995222-aa53-5624-a792-7c50f0e1c871",
+        "dc6b4031-77aa-521b-a5d6-6f9d9ae24848"
+      ],
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "signed_at",
+          "label": "签订时间",
+          "meaning": "签订时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "sample_id",
+          "label": "样品编号",
+          "meaning": "样品编号",
+          "valueType": "id",
+          "required": true,
+          "derivedByRuleRef": "rule.commissioned-sample"
+        },
+        {
+          "name": "method",
+          "label": "约定检测项目",
+          "meaning": "约定检测项目",
+          "valueType": "string",
+          "required": true,
+          "derivedByRuleRef": "rule.commissioned-test"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "0bff6309-0088-59da-a973-aa5ac9740f24",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.lab-test",
+      "name": "Signed Test Report",
+      "label": "签发检测报告",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "responsibleRoleRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "sample_id",
+          "label": "样品编号",
+          "meaning": "样品编号",
+          "valueType": "id",
+          "required": true,
+          "derivedByRuleRef": "rule.tested-sample"
+        },
+        {
+          "name": "report_ref",
+          "label": "报告档案编号",
+          "meaning": "报告档案编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "report_digest",
+          "label": "签发报告摘要",
+          "meaning": "签发报告摘要",
+          "valueType": "string",
+          "required": true
+        }
+      ],
+      "callbackRoleRefs": ["0442fa81-2ad5-5afa-a9c5-7595d8264b60"]
+    },
+    {
+      "type": "entity",
+      "id": "d94d3c23-9021-58bc-ace3-6f6a702c80bd",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.report-delivery",
+      "name": "Report Delivery Receipt",
+      "label": "报告签收回执",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "responsibleRoleRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "original_report_digest",
+          "label": "已签收的原报告摘要",
+          "meaning": "已签收的原报告摘要",
+          "valueType": "string",
+          "required": true,
+          "derivedByRuleRef": "rule.receipt-digest"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "7758a1e7-2ecf-5928-aa63-3a2914fab686",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.retest",
+      "name": "Signed Retest Report",
+      "label": "签发复检报告",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "responsibleRoleRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "sample_id",
+          "label": "样品编号",
+          "meaning": "样品编号",
+          "valueType": "id",
+          "required": true,
+          "derivedByRuleRef": "rule.retested-sample"
+        },
+        {
+          "name": "original_report_digest",
+          "label": "原报告摘要",
+          "meaning": "原报告摘要",
+          "valueType": "string",
+          "required": true,
+          "derivedByRuleRef": "rule.original-report-digest"
+        },
+        {
+          "name": "report_ref",
+          "label": "复检报告档案编号",
+          "meaning": "复检报告档案编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "report_digest",
+          "label": "复检报告摘要",
+          "meaning": "复检报告摘要",
+          "valueType": "string",
+          "required": true
+        }
+      ],
+      "callbackRoleRefs": ["0442fa81-2ad5-5afa-a9c5-7595d8264b60"]
+    },
+    {
+      "type": "entity",
+      "id": "1d4cb15f-bdd8-5718-a974-4432732efbf3",
+      "category": "evidence",
+      "kind": "fulfillment_confirmation",
+      "key": "confirmation.sample-handoff",
+      "name": "Sample Custody Receipt",
+      "label": "采样交接凭证",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "responsibleRoleRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "confirmed_at",
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "occurrence"
+        },
+        {
+          "name": "sample_id",
+          "label": "样品编号",
+          "meaning": "样品编号",
+          "valueType": "id",
+          "required": true,
+          "derivedByRuleRef": "rule.handoff-sample"
+        },
+        {
+          "name": "seal_ref",
+          "label": "样品封签编号",
+          "meaning": "样品封签编号",
+          "valueType": "id",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "fe543269-5066-5b8b-a39e-4dffe02de955",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.lab-test",
+      "name": "Lab Test Request",
+      "label": "合规检测申请",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "responsibleRoleRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+      "fulfillmentAction": "执行约定的电气安全检测并异步返回报告",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.lab-test-deadline"
+        }
+      ],
+      "asyncAcceptance": true
+    },
+    {
+      "type": "entity",
+      "id": "ac006dca-d119-5d50-a69a-bb49b604d085",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.report-delivery",
+      "name": "Report Delivery Request",
+      "label": "报告签收申请",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "responsibleRoleRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+      "fulfillmentAction": "确认收到报告，保留原档案摘要",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.report-delivery-deadline"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "6a5c8a15-f655-55c5-a295-2add0a454156",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.retest",
+      "name": "Retest Request",
+      "label": "异议复检申请",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "responsibleRoleRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+      "fulfillmentAction": "在七天异议窗口内引用原样品复检并签发新报告",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.retest-deadline"
+        },
+        {
+          "name": "sample_id",
+          "label": "样品编号",
+          "meaning": "样品编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "label": "复检理由",
+          "meaning": "复检理由",
+          "valueType": "string",
+          "required": true
+        }
+      ],
+      "asyncAcceptance": true
+    },
+    {
+      "type": "entity",
+      "id": "d8b8a3d0-7890-5661-a81c-ffba7a61582a",
+      "category": "evidence",
+      "kind": "fulfillment_request",
+      "key": "request.sample-handoff",
+      "name": "Sample Handoff Request",
+      "label": "采样交接申请",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "responsibleRoleRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+      "fulfillmentAction": "提交与委托合同一致的电气设备样品",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "start"
+        },
+        {
+          "name": "expired_at",
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "valueType": "timestamp",
+          "required": true,
+          "keyData": true,
+          "timeRole": "deadline",
+          "derivedByRuleRef": "rule.sample-handoff-deadline"
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "16b25794-b3ee-5899-ae02-08cf03290850",
+      "category": "evidence",
+      "kind": "proposal",
+      "key": "proposal.testing-offer",
+      "name": "Testing Qualification Offer",
+      "label": "资质及检测项确认",
+      "contextRef": "4e3348ea-2ee6-514f-abe1-e97fa6b7a833",
+      "responsibleRoleRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "提交时间",
+          "meaning": "提交时间",
+          "valueType": "timestamp",
+          "required": true,
+          "timeRole": "start",
+          "keyData": true
+        },
+        {
+          "name": "expired_at",
+          "label": "截至时间",
+          "meaning": "截至时间",
+          "valueType": "timestamp",
+          "required": true,
+          "timeRole": "deadline",
+          "keyData": true,
+          "derivedByRuleRef": "rule.offer-deadline"
+        },
+        {
+          "name": "approved",
+          "label": "资质是否通过",
+          "meaning": "资质是否通过",
+          "valueType": "bool",
+          "required": true
+        },
+        {
+          "name": "verified_qualification_ref",
+          "label": "复核的资质编号",
+          "meaning": "复核的资质编号",
+          "valueType": "id",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "ce85d33e-f6f0-5987-a4f0-82992b782da9",
+      "category": "evidence",
+      "kind": "rfp",
+      "key": "rfp.testing-inquiry",
+      "name": "Testing Inquiry",
+      "label": "检测资质征询",
+      "contextRef": "4e3348ea-2ee6-514f-abe1-e97fa6b7a833",
+      "subjectMatter": "service",
+      "responsibleRoleRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "started_at",
+          "label": "提交时间",
+          "meaning": "提交时间",
+          "valueType": "timestamp",
+          "required": true,
+          "timeRole": "start",
+          "keyData": true
+        },
+        {
+          "name": "expired_at",
+          "label": "截至时间",
+          "meaning": "截至时间",
+          "valueType": "timestamp",
+          "required": true,
+          "timeRole": "deadline",
+          "keyData": true,
+          "derivedByRuleRef": "rule.inquiry-deadline"
+        },
+        {
+          "name": "sample_id",
+          "label": "样品编号",
+          "meaning": "样品编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "method",
+          "label": "检测项目",
+          "meaning": "检测项目",
+          "valueType": "string",
+          "required": true
+        },
+        {
+          "name": "qualification_ref",
+          "label": "有效资质归档编号",
+          "meaning": "有效资质归档编号",
+          "valueType": "id",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "7a104569-a4b3-5a84-a496-2c821e3237e3",
+      "category": "participant",
+      "kind": "party",
+      "key": "party.client",
+      "name": "Equipment Vendor",
+      "label": "设备委托单位",
+      "contextRef": "fe2837b5-3a56-5457-aa59-7b6ac1955e29",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "编号",
+          "meaning": "编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "名称",
+          "meaning": "名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "4ebceccf-a642-510f-a211-7a7ff083efb4",
+      "category": "participant",
+      "kind": "party",
+      "key": "party.lab",
+      "name": "Certification Laboratory",
+      "label": "认证检测机构",
+      "contextRef": "fe2837b5-3a56-5457-aa59-7b6ac1955e29",
+      "attributes": [
+        {
+          "name": "id",
+          "label": "编号",
+          "meaning": "编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "display_name",
+          "label": "名称",
+          "meaning": "名称",
+          "valueType": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "b1995222-aa53-5624-a792-7c50f0e1c871",
+      "category": "role",
+      "kind": "party",
+      "key": "role.client",
+      "name": "Testing Client",
+      "label": "委托方",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e"
+    },
+    {
+      "type": "entity",
+      "id": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+      "category": "role",
+      "kind": "party",
+      "key": "role.lab",
+      "name": "Lab Operator",
+      "label": "实验室",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e"
+    },
+    {
+      "type": "entity",
+      "id": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+      "category": "role",
+      "kind": "party",
+      "key": "role.qualification-reviewer",
+      "name": "Qualification Reviewer",
+      "label": "资质审核员",
+      "contextRef": "4e3348ea-2ee6-514f-abe1-e97fa6b7a833"
+    },
+    {
+      "type": "entity",
+      "id": "b6f439f4-a624-51d1-a03a-7982725382e6",
+      "category": "role",
+      "kind": "party",
+      "key": "role.testing-applicant",
+      "name": "Testing Applicant",
+      "label": "资质申报方",
+      "contextRef": "4e3348ea-2ee6-514f-abe1-e97fa6b7a833"
+    },
+    {
+      "type": "entity",
+      "id": "0442fa81-2ad5-5afa-a9c5-7595d8264b60",
+      "category": "role",
+      "kind": "third_party",
+      "key": "role.lab-gateway",
+      "name": "Lab Gateway",
+      "label": "实验室回调网关",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e"
+    }
+  ],
+  "relationships": [
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.lab-test-request.lab-test",
+      "kind": "references",
+      "sourceRef": "0bff6309-0088-59da-a973-aa5ac9740f24",
+      "targetRef": "fe543269-5066-5b8b-a39e-4dffe02de955",
+      "label": "凭签发检测报告确认合规检测申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.report-delivery-request.report-delivery",
+      "kind": "references",
+      "sourceRef": "d94d3c23-9021-58bc-ace3-6f6a702c80bd",
+      "targetRef": "ac006dca-d119-5d50-a69a-bb49b604d085",
+      "label": "凭报告签收回执确认报告签收申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.retest-request.retest",
+      "kind": "references",
+      "sourceRef": "7758a1e7-2ecf-5928-aa63-3a2914fab686",
+      "targetRef": "6a5c8a15-f655-55c5-a295-2add0a454156",
+      "label": "凭签发复检报告确认异议复检申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.confirmation.sample-handoff-request.sample-handoff",
+      "kind": "references",
+      "sourceRef": "1d4cb15f-bdd8-5718-a974-4432732efbf3",
+      "targetRef": "d8b8a3d0-7890-5661-a81c-ffba7a61582a",
+      "label": "凭采样交接凭证确认采样交接申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.client-role.client",
+      "kind": "plays_role",
+      "sourceRef": "7a104569-a4b3-5a84-a496-2c821e3237e3",
+      "targetRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+      "label": "以委托方身份履约"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.client-role.testing-applicant",
+      "kind": "plays_role",
+      "sourceRef": "7a104569-a4b3-5a84-a496-2c821e3237e3",
+      "targetRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+      "label": "以委托单位名义申报"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.lab-role.lab",
+      "kind": "plays_role",
+      "sourceRef": "4ebceccf-a642-510f-a211-7a7ff083efb4",
+      "targetRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+      "label": "以实验室身份履约"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.lab-role.qualification-reviewer",
+      "kind": "plays_role",
+      "sourceRef": "4ebceccf-a642-510f-a211-7a7ff083efb4",
+      "targetRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+      "label": "核验检测委托资质"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.proposal.testing-offer-rfp.testing-inquiry",
+      "kind": "references",
+      "sourceRef": "16b25794-b3ee-5899-ae02-08cf03290850",
+      "targetRef": "ce85d33e-f6f0-5987-a4f0-82992b782da9",
+      "label": "审核待检样品和资质材料",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.proposal.testing-offer-signs-contract.test-commission",
+      "kind": "signs",
+      "sourceRef": "16b25794-b3ee-5899-ae02-08cf03290850",
+      "targetRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+      "label": "资质通过后根据确认签约",
+      "sourceCardinality": {
+        "min": 1,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 0,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.lab-test-confirmation.sample-handoff",
+      "kind": "references",
+      "sourceRef": "fe543269-5066-5b8b-a39e-4dffe02de955",
+      "targetRef": "1d4cb15f-bdd8-5718-a974-4432732efbf3",
+      "label": "采样交接登记后才可开始检测",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.lab-test-contract.test-commission",
+      "kind": "references",
+      "sourceRef": "fe543269-5066-5b8b-a39e-4dffe02de955",
+      "targetRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+      "label": "依据上游凭证发出合规检测申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.report-delivery-confirmation.lab-test",
+      "kind": "references",
+      "sourceRef": "ac006dca-d119-5d50-a69a-bb49b604d085",
+      "targetRef": "0bff6309-0088-59da-a973-aa5ac9740f24",
+      "label": "签收指向不可覆盖的原检测报告",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.report-delivery-contract.test-commission",
+      "kind": "references",
+      "sourceRef": "ac006dca-d119-5d50-a69a-bb49b604d085",
+      "targetRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+      "label": "依据上游凭证发出报告签收申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.retest-confirmation.lab-test",
+      "kind": "references",
+      "sourceRef": "6a5c8a15-f655-55c5-a295-2add0a454156",
+      "targetRef": "0bff6309-0088-59da-a973-aa5ac9740f24",
+      "label": "必须引用初检报告作为复检依据",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.retest-contract.test-commission",
+      "kind": "references",
+      "sourceRef": "6a5c8a15-f655-55c5-a295-2add0a454156",
+      "targetRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+      "label": "依据上游凭证发出异议复检申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "type": "relationship",
+      "id": "relation.request.sample-handoff-contract.test-commission",
+      "kind": "references",
+      "sourceRef": "d8b8a3d0-7890-5661-a81c-ffba7a61582a",
+      "targetRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+      "label": "依据上游凭证发出采样交接申请",
+      "sourceCardinality": {
+        "min": 0,
+        "max": 1
+      },
+      "targetCardinality": {
+        "min": 1,
+        "max": 1
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "rule",
+      "id": "rule.approved-before-signing",
+      "kind": "precondition",
+      "label": "只能用当前征询的已通过确认签约",
+      "description": "只能用当前征询的已通过确认签约",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "offers": {
+          "ref": "16b25794-b3ee-5899-ae02-08cf03290850",
+          "cardinality": "many"
+        }
+      },
+      "expression": "offers.exists_one(o, o.approved)",
+      "resultType": "bool",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "fa194860-eeb4-501e-a089-e48a591bc8e3"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.commissioned-sample",
+      "kind": "derivation",
+      "label": "合同只允许引用已核对的样品",
+      "description": "合同只允许引用已核对的样品",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "inquiry": {
+          "ref": "ce85d33e-f6f0-5987-a4f0-82992b782da9"
+        }
+      },
+      "expression": "inquiry.sample_id",
+      "resultType": "id",
+      "target": {
+        "entityRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+        "attribute": "sample_id"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.commissioned-test",
+      "kind": "derivation",
+      "label": "合规检测项目来自前置征询",
+      "description": "合规检测项目来自前置征询",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "inquiry": {
+          "ref": "ce85d33e-f6f0-5987-a4f0-82992b782da9"
+        }
+      },
+      "expression": "inquiry.method",
+      "resultType": "string",
+      "target": {
+        "entityRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+        "attribute": "method"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.custody-before-test",
+      "kind": "precondition",
+      "label": "缺少签约样品的交接凭证不能开始检测",
+      "description": "缺少签约样品的交接凭证不能开始检测",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "custodies": {
+          "ref": "1d4cb15f-bdd8-5718-a974-4432732efbf3",
+          "cardinality": "many"
+        },
+        "commission": {
+          "ref": "fa194860-eeb4-501e-a089-e48a591bc8e3"
+        }
+      },
+      "expression": "custodies.exists(s,s.sample_id == commission.sample_id)",
+      "resultType": "bool",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "fe543269-5066-5b8b-a39e-4dffe02de955"
+      },
+      "counterexamples": [
+        {
+          "id": "missing-custody",
+          "title": "没有采样交接凭证时禁止创建检测任务",
+          "storyId": "standard-test-report",
+          "atStepId": "run",
+          "basedOn": ["agreement"]
+        }
+      ]
+    },
+    {
+      "type": "rule",
+      "id": "rule.handoff-complete",
+      "kind": "completion",
+      "label": "封签后登记受理交接",
+      "description": "封签后登记受理交接",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "received": {
+          "ref": "1d4cb15f-bdd8-5718-a974-4432732efbf3"
+        },
+        "custody": {
+          "ref": "d8b8a3d0-7890-5661-a81c-ffba7a61582a"
+        }
+      },
+      "expression": "received.confirmed_at <= custody.expired_at",
+      "resultType": "bool",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "1d4cb15f-bdd8-5718-a974-4432732efbf3",
+        "requestRef": "d8b8a3d0-7890-5661-a81c-ffba7a61582a"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.handoff-sample",
+      "kind": "derivation",
+      "label": "交接须用签约样品编号",
+      "description": "交接须用签约样品编号",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "commission": {
+          "ref": "fa194860-eeb4-501e-a089-e48a591bc8e3"
+        }
+      },
+      "expression": "commission.sample_id",
+      "resultType": "id",
+      "target": {
+        "entityRef": "1d4cb15f-bdd8-5718-a974-4432732efbf3",
+        "attribute": "sample_id"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.inquiry-deadline",
+      "kind": "derivation",
+      "label": "资质征询有效期为一天",
+      "description": "资质征询有效期为一天",
+      "contextRef": "4e3348ea-2ee6-514f-abe1-e97fa6b7a833",
+      "bindings": {
+        "inquiry": {
+          "ref": "ce85d33e-f6f0-5987-a4f0-82992b782da9"
+        }
+      },
+      "expression": "inquiry.started_at + duration('24h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "ce85d33e-f6f0-5987-a4f0-82992b782da9",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.lab-test-deadline",
+      "kind": "derivation",
+      "label": "合规检测申请的办理时限",
+      "description": "合规检测申请的办理时限",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "request": {
+          "ref": "fe543269-5066-5b8b-a39e-4dffe02de955"
+        }
+      },
+      "expression": "request.started_at + duration('168h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "fe543269-5066-5b8b-a39e-4dffe02de955",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.offer-deadline",
+      "kind": "derivation",
+      "label": "检测项确认当天有效",
+      "description": "检测项确认当天有效",
+      "contextRef": "4e3348ea-2ee6-514f-abe1-e97fa6b7a833",
+      "bindings": {
+        "offer": {
+          "ref": "16b25794-b3ee-5899-ae02-08cf03290850"
+        }
+      },
+      "expression": "offer.started_at + duration('24h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "16b25794-b3ee-5899-ae02-08cf03290850",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.original-report-digest",
+      "kind": "derivation",
+      "label": "新报告归档被复检的原报告摘要，不覆盖原件",
+      "description": "新报告归档被复检的原报告摘要，不覆盖原件",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "report": {
+          "ref": "0bff6309-0088-59da-a973-aa5ac9740f24"
+        }
+      },
+      "expression": "report.report_digest",
+      "resultType": "string",
+      "target": {
+        "entityRef": "7758a1e7-2ecf-5928-aa63-3a2914fab686",
+        "attribute": "original_report_digest"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.qualification-required",
+      "kind": "precondition",
+      "label": "只有已归档有效资质的电气安全检测可通过初审",
+      "description": "只有已归档有效资质的电气安全检测可通过初审",
+      "contextRef": "4e3348ea-2ee6-514f-abe1-e97fa6b7a833",
+      "bindings": {
+        "inquiry": {
+          "ref": "ce85d33e-f6f0-5987-a4f0-82992b782da9"
+        },
+        "offer": {
+          "ref": "16b25794-b3ee-5899-ae02-08cf03290850"
+        }
+      },
+      "expression": "!offer.approved || (offer.verified_qualification_ref == inquiry.qualification_ref && inquiry.qualification_ref.startsWith(\"qualification-\") && inquiry.method == \"electrical-safety\")",
+      "resultType": "bool",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "16b25794-b3ee-5899-ae02-08cf03290850"
+      },
+      "counterexamples": [
+        {
+          "id": "unverified-qualification",
+          "title": "审批引用的资质编号不符时拒绝通过",
+          "storyId": "standard-test-report-testing-qualification",
+          "atStepId": "offer",
+          "inputs": {
+            "verified_qualification_ref": "unverified"
+          }
+        }
+      ]
+    },
+    {
+      "type": "rule",
+      "id": "rule.receipt-digest",
+      "kind": "derivation",
+      "label": "签收回执归档原件摘要",
+      "description": "签收回执归档原件摘要",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "report": {
+          "ref": "0bff6309-0088-59da-a973-aa5ac9740f24"
+        }
+      },
+      "expression": "report.report_digest",
+      "resultType": "string",
+      "target": {
+        "entityRef": "d94d3c23-9021-58bc-ace3-6f6a702c80bd",
+        "attribute": "original_report_digest"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.report-delivery-deadline",
+      "kind": "derivation",
+      "label": "报告签收申请的办理时限",
+      "description": "报告签收申请的办理时限",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "request": {
+          "ref": "ac006dca-d119-5d50-a69a-bb49b604d085"
+        }
+      },
+      "expression": "request.started_at + duration('24h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "ac006dca-d119-5d50-a69a-bb49b604d085",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.report-issued",
+      "kind": "completion",
+      "label": "检测结果须在任务有效期内签发",
+      "description": "检测结果须在任务有效期内签发",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "report": {
+          "ref": "0bff6309-0088-59da-a973-aa5ac9740f24"
+        },
+        "run": {
+          "ref": "fe543269-5066-5b8b-a39e-4dffe02de955"
+        }
+      },
+      "expression": "report.confirmed_at <= run.expired_at",
+      "resultType": "bool",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "0bff6309-0088-59da-a973-aa5ac9740f24",
+        "requestRef": "fe543269-5066-5b8b-a39e-4dffe02de955"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.retest-deadline",
+      "kind": "derivation",
+      "label": "异议复检申请的办理时限",
+      "description": "异议复检申请的办理时限",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "request": {
+          "ref": "6a5c8a15-f655-55c5-a295-2add0a454156"
+        }
+      },
+      "expression": "request.started_at + duration('168h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "6a5c8a15-f655-55c5-a295-2add0a454156",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.retest-is-distinct",
+      "kind": "invariant",
+      "label": "复检报告必须追加新档案，不能复用原报告编号或摘要",
+      "description": "复检报告必须追加新档案，不能复用原报告编号或摘要",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "report": {
+          "ref": "0bff6309-0088-59da-a973-aa5ac9740f24"
+        },
+        "revised": {
+          "ref": "7758a1e7-2ecf-5928-aa63-3a2914fab686"
+        }
+      },
+      "expression": "report.report_ref != revised.report_ref && report.report_digest != revised.report_digest",
+      "resultType": "bool",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "7758a1e7-2ecf-5928-aa63-3a2914fab686"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.retest-issued",
+      "kind": "completion",
+      "label": "复检报告须在任务有效期内签发",
+      "description": "复检报告须在任务有效期内签发",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "revised": {
+          "ref": "7758a1e7-2ecf-5928-aa63-3a2914fab686"
+        },
+        "retest": {
+          "ref": "6a5c8a15-f655-55c5-a295-2add0a454156"
+        }
+      },
+      "expression": "revised.confirmed_at <= retest.expired_at",
+      "resultType": "bool",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "7758a1e7-2ecf-5928-aa63-3a2914fab686",
+        "requestRef": "6a5c8a15-f655-55c5-a295-2add0a454156"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.retest-with-original-sample",
+      "kind": "precondition",
+      "label": "复检样品与原样一致，且仍在七天异议窗口",
+      "description": "复检样品与原样一致，且仍在七天异议窗口",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "retest": {
+          "ref": "6a5c8a15-f655-55c5-a295-2add0a454156"
+        },
+        "report": {
+          "ref": "0bff6309-0088-59da-a973-aa5ac9740f24"
+        },
+        "asOf": {
+          "type": "timestamp"
+        }
+      },
+      "expression": "retest.sample_id == report.sample_id && asOf <= report.confirmed_at + duration('168h')",
+      "resultType": "bool",
+      "trigger": {
+        "event": "before_emit",
+        "subjectRef": "6a5c8a15-f655-55c5-a295-2add0a454156"
+      },
+      "counterexamples": [
+        {
+          "id": "wrong-retest-sample",
+          "title": "异议窗口内换样也不能复检",
+          "storyId": "disputed-retest-flow",
+          "atStepId": "retest",
+          "inputs": {
+            "sample_id": "unrelated-sample"
+          }
+        }
+      ]
+    },
+    {
+      "type": "rule",
+      "id": "rule.retested-sample",
+      "kind": "derivation",
+      "label": "复检报告沿用初检样品编号",
+      "description": "复检报告沿用初检样品编号",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "report": {
+          "ref": "0bff6309-0088-59da-a973-aa5ac9740f24"
+        }
+      },
+      "expression": "report.sample_id",
+      "resultType": "id",
+      "target": {
+        "entityRef": "7758a1e7-2ecf-5928-aa63-3a2914fab686",
+        "attribute": "sample_id"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.sample-handoff-deadline",
+      "kind": "derivation",
+      "label": "采样交接申请的办理时限",
+      "description": "采样交接申请的办理时限",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "request": {
+          "ref": "d8b8a3d0-7890-5661-a81c-ffba7a61582a"
+        }
+      },
+      "expression": "request.started_at + duration('24h')",
+      "resultType": "timestamp",
+      "target": {
+        "entityRef": "d8b8a3d0-7890-5661-a81c-ffba7a61582a",
+        "attribute": "expired_at"
+      }
+    },
+    {
+      "type": "rule",
+      "id": "rule.tested-sample",
+      "kind": "derivation",
+      "label": "签发报告沿用交接时的样品编号",
+      "description": "签发报告沿用交接时的样品编号",
+      "contextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "bindings": {
+        "received": {
+          "ref": "1d4cb15f-bdd8-5718-a974-4432732efbf3"
+        }
+      },
+      "expression": "received.sample_id",
+      "resultType": "id",
+      "target": {
+        "entityRef": "0bff6309-0088-59da-a973-aa5ac9740f24",
+        "attribute": "sample_id"
+      }
+    }
+  ],
+  "stories": [
+    {
+      "type": "story",
+      "id": "disputed-retest-flow-testing-qualification",
+      "title": "委托方在异议窗口内复检并追溯原报告：检测资质初审",
+      "kind": "primary",
+      "primaryContextRef": "4e3348ea-2ee6-514f-abe1-e97fa6b7a833",
+      "steps": [
+        {
+          "id": "qualify",
+          "sequence": 1,
+          "actorRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+          "targetActorRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+          "activity": "提出",
+          "workObjectRef": "ce85d33e-f6f0-5987-a4f0-82992b782da9",
+          "asOf": "2026-09-01T09:00:00Z",
+          "basedOn": [],
+          "narration": "委托单位归档有效资质并提交电气安全检测项目和样品编号。",
+          "values": {
+            "id": "disputed-retest-flow-qualify",
+            "qualification_ref": "qualification-2030",
+            "sample_id": "fixture-unit-2030",
+            "method": "electrical-safety"
+          }
+        },
+        {
+          "id": "offer",
+          "sequence": 2,
+          "actorRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+          "targetActorRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+          "activity": "出具",
+          "workObjectRef": "16b25794-b3ee-5899-ae02-08cf03290850",
+          "asOf": "2026-09-01T10:00:00Z",
+          "basedOn": ["qualify"],
+          "narration": "实验室审核资质并确认待检测项目，允许转入签约。",
+          "values": {
+            "id": "disputed-retest-flow-offer",
+            "approved": true,
+            "verified_qualification_ref": "qualification-2030"
+          }
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "id": "disputed-retest-flow",
+      "title": "委托方在异议窗口内复检并追溯原报告",
+      "kind": "primary",
+      "primaryContextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "steps": [
+        {
+          "id": "agreement",
+          "sequence": 1,
+          "actorRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+          "targetActorRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+          "activity": "签署",
+          "workObjectRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+          "asOf": "2026-09-01T11:00:00Z",
+          "basedOn": ["disputed-retest-flow-testing-qualification#offer"],
+          "narration": "双方签署检测委托，项目及样品编号不允许客户端改写。",
+          "values": {
+            "id": "disputed-retest-flow-agreement"
+          }
+        },
+        {
+          "id": "handoff",
+          "sequence": 2,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetActorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "activity": "发起",
+          "workObjectRef": "d8b8a3d0-7890-5661-a81c-ffba7a61582a",
+          "asOf": "2026-09-02T09:00:00Z",
+          "basedOn": ["agreement"],
+          "narration": "委托方提交待检电气设备，申请采样交接。",
+          "values": {
+            "id": "disputed-retest-flow-handoff"
+          }
+        },
+        {
+          "id": "custody",
+          "sequence": 3,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetActorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "activity": "确认",
+          "workObjectRef": "1d4cb15f-bdd8-5718-a974-4432732efbf3",
+          "asOf": "2026-09-02T10:00:00Z",
+          "basedOn": ["handoff"],
+          "narration": "实验室按清单查对样品并登记封签。",
+          "values": {
+            "id": "disputed-retest-flow-custody",
+            "seal_ref": "seal-334"
+          }
+        },
+        {
+          "id": "run",
+          "sequence": 4,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetActorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "activity": "发起",
+          "workObjectRef": "fe543269-5066-5b8b-a39e-4dffe02de955",
+          "asOf": "2026-09-02T11:00:00Z",
+          "basedOn": ["custody"],
+          "narration": "检测申请受理后返回 202，样品进入七天检测窗口。",
+          "values": {
+            "id": "disputed-retest-flow-run"
+          }
+        },
+        {
+          "id": "report",
+          "sequence": 5,
+          "actorRef": "0442fa81-2ad5-5afa-a9c5-7595d8264b60",
+          "targetActorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "activity": "确认",
+          "workObjectRef": "0bff6309-0088-59da-a973-aa5ac9740f24",
+          "asOf": "2026-09-06T09:00:00Z",
+          "basedOn": ["run"],
+          "narration": "实验室回调网关签发检测报告，委托方从任务的结果链接读取报告。",
+          "values": {
+            "id": "disputed-retest-flow-report",
+            "report_ref": "report-3133",
+            "report_digest": "sha256-31741c5f3ff05834349a6ac166101a595c4405502c26c98e2a3c5de869f7bc1a"
+          }
+        },
+        {
+          "id": "retest",
+          "sequence": 6,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetActorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "activity": "发起",
+          "workObjectRef": "6a5c8a15-f655-55c5-a295-2add0a454156",
+          "asOf": "2026-09-08T09:00:00Z",
+          "basedOn": ["report"],
+          "narration": "委托方在七天内提出读数异议并引用原封签样品。",
+          "values": {
+            "id": "disputed-retest-flow-retest",
+            "sample_id": "fixture-unit-2030",
+            "reason": "申请复核异常读数"
+          }
+        },
+        {
+          "id": "revised",
+          "sequence": 7,
+          "actorRef": "0442fa81-2ad5-5afa-a9c5-7595d8264b60",
+          "targetActorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "activity": "确认",
+          "workObjectRef": "7758a1e7-2ecf-5928-aa63-3a2914fab686",
+          "asOf": "2026-09-12T09:00:00Z",
+          "basedOn": ["retest"],
+          "narration": "网关提交独立复检报告，记录原报告摘要及同一件样品编号。",
+          "values": {
+            "id": "disputed-retest-flow-revised",
+            "report_ref": "report-3133-retest",
+            "report_digest": "sha256-5e829347f6cbacf385ec5e6a8c9c1a73210b2d196a85be110f498698771583d1"
+          }
+        }
+      ],
+      "prerequisites": [
+        {
+          "storyId": "disputed-retest-flow-testing-qualification"
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "id": "standard-test-report-testing-qualification",
+      "title": "采样交接后异步签发合规检测报告：检测资质初审",
+      "kind": "primary",
+      "primaryContextRef": "4e3348ea-2ee6-514f-abe1-e97fa6b7a833",
+      "steps": [
+        {
+          "id": "qualify",
+          "sequence": 1,
+          "actorRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+          "targetActorRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+          "activity": "提出",
+          "workObjectRef": "ce85d33e-f6f0-5987-a4f0-82992b782da9",
+          "asOf": "2026-09-01T09:00:00Z",
+          "basedOn": [],
+          "narration": "委托单位归档有效资质并提交电气安全检测项目和样品编号。",
+          "values": {
+            "id": "standard-test-report-qualify",
+            "qualification_ref": "qualification-2030",
+            "sample_id": "fixture-unit-2030",
+            "method": "electrical-safety"
+          }
+        },
+        {
+          "id": "offer",
+          "sequence": 2,
+          "actorRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+          "targetActorRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+          "activity": "出具",
+          "workObjectRef": "16b25794-b3ee-5899-ae02-08cf03290850",
+          "asOf": "2026-09-01T10:00:00Z",
+          "basedOn": ["qualify"],
+          "narration": "实验室审核资质并确认待检测项目，允许转入签约。",
+          "values": {
+            "id": "standard-test-report-offer",
+            "approved": true,
+            "verified_qualification_ref": "qualification-2030"
+          }
+        }
+      ]
+    },
+    {
+      "type": "story",
+      "id": "standard-test-report",
+      "title": "采样交接后异步签发合规检测报告",
+      "kind": "primary",
+      "primaryContextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "steps": [
+        {
+          "id": "agreement",
+          "sequence": 1,
+          "actorRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+          "targetActorRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+          "activity": "签署",
+          "workObjectRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+          "asOf": "2026-09-01T11:00:00Z",
+          "basedOn": ["standard-test-report-testing-qualification#offer"],
+          "narration": "双方签署检测委托，项目及样品编号不允许客户端改写。",
+          "values": {
+            "id": "standard-test-report-agreement"
+          }
+        },
+        {
+          "id": "handoff",
+          "sequence": 2,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetActorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "activity": "发起",
+          "workObjectRef": "d8b8a3d0-7890-5661-a81c-ffba7a61582a",
+          "asOf": "2026-09-02T09:00:00Z",
+          "basedOn": ["agreement"],
+          "narration": "委托方提交待检电气设备，申请采样交接。",
+          "values": {
+            "id": "standard-test-report-handoff"
+          }
+        },
+        {
+          "id": "custody",
+          "sequence": 3,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetActorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "activity": "确认",
+          "workObjectRef": "1d4cb15f-bdd8-5718-a974-4432732efbf3",
+          "asOf": "2026-09-02T10:00:00Z",
+          "basedOn": ["handoff"],
+          "narration": "实验室按清单查对样品并登记封签。",
+          "values": {
+            "id": "standard-test-report-custody",
+            "seal_ref": "seal-334"
+          }
+        },
+        {
+          "id": "run",
+          "sequence": 4,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetActorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "activity": "发起",
+          "workObjectRef": "fe543269-5066-5b8b-a39e-4dffe02de955",
+          "asOf": "2026-09-02T11:00:00Z",
+          "basedOn": ["custody"],
+          "narration": "检测申请受理后返回 202，样品进入七天检测窗口。",
+          "values": {
+            "id": "standard-test-report-run"
+          }
+        },
+        {
+          "id": "report",
+          "sequence": 5,
+          "actorRef": "0442fa81-2ad5-5afa-a9c5-7595d8264b60",
+          "targetActorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "activity": "确认",
+          "workObjectRef": "0bff6309-0088-59da-a973-aa5ac9740f24",
+          "asOf": "2026-09-06T09:00:00Z",
+          "basedOn": ["run"],
+          "narration": "实验室回调网关签发检测报告，委托方从任务的结果链接读取报告。",
+          "values": {
+            "id": "standard-test-report-report",
+            "report_ref": "report-3133",
+            "report_digest": "sha256-31741c5f3ff05834349a6ac166101a595c4405502c26c98e2a3c5de869f7bc1a"
+          }
+        },
+        {
+          "id": "deliver",
+          "sequence": 6,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetActorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "activity": "发起",
+          "workObjectRef": "ac006dca-d119-5d50-a69a-bb49b604d085",
+          "asOf": "2026-09-06T10:00:00Z",
+          "basedOn": ["report"],
+          "narration": "实验室申请委托方签收正式报告。",
+          "values": {
+            "id": "standard-test-report-deliver"
+          }
+        },
+        {
+          "id": "received",
+          "sequence": 7,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetActorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "activity": "确认",
+          "workObjectRef": "d94d3c23-9021-58bc-ace3-6f6a702c80bd",
+          "asOf": "2026-09-06T11:00:00Z",
+          "basedOn": ["deliver"],
+          "narration": "委托方签收并保留原报告摘要。",
+          "values": {
+            "id": "standard-test-report-received"
+          }
+        }
+      ],
+      "prerequisites": [
+        {
+          "storyId": "standard-test-report-testing-qualification"
+        }
+      ]
+    }
+  ],
+  "readStories": [
+    {
+      "type": "read_story",
+      "id": "read.context-test-commission-031519d937b3",
+      "title": "查阅委托方在异议窗口内复检并追溯原报告 · 合规检测委托协议",
+      "origin": "ai_derived",
+      "primaryContextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "prerequisites": [
+        {
+          "storyId": "disputed-retest-flow"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "fe543269-5066-5b8b-a39e-4dffe02de955",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#run"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "fe543269-5066-5b8b-a39e-4dffe02de955",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#run"
+        },
+        {
+          "id": "get-3",
+          "sequence": 3,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "6a5c8a15-f655-55c5-a295-2add0a454156",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#retest"
+        },
+        {
+          "id": "get-4",
+          "sequence": 4,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "6a5c8a15-f655-55c5-a295-2add0a454156",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#retest"
+        },
+        {
+          "id": "get-5",
+          "sequence": 5,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "d8b8a3d0-7890-5661-a81c-ffba7a61582a",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#handoff"
+        },
+        {
+          "id": "get-6",
+          "sequence": 6,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "d8b8a3d0-7890-5661-a81c-ffba7a61582a",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#handoff"
+        },
+        {
+          "id": "get-7",
+          "sequence": 7,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "0bff6309-0088-59da-a973-aa5ac9740f24",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#report"
+        },
+        {
+          "id": "get-8",
+          "sequence": 8,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "0bff6309-0088-59da-a973-aa5ac9740f24",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#report"
+        },
+        {
+          "id": "get-9",
+          "sequence": 9,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "7758a1e7-2ecf-5928-aa63-3a2914fab686",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#revised"
+        },
+        {
+          "id": "get-10",
+          "sequence": 10,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "7758a1e7-2ecf-5928-aa63-3a2914fab686",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#revised"
+        },
+        {
+          "id": "get-11",
+          "sequence": 11,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "1d4cb15f-bdd8-5718-a974-4432732efbf3",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#custody"
+        },
+        {
+          "id": "get-12",
+          "sequence": 12,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "1d4cb15f-bdd8-5718-a974-4432732efbf3",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#custody"
+        },
+        {
+          "id": "get-13",
+          "sequence": 13,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "0bff6309-0088-59da-a973-aa5ac9740f24",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow#report"
+        },
+        {
+          "id": "get-14",
+          "sequence": 14,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "0bff6309-0088-59da-a973-aa5ac9740f24",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow#report"
+        },
+        {
+          "id": "get-15",
+          "sequence": 15,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "7758a1e7-2ecf-5928-aa63-3a2914fab686",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow#revised"
+        },
+        {
+          "id": "get-16",
+          "sequence": 16,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "7758a1e7-2ecf-5928-aa63-3a2914fab686",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow#revised"
+        },
+        {
+          "id": "get-17",
+          "sequence": 17,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "1d4cb15f-bdd8-5718-a974-4432732efbf3",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow#custody"
+        },
+        {
+          "id": "get-18",
+          "sequence": 18,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "1d4cb15f-bdd8-5718-a974-4432732efbf3",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow#custody"
+        },
+        {
+          "id": "get-19",
+          "sequence": 19,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow#agreement"
+        },
+        {
+          "id": "get-20",
+          "sequence": 20,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow#agreement"
+        },
+        {
+          "id": "get-21",
+          "sequence": 21,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "fe543269-5066-5b8b-a39e-4dffe02de955",
+          "readKind": "async_poll_result",
+          "sourceStepRef": "disputed-retest-flow#run"
+        },
+        {
+          "id": "get-22",
+          "sequence": 22,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "fe543269-5066-5b8b-a39e-4dffe02de955",
+          "readKind": "async_poll_result",
+          "sourceStepRef": "disputed-retest-flow#run"
+        },
+        {
+          "id": "get-23",
+          "sequence": 23,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "6a5c8a15-f655-55c5-a295-2add0a454156",
+          "readKind": "async_poll_result",
+          "sourceStepRef": "disputed-retest-flow#retest"
+        },
+        {
+          "id": "get-24",
+          "sequence": 24,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "6a5c8a15-f655-55c5-a295-2add0a454156",
+          "readKind": "async_poll_result",
+          "sourceStepRef": "disputed-retest-flow#retest"
+        },
+        {
+          "id": "get-25",
+          "sequence": 25,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "d8b8a3d0-7890-5661-a81c-ffba7a61582a",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow#handoff"
+        },
+        {
+          "id": "get-26",
+          "sequence": 26,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "d8b8a3d0-7890-5661-a81c-ffba7a61582a",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow#handoff"
+        }
+      ]
+    },
+    {
+      "type": "read_story",
+      "id": "read.context-test-commission-ad5ea09d5305",
+      "title": "查阅采样交接后异步签发合规检测报告 · 合规检测委托协议",
+      "origin": "ai_derived",
+      "primaryContextRef": "803bbeac-8fdd-598d-a038-316de4ce310e",
+      "prerequisites": [
+        {
+          "storyId": "standard-test-report"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "ac006dca-d119-5d50-a69a-bb49b604d085",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "standard-test-report#deliver"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "ac006dca-d119-5d50-a69a-bb49b604d085",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "standard-test-report#deliver"
+        },
+        {
+          "id": "get-3",
+          "sequence": 3,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "d94d3c23-9021-58bc-ace3-6f6a702c80bd",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "standard-test-report#received"
+        },
+        {
+          "id": "get-4",
+          "sequence": 4,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "d94d3c23-9021-58bc-ace3-6f6a702c80bd",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "standard-test-report#received"
+        },
+        {
+          "id": "get-5",
+          "sequence": 5,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "d94d3c23-9021-58bc-ace3-6f6a702c80bd",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "standard-test-report#received"
+        },
+        {
+          "id": "get-6",
+          "sequence": 6,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "d94d3c23-9021-58bc-ace3-6f6a702c80bd",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "standard-test-report#received"
+        },
+        {
+          "id": "get-7",
+          "sequence": 7,
+          "actorRef": "b1995222-aa53-5624-a792-7c50f0e1c871",
+          "targetEntityRef": "ac006dca-d119-5d50-a69a-bb49b604d085",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "standard-test-report#deliver"
+        },
+        {
+          "id": "get-8",
+          "sequence": 8,
+          "actorRef": "dc6b4031-77aa-521b-a5d6-6f9d9ae24848",
+          "targetEntityRef": "ac006dca-d119-5d50-a69a-bb49b604d085",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "standard-test-report#deliver"
+        }
+      ]
+    },
+    {
+      "type": "read_story",
+      "id": "read.context-testing-qualification-031519d937b3",
+      "title": "查阅委托方在异议窗口内复检并追溯原报告 · 检测资质初审",
+      "origin": "ai_derived",
+      "primaryContextRef": "4e3348ea-2ee6-514f-abe1-e97fa6b7a833",
+      "prerequisites": [
+        {
+          "storyId": "disputed-retest-flow"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+          "targetEntityRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#agreement"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+          "targetEntityRef": "fa194860-eeb4-501e-a089-e48a591bc8e3",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow#agreement"
+        }
+      ]
+    },
+    {
+      "type": "read_story",
+      "id": "read.context-testing-qualification-cdce9c428800",
+      "title": "查阅委托方在异议窗口内复检并追溯原报告：检测资质初审 · 检测资质初审",
+      "origin": "ai_derived",
+      "primaryContextRef": "4e3348ea-2ee6-514f-abe1-e97fa6b7a833",
+      "prerequisites": [
+        {
+          "storyId": "disputed-retest-flow-testing-qualification"
+        }
+      ],
+      "steps": [
+        {
+          "id": "get-1",
+          "sequence": 1,
+          "actorRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+          "targetEntityRef": "ce85d33e-f6f0-5987-a4f0-82992b782da9",
+          "readKind": "top_level_collection",
+          "sourceStepRef": "disputed-retest-flow-testing-qualification#qualify"
+        },
+        {
+          "id": "get-2",
+          "sequence": 2,
+          "actorRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+          "targetEntityRef": "ce85d33e-f6f0-5987-a4f0-82992b782da9",
+          "readKind": "top_level_collection",
+          "sourceStepRef": "disputed-retest-flow-testing-qualification#qualify"
+        },
+        {
+          "id": "get-3",
+          "sequence": 3,
+          "actorRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+          "targetEntityRef": "16b25794-b3ee-5899-ae02-08cf03290850",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow-testing-qualification#offer"
+        },
+        {
+          "id": "get-4",
+          "sequence": 4,
+          "actorRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+          "targetEntityRef": "16b25794-b3ee-5899-ae02-08cf03290850",
+          "readKind": "contextual_collection",
+          "sourceStepRef": "disputed-retest-flow-testing-qualification#offer"
+        },
+        {
+          "id": "get-5",
+          "sequence": 5,
+          "actorRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+          "targetEntityRef": "16b25794-b3ee-5899-ae02-08cf03290850",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow-testing-qualification#offer"
+        },
+        {
+          "id": "get-6",
+          "sequence": 6,
+          "actorRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+          "targetEntityRef": "16b25794-b3ee-5899-ae02-08cf03290850",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow-testing-qualification#offer"
+        },
+        {
+          "id": "get-7",
+          "sequence": 7,
+          "actorRef": "abbe52c7-6776-58de-aaf5-4d065c97ac92",
+          "targetEntityRef": "ce85d33e-f6f0-5987-a4f0-82992b782da9",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow-testing-qualification#qualify"
+        },
+        {
+          "id": "get-8",
+          "sequence": 8,
+          "actorRef": "b6f439f4-a624-51d1-a03a-7982725382e6",
+          "targetEntityRef": "ce85d33e-f6f0-5987-a4f0-82992b782da9",
+          "readKind": "canonical_detail",
+          "sourceStepRef": "disputed-retest-flow-testing-qualification#qualify"
+        }
+      ]
+    }
+  ],
+  "journeys": []
+}

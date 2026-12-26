@@ -9,6 +9,7 @@ import {
   cp,
   writeFile,
   readFile,
+  readdir,
   rename,
   symlink,
 } from 'node:fs/promises';
@@ -93,7 +94,7 @@ it('rejects a prerelease engine for a stable desktop and same-version engine dri
   );
 });
 
-it('rejects missing contract resources even when the host manifest is rehashed', async () => {
+it('ships the complete offline starter inventory and rejects missing resources', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'evidence-host-resources-'));
   try {
     const dist = path.join(dir, 'dist');
@@ -104,7 +105,23 @@ it('rejects missing contract resources even when the host manifest is rehashed',
 
     const hostManifest = path.join(dist, 'host.json');
     const original = await readFile(hostManifest, 'utf8');
+    const source = path.join(root, 'apps/desktop/starter-models');
+    const assets = await readdir(source);
+    assert.equal(assets.filter((name) => name.endsWith('.json')).length, 14);
+    assert.deepEqual(
+      (await readdir(path.join(dist, 'starter-models'))).sort(),
+      assets.sort(),
+    );
+    for (const name of assets) {
+      assert.deepEqual(
+        await readFile(path.join(dist, 'starter-models', name)),
+        await readFile(path.join(source, name)),
+      );
+    }
+
     for (const file of [
+      'dist/starter-models/freight-transport.json',
+      'dist/starter-models/NOTICE.txt',
       'schemas/acceptance-plan.schema.json',
       'schemas/default-product-inventory.json',
       'src/developmentReplayCore.ts',

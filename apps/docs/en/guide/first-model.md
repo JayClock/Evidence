@@ -28,10 +28,13 @@ This tutorial takes you from plain business text to an AI-drafted Fulfillment Mo
 
 ## Step 1: Import the Scenario and Review the First Skeleton
 
-On the start screen, you can begin in two ways:
+Choose a starting point from the dashboard.
 
-- **Built-in Starter Templates**: Create a workspace from `procurement`, `subscription`, `service_blueprint`, or `blank`.
-- **Import Text & Draft with AI (used in this walkthrough)**: Paste the scenario below into the home-screen composer. Contract and service blueprint presets are also available.
+- **Use your own materials.** Paste text or drop a document. Expand the local suggestions to check the phrases, reasons and outstanding questions. You can continue even if nothing matches. Press `Cmd/Ctrl+I` on a return visit to expand the composer.
+- **Explore a business flow.** Browse all archetypes and fill in an editable outline. You can also select multiple [fulfillment patterns](../concepts/business-patterns) and draft from the combination. Confirm before replacing existing material. The example action opens the corresponding GitHub repository in your browser.
+- **Start with a complete model.** Choose a template, check its details and save location, then create the project. Review example prices, deadlines and responsibilities against your own agreement. Templates, the service blueprint and blank projects work offline without an AI provider.
+
+For this walkthrough, paste the scenario below into the composer.
 
 > A buyer orders three items at ¥15 each. The system calculates the total. After payment, the buyer requests delivery. The supplier must deliver all items within 72 hours of that request and provide a dispatch note. Invoicing requires both payment and delivery receipts.
 

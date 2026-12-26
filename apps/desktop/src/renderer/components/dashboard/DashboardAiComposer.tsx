@@ -8,12 +8,14 @@ import {
 import { Paperclip, Sparkles } from 'lucide-react';
 import { Button, Card, Input, Kbd, Textarea } from '@evidence/desktop-ui-kit';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
-import { INGESTION_PRESETS } from './presets';
+import { businessPresets } from '@evidence/model-core';
+import { BusinessMatchPreview } from './BusinessMatchPreview';
 import { ingestionFileAccept, readIngestionFile } from './readIngestionFile';
 import { DEFAULT_PROJECT_NAME } from './projectLocation';
 
 export interface ComposerHandle {
   focus: () => void;
+  suggest: (text: string) => void;
   loadFiles: (files: readonly File[]) => void;
 }
 
@@ -36,6 +38,7 @@ export function DashboardAiComposer({
 }) {
   const [collapsed, setCollapsed] = useState(true);
   const [content, setContent] = useState('');
+  const [suggestion, setSuggestion] = useState<string>();
   const [fileName, setFileName] = useState<string>();
   const [busy, setBusy] = useState<'reading' | 'creating'>();
   const [error, setError] = useState<string>();
@@ -63,6 +66,7 @@ export function DashboardAiComposer({
 
   const updateSource = (text: string, name?: string) => {
     setContent(text);
+    setSuggestion(undefined);
     setFileName(name);
     setError(undefined);
   };
@@ -85,6 +89,12 @@ export function DashboardAiComposer({
   };
   useImperativeHandle(ref, () => ({
     focus,
+    suggest(text) {
+      if (blocked || pending.current) return;
+      if (!content.trim()) updateSource(text);
+      else setSuggestion(text !== content ? text : undefined);
+      focus();
+    },
     loadFiles: (files) => void loadFiles(files),
   }));
 
@@ -221,7 +231,7 @@ export function DashboardAiComposer({
               value={content}
               readOnly={Boolean(busy)}
               disabled={disabled}
-              className="min-h-36 resize-y bg-surface"
+              className="min-h-24 resize-y bg-surface [@media(min-height:800px)]:min-h-36"
               placeholder={
                 '像跟同事讲业务一样，直接写清谁做什么、什么时候付钱、出问题怎么处理…\n也可以粘贴需求文档、合同，或把文件拖到窗口任意位置。'
               }
@@ -241,11 +251,41 @@ export function DashboardAiComposer({
                 }
               }}
             />
+            {suggestion && (
+              <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted p-2 text-xs">
+                <p className="basis-full whitespace-pre-wrap">{suggestion}</p>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={blocked}
+                  onClick={() => {
+                    updateSource(suggestion);
+                    focus();
+                  }}
+                >
+                  替换原文
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  disabled={blocked}
+                  onClick={() => {
+                    setSuggestion(undefined);
+                    focus();
+                  }}
+                >
+                  保留原文
+                </Button>
+              </div>
+            )}
+            <BusinessMatchPreview content={content} />
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="mr-1 text-xs text-muted-foreground">
                 快速填入示例
               </span>
-              {INGESTION_PRESETS.map((preset) => (
+              {businessPresets.map((preset) => (
                 <Button
                   key={preset.id}
                   type="button"
@@ -283,7 +323,7 @@ export function DashboardAiComposer({
                   ? '正在打开草稿，准备起草业务剧本…'
                   : aiConfigured
                     ? '从业务材料起草履约主线，标出待拍板事项与争议举证。'
-                    : '在本机草稿中整理业务材料。'}
+                    : '原文会带到画布，不会自动发送给 AI。'}
             </p>
             <Button
               type="submit"
@@ -303,11 +343,6 @@ export function DashboardAiComposer({
               {aiConfigured ? '开始 AI 起草' : '打开草稿'}
               <span aria-hidden="true">{shortcut}↵</span>
             </Button>
-            {!aiConfigured && (
-              <p className="basis-full text-xs text-muted-foreground">
-                原文会带到画布，不会自动发送给 AI。
-              </p>
-            )}
           </div>
         </form>
       )}

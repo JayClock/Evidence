@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
 import type {
   EvidenceProjectSummary,
@@ -28,7 +28,8 @@ import {
   RecentProjectsSection,
   type RecentProjectsHandle,
 } from '../components/dashboard/RecentProjectsSection';
-import { TemplateStrip } from '../components/dashboard/TemplateStrip';
+import { BusinessStarters } from '../components/dashboard/BusinessStarters';
+import { businessStarters } from '../components/dashboard/starterCatalog';
 import { useAiConfiguration } from '../state/AiConfiguration';
 import { loadAppPreferences } from '../state/appPreferences';
 
@@ -68,8 +69,8 @@ export function DashboardScreen() {
   const [ignoreAi, setIgnoreAi] = useState(false);
   const returning = projects.length > 0;
   const busy = openingPath !== undefined || composerBusy;
-  const suggested =
-    templates?.find(({ id }) => id === 'procurement') ?? templates?.[0];
+  const catalog = useMemo(() => businessStarters(templates ?? []), [templates]);
+  const { suggested } = catalog;
   const defaultProjectsDir = local?.preferences.defaultProjectsDir;
 
   useEffect(() => {
@@ -274,7 +275,7 @@ export function DashboardScreen() {
               'mx-auto flex w-full flex-col px-6 pb-5 md:px-9',
               returning
                 ? 'max-w-[1192px] gap-5 pt-8'
-                : 'max-w-[1112px] gap-6 pt-[clamp(2rem,calc(25dvh-8rem),5.75rem)]',
+                : 'max-w-[1112px] gap-3 pt-3 [@media(min-height:720px)]:gap-5 [@media(min-height:720px)]:pt-[clamp(1rem,calc(20dvh-8rem),4rem)]',
             )}
           >
             {error && (
@@ -300,13 +301,12 @@ export function DashboardScreen() {
             ) : (
               <>
                 {!returning ? (
-                  <div className="space-y-1.5 pb-2 text-center">
+                  <div className="flex flex-col gap-1.5 text-center [@media(max-height:639px)]:sr-only">
                     <h1 className="text-2xl font-semibold">
                       从业务原文开始构建你的履约模型
                     </h1>
                     <p className="text-[13px] text-muted-foreground">
-                      用大白话描述业务、粘贴需求或拖入合同让 AI
-                      起草，也可以从下方内置模板快速开始。
+                      粘贴需求或拖入合同，在本机匹配业务模式。也可以选择下方模板直接建模。
                     </p>
                   </div>
                 ) : (
@@ -362,17 +362,13 @@ export function DashboardScreen() {
                     onReveal={(rootPath) => void revealProject(rootPath)}
                   />
                 )}
-                {templates?.length ? (
-                  <TemplateStrip
-                    templates={templates}
-                    disabled={busy}
-                    shortcut={shortcut}
-                    onSelect={setCreateTemplate}
-                    onCreate={() => {
-                      if (suggested) setCreateTemplate(suggested.id);
-                    }}
-                  />
-                ) : null}
+                <BusinessStarters
+                  catalog={catalog}
+                  disabled={busy}
+                  shortcut={shortcut}
+                  onSelect={setCreateTemplate}
+                  onDraft={(brief) => composer.current?.suggest(brief)}
+                />
                 {templatesError && (
                   <p
                     role="alert"

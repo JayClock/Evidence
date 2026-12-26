@@ -10,7 +10,10 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
+import { businessPresets } from '../../../evidence-model-core/src/archetypes/presets.ts';
+import { readCaseFile } from '../p5/inputs.mjs';
 import { catalog, checkIds, validateCatalog } from './check-catalog.mjs';
 import { fullBatches, preflight, taskKeys } from './batches.mjs';
 
@@ -21,7 +24,7 @@ test('every formal case has an explicit frozen check list', () => {
   const entries = validateCatalog();
   for (const suite of ['homepage-presets', 'regression', 'staged-evolution']) {
     for (const ref of yaml(suite + '.yaml').tests) {
-      for (const item of yaml(ref.slice(7))) {
+      for (const item of readCaseFile(fileURLToPath(dir), ref, parse)) {
         const key = `${suite}/${item.description.split(' ')[0]}`;
         assert.deepEqual(
           [...entries.get(key).keys()],
@@ -51,12 +54,25 @@ test('preflight resolves internal materials before accepting all 127 formal tria
   mkdirSync(project, { recursive: true });
   const promptfoo = join(project, 'promptfoo');
   cpSync(dir, promptfoo, { recursive: true });
+  const archetypes = join(root, 'libs/evidence-model-core/src/archetypes');
+  mkdirSync(archetypes, { recursive: true });
+  cpSync(
+    new URL(
+      '../../../evidence-model-core/src/archetypes/presets.ts',
+      import.meta.url,
+    ),
+    join(archetypes, 'presets.ts'),
+  );
   const verify = () => preflight(root, parse);
   const frozen = verify();
   const formal = fullBatches.flatMap(taskKeys);
   assert.equal(new Set(formal).size, 127);
   for (const key of formal)
     assert.ok(frozen.has(key.slice(0, key.lastIndexOf('/'))), key);
+  assert.equal(
+    frozen.get('homepage-presets/HP01').vars.material,
+    businessPresets.find(({ id }) => id === 'saas_purchase').content,
+  );
   const material = join(promptfoo, 'materials/R01.txt');
   const bytes = readFileSync(material);
   assert.equal(
