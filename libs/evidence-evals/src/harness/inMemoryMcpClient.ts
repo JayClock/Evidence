@@ -8,7 +8,7 @@ import {
 } from '@evidence/mcp';
 import { buildWhatIfFocusContext } from '@evidence/fulfillment';
 import { createDomainGraph } from '@evidence/model-core';
-import { DEFAULT_WORKSPACE_CONFIG, workspacePaths } from '@evidence/model-io';
+import { configForModelDirectory, workspacePaths } from '@evidence/model-io';
 import type { ModelSelection } from '@evidence/model-session';
 import {
   createEmptyDomainModel,
@@ -32,6 +32,8 @@ const engine = createSensorsEngine({
 export interface FixtureOptions {
   fixture?: keyof typeof fixtureFiles;
   document?: DomainModelDocument;
+  /** Read delivery configuration from an existing workspace. */
+  workspaceRoot?: string;
   /** Additional review state for a staged case. */
   assumptions?: DomainModelDocument['assumptions'];
   selection?: ModelSelection;
@@ -45,6 +47,7 @@ export interface FixtureOptions {
 export async function createInMemoryMcpClient({
   fixture,
   document,
+  workspaceRoot,
   assumptions,
   selection,
   storyReviewFocus,
@@ -93,7 +96,7 @@ export async function createInMemoryMcpClient({
       `Invalid eval fixture ${filename}: expected entities and an entry context`,
     );
   const { root: rootPath, model: modelRoot } = workspacePaths(
-    path.join(fixtures, fixture ?? 'empty-model'),
+    workspaceRoot ?? path.join(fixtures, fixture ?? 'empty-model'),
   );
   const current = assumptions
     ? DomainModelDocumentSchema.parse({
@@ -102,7 +105,7 @@ export async function createInMemoryMcpClient({
       })
     : initial;
   const session = createInProcessMcpSession({
-    readStoryPolicy: DEFAULT_WORKSPACE_CONFIG.delivery.hypermedia,
+    getDeliveryPolicy: () => configForModelDirectory(modelRoot).delivery,
     rootPath,
     modelRoot,
     initial: { document: current, baseDocument: current, revision: 0 },

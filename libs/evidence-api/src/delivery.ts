@@ -95,7 +95,10 @@ export {
   type RouteAffordance,
 } from './projection/entityApiView.js';
 
-export { synthesizeReadStories } from './projection/synthesizeReads.js';
+export {
+  createReadStoryProjection,
+  synthesizeReadStories,
+} from './projection/synthesizeReads.js';
 export {
   apiContractSchema,
   apiContractOf,

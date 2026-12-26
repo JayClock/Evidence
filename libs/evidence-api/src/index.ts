@@ -92,4 +92,7 @@ export {
   type DeliveryContractFlowMeta,
 } from './projection/deliveryMeta.js';
 
-export { synthesizeReadStories } from './projection/synthesizeReads.js';
+export {
+  createReadStoryProjection,
+  synthesizeReadStories,
+} from './projection/synthesizeReads.js';

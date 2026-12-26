@@ -19,6 +19,7 @@ import {
   DomainModelValidationError,
   JsonPatchSchema,
   strictValidateDomainModel,
+  type DeliveryProjectionPolicy,
   type DomainModelDocument,
 } from '@evidence/schema';
 import {
@@ -31,7 +32,7 @@ import {
   buildDelivery,
   projectDeliveryTopologySummary,
   queryApiNetwork,
-  synthesizeReadStories,
+  createReadStoryProjection,
   type DeliveryBundle,
 } from '@evidence/api';
 import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
@@ -60,7 +61,7 @@ export interface McpSessionSnapshot {
 
 type SessionOptions = {
   maintainReads?: Parameters<typeof prepareCommittedTransaction>[3];
-  readStoryPolicy?: Parameters<typeof synthesizeReadStories>[1];
+  getDeliveryPolicy?: () => DeliveryProjectionPolicy;
   rootPath: string;
   modelRoot: string;
   implementationSnapshot?: (
@@ -105,13 +106,11 @@ function projectKeyDataAudit(report: KeyDataAuditReport | undefined) {
 
 /** In-memory authoring state shared by desktop tools and offline evaluations. */
 export function createInProcessMcpSession(options: SessionOptions) {
-  const { rootPath, modelRoot, readStoryPolicy } = options;
+  const { rootPath, modelRoot, getDeliveryPolicy } = options;
   const maintainReads =
     options.maintainReads ??
-    (readStoryPolicy &&
-      createReadStorySynthesizer((document) =>
-        synthesizeReadStories(document, readStoryPolicy),
-      ));
+    (getDeliveryPolicy &&
+      createReadStorySynthesizer(createReadStoryProjection(getDeliveryPolicy)));
   const engine = createSensorsEngine();
   const selection = () => options.selection?.() ?? ({ kind: 'none' } as const);
   let snapshot = options.initial && structuredClone(options.initial);
@@ -298,7 +297,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
   const project = async () =>
     options.loadSavedDelivery
       ? options.loadSavedDelivery()
-      : buildDelivery(requireSnapshot().document);
+      : buildDelivery(requireSnapshot().document, getDeliveryPolicy?.());
   const client = {
     async getAppState(view?: {
       selection: ModelSelection;
@@ -456,6 +455,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
           ? applyModelPatches(current, patches)
           : current,
         baseDocument: patches ? current : captured?.baseDocument,
+        policy: getDeliveryPolicy?.(),
       });
       return { value: { summary, diff, issues } };
     },

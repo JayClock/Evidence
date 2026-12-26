@@ -1,6 +1,7 @@
 import {
   digestBytes,
   slugifyIdentifier,
+  type DeliveryProjectionPolicy,
   type DomainModelDocument,
   type ReadStoryAST,
 } from '@evidence/schema';
@@ -8,6 +9,14 @@ import { bindStoryFlowsToRoutes } from './storyBinding.js';
 import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
 import { bindReadStories, readKindOf } from './readStoryBinding.js';
 import { weaveHypermedia } from '../hypermedia/weaver.js';
+
+/** Resolve the current policy at edit time so a live session observes settings changes. */
+export function createReadStoryProjection(
+  getPolicy: () => DeliveryProjectionPolicy,
+) {
+  return (document: DomainModelDocument) =>
+    synthesizeReadStories(document, getPolicy().hypermedia);
+}
 
 /** Materialize companion sources during authoring only. Projection never calls this. */
 export function synthesizeReadStories(

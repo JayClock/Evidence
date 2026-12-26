@@ -1,4 +1,3 @@
-import { synthesizeReadStories } from '@evidence/api/delivery';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type {
@@ -24,7 +23,6 @@ import {
   type SensorReport,
 } from '@evidence/model-core';
 import {
-  createReadStorySynthesizer,
   describeSelectionContext,
   matchesCanvasFocus,
   primaryNodeIdOf,
@@ -42,10 +40,9 @@ import {
   type McpPatchResult,
 } from '@evidence/mcp';
 import {
+  configForModelDirectory,
   openWorkspace,
   readModelDirectory,
-  readWorkspaceConfig,
-  resolveWorkspaceConfig,
   workspacePaths,
 } from '@evidence/model-io';
 import { canonicalStepRef, equalJsonData } from '@evidence/schema';
@@ -198,13 +195,7 @@ export function createRuntimeMcpSession({
 }) {
   const workspace = workspacePaths(rootPath);
   const session = createInProcessMcpSession({
-    maintainReads: createReadStorySynthesizer((model) =>
-      synthesizeReadStories(
-        model,
-        resolveWorkspaceConfig(readWorkspaceConfig(rootPath)).delivery
-          .hypermedia,
-      ),
-    ),
+    getDeliveryPolicy: () => configForModelDirectory(workspace.model).delivery,
     rootPath,
     modelRoot: workspace.model,
     implementationSnapshot,

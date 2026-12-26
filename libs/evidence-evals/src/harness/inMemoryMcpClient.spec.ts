@@ -1,7 +1,18 @@
 import { expect, it } from 'vitest';
-import { createEvidenceTools } from '@evidence/mcp';
+import {
+  createEvidenceTools,
+  createInProcessMcpSession,
+  type McpPatchInput,
+} from '@evidence/mcp';
+import {
+  configForModelDirectory,
+  workspacePaths,
+  writeWorkspaceConfig,
+} from '@evidence/model-io';
 import { createEmptyDomainModel } from '@evidence/schema';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { parse } from 'yaml';
 import {
   createInMemoryMcpClient,
@@ -113,6 +124,106 @@ it('recomputes companion reads on model edits with the default workspace policy'
       ]),
     }),
   );
+});
+
+it('applies workspace delivery policy to eval writes and diagnostics', async () => {
+  const workspaceRoot = await mkdtemp(join(tmpdir(), 'evidence-eval-policy-'));
+  try {
+    await writeWorkspaceConfig(workspaceRoot, {
+      delivery: {
+        auth: { scheme: 'none' },
+        hypermedia: { exposeApiRoot: false, exposeTopLevelCollections: false },
+      },
+    });
+    const source = await createInMemoryMcpClient({ fixture: 'subscription' });
+    const seed = source.getSnapshot().document;
+    const companion = seed.readStories.find(
+      ({ origin }) => origin === 'ai_derived',
+    )!;
+    const read = companion.steps.find(
+      ({ readKind }) => readKind === 'canonical_detail',
+    )!;
+    const otherReader = companion.steps.find(
+      ({ targetEntityRef, actorRef }) =>
+        targetEntityRef === read.targetEntityRef && actorRef !== read.actorRef,
+    )!;
+    seed.readStories.push({
+      ...companion,
+      id: 'read.restricted-funding',
+      origin: 'authored',
+      steps: [
+        { ...read, sequence: 1, deniedActorRefs: [otherReader.actorRef] },
+      ],
+    });
+    const host = await createInMemoryMcpClient({
+      document: seed,
+      workspaceRoot,
+    });
+    const { document, revision, baseDocument } = host.getSnapshot();
+    expect(document.readStories).toEqual(seed.readStories);
+    const { root: rootPath, model: modelRoot } = workspacePaths(workspaceRoot);
+    const mcp = createInProcessMcpSession({
+      rootPath,
+      modelRoot,
+      initial: { document, revision, baseDocument },
+      getDeliveryPolicy: () => configForModelDirectory(modelRoot).delivery,
+    });
+    const request = {
+      operator: 'upsert_entities',
+      rationale: 'Rename the prepaid account context',
+      command: {
+        operator: 'upsert_entities',
+        input: {
+          entities: [
+            { ref: companion.primaryContextRef, label: '预付费发行协议' },
+          ],
+        },
+      },
+      baseline: document,
+    } satisfies McpPatchInput;
+    const expected = await mcp.client.commitOperator(request);
+    expect(expected).toMatchObject({
+      success: true,
+      revision: 1,
+      diagnostics: [],
+    });
+    const result = await host.commitOperator(request);
+    expect(result).toMatchObject({
+      success: true,
+      revision: expected.revision,
+      diagnostics: expected.diagnostics,
+    });
+    const after = host.getSnapshot();
+    expect(after).toEqual(mcp.getSnapshot());
+    const updated = after.document.readStories.find(
+      ({ id }) => id === companion.id,
+    )!;
+    const readKinds = updated.steps.map(({ readKind }) => readKind);
+    expect(readKinds).not.toContain('top_level_collection');
+    expect(readKinds).toContain('canonical_detail');
+    const audit = { method: 'get_api_diff' } as const;
+    const diagnostics = await host.readModelDiagnostics(audit);
+    const authConflict = expect.objectContaining({
+      code: 'API_READ_ROLE_CONFLICT',
+      message: expect.stringContaining('需启用身份认证'),
+    });
+    expect(diagnostics).toMatchObject({
+      value: { issues: expect.arrayContaining([authConflict]) },
+    });
+    expect(diagnostics).toEqual(await mcp.client.readModelDiagnostics(audit));
+    const { report } = await host.runSensors();
+    expect(report.documentRevision).toBe(expected.revision);
+    expect(report.issues).toContainEqual(authConflict);
+    expect(report.issues).toEqual((await mcp.runSensors()).report.issues);
+    const { document: contract } = await host.previewOpenApiContract();
+    expect(contract).toHaveProperty('paths');
+    expect(contract).not.toHaveProperty(['paths', '/']);
+    expect(await readdir(join(workspaceRoot, '.evidence'))).toEqual([
+      'config.json',
+    ]);
+  } finally {
+    await rm(workspaceRoot, { recursive: true, force: true });
+  }
 });
 
 async function loadCase(file: string, id: string) {

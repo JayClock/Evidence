@@ -1,14 +1,12 @@
 import {
   resolveEffectiveRoutes,
   buildDeliveryRoutes,
+  createReadStoryProjection,
 } from '@evidence/api/delivery';
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  synthesizeReadStories,
-  readWorkspaceDeliverableInputs,
-} from '@evidence/delivery-pipeline';
-import {
   commitModelDirectory,
+  configForModelDirectory,
   ModelSourceChangedError,
   openWorkspace,
   resolveModelDirectorySnapshot,
@@ -141,14 +139,12 @@ export async function openEditor(
     )
       throw new EditorError('SOURCE_CHANGED', 0);
     const workspace = openWorkspace(initial.root);
-    const policy = () =>
-      readWorkspaceDeliverableInputs(workspace).effectiveConfig.delivery
-        .hypermedia;
+    const projectReads = createReadStoryProjection(
+      () => configForModelDirectory(workspace.model).delivery,
+    );
     const model = createModelSession({
       document: initial.document,
-      maintainReads: createReadStorySynthesizer((doc) =>
-        synthesizeReadStories(doc, policy()),
-      ),
+      maintainReads: createReadStorySynthesizer(projectReads),
     });
     const sessionId = randomUUID();
     const mcpOperations = createMcpOperations(initial.root, sessionId);
@@ -408,7 +404,7 @@ export async function openEditor(
             break;
           }
           case 'story.syncReads': {
-            const readStories = synthesizeReadStories(before, policy());
+            const readStories = projectReads(before);
             assertValidDomainModel({ ...before, readStories });
             model.syncReads(readStories);
             break;
