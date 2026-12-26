@@ -183,6 +183,7 @@ export * from './model/journey.js';
 export * from './model/capability.js';
 
 // L2 Domain Queries
+export { createReadStoryResolver } from './queries/readStorySources.js';
 export {
   LIFECYCLE_STAGES,
   evidenceStageOf,

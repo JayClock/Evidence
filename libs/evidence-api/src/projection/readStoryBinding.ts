@@ -1,4 +1,8 @@
-import type { DomainModelDocument, ReadStoryStep } from '@evidence/schema';
+import {
+  createReadStoryResolver,
+  type DomainModelDocument,
+  type ReadStoryStep,
+} from '@evidence/schema';
 import type { DeliveryRoute } from './routes.js';
 import { isCanonicalDetailRoute } from './routeHelpers.js';
 import { weaveHypermedia } from '../hypermedia/weaver.js';
@@ -18,50 +22,42 @@ export function bindReadStories(
   const bindings = new Map<string, DeliveryRoute>();
   const results = new Map<string, DeliveryRoute[]>();
   const entities = new Map(model.entities.map((e) => [e.id, e]));
-  const providers = new Map(
-    [...model.stories, ...(model.domainStories ?? []), ...model.journeys].map(
-      (s) => [s.id, s],
-    ),
-  );
+  const resolveReadStory = createReadStoryResolver(model);
   const graph = model.readStories.some((s) =>
     s.steps.some((t) => t.halRel || t.readKind === 'async_poll_result'),
   )
     ? weaveHypermedia(model, routes, routes)
     : undefined;
   for (const story of model.readStories) {
-    const sources = new Map<string, string>();
-    for (const p of story.prerequisites ?? []) {
-      const provider = providers.get(p.storyId);
-      if (
-        !provider ||
-        ('status' in provider && provider.status === 'NEEDS_REBIND')
-      ) {
+    const { steps, prerequisiteIssues } = resolveReadStory(story);
+    for (const { storyId, prefix, reason } of prerequisiteIssues)
+      diagnostics.push(
+        errorDiagnostic(
+          'API_READ_PREREQUISITE_INVALID',
+          reason === 'invalid'
+            ? `无效前置故事引用 ${prefix}`
+            : `缺少前置故事 ${storyId}`,
+          story.id,
+        ),
+      );
+    const boundEntities = new Map<number, string>();
+    for (const { step, index, source } of steps) {
+      const key = `${story.id}#${step.id}`;
+      const sourceEntityRef =
+        source?.kind === 'prerequisite'
+          ? source.entityRef
+          : source && boundEntities.get(source.index);
+      if (step.sourceStepRef !== undefined && sourceEntityRef === undefined) {
         diagnostics.push(
           errorDiagnostic(
-            'API_READ_PREREQUISITE_INVALID',
-            `缺少前置故事 ${p.storyId}`,
+            'API_READ_STORY_INVALID',
+            `查阅步骤 ${key} 的来源 ${step.sourceStepRef} 未能绑定`,
             story.id,
+            key,
           ),
         );
         continue;
       }
-      if ('steps' in provider)
-        for (const step of [
-          ...(provider.type === 'story' ? (provider.fixtures ?? []) : []),
-          ...provider.steps,
-        ]) {
-          const entity =
-            'workObjectRef' in step ? step.workObjectRef : step.entityRef;
-          sources.set(`${p.alias ?? p.storyId}#${step.id}`, entity);
-          if (story.prerequisites?.length === 1) sources.set(step.id, entity);
-          if (step.id === p.stepId) break;
-        }
-    }
-    for (const step of story.steps) {
-      const key = `${story.id}#${step.id}`;
-      const source = step.sourceStepRef
-        ? sources.get(step.sourceStepRef)
-        : undefined;
       const async = step.readKind === 'async_poll_result';
       const matches = routes.filter((route) => {
         if (
@@ -77,9 +73,11 @@ export function bindReadStories(
             (link) =>
               link.targetRouteId === route.id &&
               link.rel === step.halRel &&
-              (!source ||
+              (sourceEntityRef === undefined ||
                 routes.some(
-                  (r) => r.id === link.sourceRouteId && r.entityRef === source,
+                  (r) =>
+                    r.id === link.sourceRouteId &&
+                    r.entityRef === sourceEntityRef,
                 )),
           )
         )
@@ -94,11 +92,11 @@ export function bindReadStories(
         )
           return false;
         if (
-          source &&
+          sourceEntityRef !== undefined &&
           step.readKind === 'contextual_collection' &&
-          source !== route.entityRef &&
-          !Object.values(route.parameterEntityRefs).includes(source) &&
-          !route.id.includes(source) &&
+          sourceEntityRef !== route.entityRef &&
+          !Object.values(route.parameterEntityRefs).includes(sourceEntityRef) &&
+          !route.id.includes(sourceEntityRef) &&
           !step.halRel
         )
           return false;
@@ -137,7 +135,7 @@ export function bindReadStories(
           routes.filter((r) => r.method === 'GET' && linked.has(r.id)),
         );
       }
-      sources.set(step.id, route.entityRef);
+      boundEntities.set(index, route.entityRef);
       bindings.set(key, route);
     }
   }

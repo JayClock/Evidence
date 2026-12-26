@@ -8,6 +8,8 @@ import {
   StoryStepASTSchema,
   type StoryStepAST,
   type DomainStoryAST,
+  type ReadStoryAST,
+  type ReadStoryStep,
 } from '../index.js';
 import { dedupeIssues } from './errors.js';
 import { mapZodIssues } from './mapZodIssues.js';
@@ -55,6 +57,115 @@ const child: DomainStoryAST = {
 };
 const validate = (...stories: DomainStoryAST[]) =>
   strictValidateDomainModel({ ...loadFixtureModel(), stories });
+
+describe('read story source references', () => {
+  const first: ReadStoryStep = {
+    id: 'first',
+    sequence: 1,
+    actorRef: step.actorRef,
+    readKind: 'canonical_detail',
+    targetEntityRef: step.workObjectRef,
+  };
+  const second: ReadStoryStep = {
+    ...first,
+    id: 'second',
+    sequence: 2,
+    sourceStepRef: first.id,
+  };
+  const readStory: ReadStoryAST = {
+    type: 'read_story',
+    id: 'read.payment',
+    title: '查阅付款',
+    origin: 'authored',
+    primaryContextRef: parent.primaryContextRef,
+    steps: [first, second],
+  };
+  const check = (story: ReadStoryAST) =>
+    strictValidateDomainModel({
+      ...loadFixtureModel(),
+      stories: [
+        {
+          ...parent,
+          fixtures: [
+            {
+              id: 'seed',
+              workObjectRef: step.workObjectRef,
+              values: step.values,
+            },
+          ],
+        },
+      ],
+      readStories: [story],
+    }).issues.filter(({ code }) => code === 'readStory.invalid');
+
+  it('resolves by sequence and reports the original array index of a forward reference', () => {
+    expect(check(readStory)).toEqual([]);
+    expect(check({ ...readStory, steps: [second, first] })).toEqual([]);
+    expect(
+      check({ ...readStory, steps: [{ ...first, sequence: 3 }, second] }),
+    ).toEqual([
+      expect.objectContaining({
+        path: 'readStories[0].steps[1]',
+        message: 'Unknown earlier source first.',
+      }),
+    ]);
+  });
+
+  it('exposes fixture and step references through a single aliased prerequisite up to its cutoff', () => {
+    const prerequisite = { storyId: parent.id, alias: 'setup', stepId: 'pay' };
+    const prerequisites = [prerequisite];
+    const steps = ['setup#seed', 'seed', 'setup#pay', 'pay'].map(
+      (sourceStepRef, index) => ({
+        ...first,
+        id: `read-${index}`,
+        sequence: index + 1,
+        sourceStepRef,
+      }),
+    );
+    expect(check({ ...readStory, prerequisites, steps })).toEqual([]);
+    expect(
+      check({
+        ...readStory,
+        prerequisites,
+        steps: [
+          { ...first, sourceStepRef: 'setup#finish' },
+          { ...second, sourceStepRef: 'payment#pay' },
+        ],
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        path: 'readStories[0].steps[0]',
+        message: 'Unknown earlier source setup#finish.',
+      }),
+      expect.objectContaining({
+        path: 'readStories[0].steps[1]',
+        message: 'Unknown earlier source payment#pay.',
+      }),
+    ]);
+    expect(
+      check({
+        ...readStory,
+        prerequisites: [{ ...prerequisite, stepId: 'missing' }],
+        steps: [{ ...first, sourceStepRef: 'setup#seed' }],
+      }),
+    ).toEqual([
+      expect.objectContaining({ path: 'readStories[0].prerequisites[0]' }),
+      expect.objectContaining({ path: 'readStories[0].steps[0]' }),
+    ]);
+    expect(
+      check({
+        ...readStory,
+        prerequisites: [prerequisite, { ...prerequisite, alias: 'other' }],
+        steps: [{ ...first, sourceStepRef: 'pay' }],
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        path: 'readStories[0].steps[0]',
+        message: 'Unknown earlier source pay.',
+      }),
+    ]);
+  });
+});
 
 describe('domain story validation', () => {
   it('reports the same graph errors as Zod and collects warnings only for valid syntax', () => {
