@@ -1,7 +1,7 @@
+import { uniqueId } from './uniqueId.js';
 import {
   EntityKeySchema,
   isAttributeSourceReference,
-  uniqueId,
   type EntityId,
   type EntityKey,
   type ContextEntityAST,

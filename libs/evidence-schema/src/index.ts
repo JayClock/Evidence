@@ -12,8 +12,6 @@ export {
   DOMAIN_ID_PATTERN,
   DomainIdSchema,
   slugifyIdentifier,
-  deriveModelId,
-  uniqueId,
   isAttributeName,
   isCelVariableName,
   isDomainId,

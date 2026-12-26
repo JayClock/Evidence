@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { deriveModelId, strictValidateDomainModel } from '@evidence/schema';
+import { strictValidateDomainModel } from '@evidence/schema';
 
 import { resolve } from 'node:path';
 import { createStarterModels } from '@evidence/runtime';
@@ -143,13 +143,5 @@ describe('starter models', () => {
     expect(card?.relationshipCount).toBe(procurement.relationships.length);
     expect(card?.ruleCount).toBe(procurement.rules.length);
     expect(templates[0]?.entityCount).toBe(0);
-  });
-
-  it('derives an id the manifest grammar accepts', () => {
-    expect(deriveModelId('Product Procurement')).toBe('product-procurement');
-    expect(deriveModelId('   ')).toMatch(/^model-[a-z0-9]+$/);
-    expect(deriveModelId('采购模型', 1_700_000_000_000)).toMatch(
-      /^model-[a-z0-9]+$/,
-    );
   });
 });

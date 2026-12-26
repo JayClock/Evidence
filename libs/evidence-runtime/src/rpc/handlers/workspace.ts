@@ -1,6 +1,7 @@
+import { deriveModelId } from '../../modelId.js';
 import type { EvidenceMcpAppRequest, McpPatchInput } from '@evidence/mcp';
 import type { Params } from '@evidence/protocol';
-import { createEmptyDomainModel, deriveModelId } from '@evidence/schema';
+import { createEmptyDomainModel } from '@evidence/schema';
 import { listBusinessCounterexamples } from '../../businessCounterexamples.js';
 import type { EditorState } from '../../editor.js';
 import { checkModel, inspectModel, projectModel } from '../../queries.js';

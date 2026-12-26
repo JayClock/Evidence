@@ -1,6 +1,6 @@
+import { uniqueId } from './uniqueId.js';
 import {
   RelationshipFlowKindSchema,
-  uniqueId,
   type DomainModelDocument,
   type RelationshipAST,
   type RelationshipFlowKind,

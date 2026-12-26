@@ -1,3 +1,4 @@
+import { uniqueId } from './uniqueId.js';
 import type { z } from 'zod';
 import type { FieldSourceDecisionSchema } from './batchEntities.js';
 import {
@@ -13,7 +14,6 @@ import {
   type AttributeAST,
   type DomainModelDocument,
   equalJsonData,
-  uniqueId,
 } from '@evidence/schema';
 import { createDomainGraph, analyzeTraceability } from '@evidence/model-core';
 
