@@ -623,7 +623,7 @@ export function ChainStepDrawer({
               variant="ghost"
               aria-pressed={mode === 'sample'}
               data-concept-fallback={mode === 'sample' ? '' : undefined}
-              className="h-9 shrink-0 rounded-none border-b-2 border-transparent px-1 text-xs text-muted-foreground aria-pressed:border-primary aria-pressed:font-semibold aria-pressed:text-primary"
+              className="h-9 rounded-none border-b-2 px-1 aria-pressed:border-primary aria-pressed:bg-transparent aria-pressed:font-semibold"
               disabled={!routeId && mode !== 'sample'}
               onClick={() => onModeChange('sample')}
             >

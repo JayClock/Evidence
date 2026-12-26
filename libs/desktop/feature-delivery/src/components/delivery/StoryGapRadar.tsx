@@ -1061,7 +1061,7 @@ export function StoryGapRadar({
                             type="button"
                             size="sm"
                             variant="ghost"
-                            className="h-auto min-h-control max-w-full justify-start text-left whitespace-normal wrap-anywhere aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-accent-foreground"
+                            className="h-auto min-h-control max-w-full justify-start text-left whitespace-normal wrap-anywhere aria-pressed:font-medium"
                             aria-label={`${label} · ${item.step.ref}`}
                             aria-pressed={item === call}
                             title={item.step.ref}

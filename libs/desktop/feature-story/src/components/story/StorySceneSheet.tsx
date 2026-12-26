@@ -75,6 +75,7 @@ function ReceiptFields({
           <span
             className={cn(
               'whitespace-pre-wrap wrap-anywhere text-sm font-semibold tabular-nums text-foreground',
+              selectedField === name && 'text-primary',
               featured && 'text-3xl tracking-tight text-primary',
               featured && isBreach && 'text-warning',
               isReference && 'text-primary',

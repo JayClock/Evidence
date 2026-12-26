@@ -146,7 +146,7 @@ export function CompanionGraphPane({
                 )}
                 <Button
                   size="xs"
-                  variant={following ? 'ghost' : 'outline'}
+                  variant="ghost"
                   title={following ? '暂停自动跟随' : '恢复自动跟随'}
                   aria-pressed={following}
                   onClick={() => onFollowChange(!following)}

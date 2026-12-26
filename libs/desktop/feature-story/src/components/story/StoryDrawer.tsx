@@ -849,9 +849,7 @@ export const StoryDrawer = ({
                 >
                   <Star
                     aria-hidden="true"
-                    className={
-                      favorite ? 'size-4 fill-primary text-primary' : 'size-4'
-                    }
+                    className={favorite ? 'size-4 fill-current' : 'size-4'}
                   />
                 </Button>
               )}

@@ -30,13 +30,18 @@ export const controlVariants = cva(
         secondary: 'border-border bg-background text-foreground hover:bg-muted',
         outline:
           'border-border bg-surface text-foreground hover:border-primary hover:bg-muted',
-        ghost:
-          'border-transparent bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
+        ghost: [
+          'border-transparent bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:text-foreground',
+          'active:bg-accent active:text-primary',
+          'aria-expanded:bg-accent aria-expanded:text-primary',
+          'aria-pressed:bg-accent aria-pressed:text-primary',
+          'data-[state=open]:bg-accent data-[state=open]:text-primary',
+        ],
         destructive:
           'border-destructive-border bg-destructive-subtle text-destructive hover:bg-destructive-border/60 active:bg-destructive-border/60 motion-safe:active:scale-[0.985]',
       },
       size: {
-        xs: 'h-control-xs rounded px-1.5 text-control-xs',
+        xs: 'h-control-xs min-h-control-xs rounded px-1.5 text-control-xs',
         sm: 'h-control rounded-control px-2 text-control',
         md: 'h-control-md rounded-control px-2.5 text-control-md',
         icon: 'size-control rounded-control p-0',

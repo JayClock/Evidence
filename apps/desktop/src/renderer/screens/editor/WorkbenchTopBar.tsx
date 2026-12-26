@@ -193,14 +193,14 @@ export const WorkbenchTopBar = ({
         {(surfaces.selectedFlowId || layout.focusedReading) && (
           <Button
             type="button"
-            variant={layout.focusedReading ? 'secondary' : 'ghost'}
+            variant="ghost"
             size="sm"
             aria-label="专注演练"
             aria-pressed={layout.focusedReading}
             title={
               layout.focusedReading ? '恢复完整导航' : '只显示当前流程和分幕'
             }
-            className="evidence-no-drag shrink-0 gap-1.5 px-2 aria-pressed:bg-accent aria-pressed:text-primary"
+            className="evidence-no-drag"
             onClick={layout.toggleFocusedReading}
           >
             <Presentation aria-hidden="true" />
@@ -255,7 +255,6 @@ export const WorkbenchTopBar = ({
             aria-controls="workbench-canvas"
             aria-expanded={companionGraphOpen}
             data-workbench-trigger="companion"
-            className="size-control-md aria-expanded:bg-accent aria-expanded:text-primary"
             onClick={layout.toggleCompanionGraph}
           >
             <PanelRight size={14} aria-hidden="true" />

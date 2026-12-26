@@ -812,12 +812,12 @@ export function DeliverySheet<Finding extends PreflightFinding>({
               <PopoverTrigger asChild>
                 <Button
                   size="xs"
-                  variant="ghost"
+                  variant={current ? 'ghost' : 'outline'}
                   aria-label={`交付状态，${status}`}
                   className={cn(
                     'ms-auto px-0 text-xs text-muted-foreground tabular-nums',
                     !current &&
-                      'border-warning-border bg-warning-subtle text-warning',
+                      'border-warning-border bg-warning-subtle text-warning hover:border-warning hover:bg-warning-subtle aria-expanded:border-warning',
                   )}
                 >
                   <span role="status">
