@@ -743,7 +743,11 @@ export const createAgentRuntime = ({
       const writeAccess =
         readOnly || rehearsalSteps || review || storyReviewFocus
           ? undefined
-          : resolveTurnWriteAccess(text, before);
+          : resolveTurnWriteAccess(
+              text,
+              before,
+              guided === 'write' || guided === 'handover',
+            );
       const priorTrace = retryOfTurnId
         ? traces.get(retryOfTurnId)?.trace
         : undefined;

@@ -211,6 +211,7 @@ const clauseBreak = new RegExp(
 export function resolveTurnWriteAccess(
   text: string,
   snapshot?: Snapshot,
+  guidedWrite = false,
 ):
   | { kind: 'read-only' }
   | { kind: 'write' }
@@ -218,7 +219,7 @@ export function resolveTurnWriteAccess(
   const unquoted = hideQuotes(text).trim();
   if (
     explicitlyReadOnly.test(unquoted) ||
-    !write.test(unquoted) ||
+    (!guidedWrite && !write.test(unquoted)) ||
     inquiry.test(unquoted) ||
     (/[?？]\s*$/u.test(unquoted) && !edit.test(unquoted))
   )

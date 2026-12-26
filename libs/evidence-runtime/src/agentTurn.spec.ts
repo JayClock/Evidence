@@ -776,6 +776,38 @@ it('keeps guided starts and follow-ups read-only while preserving existing expli
   expect(after.data.document.stories[0]?.description).toBe(story.description);
 });
 
+it('accepts a stated fact on explicit guided writes while preserving questions and refusals', async () => {
+  const t = await setup(true, accountingModel());
+  const fact = '账单发出后，客户应在一天内付清。';
+  for (const [phase, prompt, permitted] of [
+    [undefined, fact, false],
+    ['write', '客户要在几天内付清？', false],
+    ['handover', '只读，先不要修改。', false],
+    ['write', fact, true],
+    ['handover', '订阅款应在当天付清。', true],
+  ] as const) {
+    const taskId = randomUUID();
+    const before = await t.snapshot();
+    const [story] = before.data.document.stories;
+    t.prompt.mockImplementationOnce(async () => {
+      const attempted = await t.tool('upsert_stories', {
+        descriptions: [{ type: story.type, id: story.id, description: prompt }],
+      });
+      if (!permitted)
+        expect(JSON.stringify(attempted)).toContain('本轮探问只读');
+    });
+    await t.start(taskId, {
+      prompt,
+      expectedRevision: before.revision,
+      focus: { kind: 'canvas', guidedModeling: phase },
+    });
+    await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+    expect((await t.snapshot()).data.document.stories[0]?.description).toBe(
+      permitted ? prompt : story.description,
+    );
+  }
+});
+
 it('refuses a writable retry of a read-only or unknown turn while allowing an ordinary retry', async () => {
   const t = await setup();
   const read = randomUUID();
