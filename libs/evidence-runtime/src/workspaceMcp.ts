@@ -5,9 +5,20 @@ import {
   type EvidenceMcpAppResult,
   type McpScreenshot,
 } from '@evidence/mcp';
+import type { ModelSelection } from '@evidence/model-session';
 import { openEditor, type WorkspaceEditor } from './editor.js';
 import { createRuntimeMcpSession } from './mcpSession.js';
 import { workspaceFingerprint } from './workspaces.js';
+
+export interface WorkspaceMcpBinding {
+  handle(
+    sessionId: string,
+    request: EvidenceMcpAppRequest,
+    signal?: AbortSignal,
+  ): Promise<EvidenceMcpAppResult>;
+  setCanvasSelection(selection: ModelSelection): void;
+  close(): void;
+}
 
 export function bindWorkspaceMcp(
   editor: WorkspaceEditor,
@@ -15,7 +26,7 @@ export function bindWorkspaceMcp(
     capture?: (node?: string) => Promise<McpScreenshot>;
     canWrite?: () => boolean;
   } = {},
-) {
+): WorkspaceMcpBinding {
   const initial = editor.snapshot();
   let closed = false;
   const model = createRuntimeMcpSession({

@@ -10,6 +10,7 @@ import type { WorkspaceEditor } from './editor.js';
 import {
   AgentTurnCancelledError,
   createAgentRuntime,
+  type AgentRuntime,
   type AgentRuntimeOptions,
 } from './agentRuntimeService.js';
 import { createApprovals, type Approval } from './approvals.js';
@@ -24,12 +25,42 @@ export type AgentPorts = Pick<
   | 'sensors'
   | 'writePolicy'
 >;
+export interface WorkspaceAgent {
+  synchronize(feedback?: LiveModelInput['feedback']): void;
+  runSensors: AgentRuntime['runSensors'];
+  latestReport: AgentRuntime['latestReport'];
+  state: AgentRuntime['getSessionState'];
+  setCanvasSelection: AgentRuntime['setCanvasSelection'];
+  configure: AgentRuntime['setConfigOption'];
+  discardReviewPreview: AgentRuntime['discardReviewPreview'];
+  canCancelTurn(id: string): boolean;
+  warm(): ReturnType<AgentRuntime['warm']>;
+  resolve(
+    approvalId: string,
+    taskId: string,
+    expectedRevision: number,
+    allow: boolean,
+  ): void;
+  run(
+    taskId: string,
+    prompt: string,
+    signal: AbortSignal,
+    focus?: AgentTurnFocus,
+    retryOfTurnId?: string,
+  ): Promise<WorkspaceAgentTurnResult>;
+  close(): Promise<void>;
+}
+
+type WorkspaceAgentTurnResult = NonNullable<
+  Awaited<ReturnType<AgentRuntime['prompt']>>
+> & { revision: number; checkpointId: string | undefined };
+
 export function createWorkspaceAgent(
   editor: WorkspaceEditor,
   ports: AgentPorts,
   notify: (taskId: string, data: unknown) => void,
   ask: (ticket: Approval) => void,
-) {
+): WorkspaceAgent {
   const baseline = editor.snapshot().document;
   const approvals = createApprovals(ask);
   type Turn = {

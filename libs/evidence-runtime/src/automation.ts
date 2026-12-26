@@ -1,16 +1,24 @@
 import { watchModelSource, openWorkspace } from '@evidence/model-io';
 import type { ArtifactStatus } from './artifactStatus.js';
 import type { WorkspaceEditor } from './editor.js';
-import { configOf } from './detachedWorkspaces.js';
+import { configOf, type DetachedWorkspaces } from './detachedWorkspaces.js';
 import type { WorkspaceOwner } from './workspaceOwner.js';
 import type { PersistedModel } from './livePersistence.js';
+
+export interface WorkspaceAutomation {
+  startInitial(): void;
+  schedule(saved?: PersistedModel): void;
+  status(): ArtifactStatus | undefined;
+  detach(): Promise<Parameters<DetachedWorkspaces['retire']>[1]>;
+  close(discard: boolean): Promise<void>;
+}
 
 /** The root retains its exclusive lease until pending publication has drained. */
 export function automateWorkspace(
   editor: WorkspaceEditor,
   owner: WorkspaceOwner,
   publish: (status: ArtifactStatus) => void,
-) {
+): WorkspaceAutomation {
   const { pipeline } = owner;
   let generation = 0,
     closed = false,
