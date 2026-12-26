@@ -292,6 +292,22 @@ describe('writeModelDirectory', () => {
     ]);
   });
 
+  it('keeps ignored JSON outside stale-file cleanup and retained destinations', async () => {
+    const model = createProcurementModel();
+    await writeModelDirectory(root, model);
+    const relative = 'entities/generated/scratch.json';
+    await mkdir(join(root, 'entities/generated'));
+    await writeFile(join(root, relative), 'unmanaged');
+    const snapshot = await readModelDirectory(root);
+    expect((await writeModelDirectory(root, model)).removed).toEqual([]);
+    await expect(
+      commitModelDirectory(root, model, {
+        sourcePaths: new Map([[model.entities[0]!.id, relative]]),
+        expectedDigest: snapshot.sourceDigest,
+      }),
+    ).rejects.toThrow('MODEL_UNSAFE_PATH');
+    expect(await readFile(join(root, relative), 'utf8')).toBe('unmanaged');
+  });
   it('never touches trees owned by other skills', async () => {
     await writeModelDirectory(root, createProcurementModel());
     await mkdir(join(root, 'validation'), { recursive: true });

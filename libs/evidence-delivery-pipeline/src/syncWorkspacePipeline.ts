@@ -1,7 +1,6 @@
 import { equalJsonData, type DomainModelDocument } from '@evidence/schema';
 import {
-  modelDigestOf,
-  readModelRootBytes,
+  readModelFingerprint,
   readWorkspaceConfig,
   type workspacePaths,
 } from '@evidence/model-io';
@@ -21,13 +20,6 @@ export type WorkspaceModelFingerprint = (
   rootPath: string,
 ) => Promise<string | null>;
 
-const fingerprintOf = async (workspace: Workspace) => {
-  const files = await readModelRootBytes(workspace.model);
-  return files.length
-    ? modelDigestOf(files.map(({ path, bytes }) => ({ path, content: bytes })))
-    : null;
-};
-
 /** Bind one job to the saved model bytes, settings, and caller lifetime. */
 export function createWorkspaceRevisionGuard(
   workspace: Workspace,
@@ -35,7 +27,7 @@ export function createWorkspaceRevisionGuard(
     sourceDigest,
     inputs = readWorkspaceDeliverableInputs(workspace),
     isCurrent = () => true,
-    fingerprint = () => fingerprintOf(workspace),
+    fingerprint = () => readModelFingerprint(workspace.model),
   }: {
     sourceDigest: string;
     inputs?: Inputs;

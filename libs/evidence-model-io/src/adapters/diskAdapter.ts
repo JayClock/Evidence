@@ -1,12 +1,14 @@
-import type { Dirent } from 'node:fs';
-import { lstat, readdir, readFile, rm } from 'node:fs/promises';
+import { lstat, readFile, rm } from 'node:fs/promises';
 import { withStagedOutputs, writeFileAtomically } from './atomicIo.js';
-import { modelDigestOf } from './modelRoot.js';
+import {
+  committedModelDigest,
+  isModelSourcePath,
+  readModelRootFiles,
+  readStableModelRoot,
+} from './modelRoot.js';
 import path from 'node:path';
 
 import {
-  MODEL_MANIFEST_PATH,
-  MODEL_SOURCE_TREES,
   parseModelSourceFiles,
   serializeDomainModel,
   type ModelSourceFile,
@@ -47,16 +49,15 @@ const assertRegularFile = async (file: string) => {
 const assertSourceFile = async (root: string, relative: string) => {
   const segments = relative.split('/');
   if (
-    segments.some(
-      (segment) => !segment || segment === '..' || segment.includes('\\'),
-    )
+    !isModelSourcePath(relative) ||
+    segments.some((segment) => !segment || segment.includes('\\'))
   )
     throw new Error(
       `MODEL_UNSAFE_PATH: ${relative} is not a model source path`,
     );
 
-  // readTree already checks managed tree roots. Retained paths can also
-  // cross nested directories that are missing or skipped during that read.
+  // The source scan already checks managed tree roots. Retained paths
+  // may also cross nested directories missing during that scan.
   if (segments.length > 2) {
     let directory = root;
     for (const segment of segments.slice(0, -1)) {
@@ -70,51 +71,6 @@ const assertSourceFile = async (root: string, relative: string) => {
   await assertRegularFile(path.join(root, relative));
 };
 
-const readTree = async (
-  root: string,
-  relativeDirectory: string,
-): Promise<ModelSourceFile[]> => {
-  const absolute = path.join(root, relativeDirectory);
-  let entries: Dirent[];
-  const directory = await entryAt(absolute);
-  if (directory && !directory.isDirectory())
-    throw new Error(`MODEL_UNSAFE_PATH: ${absolute} is not a directory`);
-
-  try {
-    entries = await readdir(absolute, { withFileTypes: true });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return [];
-    }
-
-    throw error;
-  }
-
-  const files: ModelSourceFile[] = [];
-
-  for (const entry of entries.sort((left, right) =>
-    left.name.localeCompare(right.name),
-  )) {
-    const relative = `${relativeDirectory}/${entry.name}`;
-
-    if (entry.isDirectory()) {
-      files.push(...(await readTree(root, relative)));
-      continue;
-    }
-
-    if (!entry.isFile() || !entry.name.endsWith('.json')) {
-      continue;
-    }
-
-    files.push({
-      path: relative,
-      content: await readFile(path.join(root, relative), 'utf8'),
-    });
-  }
-
-  return files;
-};
-
 /** Resolves an authoring document in the same order as a model directory read. */
 export function resolveModelDirectorySnapshot(
   document: DomainModelDocument,
@@ -125,55 +81,17 @@ export function resolveModelDirectorySnapshot(
   );
 }
 
-function parseOrderedModelFiles(files: readonly ModelSourceFile[]) {
-  const trees: readonly string[] = MODEL_SOURCE_TREES;
-  const ordered = files.map((file) => {
-    const segments = file.path.split('/');
-    return { file, segments, tree: trees.indexOf(segments[0]!) };
-  });
-  ordered.sort(
-    (
-      { segments: left, tree: leftTree },
-      { segments: right, tree: rightTree },
-    ) => {
-      const treeOrder = leftTree - rightTree;
-      if (treeOrder) return treeOrder;
-      for (let i = 1; i < Math.min(left.length, right.length); i++) {
-        const order = left[i]!.localeCompare(right[i]!);
-        if (order) return order;
-      }
-      return left.length - right.length;
-    },
+function parseOrderedModelFiles(files: ModelSourceFile[]) {
+  return parseModelSourceFiles(
+    files.sort((a, b) => a.path.localeCompare(b.path)),
   );
-  return parseModelSourceFiles(ordered.map(({ file }) => file));
 }
 
-/** Reads `model.json` plus the managed source trees below a model root. */
-export async function readModelDirectory(
-  root: string,
-): Promise<ModelSourceParseResult & { files: ModelSourceFile[] }> {
-  await assertRegularFile(path.join(root, MODEL_MANIFEST_PATH));
-  const files: ModelSourceFile[] = [
-    {
-      path: MODEL_MANIFEST_PATH,
-      content: await readFile(
-        path.join(root, MODEL_MANIFEST_PATH),
-        'utf8',
-      ).catch((error: NodeJS.ErrnoException) => {
-        if (error.code === 'ENOENT') {
-          return '';
-        }
-
-        throw error;
-      }),
-    },
-  ].filter((file) => file.content !== '');
-
-  for (const tree of MODEL_SOURCE_TREES) {
-    files.push(...(await readTree(root, tree)));
-  }
-
-  return { ...parseModelSourceFiles(files), files };
+/** Read authoring inputs together with the byte revision required for a commit. */
+export async function readModelDirectory(root: string) {
+  const { document, issues, sourcePaths, files, digest } =
+    await readStableModelRoot(root);
+  return { document, issues, sourcePaths, files, sourceDigest: digest };
 }
 
 const readIfPresent = (absolute: string) =>
@@ -250,9 +168,7 @@ async function writeModelFiles(
   const unchanged: string[] = [];
 
   // Preflight all managed trees and destinations before the first write.
-  const existing = (
-    await Promise.all(MODEL_SOURCE_TREES.map((tree) => readTree(root, tree)))
-  ).flat();
+  const existing = await readModelRootFiles(root);
   for (const file of files) await assertSourceFile(root, file.path);
   const expected =
     expectedFiles &&
@@ -308,11 +224,10 @@ export async function commitModelDirectory(
     sourcePaths: ReadonlyMap<string, string>;
   }
 > {
-  const current = await readModelDirectory(modelDirectory);
+  const current = await readStableModelRoot(modelDirectory);
   if (
     current.issues.length ||
-    (expectedDigest !== undefined &&
-      expectedDigest !== modelDigestOf(current.files))
+    (expectedDigest !== undefined && expectedDigest !== current.digest)
   ) {
     throw new ModelSourceChangedError(
       'WORKSPACE_CHANGED: 磁盘上的模型已变更，请先从磁盘重新加载。',
@@ -321,7 +236,7 @@ export async function commitModelDirectory(
   const previous = new Map(
     current.files.map((file) => [file.path, file.content]),
   );
-  const baselineDigest = expectedDigest ?? modelDigestOf(current.files);
+  const retainedDigests = new Map<string, string>();
   const desired = serializeDomainModel(document, { sourcePaths });
   const written: string[] = [];
   const unchanged: string[] = [];
@@ -335,6 +250,7 @@ export async function commitModelDirectory(
     ) {
       // Unedited domain stories retain their existing on-disk formatting.
       file.content = content!;
+      retainedDigests.set(file.path, current.fileDigests[file.path]!);
       unchanged.push(file.path);
     } else {
       written.push(file.path);
@@ -358,8 +274,7 @@ export async function commitModelDirectory(
     for (const relative of changedPaths)
       await assertSourceFile(modelDirectory, relative);
     const beforePublish = async () => {
-      const disk = await readModelDirectory(modelDirectory);
-      if (disk.issues.length || modelDigestOf(disk.files) !== baselineDigest)
+      if ((await current.rereadDigest()) !== current.digest)
         throw new ModelSourceChangedError(
           'WORKSPACE_CHANGED: 写入期间磁盘上的模型已变更，请检查文件后重新加载。',
         );
@@ -384,7 +299,7 @@ export async function commitModelDirectory(
     written,
     unchanged,
     removed,
-    sourceDigest: modelDigestOf(desired),
+    sourceDigest: committedModelDigest(desired, retainedDigests),
     savedDocument: saved.document,
     sourcePaths: saved.sourcePaths,
   };

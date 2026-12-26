@@ -15,6 +15,7 @@ import {
 } from '@evidence/schema';
 import { workspacePaths, writeModelDirectory } from '@evidence/model-io';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { deliverySource } from './delivery.js';
 
 import {
   readWorkspaceSnapshot,
@@ -85,6 +86,63 @@ describe('workspace persistence', () => {
       issues: [],
     });
   });
+  it('preserves notes and ignored JSON across an editor save and delivery', async () => {
+    const { model } = workspacePaths(projectRoot);
+    const initial = await readWorkspaceSnapshot(projectRoot);
+    const extraFiles = [
+      'README.md',
+      'entities/.notes/unfinished.json',
+      'entities/generated/preview.json',
+      'entities/nested/__pycache__/cached.json',
+    ];
+    for (const relative of extraFiles) {
+      const file = path.join(model, relative);
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, 'personal notes');
+    }
+    const opened = await readWorkspaceSnapshot(projectRoot);
+    expect(opened.sourceDigest).toBe(initial.sourceDigest);
+    expect(await workspaceFingerprint(projectRoot)).toBe(opened.sourceDigest);
+    opened.document.manifest.name = 'Edited';
+    const saved = await saveWorkspace(
+      projectRoot,
+      opened.document,
+      opened.sourceDigest,
+    );
+    expect(saved.sourceDigest).not.toBe(initial.sourceDigest);
+    expect((await deliverySource(projectRoot)).sourceDigest).toBe(
+      saved.sourceDigest,
+    );
+    expect(await workspaceFingerprint(projectRoot)).toBe(saved.sourceDigest);
+    for (const relative of extraFiles)
+      expect(await readFile(path.join(model, relative), 'utf8')).toBe(
+        'personal notes',
+      );
+  });
+
+  it('detects external byte changes that decode to the same text', async () => {
+    const { manifest } = workspacePaths(projectRoot);
+    const bytes = await readFile(manifest);
+    const offset = bytes.indexOf('Desktop');
+    expect(offset).toBeGreaterThan(0);
+    bytes[offset] = 0xff;
+    await writeFile(manifest, bytes);
+    const opened = await readWorkspaceSnapshot(projectRoot);
+    expect(opened.sourceDigest).toBe(await workspaceFingerprint(projectRoot));
+    const saved = await saveWorkspace(
+      projectRoot,
+      opened.document,
+      opened.sourceDigest,
+    );
+    expect(saved.sourceDigest).toBe(opened.sourceDigest);
+    bytes[offset] = 0xfe;
+    await writeFile(manifest, bytes);
+    await expect(
+      saveWorkspace(projectRoot, opened.document, saved.sourceDigest),
+    ).rejects.toBeInstanceOf(ModelSourceChangedError);
+    expect(await readFile(manifest)).toEqual(bytes);
+  });
+
   it('refuses a folder without .evidence/model/model.json', async () => {
     const empty = path.join(tempRoot, 'empty');
     await writeModelDirectory(empty, createEmptyDomainModel());

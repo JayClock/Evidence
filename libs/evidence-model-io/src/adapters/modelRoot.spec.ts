@@ -86,15 +86,18 @@ describe('readStableModelRoot', () => {
   it('parses and fingerprints the same source files, hashing the original bytes', async () => {
     await writeModelDirectory(root, createProcurementModel());
     // Invalid UTF-8 survives in the raw digest even though decoding replaces it.
-    const readme = Buffer.from([0xff]);
-    await writeFile(path.join(root, 'README.md'), readme);
+    const file = path.join(root, 'model.json');
+    const manifest = await readFile(file);
+    const offset = manifest.indexOf('"name": "') + '"name": "'.length;
+    manifest[offset] = 0xff;
+    await writeFile(file, manifest);
 
     const loaded = await readStableModelRoot(root, { verifyUnchanged: true });
     expect(loaded.issues).toEqual([]);
     expect(loaded).toMatchObject(await readModelRoot(root));
     expect(loaded.changedDuringRead).toBe(false);
-    expect(loaded.fileDigests['README.md']).toBe(
-      createHash('sha256').update(readme).digest('hex'),
+    expect(loaded.fileDigests['model.json']).toBe(
+      createHash('sha256').update(manifest).digest('hex'),
     );
     expect(Object.keys(loaded.fileDigests)).toEqual(
       loaded.files.map(({ path }) => path).sort(),
@@ -116,13 +119,13 @@ describe('readStableModelRoot', () => {
       );
     vi.mocked(readFile).mockImplementationOnce(async (...args) => {
       const bytes = await actual.readFile(...args);
-      await writeFile(path.join(root, 'README.md'), 'Added during read');
+      await writeFile(path.join(root, 'rules', 'added.json'), '{}');
       return bytes;
     });
 
     const loaded = await readStableModelRoot(root, { verifyUnchanged: true });
     expect(loaded.changedDuringRead).toBe(true);
-    expect(Object.keys(loaded.fileDigests)).not.toContain('README.md');
+    expect(Object.keys(loaded.fileDigests)).not.toContain('rules/added.json');
     expect(await loaded.rereadDigest()).not.toBe(loaded.digest);
   });
 
@@ -134,7 +137,7 @@ describe('readStableModelRoot', () => {
     expect(loaded.changedDuringRead).toBe(false);
     expect(await loaded.rereadDigest()).toBe(loaded.digest);
 
-    await writeFile(path.join(root, 'README.md'), 'Later edit');
+    await writeFile(path.join(root, 'model.json'), '{}');
     expect(await loaded.rereadDigest()).not.toBe(loaded.digest);
   });
 });

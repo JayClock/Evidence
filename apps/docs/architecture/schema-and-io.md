@@ -58,7 +58,7 @@ covers:
    - `workspacePaths(root)` 解析 `.evidence/`、`model/`、`delivery/`与 `config.json`。
    - CLI 默认从当前目录向上查找最近的 `.evidence` 目录，**不跨越 Git 仓库边界**；同时对读取与写入路径校验 `realpath` / `lstat`，阻止符号链接逃逸。
 2. **确定性解析与摘要**
-   - `readModelDirectory` / `readModelRoot` 仅读取受管文件清单与四类源树（忽略其它目录及派生产物），随后交给 `parseModelSourceFiles` 按固定命名约定解析。
+   - 编辑器、文件监听和交付使用同一组模型源文件，包括 `.evidence/model/model.json` 和各受管源目录中的 JSON 文件。`README.md`、隐藏文件和目录、`generated/` 与 `__pycache__/` 不计入模型摘要，保存时也不会清理这些文件。
    - `modelDigestOf` 按相对路径排序后逐文件计算 `path -> sha256(bytes)` 再汇总为整体 `SHA-256`，因此移动整个仓库目录不会改变摘要，而任何单字节变动都能被主进程与 API 加载器感知。
 3. **幂等与原子写回**
    - `writeModelDirectory` 对比待写内容与磁盘现有字节：**字节完全一致的文件直接跳过**，变更的文件通过同目录临时文件 + `rename` 原子替换，不再属于文档的受管 JSON 文件从源树清理。

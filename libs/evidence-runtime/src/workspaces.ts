@@ -4,10 +4,9 @@ export { isDraft } from './native.js';
 import path from 'node:path';
 import { scaffoldWorkspace } from '@evidence/delivery-pipeline';
 import {
-  readModelRootBytes,
+  readModelFingerprint,
   createWorkspaceRoot,
   openWorkspace,
-  modelDigestOf,
   commitModelDirectory,
   ModelSourceChangedError,
 } from '@evidence/model-io';
@@ -79,8 +78,5 @@ export function saveWorkspace(
 export { ModelSourceChangedError };
 
 export async function workspaceFingerprint(root: string) {
-  const files = await readModelRootBytes(openWorkspace(root).model);
-  return files.length
-    ? modelDigestOf(files.map(({ path, bytes }) => ({ path, content: bytes })))
-    : null;
+  return readModelFingerprint(openWorkspace(root).model);
 }

@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import {
   MODEL_MANIFEST_PATH,
+  MODEL_NON_SOURCE_TREES,
   MODEL_SOURCE_TREES,
   parseModelSourceFiles,
   type ModelSourceFile,
@@ -13,14 +14,20 @@ import {
 } from '@evidence/model-core';
 import type { DomainModelDocument } from '@evidence/schema';
 
-/** Tree holding output the checks never read back. */
-export const MODEL_GENERATED_TREE = 'generated';
+const sourceTrees = new Set<string>(MODEL_SOURCE_TREES);
 
-/** Files the checks never read: generated output, caches and dot directories. */
 export const isIgnoredModelPathSegment = (name: string): boolean =>
-  name === MODEL_GENERATED_TREE ||
+  name.startsWith('.') ||
   name === '__pycache__' ||
-  name.startsWith('.');
+  MODEL_NON_SOURCE_TREES.some((tree) => tree === name);
+
+/** Paths are relative to the model root and use POSIX separators. */
+export function isModelSourcePath(relative: string): boolean {
+  if (relative === MODEL_MANIFEST_PATH) return true;
+  if (!relative.endsWith('.json')) return false;
+  const parts = relative.split('/');
+  return sourceTrees.has(parts[0]!) && !parts.some(isIgnoredModelPathSegment);
+}
 
 /** The model source files, decoded from the same set used for input digests. */
 export async function readModelRootFiles(
@@ -62,12 +69,8 @@ const collectSourcePaths = async (
         ? entry.name
         : `${relativeDirectory}/${entry.name}`;
 
-    const sourceTree =
-      !relativeDirectory &&
-      MODEL_SOURCE_TREES.some((tree) => tree === relative);
-    const sourceFile = relativeDirectory
-      ? entry.name.endsWith('.json')
-      : relative === MODEL_MANIFEST_PATH || relative === 'README.md';
+    const sourceTree = !relativeDirectory && sourceTrees.has(relative);
+    const sourceFile = isModelSourcePath(relative);
     if (sourceTree && !entry.isDirectory())
       throw new Error(
         `MODEL_UNSAFE_PATH: ${path.join(root, relative)} is not a directory`,
@@ -117,15 +120,22 @@ const decodeModelRootFiles = (
 ): ModelSourceFile[] =>
   files.map(({ path, bytes }) => ({ path, content: bytes.toString('utf8') }));
 
+type DigestInput = ModelRootBytes | { path: string; content: string | Buffer };
+
 const fileDigestsOf = (
-  files: readonly { path: string; content: string | Buffer }[],
+  files: readonly DigestInput[],
+  retained?: ReadonlyMap<string, string>,
 ): Record<string, string> =>
   Object.fromEntries(
     [...files]
       .sort((left, right) =>
         left.path < right.path ? -1 : left.path > right.path ? 1 : 0,
       )
-      .map(({ path, content }) => [path, hash('sha256', content)]),
+      .map((file) => [
+        file.path,
+        retained?.get(file.path) ??
+          hash('sha256', 'bytes' in file ? file.bytes : file.content),
+      ]),
   );
 
 const modelDigestFromFileDigests = (
@@ -137,12 +147,19 @@ const modelDigestFromFileDigests = (
  *
  * Independent of where the model tree lives and of generated output.
  */
-export const modelDigestOf = (
-  files: readonly { path: string; content: string | Buffer }[],
-): string => modelDigestFromFileDigests(fileDigestsOf(files));
+export const modelDigestOf = (files: readonly DigestInput[]): string =>
+  modelDigestFromFileDigests(fileDigestsOf(files));
 
-const modelRootFileDigests = (files: readonly ModelRootBytes[]) =>
-  fileDigestsOf(files.map(({ path, bytes }) => ({ path, content: bytes })));
+/** Unchanged files retain their original bytes even when decoding was lossy. */
+export const committedModelDigest = (
+  files: readonly ModelSourceFile[],
+  retained: ReadonlyMap<string, string>,
+): string => modelDigestFromFileDigests(fileDigestsOf(files, retained));
+
+export async function readModelFingerprint(root: string) {
+  const files = await readModelRootBytes(root);
+  return files.length ? modelDigestOf(files) : null;
+}
 
 export interface StableModelRoot {
   readonly document: DomainModelDocument;
@@ -161,14 +178,12 @@ export async function readStableModelRoot(
   { verifyUnchanged = false }: { verifyUnchanged?: boolean } = {},
 ): Promise<StableModelRoot> {
   const bytes = await readModelRootBytes(root);
-  const fileDigests = modelRootFileDigests(bytes);
+  const fileDigests = fileDigestsOf(bytes);
   const digest = modelDigestFromFileDigests(fileDigests);
   const files = decodeModelRootFiles(bytes);
   const parsed = parseModelSourceFiles(files);
   const rereadDigest = async () =>
-    modelDigestFromFileDigests(
-      modelRootFileDigests(await readModelRootBytes(root)),
-    );
+    modelDigestOf(await readModelRootBytes(root));
   return {
     ...parsed,
     files,

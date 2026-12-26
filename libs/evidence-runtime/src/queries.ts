@@ -16,8 +16,7 @@ import {
 import {
   writeWorkspaceFile,
   openWorkspace,
-  readModelDirectory,
-  modelDigestOf,
+  readStableModelRoot,
 } from '@evidence/model-io';
 import { withWorkspaceLease } from './lease.js';
 import { passesAssumptionGate } from './verificationPolicy.js';
@@ -97,10 +96,8 @@ export async function readWorkspaceSnapshot(
 ) {
   const { root, model } = openWorkspace(rootPath);
   for (let attempt = 0; attempt < 2; attempt++) {
-    const parsed = await readModelDirectory(model);
-    const sourceDigest = modelDigestOf(parsed.files);
-    if (modelDigestOf((await readModelDirectory(model)).files) !== sourceDigest)
-      continue;
+    const parsed = await readStableModelRoot(model, { verifyUnchanged: true });
+    if (parsed.changedDuringRead) continue;
     if (parsed.issues.length)
       throw new Error(
         issuePrefix +
@@ -113,7 +110,7 @@ export async function readWorkspaceSnapshot(
       document: parsed.document,
       issues: parsed.issues,
       sourcePaths: parsed.sourcePaths,
-      sourceDigest,
+      sourceDigest: parsed.digest,
     };
   }
   throw new Error('SOURCE_CHANGED: workspace changed during read');

@@ -3,7 +3,10 @@ import path from 'node:path';
 import { watch } from 'chokidar';
 
 import { MODEL_MANIFEST_PATH, MODEL_SOURCE_TREES } from '@evidence/model-core';
-import { isIgnoredModelPathSegment } from './adapters/modelRoot.js';
+import {
+  isIgnoredModelPathSegment,
+  isModelSourcePath,
+} from './adapters/modelRoot.js';
 const SOURCE_TREES = new Set<string>(MODEL_SOURCE_TREES);
 const DEFAULT_DEBOUNCE_MS = 200;
 
@@ -51,17 +54,9 @@ export const watchModelSource = (
     throw new Error(
       'Additional watched files must be alongside the model directory',
     );
-  const relevant = (file: string): boolean => {
-    const relative = path.relative(target, file);
-    const parts = relative.split(path.sep);
-    return (
-      explicit.has(file) ||
-      relative === MODEL_MANIFEST_PATH ||
-      (SOURCE_TREES.has(parts[0] ?? '') &&
-        !parts.some(isIgnoredModelPathSegment) &&
-        path.extname(file) === '.json')
-    );
-  };
+  const relevant = (file: string): boolean =>
+    explicit.has(file) ||
+    isModelSourcePath(path.relative(target, file).split(path.sep).join('/'));
   // Watch an existing ancestor even before first save creates .evidence/model.
   let watchRoot = path.dirname(target);
   while (!existsSync(watchRoot) && path.dirname(watchRoot) !== watchRoot)

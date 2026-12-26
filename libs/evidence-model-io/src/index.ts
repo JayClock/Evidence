@@ -29,6 +29,7 @@ export {
 
 export {
   modelDigestOf,
+  readModelFingerprint,
   readModelRoot,
   readModelRootBytes,
   readStableModelRoot,

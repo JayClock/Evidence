@@ -56,7 +56,7 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
    - `workspacePaths(root)` resolves `.evidence/`, `model/`, `delivery/`, and `config.json`.
    - CLI discovery walks upward to the nearest `.evidence` directory without crossing Git repository boundaries and rejects symlink escapes on reads and writes.
 2. **Deterministic Loading & Digests**
-   - `readModelDirectory` / `readModelRoot` reads only the manifest and the four managed model subtrees, leaving derived directories untouched, and delegates parsing to `parseModelSourceFiles`.
+   - The editor, file watcher and delivery pipeline use the same model sources, including `.evidence/model/model.json` and JSON files in managed source trees. Saves preserve `README.md`, hidden files and directories, `generated/` and `__pycache__/`. These files do not contribute to the model digest.
    - `modelDigestOf` hashes sorted `path -> sha256(bytes)` entries into an aggregate `SHA-256`, making digests invariant to directory relocation while detecting any byte-level external edit.
 3. **Idempotent Atomic Writes**
    - `writeModelDirectory` skips unchanged files byte-for-byte, writes modified JSON files via temp-file + `rename`, prunes removed managed entities, and supports `expectedFiles` optimistic concurrency checks.
