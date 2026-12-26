@@ -5,7 +5,7 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { connectMcpTools } from './mcpToPiTools.js';
 
 const operationId = randomUUID();
@@ -13,91 +13,160 @@ const operator = 'update_model_manifest';
 const recoveryTool = 'get_model_operation';
 const metadataKey = 'evidence/modelOperation';
 
-it.each(['committed', 'unknown'] as const)(
-  'queries %s evidence when a write response is lost without replaying it',
-  async (status) => {
-    const calls: string[] = [];
-    const result =
-      status === 'committed'
-        ? {
-            operationId,
-            status,
-            revision: 2,
-            checkpointId: randomUUID(),
-            editorSessionId: randomUUID(),
-            sourceDigest: `sha256:${'0'.repeat(64)}`,
+const committed = {
+  operationId,
+  status: 'committed',
+  revision: 2,
+  checkpointId: randomUUID(),
+  editorSessionId: randomUUID(),
+  sourceDigest: `sha256:${'0'.repeat(64)}`,
+};
+const unknown = {
+  operationId,
+  status: 'unknown',
+  reason: 'COMMIT_EVIDENCE_MISSING',
+};
+
+describe.each(['direct response', 'lookup after lost response'] as const)(
+  'write recovery from a %s',
+  (source) => {
+    it.each([
+      { label: 'complete evidence', receipt: committed, expected: committed },
+      { label: 'unknown outcome', receipt: unknown, expected: unknown },
+      {
+        label: 'receipt for a different operation',
+        receipt: { ...committed, operationId: randomUUID() },
+        expected: unknown,
+      },
+      {
+        label: 'invalid digest',
+        receipt: { ...committed, sourceDigest: 'invalid' },
+        expected: unknown,
+      },
+      ...(
+        [
+          'operationId',
+          'revision',
+          'checkpointId',
+          'editorSessionId',
+          'sourceDigest',
+        ] as const
+      ).map((field) => ({
+        label: `missing ${field}`,
+        receipt: { ...committed, [field]: undefined },
+        expected: unknown,
+      })),
+    ])(
+      'handles $label without replaying the write',
+      async ({ receipt, expected }) => {
+        const calls: string[] = [];
+        const server = new Server(
+          { name: 'evidence-desktop', version: '1' },
+          { capabilities: { tools: {} } },
+        );
+        server.setRequestHandler(ListToolsRequestSchema, () => ({
+          tools: [
+            {
+              name: operator,
+              annotations: { readOnlyHint: false },
+              inputSchema: { type: 'object' as const },
+            },
+            {
+              name: recoveryTool,
+              annotations: { readOnlyHint: true },
+              inputSchema: { type: 'object' as const },
+            },
+          ],
+        }));
+        server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+          const meta = params._meta?.[metadataKey];
+          if (params.name === operator) {
+            expect(meta).toEqual({ operationId });
+            calls.push('write');
+            if (source === 'lookup after lost response')
+              throw new Error('Connection closed before result');
+            return {
+              isError: receipt.status === 'unknown',
+              content: [
+                { type: 'text' as const, text: JSON.stringify(receipt) },
+              ],
+              structuredContent: { operation: receipt },
+            };
           }
-        : { operationId, status, reason: 'COMMIT_EVIDENCE_MISSING' };
-    const server = new Server(
-      { name: 'evidence-desktop', version: '1' },
-      { capabilities: { tools: {} } },
+          if (meta && !calls.includes('reserve')) {
+            expect(meta).toEqual({ control: { reserve: operator } });
+            calls.push('reserve');
+            return {
+              content: [],
+              structuredContent: {
+                operations: [{ operationId, status: 'not-executed' }],
+              },
+            };
+          }
+          if (meta) {
+            expect(meta).toEqual({ control: { acknowledge: operationId } });
+            calls.push('acknowledge');
+            return { content: [], structuredContent: { operations: [] } };
+          }
+          calls.push(
+            params.arguments?.operationId === operationId ? 'lookup' : 'list',
+          );
+          return {
+            content: [],
+            structuredContent: {
+              operations: calls.includes('acknowledge') ? [] : [receipt],
+            },
+          };
+        });
+        const [remote, local] = InMemoryTransport.createLinkedPair();
+        await server.connect(remote);
+        const connection = await connectMcpTools({
+          servers: [],
+          localMcp: async () => local,
+          cwd: process.cwd(),
+          signal: new AbortController().signal,
+        });
+        try {
+          const tool = connection.tools.find((tool) => tool.name === operator)!;
+          const recovered = await tool.execute(
+            'tool-1',
+            { name: 'after' },
+            undefined,
+            undefined,
+            {} as Parameters<typeof tool.execute>[4],
+          );
+          const didCommit = expected.status === 'committed';
+          expect(recovered).toMatchObject({
+            isError: !didCommit,
+            details: { operation: expected },
+          });
+          if (!didCommit)
+            expect(JSON.stringify(recovered.content)).not.toContain(
+              'committed',
+            );
+          await connection.acknowledge();
+          const pending = await connection.recover();
+          if (didCommit || !receipt.operationId)
+            expect(pending).toBeUndefined();
+          else
+            expect(JSON.parse(pending!)).toEqual({
+              operations: [
+                receipt.operationId === operationId ? unknown : receipt,
+              ],
+            });
+          expect(calls).toEqual([
+            'reserve',
+            'write',
+            ...(source === 'lookup after lost response' ? ['lookup'] : []),
+            ...(didCommit ? ['acknowledge'] : []),
+            'list',
+          ]);
+        } finally {
+          await connection.close();
+          await server.close();
+        }
+      },
     );
-    server.setRequestHandler(ListToolsRequestSchema, () => ({
-      tools: [
-        {
-          name: operator,
-          annotations: { readOnlyHint: false },
-          inputSchema: { type: 'object' as const },
-        },
-        {
-          name: recoveryTool,
-          annotations: { readOnlyHint: true },
-          inputSchema: { type: 'object' as const },
-        },
-      ],
-    }));
-    server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
-      const meta = params._meta?.[metadataKey];
-      if (params.name === operator) {
-        expect(meta).toEqual({ operationId });
-        calls.push('write');
-        throw new Error('Connection closed before result');
-      }
-      if (meta) {
-        expect(meta).toEqual({ control: { reserve: operator } });
-        calls.push('reserve');
-        return {
-          content: [],
-          structuredContent: {
-            operations: [{ operationId, status: 'not-executed' }],
-          },
-        };
-      }
-      calls.push(
-        params.arguments?.operationId === operationId ? 'lookup' : 'list',
-      );
-      return { content: [], structuredContent: { operations: [result] } };
-    });
-    const [remote, local] = InMemoryTransport.createLinkedPair();
-    await server.connect(remote);
-    const connection = await connectMcpTools({
-      servers: [],
-      localMcp: async () => local,
-      cwd: process.cwd(),
-      signal: new AbortController().signal,
-    });
-    try {
-      const tool = connection.tools.find((tool) => tool.name === operator)!;
-      const recovered = await tool.execute(
-        'tool-1',
-        { name: 'after' },
-        undefined,
-        undefined,
-        {} as Parameters<typeof tool.execute>[4],
-      );
-      expect(recovered).toMatchObject({
-        isError: status === 'unknown',
-        details: { operation: result },
-      });
-      expect(calls).toEqual(['reserve', 'write', 'lookup']);
-      expect(JSON.parse((await connection.recover())!)).toEqual({
-        operations: [result],
-      });
-      expect(calls).toEqual(['reserve', 'write', 'lookup', 'list']);
-    } finally {
-      await connection.close();
-      await server.close();
-    }
   },
 );
 

@@ -26,18 +26,63 @@ interface Operation {
 
 function operationOf(value: unknown): value is Operation {
   return (
-    !!value &&
-    typeof value === 'object' &&
-    'operationId' in value &&
+    isRecord(value) &&
     typeof value.operationId === 'string' &&
-    'status' in value &&
+    value.operationId.trim().length > 0 &&
     typeof value.status === 'string' &&
     Object.hasOwn(statuses, value.status)
   );
 }
 
+function unknownCommitOutcome(
+  value: unknown,
+  fallbackId?: string,
+): Operation | undefined {
+  if (!isRecord(value) || value.status !== 'committed') return undefined;
+  const { operationId, revision, editorSessionId, checkpointId, sourceDigest } =
+    value;
+  const id =
+    typeof operationId === 'string' && operationId.trim()
+      ? operationId
+      : undefined;
+  if (
+    id &&
+    (!fallbackId || id === fallbackId) &&
+    typeof revision === 'number' &&
+    Number.isSafeInteger(revision) &&
+    revision > 0 &&
+    typeof editorSessionId === 'string' &&
+    editorSessionId.trim() &&
+    typeof checkpointId === 'string' &&
+    checkpointId.trim() &&
+    typeof sourceDigest === 'string' &&
+    /^sha256:[a-f0-9]{64}$/.test(sourceDigest)
+  )
+    return undefined;
+  const lookupId = fallbackId ?? id;
+  if (!lookupId) return undefined;
+  return {
+    operationId: lookupId,
+    status: 'unknown',
+    reason: 'COMMIT_EVIDENCE_MISSING',
+  };
+}
+
 const recoveryMessage =
   '请先用 get_model_operation 核对原操作，勿自动重放。未知不代表成功或失败。';
+
+function recoveredResult(operation: Operation): CallToolResult {
+  return {
+    isError: operation.status !== 'committed',
+    structuredContent: { operation },
+    content: [
+      {
+        type: 'text',
+        text: `模型操作查证结果：${JSON.stringify(operation)}。${recoveryMessage}`,
+      },
+    ],
+  };
+}
 
 export class McpOperationRecovery {
   readonly #client: Client;
@@ -70,10 +115,15 @@ export class McpOperationRecovery {
       structuredContent.unavailable
     )
       throw new Error('无法读取运行时写入证据。');
-    return structuredContent.operations.filter(
-      (item): item is Operation =>
-        operationOf(item) && (!operationId || item.operationId === operationId),
-    );
+    const operations: Operation[] = [];
+    for (const item of structuredContent.operations) {
+      const operation =
+        unknownCommitOutcome(item, operationId) ??
+        (operationOf(item) ? item : undefined);
+      if (operation && (!operationId || operation.operationId === operationId))
+        operations.push(operation);
+    }
+    return operations;
   }
 
   async pending(signal?: AbortSignal) {
@@ -148,14 +198,16 @@ export class McpOperationRecovery {
       const operation = isRecord(result.structuredContent)
         ? result.structuredContent.operation
         : undefined;
-      if (operationOf(operation) && operation.reason === 'RECEIPT_UNAVAILABLE')
-        throw new Error('运行时未能返回写入回执。');
-      if (
-        operationOf(operation) &&
-        operation.operationId === operationId &&
-        operation.status !== 'unknown'
-      ) {
-        delivered.add(operationId);
+      const unknown = unknownCommitOutcome(operation, operationId);
+      if (unknown) return recoveredResult(unknown);
+      if (operationOf(operation)) {
+        if (operation.reason === 'RECEIPT_UNAVAILABLE')
+          throw new Error('运行时未能返回写入回执。');
+        if (
+          operation.operationId === operationId &&
+          operation.status !== 'unknown'
+        )
+          delivered.add(operationId);
       }
       signal?.throwIfAborted();
       return result as CallToolResult;
@@ -173,16 +225,7 @@ export class McpOperationRecovery {
         reason: 'EVIDENCE_UNAVAILABLE',
       };
       if (operation.status !== 'unknown') delivered.add(operationId);
-      return {
-        isError: operation.status !== 'committed',
-        structuredContent: { operation },
-        content: [
-          {
-            type: 'text',
-            text: `原工具回执未返回，以下是运行时查证结果：${JSON.stringify(operation)}。${recoveryMessage}`,
-          },
-        ],
-      };
+      return recoveredResult(operation);
     }
   }
 }
