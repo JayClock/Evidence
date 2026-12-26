@@ -2334,7 +2334,7 @@ ${intent.prompt}`,
                 if (!selectedFlowId) return;
                 const step = { storyId: scene.storyId, stepId: scene.stepId };
                 review.open({
-                  label: `核对字段 · ${fieldName}`,
+                  label: `核对字段 · ${scene.documentCard.submittedFields.find((field) => field.name === fieldName)?.label ?? scene.documentCard.systemFields.find((field) => field.name === fieldName)?.label ?? (fieldName === 'asOf' ? '发生时间' : fieldName)}`,
                   target: { kind: 'step', ...step, fieldName },
                   flowId: selectedFlowId,
                   step,

@@ -399,6 +399,10 @@ describe('StoryDrawer', () => {
         name: '交付请求提交时点',
       }),
     ).toBeVisible();
+    const proof = screen
+      .getByRole('button', { name: '交付请求提交时点' })
+      .closest('li');
+    expect(proof).toHaveTextContent(/年\d+月\d+日 .+ UTC/u);
     fireEvent.click(screen.getByRole('button', { name: '确认举证' }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY);

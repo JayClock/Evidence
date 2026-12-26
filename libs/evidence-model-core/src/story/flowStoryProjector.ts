@@ -29,6 +29,7 @@ import {
   documentReferenceOf,
   storyDocumentReferences,
   storyReceiptSourceOf,
+  storyReceiptValue,
 } from './storyDocument.js';
 import { createStoryFieldTrails } from './storyFieldTrail.js';
 import { summarizeStoryReceiptFields } from './storyReceiptSummary.js';
@@ -206,7 +207,31 @@ function storyProjector(graph: DomainGraph) {
       })
       .map((dispute) => ({
         ...dispute,
-        proof: projectDisputeEvidenceChain(storyReview, dispute),
+        proof: projectDisputeEvidenceChain(storyReview, dispute).map(
+          (proof) => {
+            const { storyId, stepId } = proof.stepRef;
+            const fact = storyReview.steps.get(
+              canonicalStepRef(storyId, stepId),
+            );
+            const field =
+              fact &&
+              graph.attribute(fact.step.workObjectRef, proof.proofField);
+            const display = (value: unknown) => {
+              if (value === undefined) return;
+              if (proof.proofField === 'asOf' && typeof value === 'string')
+                return businessDate(value);
+              return (
+                field &&
+                storyReceiptValue(value, field, field.name, 'referenced')
+              );
+            };
+            return {
+              ...proof,
+              displayValue: display(proof.value),
+              displayClaim: display(proof.proofValue),
+            };
+          },
+        ),
       }));
     return {
       flow,

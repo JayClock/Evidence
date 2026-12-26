@@ -14,8 +14,6 @@ import type {
   FlowStepStatus,
 } from './flowProgress.js';
 
-import type { projectDisputeEvidenceChain } from './storyReview.js';
-
 export type DocumentCardFieldOrigin = 'submitted' | 'derived' | 'referenced';
 export type DocumentCardFieldEmphasis = 'normal' | 'number' | 'highlight';
 
@@ -271,11 +269,18 @@ export interface StoryActSummary {
   readonly handoffTargets: readonly string[];
 }
 
+type StoryDisputeProof = DisputePlayback['evidenceChain'][number] & {
+  readonly value: unknown;
+  readonly status: 'missing' | 'supported' | 'different';
+  readonly displayValue?: string;
+  readonly displayClaim?: string;
+};
+
 export interface BusinessStoryProjection {
   readonly assumptions?: readonly Assumption[];
   readonly variations?: readonly { id: string; title: string }[];
   readonly disputes?: readonly (DisputePlayback & {
-    proof: ReturnType<typeof projectDisputeEvidenceChain>;
+    proof: StoryDisputeProof[];
   })[];
   readonly journey?: true;
   readonly acts?: readonly StoryActSummary[];

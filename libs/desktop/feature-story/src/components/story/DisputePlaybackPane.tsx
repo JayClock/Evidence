@@ -73,7 +73,9 @@ export function DisputePlaybackPane({
                     stepRef,
                     evidenceLabel,
                     value,
+                    displayValue,
                     proofValue,
+                    displayClaim,
                     proofField,
                     status,
                     explanation,
@@ -97,16 +99,18 @@ export function DisputePlaybackPane({
                     <strong className="ml-2 tabular-nums">
                       {value === undefined
                         ? '凭证缺失'
-                        : typeof value === 'string'
-                          ? value
-                          : JSON.stringify(value)}
+                        : (displayValue ??
+                          (typeof value === 'string'
+                            ? value
+                            : JSON.stringify(value)))}
                     </strong>
                     {status === 'different' && (
                       <span className="ml-2 text-warning">
                         主张引用值{' '}
-                        {typeof proofValue === 'string'
-                          ? proofValue
-                          : JSON.stringify(proofValue)}{' '}
+                        {displayClaim ??
+                          (typeof proofValue === 'string'
+                            ? proofValue
+                            : JSON.stringify(proofValue))}{' '}
                         与凭证不符
                       </span>
                     )}
