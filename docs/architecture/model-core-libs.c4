@@ -18,7 +18,7 @@ model {
     evidence-runtime = component 'evidence-runtime' {
       #layer-service
       technology 'TypeScript / Node.js'
-      summary 'Shared workspace lifecycle, writer leases and application services'
+      summary 'Owns workspace leases, revisions, approvals and publication behind typed RPC handlers'
       metadata {
         nxProject 'evidence-runtime'
         surface 'runtime'
@@ -58,7 +58,7 @@ model {
     evidence-cel = component 'evidence-cel' {
       #layer-domain
       technology 'TypeScript / @marcbachmann/cel-js'
-      summary 'Native CEL AST analysis, scoped identifier resolution, bigint-safe evaluation, and transient example oracle'
+      summary 'Resolves scoped identifiers and evaluates typed inputs with exact integers and nanosecond durations'
       metadata {
         nxProject 'evidence-cel'
         layer 'domain'
@@ -71,7 +71,7 @@ model {
     evidence-model-core = component 'evidence-model-core' {
       #layer-domain
       technology 'TypeScript / CEL'
-      summary 'Derives aggregate trees and owner roles, checks the model and projects business stories'
+      summary 'Resolves story facts, checks the model and matches business patterns against the catalog'
       metadata {
         nxProject 'evidence-model-core'
         layer 'domain'
@@ -85,7 +85,7 @@ model {
     evidence-fulfillment = component 'evidence-fulfillment' {
       #layer-domain
       technology 'TypeScript / In-memory fulfillment runtime'
-      summary 'Replays immutable evidence and validates mutable aggregate snapshots with CEL and strong ETags'
+      summary 'Binds routes and evidence for shared story replay and isolated What-If scenarios'
       metadata {
         nxProject 'evidence-fulfillment'
         layer 'domain'
@@ -116,7 +116,7 @@ model {
     evidence-canvas-interaction = component 'evidence-canvas-interaction' {
       #layer-domain
       technology 'TypeScript / libavoid-js'
-      summary 'DOM-free fulfillment swimlane layout, connector routing, and story overlay geometry'
+      summary 'Indexes model targets independently of canvas placement and routes visible connections'
       metadata {
         nxProject 'evidence-canvas-interaction'
         layer 'domain'
@@ -131,7 +131,7 @@ model {
     evidence-model-io = component 'evidence-model-io' {
       #layer-io
       technology 'Node.js / Workspace Adapter'
-      summary 'Discovers and watches workspaces, validates config, and publishes managed files under locks'
+      summary 'Discovers workspaces, hashes managed source bytes and provides atomic file operations'
       metadata {
         nxProject 'evidence-model-io'
         layer 'io'
@@ -168,7 +168,7 @@ model {
       #layer-projection
       #browser-safe
       technology 'TypeScript / In-memory story compilation'
-      summary 'Compiles fixture GETs, domain lifecycles, cross-context journeys and negative checks'
+      summary 'Compiles stories and exposes separate implementation, product, verification and extension APIs'
       metadata {
         nxProject 'evidence-acceptance-compiler'
         layer 'projection'

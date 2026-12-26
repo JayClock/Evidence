@@ -71,6 +71,8 @@ when updating older publications.
 
 ## Desktop canvas and playback
 
+Search and diagnostic navigation use the complete graph to identify targets. A target can exist while hidden by scope or collapse, or while layout has no coordinates. Use the visible layout for camera bounds and focus positions.
+
 The framework-free `evidence-canvas-interaction` package groups each fulfillment
 request with its results inside contract Contexts. WebCola lays out the contents
 of domain Contexts and arranges Context frames and top-level cards together in
@@ -212,11 +214,23 @@ integration. [canvas-interaction](../libs/evidence-canvas-interaction) owns canv
 projection. [evals](../libs/evidence-evals) and [docs](../apps/docs) consume these
 capabilities for evaluation and documentation.
 
+The archetype catalog owns exclusions and clarification prompts. For example, denying a request for a quote excludes the matching procurement pattern. A deposit can prompt a question without adding a step to a story.
+
+Story rehearsal and execution share the conversion to CEL inputs. An `int` or `uint` can use a canonical decimal string within its 64-bit range. HTTP integer fields require safe JSON integers in both requests and responses. The acceptance compiler reports incompatible examples before execution.
+
+### Dependencies inside a package
+
+Nx checks project dependencies. `eslint.config.mjs` also checks these imports inside production code, including dynamic imports and re-exports.
+
+- In `model-io`, `workspaceFiles.ts` owns paths, containment checks and managed reads and writes. `workspaceConfig.ts` uses those operations. `workspace.ts` composes both for discovery and initialization.
+- Runtime's `rpc/handlers` use the session and application services. The host composes the handlers. A handler cannot import the host, filesystem, model I/O, Agent or HTTP runner directly.
+- The root of `@evidence/acceptance-compiler` exposes story compilation and acceptance plans. Use `/implementation` for implementation views, `/products` for product selection, `/verification` for verification plans and reports, and `/extensions` for extension registration. Product definitions use shared schema contracts. Schema generation can collect all the entries.
+
 ### Migration baseline
 
 - Runtime's [editor.ts](../libs/evidence-runtime/src/editor.ts) and [mcpSession.ts](../libs/evidence-runtime/src/mcpSession.ts) each imported the read-story synthesizer from `@evidence/agent/browser`. Both now call model-session. The [ESLint rule](../eslint.config.mjs) reports direct Agent imports in those two files.
-- [CLI check](../apps/cli/src/commands/check.ts) and RPC `check.run` each combined FM validity with the strict assumption gate. Both now consume `checkModel`'s verdict.
-- [CLI export verification](../apps/cli/src/commands/export.ts) and RPC `delivery.verify` each combined artifact drift, implementation validation, and the strict assumption gate. Both now consume `deliveryVerification`'s verdict. The [Runtime host](../libs/evidence-runtime/src/host.ts) maps both verdicts to RPC results. The parity tests above verify these handoffs.
+- [CLI check](../apps/cli/src/commands/check.ts) and the [workspace handler](../libs/evidence-runtime/src/rpc/handlers/workspace.ts) for `check.run` use `checkModel` to combine FM validity with the strict assumption gate.
+- [CLI export verification](../apps/cli/src/commands/export.ts) and the [delivery handler](../libs/evidence-runtime/src/rpc/handlers/delivery.ts) for `delivery.verify` use `deliveryVerification` to combine artifact drift, implementation validation and the strict assumption gate.
 
 ## Architecture & extraction boundaries (C4 source of truth)
 

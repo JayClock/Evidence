@@ -172,7 +172,7 @@
     "evidence.libs.evidence-runtime": {
       "title": "evidence-runtime",
       "technology": "TypeScript / Node.js",
-      "summary": "共享工作区生命周期、写入锁和应用服务"
+      "summary": "通过类型化 RPC 处理工作区租约、修订、审批和发布"
     },
     "evidence.libs.evidence-schema": {
       "title": "evidence-schema",
@@ -182,17 +182,17 @@
     "evidence.libs.evidence-cel": {
       "title": "evidence-cel",
       "technology": "TypeScript / @marcbachmann/cel-js",
-      "summary": "原生 CEL AST 词法分析、精确 bigint 求值与瞬态样例预期生成器"
+      "summary": "解析作用域内的标识符，使用精确整数与纳秒级时长对类型化输入求值"
     },
     "evidence.libs.evidence-model-core": {
       "title": "evidence-model-core",
       "technology": "TypeScript / CEL",
-      "summary": "推导聚合树和归属角色，校验模型并投影业务故事"
+      "summary": "解析故事事实，检查模型，按目录规则匹配业务范式"
     },
     "evidence.libs.evidence-fulfillment": {
       "title": "evidence-fulfillment",
       "technology": "TypeScript / 内存履约运行时",
-      "summary": "回放不可变凭证，用 CEL 和强 ETag 校验可变聚合快照"
+      "summary": "为故事重放和独立的 What-If 推演绑定路由与凭证"
     },
     "evidence.libs.evidence-model-session": {
       "title": "evidence-model-session",
@@ -202,12 +202,12 @@
     "evidence.libs.evidence-canvas-interaction": {
       "title": "evidence-canvas-interaction",
       "technology": "TypeScript / libavoid-js",
-      "summary": "无 DOM 履约泳道布局、连线路由与故事播放叠加几何计算"
+      "summary": "独立于画布布局索引模型目标，为可见连线计算路径"
     },
     "evidence.libs.evidence-model-io": {
       "title": "evidence-model-io",
       "technology": "Node.js / 工作区适配器",
-      "summary": "发现并监听工作区、校验配置，以及在文件锁保护下同步受管产物"
+      "summary": "发现工作区，计算受管源文件的字节摘要，提供原子文件操作"
     },
     "evidence.libs.evidence-api": {
       "title": "evidence-api",
@@ -217,7 +217,7 @@
     "evidence.libs.evidence-acceptance-compiler": {
       "title": "evidence-acceptance-compiler",
       "technology": "TypeScript / 内存故事编译",
-      "summary": "编译预置 GET、领域生命周期、跨上下文旅程与负向检查"
+      "summary": "编译故事，分别提供实现规划、产物选择、验证和扩展接口"
     },
     "evidence.libs.evidence-acceptance": {
       "title": "evidence-acceptance",
@@ -272,7 +272,7 @@
     "evidence.libs.desktop-feature-canvas": {
       "title": "desktop-feature-canvas",
       "technology": "React / React Flow",
-      "summary": "计算画布布局、上下文范围、流程高亮和只读联调覆盖层"
+      "summary": "布局可见对象，展示上下文范围、流程高亮和联调覆盖层"
     },
     "evidence.libs.desktop-feature-delivery": {
       "title": "desktop-feature-delivery",
@@ -340,7 +340,7 @@
     "Scaffolds workspaces and synchronizes release and acceptance artifacts": "初始化工作区并同步发布与验收产物",
     "Runs ACP sessions and model-focused turns": "运行 ACP 会话与聚焦模型的对话轮次",
     "Builds FM documents with the current schema": "按当前 Schema 构造 FM 文档",
-    "Rehearses HTTP acceptance with the payment server": "使用付款服务预演 HTTP 验收",
+    "Uses hypermedia contracts in chain integration tests": "在联调集成测试中使用超媒体契约",
     "Tests artifact generation": "测试产物生成",
     "Sets up workspace fixtures on disk": "在磁盘上准备工作区夹具",
     "Exercises sensors in main-process and integration tests": "在主进程与集成测试中运行传感器",
@@ -368,7 +368,7 @@
     "Composes shared UI primitives": "组合共享 UI 基础控件",
     "Computes SensorReport & stage gates": "计算 SensorReport 与阶段门禁",
     "Computes saved contract diff & verification": "基于已保存模型计算契约差异与校验",
-    "Computes swimlane layout, edge paths and live chain projection": "计算泳道布局、连线路径与实时链路投影",
+    "Resolves model targets and lays out the visible graph": "解析模型目标并布局可见图",
     "Configures loopback credentials and stdio forwarding": "配置回环凭据与 stdio 转发",
     "Connects Pi via in-memory MCP transport": "通过内存 MCP 传输连接 Pi",
     "Consumes preload window.evidenceAPI types": "消费预加载暴露的 window.evidenceAPI 类型",
@@ -495,7 +495,7 @@
     "Computes structural diffs and static assertions": "计算结构差异与静态断言",
     "Builds What-If context for the in-memory MCP client": "为内存 MCP 客户端构建 What-If 上下文",
     "Simulates What-If responses for tests": "为测试模拟假设推演响应",
-    "Uses real delivery fixtures in renderer tests": "在渲染器测试中使用真实交付夹具",
+    "Uses the RPC client to communicate with the CLI child": "使用 RPC 客户端与 CLI 子进程通信",
     "Shares What-If result types": "共享假设推演结果类型",
     "Shares story projection and diagnostic types": "共享故事投影与诊断类型",
     "Opens workspaces and conditionally commits model sources": "打开工作区并按摘要条件提交模型源文件",

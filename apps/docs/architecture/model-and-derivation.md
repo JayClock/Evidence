@@ -47,7 +47,7 @@ import { withBase } from 'vitepress'
 
 ---
 
-## 2. 受控变更与 UI / 外部事务双写入路径
+## 2. 桌面编辑和外部工具共用建模事务
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/static/zh/flow-desktop-mcp-write.png')" alt="桌面端与 MCP 单一事务写通道" loading="lazy" />
@@ -68,7 +68,8 @@ import { withBase } from 'vitepress'
 ## 3. 原生 CEL 解析与瞬态样例 Oracle（`evidence-cel`）
 
 - **词法作用域分析（`analyzeCelExpression`）**：基于 `@marcbachmann/cel-js` 解析原生 CEL AST，识别并排除内建常量与宏局部变量（如 `all` / `exists` 中的迭代变量），供属性血缘（`lineage`）和 Inspector 诊断使用。
-- **精确整数不丢精度（`celValueToJson`）**：`int` / `uint` 全程以 `bigint` 计算，超出 JavaScript 安全整数范围的值转为精确十进制字符串进入后续 OpenAPI 与验收断言，避免浮点舍入制造“伪绿灯”。
+- 故事中的 `int` / `uint` 可以用安全整数或对应 64 位范围内的规范十进制字符串表示。CEL 以 `bigint` 求值。比如 `"9007199254740993"` 能在本地精确推演，作为 HTTP 整数字段的请求或响应样例时会报告缺口。即使是 `"42"`，也要改成数字 `42` 才符合该传输契约。
+- `duration` 使用 CEL 时长文本。`"0.000000001s"` 表示一纳秒。推演保留纳秒精度，错误的时长文本会在样例校验时被指出。
 - **瞬态样例求值（`evaluateRuleOnExample`）**：要求显式传入 RFC 3339 `asOf` 时标与克隆后的类型化输入，不读环境时钟或外部文件；用于编译期预测派生字段结果，**不是后端业务模拟器**。
 
 ---

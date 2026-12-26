@@ -47,12 +47,12 @@ The three model packages share `layer:domain` and `platform:universal`. Dependen
 
 ---
 
-## 2. Controlled Mutations & Local/External Transaction Paths
+## 2. Shared Transactions for Desktop Edits and External Tools
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/static/en/flow-desktop-mcp-write.png')" alt="Desktop & MCP Single-Transaction Write" loading="lazy" />
   <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/en/index.html#/view/flow-desktop-mcp-write/')" target="_self">Explore the desktop MCP write sequence in LikeC4</a></div>
-  <div class="ev-diagram-caption">Dynamic Flow · Whether triggered from the UI or Pi/external MCP clients, model edits pass through guarded operators and atomic host transactions before replaying into the renderer's undo stack</div>
+  <div class="ev-diagram-caption">The CLI workspace session applies desktop and MCP edits through guarded operators and keeps their shared undo history.</div>
 </div>
 
 1. **Source material and confirmation**
@@ -68,7 +68,8 @@ The three model packages share `layer:domain` and `platform:universal`. Dependen
 ## 3. Native CEL & Transient Example Oracle (`evidence-cel`)
 
 - **Scoped AST Analysis (`analyzeCelExpression`)**: Parses expressions with `@marcbachmann/cel-js`, excluding built-ins and macro loop locals for attribute lineage and Inspector diagnostics.
-- **Exact Integers (`celValueToJson`)**: Evaluates `int` / `uint` as exact `bigint` values; values outside JS safe integer bounds serialize as exact decimal strings rather than rounding through IEEE-754 doubles.
+- Story `int` and `uint` values accept safe JSON integers or canonical decimal strings in the corresponding 64-bit range. CEL evaluates them as `bigint`. For example, `"9007199254740993"` works in local rehearsal. An HTTP integer request or response example containing that string produces a readiness gap. Even `"42"` must be a JSON number (`42`) for that wire contract.
+- `duration` uses CEL duration text. `"0.000000001s"` represents one nanosecond. Rehearsal preserves nanosecond precision, and example validation flags invalid duration text.
 - **Transient Oracle (`evaluateRuleOnExample`)**: Requires an explicit RFC 3339 `asOf` timestamp and cloned typed inputs—acting as a **compile-time expectation oracle, never a backend simulator**.
 
 ---

@@ -28,7 +28,22 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
-Evidence uses **LikeC4** to maintain its architectural views and the Nx project graph to inspect actual package dependencies. Four module guides cover the pipeline from **Schema → Model Building → OpenAPI Projection → Acceptance Generation**, followed by a guide to maintaining and building the diagrams.
+Use the table to find the owner of a rule. The LikeC4 component and sequence views show how the packages collaborate. The four guides at the end follow a model from loading through acceptance.
+
+## Business responsibilities
+
+| Responsibility | Decisions and handoffs                                                                                                                                                                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Modeling       | `schema` defines documents and reference constraints, `model-core` resolves relationships and rule bindings, and `cel` evaluates typed values. The catalog specifies which explicit denials rule out an archetype and which signals only prompt a question. |
+| Story          | `model-core` expands stories and journeys and retains step provenance. Read steps resolve in `sequence` order. `api` checks their sources, roles and GET routes.                                                                                            |
+| Authoring      | `model-session` applies an operator, maintains derived read stories and records undo history in one transaction. Changes to route inputs also trigger projection.                                                                                           |
+| Simulation     | `fulfillment` binds the same predecessor instances, routes and path captures for rehearsal and What-If. What-If changes assumptions in an isolated runtime.                                                                                                 |
+| Delivery       | `api` projects contracts. `delivery-pipeline` selects outputs, checks ownership and publishes while the revision remains current.                                                                                                                           |
+| Verification   | `sensors` aggregates diagnostics, `acceptance-compiler` compiles plans and `acceptance` runs HTTP checks. Runtime decides the outcome for each command and stage.                                                                                           |
+| Workspace      | Runtime owns the writer lease and coordinates saving and publication. `model-io` determines source membership, hashes the bytes and manages file access.                                                                                                    |
+| Assistant      | Agent manages conversations and MCP exposes tools. Runtime applies the active turn's approval policy and checks write receipts. In-memory evaluations share derived read maintenance with production sessions.                                              |
+
+The desktop workbench, CLI and protocol expose those decisions to callers. When a user opens a step for debugging, the workbench locates the flow and step by reference. The delivery feature then checks which occurrence of the call produced the case.
 
 ---
 
@@ -44,7 +59,7 @@ Evidence uses **LikeC4** to maintain its architectural views and the Nx project 
 
 ## 2. Level 2 · Containers (Runtime & Storage)
 
-Only **6 C4 containers** run as independent processes or storage units. Shared TypeScript libraries and the standalone `evidence-evals` harness are expanded at Level 3 rather than modeled as containers.
+Level 2 shows five runnable units, including the standalone `evidence-evals` harness, and one local store. Level 3 shows the shared TypeScript libraries each unit uses.
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/static/en/containers.png')" alt="Evidence L2 Containers" loading="lazy" />
@@ -98,6 +113,8 @@ The CLI calls Runtime for exports and continuous delivery. Runtime holds the wor
 </div>
 
 The editor connects the five features through callbacks and slots. Story owns navigation and comparison. Delivery manages the chain session and indexes diagnostics. Canvas projects the session snapshot onto nodes and edges. Agent adapts the chat thread. Ledger builds entity rows and exports CSV.
+
+Search and diagnostic navigation resolve object identities from the full model. The canvas computes coordinates for the current scope and collapsed state. Objects remain searchable if layout fails. Moving the camera requires coordinates for a visible target.
 
 ---
 

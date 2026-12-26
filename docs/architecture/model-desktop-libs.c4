@@ -92,7 +92,7 @@ model {
     desktop-feature-canvas = component 'desktop-feature-canvas' {
       #layer-feature
       technology 'React / React Flow'
-      summary 'Computes canvas layouts, context scopes, flow highlights and read-only chain overlays'
+      summary 'Lays out visible objects and renders scope, flow highlights and debugging overlays'
       metadata {
         nxProject 'desktop-feature-canvas'
         layer 'feature'
@@ -101,7 +101,7 @@ model {
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Uses canvas IPC types'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders controls and theme tokens'
-      -[inproc]-> evidence.libs.evidence-canvas-interaction 'Computes swimlane layout, edge paths and live chain projection'
+      -[inproc]-> evidence.libs.evidence-canvas-interaction 'Resolves model targets and lays out the visible graph'
       -[inproc]-> evidence.libs.evidence-model-core 'Queries DomainGraph and reads diagnostic overlays'
       -[inproc]-> evidence.libs.evidence-model-session 'Dispatches typed operator mutations'
       -[inproc]-> evidence.libs.evidence-schema 'Reads AST entities and relationships'
@@ -189,11 +189,11 @@ model {
   evidence.desktop-host -[inproc]-> evidence.libs.desktop-contracts 'Implements Electron IPC channels'
   evidence.desktop-host -[inproc]-> evidence.libs.desktop-native 'Uses the project catalog, local settings, MCP bridge and AI configuration'
   evidence.desktop-host -[inproc]-> evidence.libs.evidence-mcp 'Types window-bound MCP requests and results'
-  evidence.desktop-host -[testdep]-> evidence.libs.evidence-acceptance 'Rehearses HTTP acceptance with the payment server'
+  evidence.desktop-host -[testdep]-> evidence.libs.evidence-api 'Uses hypermedia contracts in chain integration tests'
   evidence.desktop-host -[testdep]-> evidence.libs.evidence-delivery-pipeline 'Tests artifact generation'
   evidence.desktop-host -[testdep]-> evidence.libs.evidence-model-io 'Sets up workspace fixtures on disk'
   evidence.desktop-host -[testdep]-> evidence.libs.evidence-sensors 'Exercises sensors in main-process and integration tests'
-  evidence.desktop-host -[testdep]-> evidence.libs.evidence-runtime 'Uses real delivery fixtures in renderer tests'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-runtime 'Uses the RPC client to communicate with the CLI child'
   evidence.desktop-host -[testdep]-> evidence.libs.desktop-testing 'Main-process test fixtures'
 
   // Desktop Renderer (Browser UI) composition edges
@@ -206,7 +206,7 @@ model {
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-chat 'Renders proposal reviews and draft recovery'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-kit 'Renders shell controls & tokens'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-agent 'Imports browser-safe agent types'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-api 'Checks read story generation in integration tests'
+  evidence.desktop-renderer -[testdep]-> evidence.libs.evidence-api 'Checks read story generation in integration tests'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-canvas-interaction 'Initializes edge routing and shares navigation types'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-core 'Reads story steps and resolves cross-feature navigation'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-session 'Uses editor view types and dispatches requests'
