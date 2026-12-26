@@ -4,8 +4,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { it, expect, vi } from 'vitest';
 import {
+  buildDeliveryRoutes,
+  resolveEffectiveRoutes,
+  synthesizeReadStories,
+} from '@evidence/api/delivery';
+import {
   createPaymentStory,
   createProcurementModel,
+  createRehearsablePaymentModel,
 } from '@evidence/model-core/testing';
 import type { McpPatchInput } from '@evidence/mcp';
 import * as modelIO from '@evidence/model-io';
@@ -13,6 +19,8 @@ import { parseRequest } from '@evidence/protocol';
 import {
   createEmptyDomainModel,
   isDomainModelDocumentShape,
+  type DomainModelDocument,
+  type ReadStoryAST,
 } from '@evidence/schema';
 import { openEditor } from './editor.js';
 import { createWorkspace, readWorkspaceSnapshot } from './workspaces.js';
@@ -191,6 +199,146 @@ it('maintains the same read stories in editor and MCP transactions', async () =>
       expect((await readWorkspaceSnapshot(root)).document).toEqual(
         initial.document,
       );
+    } finally {
+      binding.close();
+      await editor.close();
+    }
+  } finally {
+    rmSync(root, { force: true, recursive: true });
+  }
+});
+
+it('revokes a read role in editor and MCP transactions with side-effect-free preflight', async () => {
+  const model = createRehearsablePaymentModel();
+  const {
+    primaryContextRef,
+    steps: [sign, request, confirmation],
+  } = model.stories[0]!;
+  const buyer = sign!.actorRef;
+  const seller = request!.actorRef;
+  const sellerBinding = model.relationships.find(
+    ({ kind, targetRef }) => kind === 'plays_role' && targetRef === seller,
+  )!;
+  const authored: ReadStoryAST = {
+    type: 'read_story',
+    id: 'read.payment-proof',
+    title: '买方查阅付款凭证',
+    origin: 'authored',
+    primaryContextRef,
+    steps: [
+      {
+        id: 'get-proof',
+        sequence: 1,
+        actorRef: buyer,
+        targetEntityRef: confirmation!.workObjectRef,
+        readKind: 'canonical_detail',
+      },
+    ],
+  };
+  model.readStories = [authored];
+  model.readStories = synthesizeReadStories(
+    model,
+    modelIO.DEFAULT_WORKSPACE_CONFIG.delivery.hypermedia,
+  );
+  const contract = sign!.workObjectRef;
+  const expectContractReaders = (
+    doc: DomainModelDocument,
+    readers: string[],
+  ) => {
+    const derived = doc.readStories
+      .filter(({ origin }) => origin === 'ai_derived')
+      .flatMap(({ steps }) => steps)
+      .filter(
+        ({ targetEntityRef, readKind }) =>
+          targetEntityRef === contract && readKind === 'canonical_detail',
+      )
+      .map(({ actorRef }) => actorRef)
+      .sort();
+    const delivery = resolveEffectiveRoutes(doc, buildDeliveryRoutes(doc));
+    const route = delivery.effectiveRoutes.find(
+      ({ id }) => id === `route.read.${contract}`,
+    );
+    expect(derived).toEqual(readers);
+    expect(route?.allowedPartyRoleRefs).toEqual(readers);
+  };
+  const command = {
+    operator: 'delete_relationships',
+    input: { relationshipIds: [sellerBinding.id] },
+  } satisfies McpPatchInput['command'];
+
+  const root = mkdtempSync(path.join(tmpdir(), 'mcp-read-roles-'));
+  try {
+    await createWorkspace(root, model);
+    const editor = await openEditor(root);
+    const binding = bindWorkspaceMcp(editor);
+    try {
+      const initial = editor.snapshot();
+      const { sessionId } = initial;
+      const params = (operationId: string) => ({
+        sessionId,
+        operationId,
+        expectedRevision: editor.state().revision,
+      });
+      expectContractReaders(initial.document, [buyer, seller].sort());
+      const edit = parseRequest('model.apply', {
+        ...params('revoke-seller-ui'),
+        ...command,
+      });
+      assert(edit.method === 'model.apply');
+      editor.edit(edit);
+      const edited = editor.snapshot().document;
+      expectContractReaders(edited, [buyer]);
+      expect(edited.readStories).toContainEqual(authored);
+
+      editor.edit({
+        method: 'model.undo',
+        params: params('undo-ui-revocation'),
+      });
+      const saved = await editor.flush();
+      const restored = editor.snapshot();
+      expect(restored.document).toEqual(initial.document);
+      const patch = {
+        operator: command.operator,
+        rationale: 'Revoke the seller role binding',
+        command,
+        baseline: restored.document,
+      } satisfies McpPatchInput;
+      await expect(
+        binding.handle(sessionId, {
+          method: 'preflight_model_operator',
+          request: patch,
+        }),
+      ).resolves.toMatchObject({
+        value: { success: true, revision: restored.revision },
+      });
+      expect(editor.snapshot()).toEqual(restored);
+      expect((await readWorkspaceSnapshot(root)).sourceDigest).toBe(
+        saved.sourceDigest,
+      );
+
+      await expect(
+        binding.handle(sessionId, {
+          method: 'commit_model_operator',
+          request: patch,
+        }),
+      ).resolves.toMatchObject({
+        success: true,
+        revision: restored.revision + 1,
+      });
+      expect(editor.snapshot().document).toEqual(edited);
+      expect((await readWorkspaceSnapshot(root)).document).toEqual(edited);
+
+      editor.edit({
+        method: 'model.undo',
+        params: params('undo-mcp-revocation'),
+      });
+      expect(editor.snapshot().document).toEqual(initial.document);
+      editor.edit({
+        method: 'model.redo',
+        params: params('redo-mcp-revocation'),
+      });
+      await editor.flush();
+      expect((await readWorkspaceSnapshot(root)).document).toEqual(edited);
     } finally {
       binding.close();
       await editor.close();

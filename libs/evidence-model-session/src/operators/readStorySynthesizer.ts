@@ -11,6 +11,9 @@ export function createReadStorySynthesizer(
 ): MaintainReads {
   return (before: DomainModelDocument, after: DomainModelDocument) => {
     if (
+      equalJsonData(before.entities, after.entities) &&
+      equalJsonData(before.relationships, after.relationships) &&
+      equalJsonData(before.rules, after.rules) &&
       equalJsonData(before.stories, after.stories) &&
       equalJsonData(before.domainStories, after.domainStories) &&
       equalJsonData(before.journeys, after.journeys) &&

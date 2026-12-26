@@ -85,6 +85,36 @@ it('commits typed MCP writes in isolation and preserves revision on rejected bat
   });
 }, 20_000);
 
+it('recomputes companion reads on model edits with the default workspace policy', async () => {
+  const host = await createInMemoryMcpClient({ fixture: 'subscription' });
+  const { document } = host.getSnapshot();
+  const companion = document.readStories.find(({ prerequisites }) =>
+    prerequisites?.some(({ storyId }) => storyId === 'fund-prepaid-account'),
+  )!;
+  const label = '预付费发行协议';
+  await expect(
+    host.commitOperator({
+      operator: 'upsert_entities',
+      rationale: 'Rename the prepaid account context',
+      command: {
+        operator: 'upsert_entities',
+        input: { entities: [{ ref: companion.primaryContextRef, label }] },
+      },
+      baseline: document,
+    }),
+  ).resolves.toMatchObject({ success: true, revision: 1 });
+  expect(host.getSnapshot().document.readStories).toContainEqual(
+    expect.objectContaining({
+      id: companion.id,
+      origin: 'ai_derived',
+      title: `查阅预付费账户开户与缴存 · ${label}`,
+      steps: expect.arrayContaining([
+        expect.objectContaining({ readKind: 'top_level_collection' }),
+      ]),
+    }),
+  );
+});
+
 async function loadCase(file: string, id: string) {
   const cases = parse(
     await readFile(

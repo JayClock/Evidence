@@ -8,7 +8,7 @@ import {
 } from '@evidence/mcp';
 import { buildWhatIfFocusContext } from '@evidence/fulfillment';
 import { createDomainGraph } from '@evidence/model-core';
-import { workspacePaths } from '@evidence/model-io';
+import { DEFAULT_WORKSPACE_CONFIG, workspacePaths } from '@evidence/model-io';
 import type { ModelSelection } from '@evidence/model-session';
 import {
   createEmptyDomainModel,
@@ -102,6 +102,7 @@ export async function createInMemoryMcpClient({
       })
     : initial;
   const session = createInProcessMcpSession({
+    readStoryPolicy: DEFAULT_WORKSPACE_CONFIG.delivery.hypermedia,
     rootPath,
     modelRoot,
     initial: { document: current, baseDocument: current, revision: 0 },

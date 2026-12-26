@@ -3,8 +3,10 @@ import {
   createProcurementModel,
 } from '@evidence/model-core/testing';
 import { executeOperator } from '../operators/execute.js';
-import { applyModelPatches } from './jsonPatches.js';
+import { createReadStorySynthesizer } from '../operators/readStorySynthesizer.js';
+import { previewFlowRename } from '../operators/renameFlow.js';
 import type { OperatorCommand } from '../operators/registry.js';
+import { applyModelPatches } from './jsonPatches.js';
 import { runMutation } from '../testing/runMutation.js';
 import { removeAttributeMutator } from '../mutations/attributeMutations.js';
 import { deleteRuleMutator } from '../mutations/ruleMutations.js';
@@ -79,6 +81,73 @@ it('clears only the requested description and keeps derived read records intact 
   expect(changed.stories[0]).toEqual(createPaymentStory());
   expect(changed.readStories).toEqual(document.readStories);
   expect(applyModelPatches(changed, inversePatches)).toEqual(document);
+});
+
+it('refreshes companion reads for rule edits and preserves explicit rename and deletion behavior', () => {
+  const document = createProcurementModel();
+  const story = createPaymentStory();
+  document.stories.push(story);
+  const session = createModelSession({
+    document,
+    maintainReads: createReadStorySynthesizer(({ rules, stories }) => {
+      const payment = stories[0]!;
+      const step = payment.steps[0]!;
+      return [
+        {
+          type: 'read_story',
+          id: `${payment.id}-read`,
+          title: rules.find(({ id }) => id === 'rule.contract-total')!.label,
+          origin: 'ai_derived',
+          primaryContextRef: payment.primaryContextRef,
+          prerequisites: [{ storyId: payment.id }],
+          steps: [
+            {
+              id: 'read',
+              sequence: 1,
+              readKind: 'canonical_detail',
+              actorRef: step.actorRef,
+              targetEntityRef: step.workObjectRef,
+              sourceStepRef: `${payment.id}#${step.id}`,
+            },
+          ],
+        },
+      ];
+    }),
+  });
+  const label = '汇总采购协议总额';
+  session.dispatch({
+    operator: 'mutate_rules',
+    input: { upsert: [{ ruleId: 'rule.contract-total', patch: { label } }] },
+  });
+  const maintained = session.getDocument();
+  expect(maintained.readStories).toMatchObject([
+    { id: 'payment-read', title: label },
+  ]);
+  const rename = {
+    source: { kind: 'story', id: story.id },
+    mode: 'id',
+    newId: 'procurement-payment',
+  } as const;
+  const { previewRevision } = previewFlowRename(maintained, rename);
+  session.dispatch({
+    operator: 'rename_flow',
+    input: { rename, previewRevision },
+  });
+  const renamed = session.getDocument();
+  expect(renamed.readStories).toMatchObject([
+    {
+      id: 'payment-read',
+      prerequisites: [{ storyId: rename.newId }],
+      steps: [{ sourceStepRef: 'procurement-payment#sign' }],
+    },
+  ]);
+  session.dispatch({
+    operator: 'delete_stories',
+    input: { storyIds: ['payment-read'] },
+  });
+  expect(session.getDocument().readStories).toEqual([]);
+  expect(session.undo()).toBe(true);
+  expect(session.getDocument()).toEqual(renamed);
 });
 
 it('merges local sample fields and makes explicit deletion and replacement reversible', () => {

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   applyModelPatches,
+  createReadStorySynthesizer,
   operatorDiagnosticOf,
   prepareCommittedTransaction,
   type OperatorDiagnostic,
@@ -30,6 +31,7 @@ import {
   buildDelivery,
   projectDeliveryTopologySummary,
   queryApiNetwork,
+  synthesizeReadStories,
   type DeliveryBundle,
 } from '@evidence/api';
 import { queryWorkspaceImplementation } from '@evidence/delivery-pipeline';
@@ -58,6 +60,7 @@ export interface McpSessionSnapshot {
 
 type SessionOptions = {
   maintainReads?: Parameters<typeof prepareCommittedTransaction>[3];
+  readStoryPolicy?: Parameters<typeof synthesizeReadStories>[1];
   rootPath: string;
   modelRoot: string;
   implementationSnapshot?: (
@@ -102,7 +105,13 @@ function projectKeyDataAudit(report: KeyDataAuditReport | undefined) {
 
 /** In-memory authoring state shared by desktop tools and offline evaluations. */
 export function createInProcessMcpSession(options: SessionOptions) {
-  const { rootPath, modelRoot } = options;
+  const { rootPath, modelRoot, readStoryPolicy } = options;
+  const maintainReads =
+    options.maintainReads ??
+    (readStoryPolicy &&
+      createReadStorySynthesizer((document) =>
+        synthesizeReadStories(document, readStoryPolicy),
+      ));
   const engine = createSensorsEngine();
   const selection = () => options.selection?.() ?? ({ kind: 'none' } as const);
   let snapshot = options.initial && structuredClone(options.initial);
@@ -156,7 +165,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
         snapshot.document,
         request,
         source,
-        options.maintainReads,
+        maintainReads,
       );
       const { transaction, document, operatorResult } = prepared;
       const rejection = validateChanges?.(snapshot.document, document);
