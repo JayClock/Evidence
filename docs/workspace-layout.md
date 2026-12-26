@@ -180,7 +180,7 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   depend on delivery, Agent, or desktop).
 - Model packages form a one-way graph: `evidence-model-session` depends on `evidence-fulfillment` for canonical route addressing, and both depend on the read-only `evidence-model-core`.
 - `@evidence/protocol` defines the versioned JSON-RPC messages shared by the CLI and desktop. Its schemas are browser-safe.
-- `@evidence/runtime` owns the write lock, model session, save queue, agent turns, story execution and delivery. Terminal commands call the runtime directly. Electron supervises the bundled `app-server --stdio` child and authorizes each window handle.
+- `@evidence/runtime` owns the write lock, model session, save queue, Pi turns, story execution and delivery. Terminal commands call the runtime directly. Electron supervises the bundled `app-server --stdio` child, authorizes each window handle, and supplies the Pi model configuration over a private channel. Pi runs inside that CLI process.
 - Renderer features use `@evidence/model-session/view` for read-only projections and local selection. The desktop build checks rendered chunks for workspace writers.
 - `desktop-contracts` contains transport types, channel constants and input
   validation. Renderer features use domain or projection entry points for

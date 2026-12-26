@@ -49,10 +49,9 @@ Examples use an installed CLI. Run each command from the workspace root or pass 
 | `assumption resolve`   | `--input <file>` `--if-digest <sha>` `--json`                           | Record decisions about pending assumptions.                                                     |
 | `journey run`          | `--flow <id>`                                                           | Run an authored journey from saved data.                                                        |
 | `story simulate`       | `--flow <id>` `--step <ref>` [`--trigger <id>`]                         | Preview a change without saving.                                                                |
-| `agent` / `agent exec` | `--prompt <text>`                                                       | Chat interactively or run one prompt with an authorized provider.                               |
+| `agent` / `agent exec` | `--prompt <text>`                                                       | Chat interactively with Pi or run one prompt.                                                   |
 | `mcp`                  | `--stdio` and either `--workspace <dir>` or `--bridge`                  | Serve tools independently or connect to an authorized editor.                                   |
-| `acp`                  | `--stdio`                                                               | Start the configured built-in ACP provider.                                                     |
-| `app-server`           | `--stdio`                                                               | Serve app-server protocol 3.0 with Content-Length framed JSON-RPC over local pipes.             |
+| `app-server`           | `--stdio`                                                               | Serve app-server protocol 4.0 with Content-Length framed JSON-RPC over local pipes.             |
 
 ## Editing a saved workspace
 
@@ -75,7 +74,13 @@ evidence export --verify --strict
 
 Use `persistedRevision` to confirm a save. Batch steps can use `model.undo`, `model.redo`, `checkpoint.create` and `checkpoint.restore` as their `method`. Checkpoints have a `name` local to the batch. To confirm a real pending assumption, pass a file like `{"resolutions":[{"id":"replace-with-id","action":"confirm"}]}` to `assumption resolve --input`.
 
-For a local ACP executable, set `EVIDENCE_ACP_EXECUTABLE` to its absolute path. `evidence agent exec --prompt "Review the contract"` can incur provider costs. See [MCP registration and migration](../how-to/ai-and-mcp) before connecting external clients.
+## Running Pi from the terminal
+
+Set `EVIDENCE_PI_AGENT_DIR` to the absolute path of the Pi configuration directory and `EVIDENCE_PI_HARNESS_CONFIG` to a JSON object with `providerId`, `modelId`, and optionally `apiKey` and `thinkingLevel`. Keep credentials out of committed files. Run `evidence agent` to chat, or `evidence agent exec --prompt "Review the contract"` for one turn. Provider charges can apply. See [MCP registration and migration](../how-to/ai-and-mcp) for connecting external clients.
+
+## App-server protocol
+
+App-server clients must send `{"version":{"major":4,"minor":0}}` to `initialize`. Configure the Pi model outside app-server: `agent.configure` was removed, and the `agent.state` response's `data` has `rootPath`, `phase`, and an optional `error`. The phases are `unconfigured`, `warming`, `ready`, and `error`. Use the CLI bundled with the desktop build rather than mixing versions.
 
 ---
 

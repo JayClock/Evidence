@@ -59,7 +59,7 @@ P0 至 P2 表示优先级。跟踪 Issue 记录范围、决策和验收标准。
 ### P0 · 让团队独立使用业务规格
 
 - **按业务能力交付验收条件** [#5](https://github.com/evidence-modeling/Evidence/issues/5)。按场景列出 HTTP 调用的前置条件、输入、操作和可观察的预期结果，覆盖正常与异常路径。每项条件都有稳定标识，可追溯到规则和故事步骤。标出缺少可验证条件的规则，支持离线读取和比较规格变更。
-- **独立分发 MCP Server** [#6](https://github.com/evidence-modeling/Evidence/issues/6)。在没有桌面窗口的 IDE、终端或 CI 中，外部助手显式绑定工作区后即可读取模型和实现上下文。受控写入仍须通过 Schema 校验，并留下可审阅、可追溯的补丁记录。
+- **独立分发 MCP Server** [#6](https://github.com/evidence-modeling/Evidence/issues/6)。在没有桌面窗口的 IDE、终端或 CI 中，外部 MCP 客户端显式绑定工作区后即可读取模型和实现上下文。受控写入仍须通过 Schema 校验，并留下可审阅、可追溯的补丁记录。
 - **按职责查阅业务约束与验收条件** [#7](https://github.com/evidence-modeling/Evidence/issues/7)。围绕同一业务场景，前端可查当前角色可用的操作、可读结果和字段要求，后端可查核算与拒绝规则，测试人员可查 HTTP 验收条件和规格缺口。分别说明能力依赖与场景所需的测试数据，供团队安排工作。
 
 ### P1 · 追踪业务决策与实现偏差
@@ -108,7 +108,7 @@ Add a scenario to a [tracking issue](https://github.com/evidence-modeling/Eviden
 ### P0 · Help teams use business specifications independently
 
 - **Acceptance criteria by capability** [#5](https://github.com/evidence-modeling/Evidence/issues/5). For each scenario, list preconditions, inputs, actions and observable outcomes for HTTP calls, including success and rejection paths. Give each criterion a stable ID and trace it to rules and story steps. Flag rules without verifiable criteria and support offline use and comparison across revisions.
-- **Standalone MCP server** [#6](https://github.com/evidence-modeling/Evidence/issues/6). Let external agents explicitly bind a workspace and read the model and implementation context from an IDE, terminal or CI without a desktop window. Guarded writes must still pass schema validation and produce reviewable, traceable patches.
+- **Standalone MCP server** [#6](https://github.com/evidence-modeling/Evidence/issues/6). Let external MCP clients explicitly bind a workspace and read the model and implementation context from an IDE, terminal or CI without a desktop window. Guarded writes must still pass schema validation and produce reviewable, traceable patches.
 - **Business constraints and acceptance criteria by role** [#7](https://github.com/evidence-modeling/Evidence/issues/7). For the same scenario, show frontend developers which actions and results their role can access and which fields they supply, backend developers calculation and rejection rules, and testers HTTP acceptance criteria and specification gaps. Distinguish capability dependencies from test data prerequisites so teams can plan their work.
 
 ### P1 · Trace decisions and identify implementation gaps

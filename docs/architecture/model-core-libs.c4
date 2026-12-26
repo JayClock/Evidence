@@ -30,7 +30,7 @@ model {
       -[inproc]-> evidence.libs.evidence-mcp 'Routes agent tools into workspace sessions'
       -[inproc]-> evidence.libs.evidence-protocol 'Consumes versioned editor requests'
       -[inproc]-> evidence.libs.evidence-model-session 'Manages transactions, history, checkpoints and read story maintenance'
-      -[inproc]-> evidence.libs.evidence-agent 'Runs modeling conversations and handles agent events'
+      -[inproc]-> evidence.libs.evidence-agent 'Runs Pi sessions and consumes Pi events'
       -[inproc]-> evidence.libs.evidence-model-core 'Checks, compiles and traces model snapshots'
       -[inproc]-> evidence.libs.evidence-acceptance 'Runs window-scoped hypermedia debug sessions with contract stubs or a configured backend'
       -[inproc]-> evidence.libs.evidence-api 'Builds story route snapshots'
@@ -253,7 +253,7 @@ model {
     evidence-sensors = component 'evidence-sensors' {
       #layer-orchestration
       technology 'Node.js / Cross-Stage Sensors & Stage Gates'
-      summary 'Runs native FM/API/story sensors and stage gates independently of Agent runtimes'
+      summary 'Runs native FM/API/story sensors and stage gates independently of Pi'
       metadata {
         nxProject 'evidence-sensors'
         layer 'orchestration'
@@ -272,8 +272,8 @@ model {
     evidence-agent = component 'evidence-agent' {
       #layer-orchestration
       #browser-safe
-      technology 'Pi SDK + ACP Client + OpenTelemetry / Langfuse'
-      summary 'Hosts Pi modeling harness, ACP adapter, system prompts with story narration guidance, and telemetry spans'
+      technology 'Pi SDK + OpenTelemetry / Langfuse'
+      summary 'Hosts Pi sessions, system prompts with story narration guidance, and opt-in telemetry'
       metadata {
         nxProject 'evidence-agent'
         layer 'orchestration'
@@ -283,7 +283,8 @@ model {
       }
       -[inproc]-> evidence.libs.evidence-schema 'Validates prompt outputs and model structures'
       -[inproc]-> evidence.libs.evidence-model-session 'Parses tool failures through the recovery entry'
-      -[llm]-> llm-providers 'Streams modeling turns via Pi SDK / ACP'
+      -[llm]-> llm-providers 'Streams model responses through the Pi SDK'
+      -[mcp]-> evidence.libs.evidence-mcp 'Calls modeling tools through the MCP stdio bridge'
       -[otlp]-> telemetry-backend 'Exports opt-in turn and MCP spans'
     }
 
@@ -306,14 +307,15 @@ model {
       -[inproc]-> evidence.libs.evidence-fulfillment 'Shares What-If evaluation types'
       -[inproc]-> evidence.libs.evidence-model-session 'Reads operator definitions and prepares model transactions'
       -[inproc]-> evidence.libs.evidence-schema 'Validates MCP tool schemas and model patches'
-      -[mcp]-> llm-providers 'Serves authenticated Streamable HTTP to IDE and Pi clients'
       -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads workspace policy and implementation queries'
     }
   }
 
+  mcp-clients -[mcp]-> evidence.libs.evidence-mcp 'Calls authorized Evidence tools'
+
   // CLI composition links into workspace libraries
   evidence.cli -[inproc]-> evidence.libs.evidence-mcp 'Routes agent tools into workspace sessions'
-  evidence.cli -[inproc]-> evidence.libs.evidence-agent 'Runs ACP sessions and model-focused turns'
+  evidence.cli -[inproc]-> evidence.libs.evidence-agent 'Hosts the Pi modeling assistant'
   evidence.cli -[inproc]-> evidence.libs.evidence-runtime 'Requests workspace services, exports and watched delivery'
   evidence.cli -[inproc]-> evidence.libs.evidence-delivery-contracts 'Reads implementation queries'
   evidence.cli -[inproc]-> evidence.libs.evidence-protocol 'Validates app server messages'

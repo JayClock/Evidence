@@ -12,9 +12,10 @@
     "File System (.evidence/)": "文件系统（.evidence/）",
     "Git-tracked JSON AST + Artifacts": "Git 管理的 JSON AST 与产物",
     "HTTP / JSON + HAL": "HTTP / JSON + HAL",
-    "LLM / ACP": "LLM / ACP",
+    "Model APIs": "模型 API",
+    "MCP": "MCP",
     "MCP SDK / Loopback Streamable HTTP": "MCP SDK / 回环 Streamable HTTP",
-    "MCP over authenticated loopback HTTP": "经认证的回环 HTTP 上的 MCP",
+    "MCP over authenticated loopback HTTP or stdio bridge": "通过认证回环 HTTP 或 stdio 桥接的 MCP",
     "Native Binary + GitHub Actions": "原生二进制 + GitHub Actions",
     "Node.js + Browser-Safe / OpenAPI 3.1": "Node.js + 浏览器安全入口 / OpenAPI 3.1",
     "Node.js / Cross-Stage Sensors & Stage Gates": "Node.js / 跨阶段传感器与门禁",
@@ -25,8 +26,7 @@
     "Node.js / cac (apps/cli)": "Node.js / cac（apps/cli）",
     "OTLP / Langfuse": "OTLP / Langfuse",
     "OTLP HTTP / Langfuse Traces": "OTLP HTTP / Langfuse 追踪",
-    "Pi SDK + ACP Client + OpenTelemetry / Langfuse": "Pi SDK + ACP 客户端 + OpenTelemetry / Langfuse",
-    "Pi SDK / ACP / MCP Clients": "Pi SDK / ACP / MCP 客户端",
+    "Pi SDK + OpenTelemetry / Langfuse": "Pi SDK + OpenTelemetry / Langfuse",
     "Promptfoo + Node.js (libs/evidence-evals)": "Promptfoo + Node.js（libs/evidence-evals）",
     "React / AI Turns & Checkpoints": "React / AI 对话轮次与检查点",
     "React / Delivery Hub": "React / 交付中心",
@@ -74,7 +74,7 @@
     },
     "agent-mcp": {
       "title": "L3 · Agent、MCP 桥接、传感器与离线评测",
-      "description": "内置 Pi 与外部 ACP/MCP 如何经受控工具修改模型、触发传感器并执行评测"
+      "description": "CLI 托管的 Pi 与外部 MCP 客户端共用受控模型工具；原生传感器检查变更，离线评测验证 Pi 的表现"
     },
     "desktop-workbench": {
       "title": "L3 · 桌面工作台与 Typed IPC 边界",
@@ -108,9 +108,14 @@
       "summary": "存储 .evidence/model/ 模型源、release/ OpenAPI 3.1、验收套件与故事报告"
     },
     "llm-providers": {
-      "title": "LLM 与 ACP Agent 运行时",
-      "technology": "Pi SDK / ACP / MCP 客户端",
-      "summary": "内置 Pi 助手与外部 IDE 客户端（Claude Desktop、Cursor、Codex）"
+      "title": "模型提供方",
+      "technology": "模型 API",
+      "summary": "Pi 使用的云端模型服务和本地模型端点"
+    },
+    "mcp-clients": {
+      "title": "外部 MCP 客户端",
+      "technology": "MCP",
+      "summary": "通过 MCP 接入 Evidence 的工具，如 Cursor 和 Claude Desktop"
     },
     "target-service": {
       "title": "被测 HTTP 服务 (SUT)",
@@ -144,7 +149,7 @@
     "evidence.cli": {
       "title": "Evidence 统一 CLI",
       "technology": "Node.js / cac (apps/cli)",
-      "summary": "薄命令入口：封装 init、check、story、export、test、diff、compile、inspect 与 lineage"
+      "summary": "执行工作区命令，并托管桌面运行时与内置 Pi 建模助手"
     },
     "evidence.docs-site": {
       "title": "中英双语文档站",
@@ -238,12 +243,12 @@
     "evidence.libs.evidence-sensors": {
       "title": "evidence-sensors",
       "technology": "Node.js / 跨阶段传感器与阶段门禁",
-      "summary": "独立于 Agent 运行时，执行原生 FM/API/故事传感器与阶段门禁"
+      "summary": "独立于 Pi，运行原生 FM、API 与故事传感器，检查各阶段门禁"
     },
     "evidence.libs.evidence-agent": {
       "title": "evidence-agent",
-      "technology": "Pi SDK + ACP Client + OpenTelemetry / Langfuse",
-      "summary": "托管 Pi 建模运行时、ACP 客户端、含故事旁白写作规范的系统提示词与遥测追踪"
+      "technology": "Pi SDK + OpenTelemetry / Langfuse",
+      "summary": "托管 Pi 会话、含故事旁白写作规范的系统提示词和按需启用的遥测"
     },
     "evidence.libs.evidence-mcp": {
       "title": "evidence-mcp",
@@ -258,7 +263,7 @@
     "evidence.libs.desktop-native": {
       "title": "desktop-native",
       "technology": "Node.js / Electron 宿主集成",
-      "summary": "管理最近项目、本机配置、MCP 连接、AI 设置及 ACP 安装"
+      "summary": "管理最近项目、本机配置、MCP 连接和 AI 设置"
     },
     "evidence.libs.desktop-ui-kit": {
       "title": "desktop-ui-kit",
@@ -302,6 +307,7 @@
     }
   },
   "edgeLabels": {
+    "[...]": "[...]",
     "Parses tool failures through the recovery entry": "通过恢复契约入口解析工具错误",
     "Reads FM values and rejection constraints": "读取 FM 值类型与拒绝条件",
     "Reads workspace policy and implementation queries": "读取工作区策略和实现查询",
@@ -352,7 +358,7 @@
     "Prepares delivery route fixtures for CLI tests": "为 CLI 测试准备交付路由夹具",
     "Shares Agent stream event types": "共享 Agent 事件流类型",
     "Scaffolds workspaces and synchronizes release and acceptance artifacts": "初始化工作区并同步发布与验收产物",
-    "Runs ACP sessions and model-focused turns": "运行 ACP 会话与聚焦模型的对话轮次",
+    "Hosts the Pi modeling assistant": "托管 Pi 建模助手",
     "Builds FM documents with the current schema": "按当前 Schema 构造 FM 文档",
     "Uses hypermedia contracts in chain integration tests": "在联调集成测试中使用超媒体契约",
     "Tests artifact generation": "测试产物生成",
@@ -394,7 +400,7 @@
     "Displays entity metadata": "展示实体元数据",
     "Edits models, plays stories, reviews AI patch turns": "编辑模型、播放故事并审阅 AI 轮次补丁",
     "Emits opt-in OTLP turn and tool traces": "发送按需开启的 OTLP 轮次与工具轨迹",
-    "Evaluates modeling prompts against in-memory MCP": "基于内存 MCP 评测建模提示词效果",
+    "Evaluates modeling prompts against configured models": "使用已配置的模型评测建模提示词",
     "Evaluates step-time CEL example expectations": "在步骤业务时标下求值 CEL 预期结果",
     "Executes evidence test --target <url> or diff": "执行 evidence test --target <url> 或 diff",
     "Exports OpenAPI 3.1 contracts and runs HTTP acceptance": "导出 OpenAPI 3.1 契约并执行 HTTP 验收",
@@ -456,9 +462,9 @@
     "Returns OpenAPI 3.1 + HAL routes & topology": "返回 OpenAPI 3.1 与 HAL 路由及拓扑",
     "Returns files + SHA-256 model digest": "返回模型文件与 SHA-256 内容摘要",
     "Shares pending assumption types": "共享待确认假设类型",
-    "Runs Pi / ACP agent runtime": "运行 Pi 与 ACP Agent 运行时",
     "Runs Pi modeling provider against benchmarks": "在基准集上运行 Pi 建模评测提供者",
-    "Runs Pi modeling turns and serves MCP tools": "执行 Pi 建模轮次并提供 MCP 工具",
+    "Requests model inference through Pi": "通过 Pi 请求模型推理",
+    "Calls authorized Evidence tools": "调用经授权的 Evidence 工具",
     "Runs Playwright HTTP acceptance steps": "通过 Playwright 运行 HTTP 验收步骤",
     "Runs FM check, key-data ledger, and composes SensorReport": "执行 FM 检查 与关键数据台账审计，汇总 SensorReport",
     "Runs check / story / export / test": "执行 check / story / export / test 命令",
@@ -473,9 +479,9 @@
     "Runs non-interactive verification in CI workflows": "在 CI 工作流中执行非交互式验证",
     "Runs oasdiff 1.46.0 for compatibility": "用 oasdiff 1.46.0 检查兼容性",
     "Serializes and parses .evidence/model trees": "序列化并解析 .evidence/model 目录树",
-    "Serves authenticated Streamable HTTP to IDE and Pi clients": "为 IDE 和 Pi 客户端提供鉴权 Streamable HTTP",
     "Stores userData preferences, credentials, and cache": "存储 userData 偏好设置、加密凭据与本地缓存",
-    "Streams modeling turns via Pi SDK / ACP": "通过 Pi SDK / ACP 流式执行建模对话轮次",
+    "Streams model responses through the Pi SDK": "通过 Pi SDK 流式读取模型响应",
+    "Calls modeling tools through the MCP stdio bridge": "通过 MCP stdio 桥接调用建模工具",
     "Submits typed operator commit with baseline": "携带模型基线提交类型化算子",
     "Shares delivery types and host test fixtures": "共享交付类型与主进程测试夹具",
     "Triggers background disk sensors": "触发后台磁盘传感器检查",
@@ -518,7 +524,7 @@
     "Routes agent tools into workspace sessions": "将智能体工具调用路由至工作区会话",
     "Consumes versioned editor requests": "处理带版本的编辑请求",
     "Manages transactions, history, checkpoints and read story maintenance": "管理事务、历史、检查点与查询故事维护",
-    "Runs modeling conversations and handles agent events": "运行建模对话并处理智能体事件",
+    "Runs Pi sessions and consumes Pi events": "运行 Pi 会话并处理 Pi 事件",
     "Checks, compiles and traces model snapshots": "检查、编译模型快照并生成血缘",
     "Builds story route snapshots": "构建故事路由快照",
     "Compiles story readiness and chain steps": "编译故事就绪状态和调用链步骤",
@@ -546,8 +552,9 @@
     "Types window-bound MCP requests and results": "为绑定窗口的 MCP 请求与结果提供类型",
     "Uses model snapshot types for project summaries": "使用模型快照类型生成项目摘要",
     "Uses editor view types and dispatches requests": "使用编辑器视图类型并分派请求",
-    "Resolves launch settings and tests agent connections": "解析启动配置并测试助手连接",
-    "Checks provider connections and bridges external MCP clients": "检查供应商连接并桥接外部 MCP 客户端",
+    "Resolves Pi configuration and checks model providers": "解析 Pi 配置并检查模型提供方",
+    "Tests Pi provider connections": "测试 Pi 的模型服务连接",
+    "Supplies Pi configuration over private IPC": "通过私有 IPC 提供 Pi 配置",
     "Delegates to the owning editor window": "委托请求所属的编辑器窗口",
     "Sends one operator request to the bound CLI session": "向绑定的 CLI 会话发送一次算子请求",
     "Dispatches the session request": "分派会话请求",

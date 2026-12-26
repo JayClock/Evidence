@@ -22,7 +22,7 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 
 ## 准备条件
 
-- 已启动桌面端工作台，且按 `Cmd/Ctrl+,` 配置好了内置 Pi、本地 Ollama 或外部 ACP CLI 助手（详见 [配置 AI 助手与 MCP](../how-to/ai-and-mcp)）。
+- 已启动桌面工作台，并在 `Cmd/Ctrl+,` 打开的设置中为内置 Pi 配置云端模型或 Ollama 等本地端点。详见 [配置 AI 助手与 MCP](../how-to/ai-and-mcp)。
 - 确保默认项目目录可写；如果要自选保存位置，可准备一个可写的空目录。
 - 若要运行最终的 HTTP 验收步骤，需另备一个按导出契约实现的测试服务。
 

@@ -49,10 +49,9 @@ covers:
 | `assumption resolve`   | `--input <file>` `--if-digest <sha>` `--json`                           | 记录待确认假设的裁决。                                                  |
 | `journey run`          | `--flow <id>`                                                           | 根据已保存的模型运行旅程。                                              |
 | `story simulate`       | `--flow <id>` `--step <ref>` [`--trigger <id>`]                         | 从指定步骤试算，不保存。                                                |
-| `agent` / `agent exec` | `--prompt <text>`                                                       | 与已授权的助手交互或执行一条指令。                                      |
+| `agent` / `agent exec` | `--prompt <text>`                                                       | 与 Pi 对话或执行一条指令。                                              |
 | `mcp`                  | `--stdio`，另选 `--workspace <dir>` 或 `--bridge`                       | 独立提供工具或连接已授权的编辑器。                                      |
-| `acp`                  | `--stdio`                                                               | 启动已配置的内置 ACP 提供方。                                           |
-| `app-server`           | `--stdio`                                                               | 通过本地管道提供使用 Content-Length 帧的 app-server 3.0 JSON-RPC 服务。 |
+| `app-server`           | `--stdio`                                                               | 通过本地管道提供使用 Content-Length 帧的 app-server 4.0 JSON-RPC 服务。 |
 
 ## 编辑已保存的项目
 
@@ -75,7 +74,13 @@ evidence export --verify --strict
 
 用 `persistedRevision` 确认保存版本。批次内可用 `method` 指定 `model.undo`、`model.redo`、`checkpoint.create` 和 `checkpoint.restore`。检查点的 `name` 只在本批次有效。确认待决假设时，将 `{"resolutions":[{"id":"替换为实际编号","action":"confirm"}]}` 保存成文件，传给 `assumption resolve --input`。
 
-使用本地 ACP 程序时，将 `EVIDENCE_ACP_EXECUTABLE` 设为可执行文件的绝对路径。执行 `evidence agent exec --prompt "审阅合同"` 可能产生模型费用。连接外部客户端前请阅读 [MCP 注册与迁移](../how-to/ai-and-mcp)。
+## 在终端运行 Pi
+
+将 `EVIDENCE_PI_AGENT_DIR` 设为 Pi 配置目录的绝对路径，将 `EVIDENCE_PI_HARNESS_CONFIG` 设为包含 `providerId`、`modelId` 的 JSON 对象，也可指定 `apiKey` 和 `thinkingLevel`。不要把凭据写进版本控制。运行 `evidence agent` 可交互对话，运行 `evidence agent exec --prompt "审阅合同"` 可执行单轮请求。模型提供商可能收费。连接外部客户端请参阅 [MCP 注册与迁移](../how-to/ai-and-mcp)。
+
+## App-server 协议
+
+app-server 客户端须向 `initialize` 发送 `{"version":{"major":4,"minor":0}}`。Pi 模型在 app-server 外配置：`agent.configure` 已移除，`agent.state` 响应的 `data` 仅包含 `rootPath`、`phase` 和可选的 `error`。`phase` 可为 `unconfigured`、`warming`、`ready` 或 `error`。桌面应用须使用随包提供的 CLI，不要混用不同版本。
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: MCP 工具清单与写入边界
-description: Pi、ACP 和外部客户端通过 MCP 调用的只读查询与受控写入算子。
+description: Pi 和外部客户端通过 MCP 调用的只读查询与受控写入算子。
 docType: reference
 nxProjects:
   - evidence-mcp
@@ -13,7 +13,7 @@ covers:
 
 # MCP 工具清单与写入边界
 
-当桌面工作台打开某项目时，内置 Pi、ACP CLI 以及通过 MCP 连接的外部客户端（Cursor、Claude Desktop）共用同一套 MCP 工具表面。连接后应先执行 `tools/list` 核对当前版本的工具 Schema，仅在要确认当前工作区时调用 `get_app_state`，读取当前选区直接用 `get_focus_context`。
+项目在桌面工作台打开时，内置 Pi 和 Cursor、Claude Desktop 等外部 MCP 客户端共用一套工具。连接后可用 `tools/list` 核对当前版本的工具 Schema，只在需要确认工作区时调用 `get_app_state`。读取当前选区可直接调用 `get_focus_context`。
 
 ## 处理工具拒绝
 
@@ -123,7 +123,7 @@ covers:
 
 ## 架构边界与使用准则
 
-- **传输安全**：桌面只监听 `127.0.0.1` 并要求每次启动生成的 Bearer 令牌。Streamable HTTP 客户端可直连；仅支持 stdio 的客户端使用 `evidence mcp --stdio --bridge` 转发。ACP 令牌仅能访问所属编辑窗口。
-- **只通过类型化算子写入**：不要直接编辑 `.evidence/model/*.json`，也不要提交 JSON Patch 写入。主进程核对模型快照后执行算子，生成可审阅、可撤销的补丁。`get_api_diff` 的 `proposedPatches` 仍可只读试算，不会修改模型。
+- **传输安全**：桌面只监听 `127.0.0.1`，每次启动会生成新的 Bearer 令牌。Streamable HTTP 客户端可直连；仅支持 stdio 的客户端使用 `evidence mcp --stdio --bridge` 转发。Pi 的 MCP 令牌仅能访问所属编辑窗口。
+- **只通过类型化算子写入**：不要直接编辑 `.evidence/model/*.json`，也不要提交 JSON Patch 写入。CLI 运行时核对模型快照后执行算子，生成可审阅、可撤销的补丁。`get_api_diff` 的 `proposedPatches` 仍可只读试算，不会修改模型。
 - **非幂等写入重试原则**：写算子带有 `destructiveHint: true` 与 `idempotentHint: false` 标记；如果调用超时，应先调用 `get_domain_model` 读取当前状态，确认是否已落入事务后再决定下一步操作。
 - **查询和预览只读**。`get_implementation_context` 查询当前修订。`get_api_diff` 与 `preview_openapi_contract` 提供预览及诊断。桌面保存与 `evidence export --watch` 同步发布契约、实现计划和验收产物。用 `pnpm evidence export` 显式发布，再从 `.evidence/INDEX.md` 选择离线交付或验证入口。

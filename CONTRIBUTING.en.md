@@ -63,7 +63,7 @@ Run the narrowest targeted check during iteration (for example `pnpm nx test cli
 | `pnpm test`                                            | Workspace-wide unit & integration tests                  | Includes native API comparisons                                     |
 | `pnpm schemas:generate`                                | Regenerate JSON schemas from contracts                   | Commit the generated files with their sources                       |
 | `pnpm docs:build`                                      | Bilingual VitePress build and internal broken-link check | Required when editing `apps/docs/`; preview via `pnpm docs:preview` |
-| `pnpm desktop:package && pnpm desktop:verify-packaged` | Packaged desktop binary, ACP, and MCP smoke tests        | Requires a display; run before building installers                  |
+| `pnpm desktop:package && pnpm desktop:verify-packaged` | Packaged desktop binary and MCP smoke tests              | Requires a display; run before building installers                  |
 
 > [!TIP]
 > Preview the next desktop version, tag and release notes with `pnpm nx release --groups=desktop --skip-publish --dry-run`. Use `--groups=cli` for the CLI. See the [desktop](.agents/skills/desktop-release/SKILL.md) and [CLI](.github/cli-release.md) release guides.

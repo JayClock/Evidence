@@ -52,7 +52,7 @@ The desktop workbench, CLI and protocol expose those decisions to callers. When 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/static/en/index.png')" alt="Evidence L1 System Context" />
   <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/en/index.html#/view/index/')" target="_self">Explore the system context in LikeC4</a></div>
-  <div class="ev-diagram-caption">L1 · External actors (modelers, backend/QA engineers, CI maintainers) and external systems (.evidence/ workspace, LLM/ACP runtimes, target HTTP services, OTLP/Langfuse, oasdiff/Schemathesis)</div>
+  <div class="ev-diagram-caption">L1 · External actors (modelers, backend/QA engineers, CI maintainers) and systems (.evidence/ workspace, model endpoints, MCP clients, target HTTP services, OTLP/Langfuse, oasdiff/Schemathesis)</div>
 </div>
 
 ---

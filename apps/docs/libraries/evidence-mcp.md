@@ -16,7 +16,7 @@ covers:
 
 # `evidence-mcp` 桌面桥接与 MCP 服务库
 
-`@evidence/mcp` 为内置 Pi、ACP 助手和外部客户端提供同一套模型工具。协议由 MCP SDK 承载；图谱查询交给 `evidence-model-core`，类型化写入交给 `evidence-model-session`，桌面授权、Electron IPC 和截图由桌面服务负责。
+`@evidence/mcp` 为内置 Pi 和外部 MCP 客户端提供同一套模型工具。协议由 MCP SDK 承载；图谱查询交给 `evidence-model-core`，类型化写入交给 `evidence-model-session`，桌面授权、Electron IPC 和截图由桌面服务负责。
 
 ## 接入方式
 
@@ -40,7 +40,7 @@ try {
 }
 ```
 
-仅支持 stdio 的客户端使用 `evidence mcp --stdio --bridge`，通过 `EVIDENCE_MCP_HTTP_URL` 和 `EVIDENCE_MCP_BEARER_TOKEN` 接入同一个 HTTP 服务。ACP 会话获得独立令牌，只能访问所属编辑窗口，失效后不会回退到前台窗口。应用重启后需重新确认注册，并重载客户端配置。
+仅支持 stdio 的客户端使用 `evidence mcp --stdio --bridge`，通过 `EVIDENCE_MCP_HTTP_URL` 和 `EVIDENCE_MCP_BEARER_TOKEN` 接入同一个 HTTP 服务。Pi 也使用该桥接，持有仅能访问所属编辑窗口的独立令牌；令牌失效时不会回退到前台窗口。应用重启后，需重新确认外部客户端注册并重载客户端配置。
 
 ## 公开入口
 

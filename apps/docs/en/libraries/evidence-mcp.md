@@ -16,7 +16,7 @@ covers:
 
 # `evidence-mcp` Library
 
-`@evidence/mcp` exposes one tool registry to built-in Pi, ACP agents, and external clients. The MCP SDK owns transport; `evidence-model-core` owns graph queries and `evidence-model-session` owns typed writes; desktop services own authorization, Electron IPC, and canvas capture.
+`@evidence/mcp` exposes one tool registry to built-in Pi and external MCP clients. The MCP SDK owns transport; `evidence-model-core` owns graph queries and `evidence-model-session` owns typed writes; desktop services own authorization, Electron IPC, and canvas capture.
 
 ## Connect a client
 
@@ -40,7 +40,7 @@ try {
 }
 ```
 
-Stdio-only clients run `evidence mcp --stdio --bridge` with `EVIDENCE_MCP_HTTP_URL` and `EVIDENCE_MCP_BEARER_TOKEN` to reach the same HTTP server. An ACP session has a separate credential scoped to its own editor and never falls back to the foreground window when that credential expires. After restarting Evidence, confirm registration again and reload the client.
+Stdio-only clients run `evidence mcp --stdio --bridge` with `EVIDENCE_MCP_HTTP_URL` and `EVIDENCE_MCP_BEARER_TOKEN` to reach the same HTTP server. Pi uses the bridge with a separate credential scoped to its own editor and cannot fall back to the foreground window if that credential is no longer valid. After restarting Evidence, confirm external client registration again and reload the client.
 
 ## Public entry points
 

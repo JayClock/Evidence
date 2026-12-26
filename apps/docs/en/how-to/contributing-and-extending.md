@@ -47,7 +47,7 @@ pnpm exec nx sync
 
 ## 2. Extending MCP Tools
 
-Model write operators and read-only inspection tools share one registry so the desktop UI, built-in Pi, and external ACP clients stay consistent:
+Model write operators and read-only inspection tools share one registry so the desktop UI, built-in Pi, and external MCP clients stay consistent:
 
 1. **Define a Shared Input Contract**: place reusable Zod input schemas in `libs/evidence-schema/src/contracts/` and export them from the package root with `.strict()` validation.
 2. **Register the Tool Implementation**:

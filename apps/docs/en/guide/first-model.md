@@ -22,7 +22,7 @@ This tutorial takes you from plain business text to an AI-drafted Fulfillment Mo
 
 ## Prerequisites
 
-- The desktop workbench is running and configured with built-in Pi, a local Ollama endpoint, or an external ACP CLI (`Cmd/Ctrl+,`). See [Configure AI & MCP](../how-to/ai-and-mcp).
+- The desktop workbench is running, and built-in Pi is configured with a cloud model or a local endpoint such as Ollama (`Cmd/Ctrl+,`). See [Configure AI & MCP](../how-to/ai-and-mcp).
 - An empty writable directory for your project workspace.
 - For the final step, a test backend implementing the exported contract.
 

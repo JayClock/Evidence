@@ -1,6 +1,6 @@
 # 桌面建模轨迹与评测回流
 
-内置 Pi 每次 `session/prompt` 产生一条 trace，`invoke_agent evidence-pi` 是根 agent observation。每次模型请求生成独立的 `generate-model-response` generation，每次 MCP 调用生成并列的 `execute_tool <工具名>` tool observation。按 `gen_ai.conversation.id` 或 Langfuse 的 Sessions 查看整场访谈，按 `evidence.turn.id` 定位轮次。故事硬化的模型请求单独记录为 `generate-story-hardening-patch`，标签为 `evidence-hardening`。外部 ACP 助手使用各自的观测配置。
+内置 Pi 每轮对话产生一条 trace，`invoke_agent evidence-pi` 是根 agent observation。每次模型请求生成独立的 `generate-model-response` generation，每次 MCP 调用生成并列的 `execute_tool <工具名>` tool observation。按 `gen_ai.conversation.id` 或 Langfuse 的 Sessions 查看整场访谈，按 `evidence.turn.id` 定位轮次。故事硬化的模型请求单独记录为 `generate-story-hardening-patch`，标签为 `evidence-hardening`。
 
 ## 本地查看首次建模体验
 
@@ -17,7 +17,7 @@ console.table(observations.samples);
 - `durationMs` 从编辑器收到请求起，计到本轮响应和补丁重放结束。`completed` 表示请求成功返回。写入后取消或报错也保留样本。`inputChars` 是发给编辑器的文本长度，按 UTF-16 码元计，可能含系统添加的材料前缀。
 - `firstVisibleMs` 从同一起点计到首次观测到本轮实体节点与可见画布视口相交。写入后每 100 毫秒采样，结算后最多再等 2 秒，因此可能大于 `durationMs`。窗口隐藏、布局未完成或视口外的节点不计，未观测到记为 `null`。这是可见性的近似测量，无法判断遮挡或用户是否注意到节点。
 - `progressUpdates` 统计模型编辑器成功应用补丁的批数。`maxProgressGapMs` 是相邻批次之间的最大间隔，含开始到第一批和最后一批到结算。合并重放只算一批。聊天文本和工具请求不计为模型进展。
-- `llmTurns`、`inputTokens`、`outputTokens`、`cacheReadTokens`、`cacheWriteTokens` 和 `costUsd` 取自内置 Pi 的单轮用量。输入不含缓存，美元费用可能是模型目录估算。缺少用量或价格时对应项留空。外部 ACP 助手的用量不纳入统计。
+- `llmTurns`、`inputTokens`、`outputTokens`、`cacheReadTokens`、`cacheWriteTokens` 和 `costUsd` 取自内置 Pi 的单轮用量。输入不含缓存，美元费用可能是模型目录估算。缺少用量或价格时对应项留空。
 
 `distribution` 分字段列出有效样本数、P50 和 P95，忽略空值。可用 `samples` 按输入长度和完成状态分组检查。固定 HP01 的回归比较仅适用于相同评测条件，详见[评测说明](../libs/evidence-evals/README.md)。真实输入没有统一的耗时门槛。
 
@@ -39,7 +39,7 @@ cp .env.example .env.local
 
 使用本地 collector 时，在 `.env.local` 中设置 `EVIDENCE_OTEL_ENDPOINT` 为完整的 OTLP traces URL，例如 `http://127.0.0.1:4318/v1/traces`。
 
-显式端点优先，认证来自 `EVIDENCE_OTEL_HEADERS`。多个请求头用逗号分隔，值中的逗号和百分号需进行百分号编码。根 span 记录系统提示的 SHA-256 和轮次结束原因。每次 generation 记录实际模型、提供商、结束原因和 token 用量，分别计量缓存读写、可用的推理 token 与其他输入输出。Langfuse 使用模型费率估算成本，提供商返回账单金额时直接记录该金额。每次工具调用记录耗时、调用 ID 和错误标志。`run_sensors` 提取 `block` 的机器错误码，同一轮相邻两次体检有相同阻塞码时，根 span 带 `evidence.sensor_loop=true`。ACP 进程退出时会刷新待发送的 span。
+显式端点优先，认证来自 `EVIDENCE_OTEL_HEADERS`。多个请求头用逗号分隔，值中的逗号和百分号需进行百分号编码。根 span 记录系统提示的 SHA-256 和轮次结束原因。每次 generation 记录实际模型、提供商、结束原因和 token 用量，分别计量缓存读写、可用的推理 token 与其他输入输出。Langfuse 使用模型费率估算成本，提供商返回账单金额时直接记录该金额。每次工具调用记录耗时、调用 ID 和错误标志。`run_sensors` 提取 `block` 的机器错误码，同一轮相邻两次体检有相同阻塞码时，根 span 带 `evidence.sensor_loop=true`。CLI 运行时关闭 Pi 会话时，导出器会刷新待发送的 span。
 
 默认只上报元数据。仅在接受将业务内容发给该观测平台时设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=1`。启用后附带用户输入、助手可见回复、最近八条非系统消息的片段、模型可见推理、工具参数及成功结果。每段原文最多保留 2,048 个字符，并屏蔽常见凭据、邮箱及长号码。系统提示和原始异常消息只在本地处理。自由文本仍可能包含合同条款、姓名或其他业务标识，将轨迹加入评测数据集之前仍需人工复核。[Langfuse 的 OTLP 接入与字段映射](https://langfuse.com/integrations/native/opentelemetry)
 

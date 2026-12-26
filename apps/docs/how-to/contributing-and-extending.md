@@ -47,7 +47,7 @@ pnpm exec nx sync
 
 ## 2. 扩展 MCP 工具
 
-所有模型写入算子与只读分析工具遵循单一注册通道，避免桌面端 UI、内置 Pi 与外部 ACP 客户端行为分叉：
+模型写入算子和只读分析工具使用同一套注册机制，确保桌面界面、内置 Pi 与外部 MCP 客户端的行为一致：
 
 1. **定义共享输入契约**：需要复用的 Zod 输入 Schema 放在 `libs/evidence-schema/src/contracts/` 并从根入口导出（由 `evidence-schema` 统一校验，确保零额外字段 `.strict()`）。
 2. **注册工具实现**：

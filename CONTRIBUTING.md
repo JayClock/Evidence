@@ -57,13 +57,13 @@ pnpm docs:dev           # 本地预览中英双语文档站
 
 请优先运行覆盖当前改动的窄范围测试（如 `pnpm nx test cli`），提交前按受影响范围运行对应门禁：
 
-| 命令                                                   | 验证范围                              | 说明                                                     |
-| ------------------------------------------------------ | ------------------------------------- | -------------------------------------------------------- |
-| `pnpm check`                                           | 全工作区 `lint` + `typecheck`         | 修改任何 TS/TSX 文件后必跑                               |
-| `pnpm test`                                            | 全工作区单元与集成测试                | 包含原生 API 比较                                        |
-| `pnpm schemas:generate`                                | 从契约重新生成 JSON Schema            | 生成文件与契约一起提交                                   |
-| `pnpm docs:build`                                      | VitePress 双语文档构建与内部死链检查  | 修改 `apps/docs/` 后必跑；`pnpm docs:preview` 可本地预览 |
-| `pnpm desktop:package && pnpm desktop:verify-packaged` | 打包后的桌面应用、ACP 与 MCP 冒烟验证 | 需图形显示环境；制作安装包前执行                         |
+| 命令                                                   | 验证范围                             | 说明                                                     |
+| ------------------------------------------------------ | ------------------------------------ | -------------------------------------------------------- |
+| `pnpm check`                                           | 全工作区 `lint` + `typecheck`        | 修改任何 TS/TSX 文件后必跑                               |
+| `pnpm test`                                            | 全工作区单元与集成测试               | 包含原生 API 比较                                        |
+| `pnpm schemas:generate`                                | 从契约重新生成 JSON Schema           | 生成文件与契约一起提交                                   |
+| `pnpm docs:build`                                      | VitePress 双语文档构建与内部死链检查 | 修改 `apps/docs/` 后必跑；`pnpm docs:preview` 可本地预览 |
+| `pnpm desktop:package && pnpm desktop:verify-packaged` | 打包后的桌面应用与 MCP 冒烟验证      | 需图形显示环境；制作安装包前执行                         |
 
 > [!TIP]
 > 用 `pnpm nx release --groups=desktop --skip-publish --dry-run` 预览桌面版本、标签和变更记录。预览 CLI 时改用 `--groups=cli`。详见[桌面发版指南](.agents/skills/desktop-release/SKILL.md)和 [CLI 发版指南](.github/cli-release.md)。

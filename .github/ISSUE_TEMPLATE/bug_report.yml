@@ -15,8 +15,8 @@ body:
       options:
         - Desktop Workbench (桌面工作台)
         - CLI (`evidence check / story / export / test / diff`)
-        - Built-in Pi / ACP Agent
-        - MCP Bridge (`--mcp-stdio`)
+        - Built-in Pi Agent (内置 Pi 建模助手)
+        - MCP Bridge (`evidence mcp --stdio --bridge`)
         - Documentation / Examples (文档与示例)
         - Other (其他)
     validations:

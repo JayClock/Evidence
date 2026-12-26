@@ -82,7 +82,7 @@ specification {
   }
 
   relationship mcp {
-    technology 'MCP over authenticated loopback HTTP'
+    technology 'MCP over authenticated loopback HTTP or stdio bridge'
     line solid
     color amber
   }
@@ -100,7 +100,7 @@ specification {
   }
 
   relationship llm {
-    technology 'LLM / ACP'
+    technology 'Model APIs'
     line solid
     color secondary
   }

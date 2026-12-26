@@ -80,7 +80,7 @@ flowchart LR
 ## 核心能力
 
 - **假设驱动的故事审阅**。从口述、合同或蓝图起草主线，标明实质假设、现实备选和争议凭证。拍板后后台验证已解锁的契约前缀。[建模指南](https://evidence-modeling.github.io/Evidence/how-to/ingestion-and-progressive-modeling)
-- **AI 原生工作台与受控算子**：支持内置 Pi（云端模型或无 Key 本地 Ollama 等 OpenAI 兼容端点）、本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`），以及 Cursor / Claude Desktop 通过桌面 MCP 桥 连接当前选区。所有写入均为原子补丁，支持逐轮审阅与撤销。[配置 AI 与 MCP](https://evidence-modeling.github.io/Evidence/how-to/ai-and-mcp)
+- **AI 原生工作台与受控算子**：内置 Pi 支持云端模型，以及 Ollama 等不需要 API Key 的本地 OpenAI 兼容端点。Cursor、Claude Desktop 等外部工具可通过桌面 MCP 桥接访问当前选区。所有写入均为原子补丁，支持逐轮审阅与撤销。[配置 AI 与 MCP](https://evidence-modeling.github.io/Evidence/how-to/ai-and-mcp)
 - **故事回放与 What-If 异常推演**：离线重放带业务时钟和旁白（`narration`）的领域故事；在任意履约请求处推演 5 类本地异常假设（到期未交 / 超时确认 / 量额不足 / 结果不达标 / 缺少佐证），直观查看被冻结的下游步骤并与 AI 续写补救分支。[故事与异常推演](https://evidence-modeling.github.io/Evidence/how-to/story-and-whatif)
 - **CEL 派生与能力输出纪律**：用 `fact` 记录凭证自身形成的事实，用 `reference` 追溯上游字段。通过 Google CEL 或边界角色 `capability-output` 声明金额、期限、数量和状态规则。模型投影自动将派生与能力输出字段移出接口入参，自动派生 HTTP 422 / 409 与能力错误负向校验，并支持在规则上声明 `counterexamples` 反例。[锁定派生与能力输出](https://evidence-modeling.github.io/Evidence/how-to/cel-derivation)
 - **前后端交接与服务验收**。从 `.evidence/INDEX.md` 领取任务，按能力卡和业务调用说明实现。用离线 Scalar 查阅 HAL OpenAPI 3.1 契约，用官方 Bruno CLI 回放已映射的请求，用 `evidence test` 验收服务。桌面保存与 `evidence export --watch` 会同步发布物。[工作区布局与迁移](https://evidence-modeling.github.io/Evidence/reference/workspace-layout)
@@ -110,7 +110,6 @@ pnpm desktop
 | 助手类型                    | 接入方式                                                                                             |
 | --------------------------- | ---------------------------------------------------------------------------------------------------- |
 | **内置 Pi**                 | 选择厂商与模型，或添加本地端点（如 Ollama `http://127.0.0.1:11434/v1`，允许留空 Key）。              |
-| **本地 ACP CLI**            | 在本机安装并登录 `claude-agent-acp`、`codex-acp` 或 `opencode acp`，在工作台测试握手后启用。         |
 | **Cursor / Claude Desktop** | 保持项目打开，在 **文件 → 注册或更新 MCP 客户端…** 确认注册并重载客户端。Evidence 重启后需重新确认。 |
 
 ### 方式二：在终端跑通 CLI 闭环

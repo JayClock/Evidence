@@ -16,7 +16,7 @@ nxTargets:
   - evidence-evals:test
   - evidence-model-core:test
 covers:
-  - libs/evidence-agent/src/harness/piAcpHarnessAgent.ts
+  - libs/evidence-agent/src/harness/piAgentSession.ts
   - libs/evidence-sensors/src/sensorsEngine.ts
   - libs/evidence-sensors/src/native/nativeSensors.ts
   - libs/evidence-model-core/src/diagnostics/*.ts
@@ -32,12 +32,12 @@ import { withBase } from 'vitepress'
 
 大模型生成具有概率波动性，单纯堆砌自然语言提示词无法保证模型产物一致、接口兼容或代码边界不腐化。Evidence 在两个层面构建了确定性的 **Agent 驾驭架构（Agent Harness）**，将“概率推断”包裹在“确定性工程约束”之中：
 
-1. **产品内置的建模 Agent Harness（运行时内环）**：约束桌面端内置 Pi 与外部 ACP/MCP 助手对 `.evidence/model/` 的分析与写入，确保每轮变更可控、可校验、可撤回，并通过遥测与 Promptfoo 持续回归。
+1. **产品内置的建模 Agent Harness（运行时内环）**：Pi 是内置建模助手。Pi 与外部 MCP 客户端通过同一套受控工具读写 `.evidence/model/`。模型变更经过类型校验和传感器检查，支持撤销；审阅过的 Pi 轨迹可用于 Promptfoo 回归评测。
 2. **仓库级 Agent-First Workspace（开发期外环）**：用 Nx 与 ESLint 检查贡献者和编码助手的源码改动；架构变化时，由贡献者一并更新 LikeC4 模型和文档。
 
 | 维度           | 运行时内环（建模 Agent Harness）                                                             | 开发期外环（Agent-First Workspace）                                |
 | :------------- | :------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| **作用对象**   | 建模对话中的内置 Pi、本地 ACP CLI 与 MCP 客户端                                              | 修改框架源码、架构模型与文档的研发者及编码 Agent                   |
+| **作用对象**   | 内置 Pi 与外部 MCP 客户端                                                                    | 修改框架源码、架构模型与文档的研发者及编码 Agent                   |
 | **前馈约束**   | 代码化提示词、禁用工作区外部技能/上下文发现、禁用内置文件工具，仅开放 `.strict()` MCP 工具集 | 精简 `AGENTS.md`、按需检索 `openwiki/`、四维 Nx 标签与受限导入规则 |
 | **确定性校验** | 进程内传感器 `createSensorsEngine`、`checkStageGate` 与三道交付关卡                          | Nx 执行受影响项目的 lint 与类型检查                                |
 | **状态与审阅** | `SessionManager` 会话回放 + CLI 运行时 `PatchTransaction` 轮次 Checkpoint                    | Git 提交契约、`husky` 本地门禁与 GitHub Actions CI 流水线          |
@@ -48,7 +48,7 @@ import { withBase } from 'vitepress'
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/static/zh/agent-mcp.png')" alt="L3 Agent、MCP、传感器与离线评测组件架构" loading="lazy" />
   <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/zh/index.html#/view/agent-mcp/')" target="_self">在 LikeC4 中查看 Agent 与 MCP</a></div>
-  <div class="ev-diagram-caption">L3B · 内置 Pi 与外部 ACP/MCP 客户端经 evidence-mcp 内部工具注册表与 CLI 运行时读写模型，并由原生传感器与离线评测闭环守护</div>
+  <div class="ev-diagram-caption">L3B · Pi 与外部 MCP 客户端共用 evidence-mcp 工具注册表与 CLI 运行时的事务写入。原生传感器检查模型变更，离线评测检查 Pi 的建模表现。</div>
 </div>
 
 ---
@@ -57,18 +57,18 @@ import { withBase } from 'vitepress'
 
 ### 1.1 克制的运行时封装与上下文隔离
 
-Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-agent/src/harness/piAcpHarnessAgent.ts) 基于 `@earendil-works/pi-coding-agent` 与 `@agentclientprotocol/sdk`（ACP v1）做最小边界封装，仅在以下四个子系统收口：
+CLI 运行时通过 [`createPiAgentSession`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-agent/src/harness/piAgentSession.ts) 直接调用 `@earendil-works/pi-coding-agent`。Electron 主进程通过私有通道向 CLI 提供所选模型及凭据；运行时根据 Pi SDK 事件生成发往编辑器的对话流。
 
 - **指令即代码**：建模系统提示词作为版本化 TypeScript 模块存放在 [`libs/evidence-agent/src/prompts/`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-agent/src/prompts)（`role.ts`、`modeling.ts`、`workflow.ts`），经 `index.ts` 中的 `composeEvidenceSystemPrompt` 按固定顺序拼装为 `EVIDENCE_SYSTEM_PROMPT`，并支持通过 `omit` 参数做指令消融实验。
 - **隔离工作区外部发现**：创建 Pi 会话时使用 `SettingsManager.inMemory()`，并在 `resourceLoaderOptions` 中显式开启 `noSkills: true`、`noExtensions: true`、`noPromptTemplates: true`、`noThemes: true`、`noContextFiles: true`，同时在 `session.prompt` 传入 `expandPromptTemplates: false`。因此业务建模项目只需存放 `.evidence/` 模型文件，桌面端不会从当前工作区意外加载外部技能或零散上下文，消除提示词漂移。
-- **状态与真相源分离**：对话历史由 Pi `SessionManager` 按工作区持久化并支持 `session/load` 重放（`replay`），而模型事实的唯一真相源始终是 `.evidence/model/` 下的结构化资产。
-- **同一套协议适配外部引擎**：本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`）与外部 MCP 客户端接入同一套宿主校验与工具契约（见 [配置 AI 建模助手与外部 MCP 客户端](/how-to/ai-and-mcp)）。
+- **对话历史与模型状态分离**：Pi 的 `SessionManager` 按工作区保存对话并恢复最近一次会话。模型以 `.evidence/model/` 下的结构化文件为准。
+- **共用工具，独立接入**：Pi 使用带编辑窗口授权的 MCP stdio 桥接。外部 MCP 客户端可通过授权的 HTTP 端点或 stdio 桥接独立接入，遵循同一套工具契约，但不能替换工作台里的 Pi。详见 [配置 AI 建模助手与外部 MCP 客户端](/how-to/ai-and-mcp)。
 
 ### 1.2 计算与推断分离：禁用内置文件工具，收口单一写通道
 
-如果允许建模 Agent 直接用通用文件读写工具编辑 `.evidence/model/*.json`，模型很容易破坏 UUID 引用、写出非法 JSON 或绕过修订号与撤销栈。为此，运行时做了两层硬隔离：
+如果允许建模助手直接编辑 `.evidence/model/*.json`，就可能破坏 UUID 引用、写出非法 JSON，或绕过修订号与撤销栈。运行时通过以下约束避免这类问题：
 
-1. **禁用通用工具，仅白名单暴露 MCP 工具**：Pi 会话配置 `noTools: 'builtin'`，仅注入经 ACP 连接的 `mcp.tools`（`tools: mcp.tools.map(({ name }) => name)`），在新建和恢复会话时均不回退到内置文件/Shell 工具。
+1. **只提供 MCP 工具**：Pi 会话设置 `noTools: 'builtin'`，只接收宿主提供的 MCP 工具。新建和恢复会话时都不开放内置文件或 Shell 工具。
 2. **单一注册通道与 `.strict()` 契约**：所有领域写算子与通用分析工具集中在 [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts)（`MODEL_TOOL_NAMES`），桌面宿主查询与投影预览由 [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts)（`createEvidenceTools`）补充。所有入参在触及宿主端口前均经过 Zod `.strict()` 校验；写算子统一标注 `MODEL_WRITE_ANNOTATIONS`（`destructiveHint: true`、`idempotentHint: false`）。
 3. **类型化写入与检查点**。CLI 运行时核对版本、执行算子并维护回合历史。编辑器通过同一会话请求恢复检查点。
 
@@ -89,9 +89,9 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 
 ### 2.1 OTLP / Langfuse 采集与隐式负反馈归因
 
-桌面端遥测默认关闭；开启后（设置 `EVIDENCE_OTEL_ENDPOINT` 或 Langfuse 密钥），[`otlpTelemetry.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-agent/src/telemetry/otlpTelemetry.ts) 为每轮 `session/prompt` 生成根 Span `invoke_agent evidence-pi`（附带系统提示词 SHA-256 摘要、模型 ID、停止原因与含缓存读写的 Token 计数）及子 Span `execute_tool <工具名>`，默认仅发送元数据（开启 `EVIDENCE_OTEL_CAPTURE_CONTENT=1` 后才做脱敏文本采样）。
+桌面端遥测默认关闭。设置 `EVIDENCE_OTEL_ENDPOINT` 或 Langfuse 密钥后，每轮 Pi 对话生成根 Span `invoke_agent evidence-pi`（含系统提示词 SHA-256 摘要、模型 ID、停止原因及含缓存读写的 Token 计数）和工具子 Span `execute_tool <工具名>`。默认只发送元数据；设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=1` 才采集脱敏后的文本片段。
 
-更重要的是，桌面主进程为每个编辑器窗口维护最近 **100 个已采集轮次** 的 W3C Trace Context，将四类无需额外弹窗打分的人类纠偏动作自动归因回产生修改的原始轮次（写入 `evidence.feedback` 子 Span，`score=0`，标签 `eval-candidate`）：
+CLI 运行时为每个编辑器保留最近 **100 个已采集轮次**的 W3C Trace Context。审阅操作可将反馈归到产生修改的原始轮次，写入 `evidence.feedback` 子 Span（`score=0`，标签 `eval-candidate`）：
 
 - `reject_patch`：旧审批流程产生的历史反馈。
 - `undo_ai_write`：AI 写入 **60 秒内**，从 Checkpoint 撤回或在画布按 `Cmd/Ctrl+Z`。

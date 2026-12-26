@@ -1,6 +1,6 @@
 ---
 title: 配置 AI 建模助手与外部 MCP 客户端
-description: 配置桌面内置 Pi（云端模型或本地 Ollama）、挂载本地 ACP CLI 助手，以及通过 MCP 桥 接入 Cursor / Claude Desktop。
+description: 为桌面内置 Pi 配置云端模型或本地端点，并通过 MCP 接入 Cursor 或 Claude Desktop。
 docType: how-to
 nxProjects:
   - evidence-mcp
@@ -14,9 +14,9 @@ covers:
 
 # 配置 AI 建模助手与外部 MCP 客户端
 
-Evidence 支持三种协作接入模式：在桌面工作台内使用 **内置 Pi**、挂载本机 **ACP CLI 助手**，或让 **Cursor / Claude Desktop** 等外部工具通过授权的 MCP 桥 连接当前打开的模型画布。
+**Pi** 是桌面工作台内置的建模助手。**Cursor** 和 **Claude Desktop** 等外部工具可通过授权的 MCP 桥接查询和修改当前打开的模型，但不会替换工作台内的助手。
 
-## 模式一：内置 Pi（云端厂商与本地 Ollama）
+## 配置内置 Pi（云端模型与本地 Ollama）
 
 1. 点击桌面顶栏的 AI 状态徽标，直接打开「设置」中的「AI 模型服务」。也可以按 `Cmd/Ctrl+,` 打开设置，再选中该页。
 2. **使用远端模型服务**：选择供应商（如 OpenAI、Anthropic 等）、目标模型以及该模型支持的思考级别；可输入 API Key，也可在启动环境变量中配置对应 Key。
@@ -36,33 +36,7 @@ Evidence 支持三种协作接入模式：在桌面工作台内使用 **内置 P
 Pi 的配置保存在应用数据目录下的 `pi-agent/`。已保存的 API Key 通过 Electron `safeStorage` 存入系统密钥环；若系统密钥环不可用，密钥仅保留在本次进程内存中直到退出应用。
 :::
 
-## 模式二：挂载本地 ACP CLI 助手
-
-如果你本机已经安装并登录了外部编码助手，可通过 ACP（Agent Client Protocol）v1 stdio 通道接入桌面工作台：
-
-| 预设名称        | 可执行文件         | 启动参数 |
-| --------------- | ------------------ | -------- |
-| **Claude Code** | `claude-agent-acp` | 无       |
-| **Codex CLI**   | `codex-acp`        | 无       |
-| **OpenCode**    | `opencode`         | `acp`    |
-
-1. 先在系统终端安装对应 CLI 并完成账号登录，确保终端可直接调用该命令。
-2. 在配置弹窗切换到 **「本地 CLI 助手」**，确认目录条目显示的 `npx` 或 `uvx` 启动方式。点击 **「测试连接」** 验证 ACP 握手，或在自定义命令区域手动填写已存在的可执行文件路径与参数。
-3. 握手成功后点击该行 **「启用」** 即可切换引擎。首次使用 `npx` 或 `uvx` 时，Evidence 只调用系统运行时，不下载、解压、更新或卸载 ACP 程序。
-
-Evidence 不会读取历史托管安装记录，也不会自动使用同名助手。旧配置只有助手 ID 时，请在目录中重新确认 `npx` 或 `uvx`，或者手动配置本地命令。目录中的 binary 条目只提供官方安装说明和本地命令配置入口。
-
-### 历史托管文件
-
-ACP 配置和目录缓存位于 Electron `userData` 下的 `pi-agent/`。对应默认目录是 macOS 的 `~/Library/Application Support/Evidence Modeling/pi-agent/`，Windows 的 `%APPDATA%\\Evidence Modeling\\pi-agent\\`，以及 Linux 的 `~/.config/Evidence Modeling/pi-agent/`。目录名称以系统实际的 Electron `app.getPath('userData')` 为准。
-
-Evidence 不访问 `pi-agent/acp-agents/` 或其中的 `installed.json`。如果你确认不再需要旧托管文件，请退出 Evidence 后自行删除 `acp-agents/`。Evidence 不会迁移、删除或后台清理这些文件，也不会删除该目录下的其他用户文件。保留旧安装文件时，它们仍由你自行管理。
-
-::: warning 引擎切换行为
-在对话运行期间切换助手引擎会取消当前轮次。「测试连接」只验证 ACP 握手，不会创建工作区会话，也不会验证 CLI 登录。进入工作区后，助手会尝试恢复上次的会话；如果历史会话已找不到，工作台会尝试打开新会话，不会改动工作区模型。
-:::
-
-## 模式三：让 Cursor 或 Claude Desktop 连接当前画布（MCP）
+## 通过 MCP 连接 Cursor 或 Claude Desktop
 
 外部编辑器或桌面 AI 客户端可通过 `evidence-desktop` MCP Server 读取当前画布选区、截图和模型状态，或调用受控模型算子：
 
@@ -77,7 +51,7 @@ Evidence 不访问 `pi-agent/acp-agents/` 或其中的 `installed.json`。如果
 
 ### 迁移已有客户端
 
-旧的 `headless.js --mcp-stdio` 和 `--acp-builtin` 启动器已移除。自定义命令请手动迁至 `evidence mcp --stdio --bridge` 或 `evidence acp --stdio`。MCP 注册文件由注册菜单逐项预览并确认，配置已被修改时请先核对差异。回退应用时，桌面与随包 CLI 要一起回退。
+如果自定义 MCP 配置仍使用 `headless.js --mcp-stdio`，请改用 `evidence mcp --stdio --bridge`。注册菜单会逐项预览文件变更，确认后才写入。如果配置已被修改，请先核对差异再重试。回退应用时，桌面与随包 CLI 要一起回退。
 
 独立建模时，先关闭该项目的编辑窗口，在项目根目录运行 `evidence mcp --stdio --workspace .`。进程退出后会释放写锁。截图等依赖画布的工具需连接已打开的编辑器。
 

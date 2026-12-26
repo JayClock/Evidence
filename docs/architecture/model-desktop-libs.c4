@@ -36,7 +36,7 @@ model {
         scope 'desktop'
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Uses project, AI and MCP contracts'
-      -[inproc]-> evidence.libs.evidence-agent 'Resolves launch settings and tests agent connections'
+      -[inproc]-> evidence.libs.evidence-agent 'Resolves Pi configuration and checks model providers'
       -[inproc]-> evidence.libs.evidence-mcp 'Hosts local MCP bridge server and request handler'
       -[inproc]-> evidence.libs.evidence-runtime 'Uses local configuration, templates, draft checks and launch types'
       -[inproc]-> evidence.libs.evidence-model-io 'Checks model directories and updates external MCP client settings'

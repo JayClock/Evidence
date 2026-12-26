@@ -1,5 +1,5 @@
 views {
-  // L1: System Context (9 elements)
+  // L1: System Context
   view index {
     title 'L1 · System Context'
     description 'External actors and systems interacting with Evidence'
@@ -10,13 +10,14 @@ views {
       evidence,
       workspace-fs,
       llm-providers,
+      mcp-clients,
       target-service,
       telemetry-backend,
       external-tooling
     autoLayout TopBottom
   }
 
-  // L2: Containers (15 elements incl. system box — strictly excludes shared library packages)
+  // L2: Containers (excludes shared library packages)
   view containers {
     title 'L2 · Containers (Runtime & Storage)'
     description 'Runnable applications, storage, and external actors/systems; shared libs live in L3 component views'
@@ -28,6 +29,7 @@ views {
       evidence.*,
       workspace-fs,
       llm-providers,
+      mcp-clients,
       target-service,
       telemetry-backend,
       external-tooling
@@ -60,10 +62,10 @@ views {
     autoLayout TopBottom 95 60
   }
 
-  // L3B: Agent, MCP, Sensors & Evals (13 elements)
+  // L3B: Agent, MCP, Sensors & Evals
   view agent-mcp {
     title 'L3 · Agent, MCP, Sensors & Evals'
-    description 'How built-in Pi and external ACP/MCP agents mutate models safely, trigger native sensors, and run offline evals'
+    description 'How CLI-hosted Pi and external MCP clients share guarded model tools, with native sensors and offline Pi evaluations'
     include
       evidence.desktop-host,
       evidence.desktop-renderer,
@@ -79,6 +81,7 @@ views {
       evidence.libs.evidence-model-session,
       evidence.libs.evidence-api,
       llm-providers,
+      mcp-clients,
       telemetry-backend
     autoLayout TopBottom 95 55
   }
@@ -144,7 +147,7 @@ views {
     title 'Flow · Desktop & MCP Single-Transaction Write'
     description 'Desktop MCP calls use the owning CLI session for model changes and publication'
 
-    llm-providers -> evidence.libs.evidence-mcp 'Calls guarded write tool over MCP HTTP or stdio'
+    mcp-clients -> evidence.libs.evidence-mcp 'Calls guarded write tool over MCP HTTP or stdio'
     evidence.libs.evidence-mcp -> evidence.libs.evidence-mcp 'Validates tool input and builds a model write request'
     evidence.libs.evidence-mcp -> evidence.libs.desktop-native 'Submits typed operator commit with baseline'
     evidence.libs.desktop-native -> evidence.desktop-host 'Delegates to the owning editor window'

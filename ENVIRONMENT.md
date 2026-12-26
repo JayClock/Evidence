@@ -42,8 +42,8 @@ used to point at belongs to the library that consumes it:
 | the prompt the session starts with  | `libs/evidence-agent/src/prompts/`                            |
 | the FM and API JSON Schemas         | `libs/evidence-schema/schemas/`, `libs/evidence-api/schemas/` |
 
-The built-in ACP agent asks Pi for `noSkills: true` and disables worktree prompt
-and extension discovery. An external ACP agent uses its own CLI settings.
+The built-in modeling assistant uses the Pi SDK with `noSkills: true` and
+worktree prompt and extension discovery disabled.
 
 The checks, derived documents and generators share TypeScript libraries across
 the CLI and desktop. For example:
@@ -150,8 +150,9 @@ silently falls back to `dist`.
 
 `nx build desktop` bundles the main process, preload and renderer through
 Electron Forge. The desktop uses its native canvas, diagnostics and delivery
-views. Electron supervises the packaged CLI over stdio. ACP and MCP use the same
-CLI bundle with Electron’s embedded Node runtime.
+views. Electron supervises the packaged CLI over stdio and supplies Pi model
+configuration over a private channel. The CLI hosts Pi directly; the MCP stdio
+bridge also uses the packaged CLI with Electron’s embedded Node runtime.
 
 Every PR runs the desktop build, CLI parity and smoke checks. PRs confined to
 `apps/docs/`, `docs/`, `openwiki/` or root Markdown files skip the installed CLI

@@ -16,7 +16,7 @@ nxTargets:
   - evidence-evals:test
   - evidence-model-core:test
 covers:
-  - libs/evidence-agent/src/harness/piAcpHarnessAgent.ts
+  - libs/evidence-agent/src/harness/piAgentSession.ts
   - libs/evidence-sensors/src/sensorsEngine.ts
   - libs/evidence-sensors/src/native/nativeSensors.ts
   - libs/evidence-model-core/src/diagnostics/*.ts
@@ -32,12 +32,12 @@ import { withBase } from 'vitepress'
 
 Large language models are probabilistic. Stacking more natural-language instructions alone cannot guarantee consistent domain models, stable API contracts, or clean module boundaries. Evidence enforces a **two-layer Agent Harness** that wraps probabilistic inference inside deterministic engineering guardrails:
 
-1. **In-Product Modeling Agent Harness (Runtime Inner Loop)**: Constrains how built-in Pi and external ACP/MCP assistants inspect and mutate `.evidence/model/`, ensuring every turn is typed, sensor-checked, and atomically reversible—while feeding real-world traces back into Promptfoo regression suites.
+1. **In-Product Modeling Agent Harness (Runtime Inner Loop)**: Pi is the built-in modeling assistant. Pi and external MCP clients use the same guarded tools to inspect and modify `.evidence/model/`. Model edits are typed, sensor-checked, and reversible. Reviewed Pi traces can feed Promptfoo regression suites.
 2. **Agent-First Workspace Governance (Development Outer Loop)**: Nx and ESLint check source changes made by contributors and coding agents. Contributors update the LikeC4 model and docs when the architecture changes.
 
 | Dimension                | Runtime Inner Loop (Modeling Agent Harness)                                                         | Development Outer Loop (Agent-First Workspace)                                      |
 | :----------------------- | :-------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| **Target**               | Built-in Pi, local ACP CLIs, and MCP clients                                                        | Contributors and coding agents modifying source code, C4 models, and docs           |
+| **Target**               | Built-in Pi and external MCP clients                                                                | Contributors and coding agents modifying source code, C4 models, and docs           |
 | **Feedforward Controls** | Versioned prompts in code, disabled external skill/context discovery, `.strict()` MCP tool registry | Minimal `AGENTS.md`, on-demand `openwiki/`, 4D Nx tags, and restricted-import rules |
 | **Deterministic Checks** | In-process `createSensorsEngine`, `checkStageGate`, and three independent delivery gates            | Nx lint and typecheck for affected projects                                         |
 | **State & Review**       | `SessionManager` transcript replay + CLI runtime `PatchTransaction` checkpoint history              | Commit conventions, `.husky` hooks, and GitHub Actions CI pipelines                 |
@@ -48,7 +48,7 @@ The guiding rule is simple: **determinism belongs to code and sensors, semantic 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/static/en/agent-mcp.png')" alt="L3 Agent, MCP, Sensors, and Offline Evals Architecture" loading="lazy" />
   <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/en/index.html#/view/agent-mcp/')" target="_self">Explore Agent and MCP in LikeC4</a></div>
-  <div class="ev-diagram-caption">L3B · Built-in Pi and external ACP/MCP clients mutate models through the tool registry in evidence-mcp and host transactions guarded by native sensors and offline evals</div>
+  <div class="ev-diagram-caption">L3B · Pi and external MCP clients share the evidence-mcp tool registry and CLI runtime transactions. Native sensors check model changes; offline evals check Pi behavior.</div>
 </div>
 
 ---
@@ -57,18 +57,18 @@ The guiding rule is simple: **determinism belongs to code and sensors, semantic 
 
 ### 1.1 Restrained Runtime Wrapping & Context Isolation
 
-Rather than building a custom agent loop from scratch, [`createPiAcpHarnessAgent`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-agent/src/harness/piAcpHarnessAgent.ts) wraps `@earendil-works/pi-coding-agent` and `@agentclientprotocol/sdk` (ACP v1) behind a narrow boundary covering four subsystems:
+The CLI runtime runs Pi in-process via [`createPiAgentSession`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-agent/src/harness/piAgentSession.ts), which wraps `@earendil-works/pi-coding-agent`. Electron main supplies the selected model and credentials over a private channel to the CLI. The runtime uses Pi SDK events to produce the conversation stream sent to the editor.
 
 - **Instructions as Code**: System prompts live as versioned TypeScript modules under [`libs/evidence-agent/src/prompts/`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-agent/src/prompts) (`role.ts`, `modeling.ts`, `workflow.ts`), assembled in deterministic order by `composeEvidenceSystemPrompt` (`EVIDENCE_SYSTEM_PROMPT`). Passing `{ omit }` supports instruction ablation directly against the production prompt assembly.
 - **Disabled External Discovery**: Each Pi session initializes with `SettingsManager.inMemory()` and explicit `resourceLoaderOptions` (`noSkills: true`, `noExtensions: true`, `noPromptTemplates: true`, `noThemes: true`, `noContextFiles: true`), plus `expandPromptTemplates: false` on `session.prompt`. Business modeling workspaces only carry `.evidence/` sources, preventing stray project skills or context files from silently drifting prompt behavior.
-- **State vs. Source of Truth Separation**: Conversation transcripts are persisted per `cwd` by Pi's `SessionManager` and replayed on `session/load` (`replay`), while `.evidence/model/` remains the sole authoritative model state.
-- **Shared Contract for External Engines**: Local ACP CLIs (`claude-agent-acp`, `codex-acp`, `opencode acp`) and external MCP clients pass through the same host validation and tool boundary (see [Configure AI & MCP](/en/how-to/ai-and-mcp)).
+- **Conversation History and Model State**: Pi's `SessionManager` persists conversations and resumes the latest workspace session. `.evidence/model/` remains the source of truth for the model.
+- **Shared Tools, Separate Clients**: Pi uses the MCP stdio bridge with editor-scoped authorization. External MCP clients connect independently over the authorized HTTP endpoint or stdio bridge; they share the same tool contracts and never replace Pi in the workbench. See [Configure AI & MCP](/en/how-to/ai-and-mcp).
 
 ### 1.2 Separating Computation from Inference: Disabled Built-In Tools & Single Write Channel
 
-Allowing a modeling assistant to edit `.evidence/model/*.json` with generic file tools risks broken UUID references, malformed JSON, and bypassed undo stacks. Evidence enforces two structural boundaries:
+Allowing a modeling assistant to edit `.evidence/model/*.json` with generic file tools risks broken UUID references, malformed JSON, and bypassed undo stacks. Evidence enforces the following boundaries:
 
-1. **Built-In Tools Disabled (`noTools: 'builtin'`)**: Pi receives only the ACP-connected `mcp.tools` list (`tools: mcp.tools.map(({ name }) => name)`), both on new sessions and on session resume. Built-in shell and filesystem tools are never exposed.
+1. **Built-In Tools Disabled (`noTools: 'builtin'`)**: Pi receives only the MCP tools supplied by the host, both for new sessions and when resuming. Built-in shell and filesystem tools are never exposed.
 2. **Single Typed Tool Registry with `.strict()` Validation**: Domain operators and portable analysis tools live in [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts) (`MODEL_TOOL_NAMES`), while desktop host queries and projection previews live in [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts) (`createEvidenceTools`). Every input is validated by `.strict()` Zod schemas before reaching host ports; write tools carry `MODEL_WRITE_ANNOTATIONS` (`destructiveHint: true`, `idempotentHint: false`).
 3. **Typed writes and checkpoints**. The CLI runtime checks the revision, applies typed commands and owns turn history. Editors request a checkpoint restore through the same session.
 
@@ -89,9 +89,9 @@ Quality gates live in deterministic code rather than agent self-assessment:
 
 ### 2.1 OTLP / Langfuse Tracing & Implicit Negative Feedback
 
-Desktop telemetry is disabled by default. When opted in via `EVIDENCE_OTEL_ENDPOINT` or Langfuse credentials, [`otlpTelemetry.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-agent/src/telemetry/otlpTelemetry.ts) records a root `invoke_agent evidence-pi` span per turn (carrying the system prompt SHA-256 digest, model ID, stop reason, and token counts including cache read/write) plus `execute_tool <name>` child spans—emitting metadata only unless `EVIDENCE_OTEL_CAPTURE_CONTENT=1` is explicitly enabled.
+Desktop telemetry is disabled by default. Enable it with `EVIDENCE_OTEL_ENDPOINT` or Langfuse credentials to record a root `invoke_agent evidence-pi` span per Pi turn (system prompt SHA-256 digest, model ID, stop reason, and token counts including cache reads and writes) and `execute_tool <name>` child spans. Only metadata is sent unless `EVIDENCE_OTEL_CAPTURE_CONTENT=1` is set.
 
-To capture real failure signals without prompting users for star ratings, the desktop main process caches the W3C Trace Context of the most recent **100 traced turns** per editor window and attaches zero-score `evidence.feedback` spans (tagged `eval-candidate`) back to the originating turn whenever any of four human corrections occur:
+The CLI runtime caches the W3C Trace Context for the most recent **100 traced turns** per editor. Review actions can attach zero-score `evidence.feedback` spans (tagged `eval-candidate`) to the originating turn:
 
 - `reject_patch`: historical feedback from the approval workflow.
 - `undo_ai_write`: undoing an AI write within **60 seconds** via the checkpoint or `Cmd/Ctrl+Z`.
@@ -140,7 +140,7 @@ Run `pnpm exec knip` manually when looking for unused files, exports, or depende
 
 ## 4. Design Boundaries & Explicit Non-Goals
 
-1. **No Complex Multi-Agent Modeling Orchestration**: Modeling runs as a single conversational assistant (built-in Pi or external ACP CLI) constrained by typed MCP tools and deterministic in-process sensors rather than multi-agent role-play choreography. Keeping one linear session makes revision checks, undo stacks, and prompt debugging tractable.
+1. **No Multi-Agent Modeling Orchestration**: Built-in Pi handles modeling conversations with typed MCP tools and deterministic in-process sensors. Keeping one linear session makes revision checks, undo, and prompt debugging tractable.
 2. Cases from Langfuse datasets require manual sanitization and independently authored assertions before promotion. Prompt pruning (`ablation`) and model upgrades (`matrix`) remain maintainer-reviewed changes.
 
 ---

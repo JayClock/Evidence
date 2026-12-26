@@ -1,6 +1,6 @@
 ---
 title: MCP Tools & Write Boundaries
-description: Inventory of read-only queries and controlled write operators exposed over MCP to Pi, ACP, and external clients.
+description: Inventory of read-only queries and controlled write operators exposed over MCP to Pi and external clients.
 docType: reference
 nxProjects:
   - evidence-mcp
@@ -13,7 +13,7 @@ covers:
 
 # MCP Tools & Write Boundaries
 
-When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and external MCP clients (Cursor, Claude Desktop) share the exact same MCP tool surface. Call `tools/list` to inspect live schemas, call `get_app_state` only when you need to confirm the workspace. Read the selection directly with `get_focus_context`.
+When a workspace is open in the desktop workbench, built-in Pi and external MCP clients such as Cursor and Claude Desktop share the same MCP tool registry. Call `tools/list` to inspect live schemas and `get_app_state` only when you need to confirm the workspace. Read the selection directly with `get_focus_context`.
 
 ## Recovering from rejected calls
 
@@ -123,7 +123,7 @@ Before writing, reuse existing objects by business key or UUID and check existin
 
 ## Architectural & Safety Rules
 
-- **Local Transport**: The desktop listens only on `127.0.0.1` with a per-launch Bearer token. Streamable HTTP clients connect directly; stdio-only clients use `evidence mcp --stdio --bridge` as a proxy. ACP credentials are scoped to the owning editor.
+- **Local Transport**: The desktop listens only on `127.0.0.1` with a per-launch bearer token. Streamable HTTP clients connect directly; stdio-only clients use `evidence mcp --stdio --bridge` as a proxy. Pi's MCP credential is scoped to the owning editor.
 - **Typed Writes Only**: Submit model changes through MCP operators, not raw file edits or JSON Patch requests. The host checks the model snapshot, runs the operator, then generates reversible patches for review. `get_api_diff` can still simulate `proposedPatches` without changing the model.
 - **Non-Idempotent Writes**: Write tools carry `destructiveHint: true` and `idempotentHint: false`. After a timeout, call `get_domain_model` first to check current state before retrying.
 - **Queries and previews are read-only**. `get_implementation_context` queries the captured revision. `get_api_diff` and `preview_openapi_contract` provide previews and diagnostics. Desktop saves and `evidence export --watch` sync the release, implementation plan, and acceptance assets. Use `pnpm evidence export` to publish explicitly, then follow the offline handoff or verification links from `.evidence/INDEX.md`.

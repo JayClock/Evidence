@@ -15,7 +15,7 @@ nx run desktop:test-host # Node integration suites against the staged CLI
 nx typecheck desktop    # tsc for app and spec configs
 nx build desktop        # cached host build for nx run-many
 pnpm desktop:package    # unpacked app with bundled CLI host in apps/desktop/out/
-pnpm desktop:verify-packaged     # run the packaged app and bundled ACP/MCP commands
+pnpm desktop:verify-packaged     # run the packaged app and bundled MCP commands
 pnpm desktop:make -- --skip-package   # make installers from the verified app
 pnpm nx release --groups=desktop --skip-publish --dry-run  # preview the version, tag and changelog
 ```
@@ -112,7 +112,7 @@ Open **设置** from the gear in the header or press **Cmd/Ctrl+,**. With a proj
 
 ### AI configuration
 
-The AI badge opens **AI 模型服务** directly. The engine and thinking level appear beside the canvas input.
+The AI badge opens **AI 模型服务** directly. The model and thinking level appear beside the canvas input.
 
 - **AI 模型服务** manages provider API keys, custom endpoints, models and thinking
   levels. Evidence keeps its Pi configuration in `userData/pi-agent` and uses
@@ -121,23 +121,16 @@ The AI badge opens **AI 模型服务** directly. The engine and thinking level a
   variables can also supply credentials. **测试连接** exercises the current draft
   with a streaming tool call before **保存并应用**. Local endpoints such as
   Ollama can be used without entering a key.
-- **本地 CLI 助手** detects `claude-agent-acp`, `codex-acp`, and `opencode acp`.
-  Install and authenticate the matching CLI on the machine. Use **测试连接** to
-  verify the connection, then **启用** a preset from its row. To apply a custom
-  executable and arguments, use **保存并应用** in the dialog footer.
-  A successful handshake checks the protocol. Provider authentication is checked
-  when the agent starts its session or first uses its model.
-- Canvas drafting and document import use the currently selected modeling agent.
+- Canvas drafting and document import use the selected Pi model.
   When it creates or revises story steps, it writes `narration` into the story
   files under `.evidence/model/` as part of the same reviewable edit.
 
 For workspaces with the former `description` field on a story step, rename it
 to `narration`. Any `.evidence/cache/narration.json` file can be removed.
 
-Interviews and MCP tools run in stdio subprocesses. The host stages model changes
-for end-of-turn review and cancels the running turn when the engine changes.
-Supported sessions resume by ID. Built-in transcripts live under the workspace's
-`.evidence/cache/sessions/` directory. External agents store their own transcripts.
+Pi runs directly in the CLI runtime; MCP tools still use the stdio bridge. The
+runtime stages model changes for end-of-turn review. Pi stores transcripts under
+`.evidence/cache/sessions/` and resumes the latest session for the workspace.
 
 ## Bundled instructions, no interpreter
 
@@ -205,7 +198,7 @@ owns row projection, filtering and CSV downloads.
 
 Only main imports the four entries of `@evidence/desktop-native`. The project
 catalog lives in `/projects`, local settings in `/config`, MCP bridge
-management in `/mcp` and provider settings and ACP installation in `/ai`. The
+management in `/mcp` and Pi provider settings in `/ai`. The
 CLI session bound to each editor delegates model writes and publication to
 Runtime.
 
@@ -235,7 +228,7 @@ Terminal command ─────────────────────
                                                        └─ diagnostics and delivery
 ```
 
-Electron starts the bundled `cli-host/dist/cli.js app-server --stdio` in Node mode. Desktop and CLI handshake using the paired build ID and app-server protocol 3.0 over Content-Length frames. Replace or restore both together.
+Electron starts the bundled `cli-host/dist/cli.js app-server --stdio` in Node mode. Desktop and CLI handshake using the paired build ID and app-server protocol 4.0 over Content-Length frames. Replace or restore both together.
 Keep the RunAsNode fuse enabled. Startup verifies resources and negotiates a build
 and protocol version. The desktop works without a separate installation of Node,
 the CLI or oasdiff. Both development and packaged builds use the CLI host's
@@ -351,9 +344,10 @@ an example to a business flow to enable playback for that request.
 
 ## Agent and sensors
 
-The main process authorizes a workspace and supplies the selected provider's
-launch configuration. The CLI runtime runs the ACP conversation, approves or
-rejects operations against the current revision and keeps turn checkpoints.
+The main process authorizes a workspace and supplies Pi's selected model
+configuration over a private Electron-to-CLI channel. The CLI runtime hosts Pi,
+uses Pi's events for the conversation stream, and checks operation permissions
+and revisions before committing changes. It also keeps turn checkpoints.
 The editor follows events and reloads a snapshot after a gap. Undo and checkpoint
 restoration send commands back to that same session. Inquiries are read-only.
 

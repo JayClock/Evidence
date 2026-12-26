@@ -58,7 +58,7 @@ import { withBase } from 'vitepress'
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/static/zh/index.png')" alt="Evidence L1 系统上下文" />
   <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/zh/index.html#/view/index/')" target="_self">在 LikeC4 中查看系统上下文</a></div>
-  <div class="ev-diagram-caption">L1 · 外部角色（建模师、后端/QA 工程师、CI 维护者）与外部系统（.evidence/ 工作区、LLM/ACP、待测服务、OTLP/Langfuse、oasdiff/Schemathesis）</div>
+  <div class="ev-diagram-caption">L1 · 外部角色（建模师、后端/QA 工程师、CI 维护者）与外部系统（.evidence/ 工作区、模型端点、MCP 客户端、待测服务、OTLP/Langfuse、oasdiff/Schemathesis）</div>
 </div>
 
 ---

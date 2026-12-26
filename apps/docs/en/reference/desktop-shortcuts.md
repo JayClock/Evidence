@@ -27,7 +27,7 @@ Double-click a domain title to inspect the aggregate and its lifecycle. Press `E
 | `Shift+D`                   | Toggle business and engineering lenses | Keep the selected field, reading position and graph viewport in the same step.                                        |
 | `Cmd/Ctrl+E`                | Toggle the delivery center             | Review preflight checks, the OpenAPI contract, session changes, and Bruno acceptance.                                 |
 | `Cmd/Ctrl+I` / `Cmd/Ctrl+\` | Toggle the companion graph             | Show or hide the graph on the right without leaving the central story.                                                |
-| `Cmd/Ctrl+,`                | Open settings                          | Configure shared delivery and acceptance in a workspace. The dashboard opens AI, CLI assistant and local preferences. |
+| `Cmd/Ctrl+,`                | Open settings                          | Configure shared delivery and acceptance in a workspace. On the dashboard, configure AI models and local preferences. |
 | `Cmd/Ctrl+K`                | Command palette                        | Find a flow, step or field directly, or run the search command to focus the left rail.                                |
 | `←` / `→`                   | Previous or next step                  | Use in the story reading area. Trees and tab groups use their own arrow navigation.                                   |
 | `Cmd/Ctrl+Enter`            | Run through the selected step          | Focus the positive run panel outside a text field. This sends requests to the selected environment.                   |
