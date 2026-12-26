@@ -26,6 +26,7 @@ import {
 } from '@evidence/schema';
 
 import { separateQuestions } from './followUps.js';
+import { confirmsRuleChange } from './turnWriteScope.js';
 
 type Rewrite = {
   id: string;
@@ -34,6 +35,91 @@ type Rewrite = {
   expressions: ReadonlyMap<string, string>;
   document: DomainModelDocument;
 };
+
+export function validateReviewedDecisions(
+  before: DomainModelDocument,
+  after: DomainModelDocument,
+  confirmedChanges: string | undefined,
+  rewrite: Rewrite | undefined,
+  reviewedAssumption: string | undefined,
+) {
+  const needsReview = (error: string) => ({ code: 'review.required', error });
+  if (before.assumptions !== after.assumptions) {
+    for (const assumption of before.assumptions ?? []) {
+      if (
+        assumption.status !== 'ai_assumed' &&
+        !equalJsonData(
+          assumption,
+          after.assumptions?.find(({ id }) => id === assumption.id),
+        )
+      )
+        return needsReview(
+          `已审定的业务口径「${assumption.summary}」须在审核台重新选择。`,
+        );
+    }
+    for (const assumption of after.assumptions ?? []) {
+      if (assumption.status === 'ai_assumed') continue;
+      const previous = before.assumptions?.find(
+        ({ id }) => id === assumption.id,
+      );
+      if (previous?.status === assumption.status) continue;
+      if (
+        reviewedAssumption !== assumption.id ||
+        assumption.status !== 'user_overridden'
+      )
+        return needsReview('业务口径须由用户在审核台审定。');
+    }
+  }
+  if (before.disputes !== after.disputes) {
+    for (const dispute of before.disputes ?? []) {
+      if (
+        dispute.status === 'accepted' &&
+        !equalJsonData(
+          dispute,
+          after.disputes?.find(({ id }) => id === dispute.id),
+        )
+      )
+        return needsReview(
+          `已接受的举证「${dispute.title}」须在审核台重新审阅。`,
+        );
+    }
+    if (
+      after.disputes?.some(
+        ({ id, status }) =>
+          status === 'accepted' &&
+          !before.disputes?.some(
+            (dispute) => dispute.id === id && dispute.status === 'accepted',
+          ),
+      )
+    )
+      return needsReview('争议举证须由用户在审核台接受。');
+  }
+  if (before.rules === after.rules) return;
+  const protectedIds = new Set<string>();
+  for (const assumption of before.assumptions ?? []) {
+    if (assumption.status === 'ai_assumed') continue;
+    for (const { ruleIds } of assumption.targetRefs) {
+      for (const id of ruleIds ?? []) {
+        if (!rewrite?.expressions.has(id)) protectedIds.add(id);
+      }
+    }
+  }
+  if (!protectedIds.size) return;
+  const rules = new Map(after.rules.map((rule) => [rule.id, rule]));
+  for (const rule of before.rules) {
+    if (
+      protectedIds.has(rule.id) &&
+      !equalJsonData(rule, rules.get(rule.id)) &&
+      (!confirmedChanges || !confirmsRuleChange(confirmedChanges, rule))
+    )
+      return {
+        code: 'WRITE_SCOPE_CONFIRMATION_REQUIRED',
+        error: `规则「${rule.label}」关联已审定的业务口径。须先说明影响并取得确认，未提交模型变更。`,
+      };
+  }
+  return undefined;
+}
+
 type StepRef = { storyId: string; stepId: string };
 type EvidenceRef = StepRef & { fieldName?: string };
 const stepKey = ({ storyId, stepId }: StepRef) =>

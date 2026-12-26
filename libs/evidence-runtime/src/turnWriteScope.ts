@@ -1,4 +1,8 @@
-import { equalJsonData, type DomainModelDocument } from '@evidence/schema';
+import {
+  equalJsonData,
+  type DomainModelDocument,
+  type RuleAST,
+} from '@evidence/schema';
 
 const flowCollections = {
   journey: 'journeys',
@@ -58,14 +62,17 @@ const normalize = (value: string) =>
 
 const guidanceConfirmation = '确认并更新：\n';
 const guidanceImpact = '\n影响范围：';
-const guidedRefusal =
+const refusal =
   /(?:^|[，,；;。！？!?\n])\s*(?:请\s*)?(?:我们?\s*)?(?:暂时|本轮|这次|先|暂)?\s*(?:(?:别|勿|不要|不用|不必|不需要|不想|不|暂缓)\s*(?:再|先|做|进行)?\s*(?:写|改|动|调整|更新|提交|保存|执行|删除|新增|添加|起草|建模)|不同意|不接受|不确认|不批准|(?:拒绝|取消|撤回)(?:[这上该本](?:个|次|项|轮)?(?:变化|变更|更新|建议|方案|修改|操作)|写入|修改|变更|更新|提交|[。.!！]?$)|保持原样|维持现状|算了|leave (?:it|everything) (?:unchanged|as is)|(?:do not|don't|no need to)\s+(?:write|change|edit|update|modify|save|delete|apply))/iu;
-const guidedHypothetical =
-  /(?:^|[。！？!?\n])\s*(?:请\s*|let's\s+)?(?:如果|假如|假设|假若|要是|倘若|假定|设想|比如|举例|what if\b|if\b|assume\b|suppose\b|imagine\b|hypothetically\b)/iu;
-const guidedQuestion =
-  /[?？]|^(?:请\s*)?(?:能否|可否|能不能|可不可以|是否|为什么|怎么|如何|多少|几天|could you (?:explain|show|tell)\b|should (?:i|we|you)\b|is it possible\b)|(?:会怎样|会如何|吗|呢)\s*[。.!！]?$/iu;
-const guidedAgreement =
-  /^(?:好|好的|好啊|可以|行|没问题|就这样|照办|照做|同意|确认|确认修改|确认更新|确认并更新|(?:确认|同意|接受|采纳)(?:这[个项]|该|上一条|刚才的)?(?:建议|方案)|(?:就)?(?:按|照)(?:(?:这[个样]|它|你说的)|(?:(?:刚才的|上面的?|上一条|这[个项]|该)?(?:建议|方案)))(?:来|做|改|更新|执行|写入)?|(?:更新|写入|执行|保存|修改)吧|yes|ok(?:ay)?|agreed|approved|go ahead)[。.!！\s]*$/iu;
+const hypothetical =
+  /(?:^|[。！？!?\n])\s*(?:请\s*|let's\s+)?(?:假如|假设|假若|要是|倘若|假定|设想|比如|举例|what if\b|assume\b|suppose\b|imagine\b|hypothetically\b)/iu;
+const conditional = /(?:^|[。！？!?\n])\s*(?:如果|if\b)[^。！？!?\n]*/giu;
+const statedConsequence =
+  /[，,][^，,；;]*(?:必须|不得|一律|应当|自动|\b(?:must|shall|automatically)\b)/iu;
+const question =
+  /[?？]|(?:^|[，,；;。\n])\s*(?:请\s*)?(?:能否|可否|能不能|可不可以|是否|为什么|怎么|如何|多少|几天|could you (?:explain|show|tell)\b|should (?:i|we|you)\b|(?:is|are|was|were|does|do|did)\b)|(?:会怎样|会怎么样|会如何|吗|呢)\s*[。.!！]?$/iu;
+const bareAgreement =
+  /^(?:(?:好(?:的|啊)?|对(?:的)?|是的|yes|ok(?:ay)?)[，,]\s*)?(?:好|好的|好啊|对|对的|是的|可以|行|没问题|就这样|照办|照做|同意|确认|确认修改|确认更新|确认并更新|(?:确认|同意|接受|采纳)(?:这[个项]|该|上一条|刚才的)?(?:建议|方案)|(?:就)?(?:按|照)(?:(?:这[个样]|它|你说的)|(?:(?:刚才的|上面的?|上一条|这[个项]|该|这个)?(?:建议|方案|约定)))(?:来|做|改|更新|执行|写入|起草)?|(?:更新|写入|执行|保存|修改)吧|yes|ok(?:ay)?|agreed|approved|i agree|sounds good|go ahead)[。.!！\s]*$/iu;
 const destructiveEdit = words(
   '删除|移除|清空|清除|清掉|重置|覆盖|废弃|(?<!自动)作废|重建|重写|推倒重来|delete|remove|erase|purge|wipe|reset|overwrite|rebuild|drop',
 );
@@ -81,6 +88,35 @@ const bulkEdit = (() => {
     'iu',
   );
 })();
+
+export type GuidedWriteAuthorization =
+  | { kind: 'draft' }
+  | { kind: 'confirmed'; changes: string };
+
+export function confirmsRuleChange(changes: string, rule: RuleAST) {
+  const names = [rule.id, rule.label].map((name) =>
+    normalize(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+  );
+  const reference = new RegExp(
+    `(?<![a-z0-9_.-])(?:${names.join('|')})(?![a-z0-9_.-])`,
+    'iu',
+  );
+  for (const clause of changes.split(/[，,；;。！？!?\n]/u)) {
+    if (
+      /^\s*(?:保留|参考|参照|依据|基于|根据|keep\b|based on\b)/iu.test(clause)
+    )
+      continue;
+    const unquoted = hideQuotes(clause);
+    if (!write.test(unquoted) && !destructiveEdit.test(unquoted)) continue;
+    const value =
+      /写成|改为|改成|换成|设为|设置为|替换为|\s+(?:to|with)\s+/iu.exec(
+        unquoted,
+      );
+    const target = normalize(clause.slice(0, value?.index ?? clause.length));
+    if (reference.test(target)) return true;
+  }
+  return false;
+}
 
 export type TurnWriteScope = {
   readonly revision: number;
@@ -123,6 +159,23 @@ function hideQuotes(text: string) {
   return text.replace(quoted, (value) => ' '.repeat(value.length));
 }
 
+function isReadOnlyInstruction(text: string) {
+  if (
+    !text ||
+    explicitlyReadOnly.test(text) ||
+    inquiry.test(text) ||
+    refusal.test(text) ||
+    hypothetical.test(text) ||
+    question.test(text) ||
+    bareAgreement.test(text)
+  )
+    return true;
+  for (const [clause] of text.matchAll(conditional)) {
+    if (!statedConsequence.test(clause)) return true;
+  }
+  return false;
+}
+
 export function prepareGuidedWrite(text: string, phase: 'write' | 'handover') {
   const input = text.trim();
   const confirmed = input.startsWith('确认并更新');
@@ -140,11 +193,7 @@ export function prepareGuidedWrite(text: string, phase: 'write' | 'handover') {
   }
   const instruction = hideQuotes(changes).trim();
   if (
-    !instruction ||
-    guidedRefusal.test(instruction) ||
-    guidedHypothetical.test(instruction) ||
-    guidedQuestion.test(instruction) ||
-    guidedAgreement.test(instruction) ||
+    isReadOnlyInstruction(instruction) ||
     (!confirmed &&
       (destructiveEdit.test(instruction) || bulkEdit.test(instruction)))
   )
@@ -277,10 +326,9 @@ export function resolveTurnWriteAccess(
   | { kind: 'scoped'; scope: TurnWriteScope } {
   const unquoted = hideQuotes(text).trim();
   if (
-    explicitlyReadOnly.test(unquoted) ||
-    (!guidedWrite && !write.test(unquoted)) ||
-    inquiry.test(unquoted) ||
-    (/[?？]\s*$/u.test(unquoted) && !edit.test(unquoted))
+    isReadOnlyInstruction(unquoted) ||
+    (!guidedWrite &&
+      (!write.test(unquoted) || unquoted.startsWith('确认并更新')))
   )
     return { kind: 'read-only' };
   if (!edit.test(unquoted)) return { kind: 'write' };

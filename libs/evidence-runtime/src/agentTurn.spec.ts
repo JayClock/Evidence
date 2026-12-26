@@ -736,6 +736,16 @@ it('keeps guided starts and follow-ups read-only while preserving existing expli
   };
   const other = { type: story.type, id: story.id, description: '越界写入' };
   const prompt = '更新旅程财务核算全程的说明。';
+  const proposal = {
+    type: 'assistant-message',
+    parts: [
+      {
+        type: 'text',
+        text: '```evidence-guidance\n{"changes":["删除旧规则"],"impact":"原核算结果将重新计算。"}\n```',
+      },
+    ],
+    done: true,
+  } satisfies AgentStreamEvent;
 
   for (const phase of ['start', 'discuss'] as const) {
     const taskId = randomUUID();
@@ -744,6 +754,7 @@ it('keeps guided starts and follow-ups read-only while preserving existing expli
         descriptions: [update],
       });
       expect(JSON.stringify(attempted)).toContain('本轮探问只读');
+      if (phase === 'discuss') t.emit(proposal);
     });
     await t.start(taskId, {
       prompt,
@@ -757,6 +768,15 @@ it('keeps guided starts and follow-ups read-only while preserving existing expli
       undefined,
     );
     expect((await t.snapshot()).revision).toBe(before.revision);
+    if (phase === 'discuss')
+      expect(t.notify.mock.calls).toContainEqual([
+        expect.objectContaining({
+          params: expect.objectContaining({
+            taskId,
+            data: { event: proposal },
+          }),
+        }),
+      ]);
   }
 
   const write = randomUUID();
@@ -781,14 +801,32 @@ it('accepts a stated fact on explicit guided writes while preserving questions a
   const fact = '账单发出后，客户应在一天内付清。';
   for (const [phase, prompt, permitted] of [
     [undefined, fact, false],
+    [undefined, 'Is it safe to update the payment term', false],
+    [undefined, '把付款期限改成24小时可以吗？', false],
+    [undefined, '先别更新付款期限。', false],
+    [undefined, '假如把付款期限改成24小时。', false],
+    [undefined, '确认更新。', false],
+    [
+      undefined,
+      '确认并更新：\n把付款期限改成24小时。\n影响范围：付款。',
+      false,
+    ],
     ['write', '客户要在几天内付清？', false],
     ['write', '把付款期限改成24小时可以吗？', false],
     ['write', '假设把付款期限改成24小时。', false],
+    ['handover', '如果没有付款会怎么样？', false],
+    ['handover', '如果没有付款，是否自动作废', false],
     ['write', '把所有付款期限改成24小时。', false],
     ['write', '把旧规则删除。', false],
     ['write', '确认并更新：\n把旧规则删除。', false],
     ['write', '好的。', false],
     ['write', '按刚才的建议更新。', false],
+    ['write', '对，就按这个约定。', false],
+    [
+      'handover',
+      '确认并更新：\n把付款期限改成24小时。\n影响范围：付款。',
+      false,
+    ],
     ['handover', '先别改模型。', false],
     ['handover', '只读，先不要修改。', false],
     ['write', fact, true],
@@ -891,6 +929,241 @@ it('requires confirmation for destructive tools during a direct guided write', a
   });
   await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
   expect((await t.snapshot()).revision).toBe(before.revision);
+});
+
+it('protects reviewed rules across both drafting modes and accepts an explicitly confirmed rule edit', async () => {
+  const model = accountingModel();
+  const [story] = model.stories;
+  const reviewed = model.rules.find(({ id }) => id === 'rule.contract-total')!;
+  const draft = model.rules.find(({ id }) => id === 'rule.payment-completed')!;
+  const decision = {
+    type: 'assumption',
+    id: 'approved-unit-price',
+    category: 'pricing_and_derivation',
+    status: 'user_confirmed',
+    impact: 'high',
+    summary: '协议单价',
+    rationale: '按已审核的采购协议计价。',
+    currentChoice: '每件一元。',
+    alternatives: [
+      { id: 'quoted', label: '按报价计价。', businessEffect: '单价可变。' },
+    ],
+    targetRefs: [{ storyId: story.id, stepId: 'sign', ruleIds: [reviewed.id] }],
+  } satisfies NonNullable<DomainModelDocument['assumptions']>[number];
+  model.assumptions = [decision];
+  const t = await setup(true, model);
+  const patch = {
+    upsert: [
+      { ruleId: reviewed.id, patch: { expression: 'contract.quantity * 110' } },
+    ],
+  };
+  for (const guidedModeling of [undefined, 'write', 'handover'] as const) {
+    const taskId = randomUUID();
+    const before = await t.snapshot();
+    t.prompt.mockImplementationOnce(async () => {
+      const preflight = await t.tool('preflight_model_operator', {
+        operator: 'mutate_rules',
+        input: patch,
+      });
+      expect(preflight.result.isError).toBe(true);
+      const attempt = await t.tool('mutate_rules', {
+        upsert: [
+          ...patch.upsert,
+          {
+            ruleId: draft.id,
+            patch: { description: '付款金额须与应付金额一致。' },
+          },
+        ],
+      });
+      expect(attempt.result.isError).toBe(true);
+      expect(JSON.stringify(attempt)).toContain('关联已审定的业务口径');
+    });
+    await t.start(taskId, {
+      prompt: '更新采购单价为每件一元一角。',
+      expectedRevision: before.revision,
+      focus: { kind: 'canvas', guidedModeling },
+    });
+    await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+    expect(await t.snapshot()).toMatchObject({
+      revision: before.revision,
+      data: {
+        document: {
+          rules: before.data.document.rules,
+          assumptions: [decision],
+        },
+      },
+    });
+  }
+
+  const unrelated = randomUUID();
+  t.prompt.mockImplementationOnce(async () => {
+    const attempted = await t.tool('mutate_rules', patch);
+    expect(attempted.result.isError).toBe(true);
+    expect(JSON.stringify(attempted)).toContain('关联已审定的业务口径');
+  });
+  await t.start(unrelated, {
+    prompt: `确认并更新：\n更新付款核对口径。\n影响范围：${reviewed.label}。`,
+    focus: { kind: 'canvas', guidedModeling: 'write' },
+  });
+  await vi.waitFor(() => expect(t.terminals(unrelated)).toEqual(['completed']));
+  expect((await t.snapshot()).revision).toBe(0);
+
+  const taskId = randomUUID();
+  t.prompt.mockImplementationOnce(async () => {
+    const selfApproval = await t.tool('resolve_assumptions', {
+      resolutions: [
+        { id: decision.id, action: 'override', choice: '每件一元一角。' },
+      ],
+    });
+    expect(selfApproval.result.isError).toBe(true);
+    const saved = await t.tool('mutate_rules', patch);
+    expect(saved.result.isError).not.toBe(true);
+  });
+  await t.start(taskId, {
+    prompt: `确认并更新：\n将规则《${reviewed.label}》改成按每件一元一角计算。\n影响范围：合同总金额。`,
+    focus: { kind: 'canvas', guidedModeling: 'write' },
+  });
+  await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+  const after = await t.snapshot();
+  expect(after.revision).toBe(1);
+  expect(after.data.document.assumptions).toEqual([decision]);
+  expect(
+    after.data.document.rules.find(({ id }) => id === reviewed.id),
+  ).toMatchObject(patch.upsert[0].patch);
+});
+
+it('keeps accepted dispute evidence intact when an AI edits its source or the dispute', async () => {
+  const model = accountingModel();
+  const [story] = model.stories;
+  const source = { storyId: story.id, stepId: 'request' };
+  const dispute = {
+    type: 'dispute_playback',
+    id: 'reviewed-payment',
+    title: '应付金额核对',
+    challengerRole: '付款方',
+    claim: '应付金额为 200 分。',
+    evidenceChain: [
+      {
+        stepRef: source,
+        evidenceLabel: '应付凭证',
+        proofField: 'requested_minor_units',
+        proofValue: 200,
+        explanation: '应付凭证记载金额 200 分。',
+      },
+    ],
+    verdict: '金额与凭证一致。',
+    status: 'accepted',
+  } satisfies NonNullable<DomainModelDocument['disputes']>[number];
+  model.disputes = [dispute];
+  const t = await setup(true, model);
+  const taskId = randomUUID();
+  t.prompt.mockImplementationOnce(async () => {
+    const editDispute = await t.tool('upsert_dispute_playbacks', {
+      disputes: [{ ...dispute, verdict: '原结论有误。' }],
+    });
+    expect(editDispute.result.isError).toBe(true);
+    expect(JSON.stringify(editDispute)).toContain('已接受的举证');
+    const editEvidence = await t.tool('upsert_stories', {
+      stories: [
+        {
+          kind: 'fulfillment',
+          storyId: story.id,
+          steps: {
+            upsert: [
+              { id: source.stepId, values: { requested_minor_units: 300 } },
+            ],
+          },
+        },
+      ],
+    });
+    expect(editEvidence.result.isError).toBe(true);
+    expect(JSON.stringify(editEvidence)).toContain('已接受的举证');
+    const newDispute = await t.tool('upsert_dispute_playbacks', {
+      disputes: [{ ...dispute, id: 'draft-payment', title: '新举证核对' }],
+    });
+    expect(newDispute.result.isError).not.toBe(true);
+  });
+  await t.start(taskId, { prompt: '更新付款核对口径。' });
+  await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+  const after = await t.snapshot();
+  expect(after.revision).toBe(1);
+  expect(after.data.document.stories[0].steps).toEqual(story.steps);
+  expect(after.data.document.disputes).toEqual([
+    dispute,
+    {
+      ...dispute,
+      id: 'draft-payment',
+      title: '新举证核对',
+      status: 'pending_review',
+    },
+  ]);
+});
+
+it('keeps automatic drafting additive while blocking an implicit destructive story replacement', async () => {
+  const model = accountingModel();
+  const [story] = model.stories;
+  const [, request] = story.steps;
+  const rule = model.rules.find(({ id }) => id === 'rule.contract-total')!;
+  const t = await setup(true, model);
+  const taskId = randomUUID();
+  t.prompt.mockImplementationOnce(async () => {
+    const removed = await t.tool('upsert_stories', {
+      stories: [
+        {
+          kind: 'fulfillment',
+          story: { ...story, steps: story.steps.slice(0, -1) },
+        },
+      ],
+    });
+    expect(removed.result.isError).toBe(true);
+    expect(JSON.stringify(removed)).toContain('须先说明影响并取得确认');
+    const simulated = await t.tool('upsert_stories', {
+      stories: [
+        {
+          kind: 'fulfillment',
+          story: { ...story, id: 'simulated-payment', title: '模拟付款' },
+        },
+      ],
+    });
+    expect(simulated.result.isError).not.toBe(true);
+    const revised = await t.tool('mutate_rules', {
+      upsert: [
+        { ruleId: rule.id, patch: { expression: 'contract.quantity * 110' } },
+      ],
+    });
+    expect(revised.result.isError).not.toBe(true);
+    const expired = await t.tool('grow_fulfillment', {
+      contractContextRef: story.primaryContextRef,
+      breachOutcomes: [
+        {
+          requestRef: request.workObjectRef,
+          condition: '付款到期仍未付清。',
+          outcome: { kind: 'terminal', terminalRemedyKind: 'auto_expire' },
+        },
+      ],
+    });
+    expect(expired.result.isError).not.toBe(true);
+  });
+  await t.start(taskId, {
+    prompt: '每件一元一角。如果到期仍未付款，订单就自动作废。',
+    focus: { kind: 'canvas', guidedModeling: 'handover' },
+  });
+  await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+  const after = await t.snapshot();
+  expect(after.revision).toBe(3);
+  expect(after.data.document.stories).toEqual([
+    story,
+    { ...story, id: 'simulated-payment', title: '模拟付款' },
+  ]);
+  expect(
+    after.data.document.rules.find(({ id }) => id === rule.id)?.expression,
+  ).toBe('contract.quantity * 110');
+  expect(after.data.document.relationships).toContainEqual(
+    expect.objectContaining({
+      targetRef: request.workObjectRef,
+      terminalRemedyKind: 'auto_expire',
+    }),
+  );
 });
 
 it('refuses a writable retry of a read-only or unknown turn while allowing an ordinary retry', async () => {

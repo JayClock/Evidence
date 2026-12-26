@@ -67,6 +67,7 @@ import { createLocalConfig } from './localConfig.js';
 import {
   prepareGuidedWrite,
   resolveTurnWriteAccess,
+  type GuidedWriteAuthorization,
   type TurnWriteScope,
 } from './turnWriteScope.js';
 
@@ -157,7 +158,7 @@ type Turn = {
   canvas: CanvasContext;
   focusNodeId: string | null;
   readOnly: boolean;
-  guidedUnconfirmed: boolean;
+  guidedAuthorization?: GuidedWriteAuthorization;
   writeScope?: TurnWriteScope;
   rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
@@ -755,11 +756,15 @@ export const createAgentRuntime = ({
               before,
               guidedWrite,
             );
-      const guidedUnconfirmed = guidedIntent?.confirmed === false;
+      const guidedAuthorization: GuidedWriteAuthorization | undefined =
+        guidedIntent &&
+        (guidedIntent.confirmed
+          ? { kind: 'confirmed', changes: guidedIntent.changes }
+          : { kind: 'draft' });
       const writeScope =
         writeAccess?.kind === 'scoped' ? writeAccess.scope : undefined;
       const unconfirmedBatch =
-        guidedUnconfirmed &&
+        guidedAuthorization?.kind === 'draft' &&
         !!writeScope &&
         (writeScope.targets.length > 1 ||
           writeScope.targets.some(({ fields }) => fields.size > 1));
@@ -779,7 +784,7 @@ export const createAgentRuntime = ({
         canvas,
         focusNodeId,
         readOnly: turnReadOnly,
-        guidedUnconfirmed,
+        guidedAuthorization,
         writeScope: turnReadOnly ? undefined : writeScope,
         rehearsalSteps,
         whatIf,

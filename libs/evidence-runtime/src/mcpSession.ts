@@ -45,21 +45,30 @@ import {
   readModelDirectory,
   workspacePaths,
 } from '@evidence/model-io';
-import { canonicalStepRef, equalJsonData } from '@evidence/schema';
+import {
+  canonicalStepRef,
+  equalJsonData,
+  isRecord,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import type { WorkspaceEditor } from './editor.js';
 import { parseLiveDeliveryInput } from './liveInput.js';
-import type { ReviewWrite } from './reviewTurn.js';
+import { validateReviewedDecisions, type ReviewWrite } from './reviewTurn.js';
 import { readDelivery } from './readDelivery.js';
 import { storyReadinessFor } from './storyService.js';
 import {
   validateTurnWriteScope,
+  type GuidedWriteAuthorization,
   type TurnWriteScope,
 } from './turnWriteScope.js';
 
 export const isMcpModelWrite = (name: string) =>
   Object.hasOwn(MODEL_OPERATORS, name);
 
-function requiresGuidedConfirmation(command: McpPatchInput['command']) {
+function requiresGuidedConfirmation(
+  command: McpPatchInput['command'],
+  document: DomainModelDocument | undefined,
+) {
   switch (command.operator) {
     case 'delete_entities':
     case 'delete_relationships':
@@ -84,15 +93,32 @@ function requiresGuidedConfirmation(command: McpPatchInput['command']) {
         command.input.descriptions?.some(
           ({ description }) => description === null,
         ) ||
-        command.input.stories?.some(
-          (item) =>
-            item.kind === 'fulfillment' &&
-            (item.steps?.remove?.length ||
-              item.steps?.upsert?.some(
-                (step) =>
-                  step.removeValues?.length || step.replaceValues !== undefined,
-              )),
-        )
+        command.input.stories?.some((item) => {
+          if (item.kind !== 'fulfillment') return false;
+          if (item.story) {
+            const replacement = item.story;
+            return document?.stories
+              .find(({ id }) => id === replacement.id)
+              ?.steps.some(({ id, values }) => {
+                const step = replacement.steps.find((step) => step.id === id);
+                const nextValues = step?.values;
+                return (
+                  !step ||
+                  Object.keys(values).some(
+                    (name) =>
+                      !isRecord(nextValues) || !Object.hasOwn(nextValues, name),
+                  )
+                );
+              });
+          }
+          return (
+            item.steps?.remove?.length ||
+            item.steps?.upsert?.some(
+              (step) =>
+                step.removeValues?.length || step.replaceValues !== undefined,
+            )
+          );
+        })
       );
     default:
       return false;
@@ -199,7 +225,7 @@ type ActiveTurn = {
   canvas: CanvasContext;
   focusNodeId: string | null;
   readOnly: boolean;
-  guidedUnconfirmed?: boolean;
+  guidedAuthorization?: GuidedWriteAuthorization;
   writeScope?: TurnWriteScope;
   rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
@@ -318,7 +344,10 @@ export function createRuntimeMcpSession({
       );
     try {
       const command = request.command;
-      if (turn?.guidedUnconfirmed && requiresGuidedConfirmation(command))
+      if (
+        turn?.guidedAuthorization?.kind === 'draft' &&
+        requiresGuidedConfirmation(command, session.snapshot()?.document)
+      )
         return reject(
           '删除、批量修改或其他高影响变更须先说明影响并取得确认，未提交模型变更。',
           undefined,
@@ -596,8 +625,22 @@ export function createRuntimeMcpSession({
         expectedRevision,
         turn ? 'agent' : 'mcp',
         validateOnly,
-        scope &&
-          ((before, after) => validateTurnWriteScope(scope, before, after)),
+        turn
+          ? (before, after) =>
+              (scope && validateTurnWriteScope(scope, before, after)) ??
+              validateReviewedDecisions(
+                before,
+                after,
+                turn.guidedAuthorization?.kind === 'confirmed'
+                  ? turn.guidedAuthorization.changes
+                  : undefined,
+                review?.rewrite,
+                command.operator === 'resolve_assumptions' &&
+                  review?.request.kind === 'assumption'
+                  ? review.request.resolution.id
+                  : undefined,
+              )
+          : undefined,
       );
       if (validateOnly) return { result, transaction: undefined };
       if (!result.success && review) review.rejected = true;
