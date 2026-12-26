@@ -39,7 +39,6 @@ export const capabilities: Method[] = [
   'sensors.latest',
   'agent.state',
   'agent.warm',
-  'agent.configure',
   'agent.reset',
   'agent.selection',
   'workspace.close',

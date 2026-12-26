@@ -67,8 +67,6 @@ const nativeImport = {
 };
 const fsPattern = '^(?:node:)?fs(?:/|$)';
 const fsMessage = 'Route filesystem I/O through @evidence/model-io.';
-const acpProbeMessage =
-  'Use named imports of node:fs constants and node:fs/promises access or stat for ACP executable detection.';
 const enginePackages =
   'model-core|model-session|fulfillment|api|acceptance|acceptance-compiler|delivery-pipeline|sensors|model-io';
 const rendererSensorsPattern = '^@evidence/sensors(?:/|$)';
@@ -281,7 +279,11 @@ export default defineConfig(
         'error',
         {
           enforceBuildableLibDependency: true,
-          allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$'],
+          allow: [
+            '^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$',
+            // Shared loopback provider, outside both CLI and desktop projects.
+            '../../../../test-fixtures/piModel.mjs',
+          ],
           depConstraints: [
             // Apps compose libraries; a library never reaches into an app.
             // Without this the workspace-wide `*` rule accepted any edge, so a
@@ -620,7 +622,7 @@ export default defineConfig(
       'libs/evidence-acceptance/src/runner/playwright/**/*.ts',
       'libs/evidence-acceptance/src/diff/oasdiffRunner.ts',
       // Process-side credential checks and local MCP registration, not workspace I/O.
-      'libs/evidence-agent/src/harness/piAcpHarnessAgent.ts',
+      'libs/evidence-agent/src/harness/piAgentSession.ts',
       'libs/evidence-agent/src/harness/fixtures/**',
       'libs/desktop/native/src/mcp/clientRegistration.ts',
     ],
@@ -689,58 +691,6 @@ export default defineConfig(
     'Keep product definitions independent of compilation and execution. Use FM and delivery contracts.',
     { syntax: runtimeImportSyntax(fsPattern, fsMessage) },
   ),
-  {
-    files: ['libs/desktop/native/src/ai/acp/launchResolver.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            ...retiredJsonImports,
-            {
-              name: 'node:fs',
-              allowImportNames: ['constants'],
-              message: acpProbeMessage,
-            },
-            {
-              name: 'node:fs/promises',
-              allowImportNames: ['access', 'stat'],
-              message: acpProbeMessage,
-            },
-          ],
-          patterns: [
-            ...privateModelImports,
-            {
-              regex: `^(?!node:fs(?:/promises)?$)${fsPattern.slice(1)}`,
-              message: fsMessage,
-            },
-            { regex: '^(?:node:)?module$', message: acpProbeMessage },
-            {
-              regex: '^@evidence/model-io(?:/|$)',
-              message: 'Route model I/O through the CLI workspace session.',
-            },
-          ],
-        },
-      ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            ':matches(ImportDeclaration[specifiers.length=0], ExportNamedDeclaration, ExportAllDeclaration)[source.value=/^node:fs(?:\\/promises)?$/]',
-          message: acpProbeMessage,
-        },
-        {
-          selector:
-            ':matches(ImportExpression, TSImportEqualsDeclaration, Identifier[name=/^(?:require|getBuiltinModule)$/], Literal[value=/^(?:require|getBuiltinModule)$/])',
-          message: acpProbeMessage,
-        },
-        {
-          selector: `TSImportType Literal[value=/${fsPattern.replaceAll('/', '\\/')}/]`,
-          message: acpProbeMessage,
-        },
-      ],
-    },
-  },
   {
     // Nx tags the entire Electron app as Node; the renderer needs its own scope.
     files: [desktopRenderer],

@@ -1,16 +1,7 @@
 import path from 'node:path';
 
-import type {
-  ModelRuntime,
-  SettingsManager,
-} from '@earendil-works/pi-coding-agent';
-
-export interface EvidenceModelOptions {
-  agentDir?: string;
-  modelRuntime?: ModelRuntime;
-  model?: Parameters<ModelRuntime['completeSimple']>[0];
-  thinkingLevel?: Parameters<SettingsManager['setDefaultThinkingLevel']>[0];
-}
+import { InMemoryCredentialStore } from '@earendil-works/pi-ai';
+import { ModelRuntime } from '@earendil-works/pi-coding-agent';
 
 export const PI_AGENT_DIR_ENV = 'EVIDENCE_PI_AGENT_DIR';
 export const AI_HARNESS_CONFIG_ENV = 'EVIDENCE_PI_HARNESS_CONFIG';
@@ -20,10 +11,6 @@ export async function createIsolatedPiModelRuntime(
   agentDir?: string,
   keys: Readonly<Record<string, string>> = {},
 ) {
-  const [{ ModelRuntime }, { InMemoryCredentialStore }] = await Promise.all([
-    import('@earendil-works/pi-coding-agent'),
-    import('@earendil-works/pi-ai'),
-  ]);
   const credentials = new InMemoryCredentialStore();
   const googleAlias = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
   const configuredKeys = {

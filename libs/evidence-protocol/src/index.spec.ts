@@ -13,13 +13,13 @@ const request = {
   jsonrpc: '2.0',
   id: 0,
   method: 'initialize',
-  params: { version: { major: 3, minor: 0 }, buildId: 'demo' },
+  params: { version: { major: 4, minor: 0 }, buildId: 'demo' },
 };
 const response = {
   jsonrpc: '2.0',
   id: 0,
   result: {
-    version: { major: 3, minor: 0 },
+    version: { major: 4, minor: 0 },
     buildId: 'demo',
     capabilities: ['shutdown'],
     maxFrameBytes: MAX_FRAME_BYTES,
@@ -35,7 +35,7 @@ describe('app server protocol', () => {
       parseResult({ ...response.result, buildId: 'other' }, r),
     ).toThrow('BUILD_MISMATCH');
     expect(() =>
-      parseResult({ ...response.result, version: { major: 2, minor: 0 } }, r),
+      parseResult({ ...response.result, version: { major: 3, minor: 0 } }, r),
     ).toThrow('PROTOCOL_VERSION_MISMATCH');
   });
   it.each([

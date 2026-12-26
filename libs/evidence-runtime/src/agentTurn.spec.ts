@@ -50,26 +50,22 @@ it('rejects a late stop while an already completed turn is flushing', async () =
   }
   await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
 });
-async function setup(
-  supportsMcpPassthrough = false,
-  document?: DomainModelDocument,
-  hasSystemPrompt = true,
-) {
+async function setup(document?: DomainModelDocument) {
   const root = mkdtempSync(join(tmpdir(), 'agent-turn-'));
   const notify = vi.fn<Parameters<typeof createRuntimeHost>[0]>();
   const prompt = vi.fn(async () => undefined as void);
   const abort = vi.fn(async () => undefined);
   const dispose = vi.fn(async () => undefined);
-  const configure = vi.fn(async () => []);
   let environment: Record<string, string> = {};
   let listener: (event: AgentStreamEvent) => void;
   const host = createRuntimeHost(notify, {
     agent: {
       writePolicy: document ? 'session-authorized' : 'approve-each-write',
-      resolveLaunchSpec: async () => ({
-        agentId: 'external',
-        launch: { command: 'fixture' },
-        supportsMcpPassthrough,
+      resolveLaunchSpec: async (sessionDirectory) => ({
+        agentDir: sessionDirectory,
+        sessionDirectory,
+        providerId: 'fixture',
+        modelId: 'offline',
       }),
       mcpLaunch: { command: 'fixture', args: [] },
       sessionFactory: ({ mcpServers }) => {
@@ -83,10 +79,6 @@ async function setup(
         return {
           start: async () => undefined,
           getSessionId: () => 'session',
-          getConfigOptions: () => [],
-          hasSystemPrompt: () => hasSystemPrompt,
-          setConfigOption: configure,
-          subscribeConfigOptions: () => () => undefined,
           subscribe(receive) {
             listener = receive;
             return () => undefined;
@@ -173,31 +165,12 @@ async function setup(
     prompt,
     abort,
     dispose,
-    configure,
     notify,
     get environment() {
       return environment;
     },
   };
 }
-
-it('gives external sessions without a system prompt the business reply guidance', async () => {
-  const t = await setup(false, undefined, false);
-  const taskId = randomUUID();
-  await t.start(taskId, { prompt: '把交付期限改为签约后五天。' });
-  await vi.waitFor(() =>
-    expect(t.prompt).toHaveBeenCalledWith(
-      expect.stringMatching(
-        /修订只说本轮改动及影响[^\n]+只有需要业务方决定时才问具体选择/,
-      ),
-      undefined,
-    ),
-  );
-  expect(t.prompt).not.toHaveBeenCalledWith(
-    expect.stringContaining('完成后引导用户在剧情面板审阅'),
-    undefined,
-  );
-});
 
 it('keeps a burst of buffered assistant snapshots replayable across a tool receipt and settlement', async () => {
   const t = await setup();
@@ -256,10 +229,6 @@ it.each(['cancelled', 'completed'])(
     const receipt = await t.start(taskId);
     await entered.promise;
     expect(await t.start(taskId)).toEqual(receipt);
-    await expect(
-      t.call('agent.configure', { sessionId, configId: 'model', value: 'new' }),
-    ).resolves.toMatchObject({ data: { success: false } });
-    expect(t.configure).not.toHaveBeenCalled();
     const cancel = () => t.call('agent.cancel', { sessionId, taskId });
     if (first === 'cancelled')
       await expect(cancel()).resolves.toMatchObject({ accepted: true });
@@ -287,7 +256,7 @@ it.each(['cancelled', 'completed'])(
 );
 
 it('expires a tool approval when its cancellation arrives on a separate MCP connection', async () => {
-  const t = await setup(true);
+  const t = await setup();
   const taskId = randomUUID();
   const started = Promise.withResolvers<void>();
   const finish = Promise.withResolvers<void>();
@@ -368,7 +337,7 @@ it('expires a tool approval when its cancellation arrives on a separate MCP conn
 });
 
 it('preflights and saves CLI session-authorized writes without an approval ticket', async () => {
-  const t = await setup(true, createProcurementModel());
+  const t = await setup(createProcurementModel());
   const taskId = randomUUID();
   const before = await t.snapshot();
   const operator = 'update_model_manifest';
@@ -414,7 +383,7 @@ it('preflights and saves CLI session-authorized writes without an approval ticke
 });
 
 it('replays an approval receipt without authorizing another write', async () => {
-  const t = await setup(true);
+  const t = await setup();
   const { sessionId } = t;
   const taskId = randomUUID();
   const started = Promise.withResolvers<void>();
@@ -544,7 +513,7 @@ function accountingModel() {
 }
 
 it('rejects a local Agent insisting on the wrong type or field after lookup, then saves only the authorized description', async () => {
-  const t = await setup(true, accountingModel());
+  const t = await setup(accountingModel());
   const taskId = randomUUID();
   const before = await t.snapshot();
   const disk = async () =>
@@ -661,7 +630,7 @@ it('rejects a local Agent insisting on the wrong type or field after lookup, the
 });
 
 it('requires disambiguation, denies writes to a read-only inquiry, and permits an explicit two-object batch', async () => {
-  const t = await setup(true, accountingModel());
+  const t = await setup(accountingModel());
   const ambiguous = randomUUID();
   await t.start(ambiguous, {
     prompt: '把故事《财务核算》的说明改为“新口径”。',
@@ -725,7 +694,7 @@ it('requires disambiguation, denies writes to a read-only inquiry, and permits a
 });
 
 it('keeps guided starts and follow-ups read-only while preserving existing explicit write scopes', async () => {
-  const t = await setup(true, accountingModel());
+  const t = await setup(accountingModel());
   const before = await t.snapshot();
   const [journey] = before.data.document.journeys;
   const [story] = before.data.document.stories;
@@ -765,7 +734,7 @@ it('keeps guided starts and follow-ups read-only while preserving existing expli
       expect.stringContaining(
         phase === 'start' ? '引导式建模 · 开始' : '引导式建模 · 继续讨论',
       ),
-      undefined,
+      expect.objectContaining({ turnId: taskId }),
     );
     expect((await t.snapshot()).revision).toBe(before.revision);
     if (phase === 'discuss')
@@ -797,7 +766,7 @@ it('keeps guided starts and follow-ups read-only while preserving existing expli
 });
 
 it('accepts a stated fact on explicit guided writes while preserving questions and refusals', async () => {
-  const t = await setup(true, accountingModel());
+  const t = await setup(accountingModel());
   const fact = '账单发出后，客户应在一天内付清。';
   for (const [phase, prompt, permitted] of [
     [undefined, fact, false],
@@ -860,7 +829,7 @@ it('accepts a stated fact on explicit guided writes while preserving questions a
 });
 
 it('applies a confirmed batch within the named fields and excludes impact text from authorization', async () => {
-  const t = await setup(true, accountingModel());
+  const t = await setup(accountingModel());
   const before = await t.snapshot();
   const [journey] = before.data.document.journeys;
   const [story] = before.data.document.stories;
@@ -893,11 +862,11 @@ it('applies a confirmed batch within the named fields and excludes impact text f
   await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
   expect(t.prompt).toHaveBeenLastCalledWith(
     expect.stringContaining(`确认并更新：\n${changes}`),
-    undefined,
+    expect.objectContaining({ turnId: taskId }),
   );
   expect(t.prompt).toHaveBeenLastCalledWith(
     expect.not.stringContaining(impact),
-    undefined,
+    expect.objectContaining({ turnId: taskId }),
   );
   const after = await t.snapshot();
   expect(after.revision).toBe(before.revision + 1);
@@ -915,7 +884,7 @@ it('limits an approved removal to exactly the named story and excludes impact te
   const story = createPaymentStory();
   const other = { ...story, id: 'second-payment', title: '另一笔付款' };
   model.stories.push(story, other);
-  const t = await setup(true, model);
+  const t = await setup(model);
   const taskId = randomUUID();
   t.prompt.mockImplementationOnce(async () => {
     const outside = await t.tool('delete_stories', { storyIds: [other.id] });
@@ -937,7 +906,7 @@ it('limits an approved removal to exactly the named story and excludes impact te
 });
 
 it('requires confirmation for destructive tools during a direct guided write', async () => {
-  const t = await setup(true, accountingModel());
+  const t = await setup(accountingModel());
   const before = await t.snapshot();
   const [rule] = before.data.document.rules;
   const taskId = randomUUID();
@@ -977,7 +946,7 @@ it('protects reviewed rules across both drafting modes and accepts an explicitly
     targetRefs: [{ storyId: story.id, stepId: 'sign', ruleIds: [reviewed.id] }],
   } satisfies NonNullable<DomainModelDocument['assumptions']>[number];
   model.assumptions = [decision];
-  const t = await setup(true, model);
+  const t = await setup(model);
   const patch = {
     upsert: [
       { ruleId: reviewed.id, patch: { expression: 'contract.quantity * 110' } },
@@ -1081,7 +1050,7 @@ it('keeps accepted dispute evidence intact when an AI edits its source or the di
     status: 'accepted',
   } satisfies NonNullable<DomainModelDocument['disputes']>[number];
   model.disputes = [dispute];
-  const t = await setup(true, model);
+  const t = await setup(model);
   const taskId = randomUUID();
   t.prompt.mockImplementationOnce(async () => {
     const editDispute = await t.tool('upsert_dispute_playbacks', {
@@ -1130,7 +1099,7 @@ it('keeps automatic drafting additive while blocking an implicit destructive sto
   const [story] = model.stories;
   const [, request] = story.steps;
   const rule = model.rules.find(({ id }) => id === 'rule.contract-total')!;
-  const t = await setup(true, model);
+  const t = await setup(model);
   const taskId = randomUUID();
   t.prompt.mockImplementationOnce(async () => {
     const removed = await t.tool('upsert_stories', {

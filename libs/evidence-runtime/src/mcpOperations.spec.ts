@@ -291,10 +291,11 @@ it('retains received commits across an explicit turn retry, and rejects a concur
   const agent = createWorkspaceAgent(
     editor,
     {
-      resolveLaunchSpec: async () => ({
-        agentId: 'builtin',
-        launch: { command: 'fixture' },
-        supportsMcpPassthrough: true,
+      resolveLaunchSpec: async (sessionDirectory) => ({
+        agentDir: sessionDirectory,
+        sessionDirectory,
+        providerId: 'fixture',
+        modelId: 'offline',
       }),
       mcpLaunch: { command: process.execPath, args: [] },
       sessionFactory(options) {
@@ -312,10 +313,6 @@ it('retains received commits across an explicit turn retry, and rejects a concur
         return {
           start: async () => undefined,
           getSessionId: () => 'new-session',
-          getConfigOptions: () => [],
-          hasSystemPrompt: () => true,
-          setConfigOption: async () => [],
-          subscribeConfigOptions: () => () => undefined,
           subscribe: () => () => undefined,
           prompt,
           abort: async () => undefined,

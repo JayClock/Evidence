@@ -21,7 +21,6 @@ export type AgentPorts = Pick<
   | 'sessionFactory'
   | 'mcpLaunch'
   | 'sessionDirectory'
-  | 'version'
   | 'sensors'
   | 'writePolicy'
 >;
@@ -31,7 +30,6 @@ export interface WorkspaceAgent {
   latestReport: AgentRuntime['latestReport'];
   state: AgentRuntime['getSessionState'];
   setCanvasSelection: AgentRuntime['setCanvasSelection'];
-  configure: AgentRuntime['setConfigOption'];
   discardReviewPreview: AgentRuntime['discardReviewPreview'];
   canCancelTurn(id: string): boolean;
   warm(): ReturnType<AgentRuntime['warm']>;
@@ -72,7 +70,7 @@ export function createWorkspaceAgent(
     writeError?: unknown;
   };
   let active: Turn | undefined;
-  // After a synchronous projection, ACP can deliver hundreds of cumulative
+  // After a synchronous projection, Pi can deliver hundreds of cumulative
   // snapshots in one turn. Collapse them before assigning RPC sequence numbers.
   let pending:
     | Extract<AgentStreamEvent, { type: 'assistant-message' }>
@@ -180,7 +178,6 @@ export function createWorkspaceAgent(
     latestReport: runtime.latestReport,
     state: runtime.getSessionState,
     setCanvasSelection: runtime.setCanvasSelection,
-    configure: runtime.setConfigOption,
     canCancelTurn: (id: string) =>
       active?.id === id && (active.connecting || runtime.canCancelTurn(id)),
     async warm() {

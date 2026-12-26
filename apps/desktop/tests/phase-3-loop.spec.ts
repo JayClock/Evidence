@@ -10,8 +10,8 @@ import {
   STORY_SAMPLE_INSTRUCTIONS,
   WHAT_IF_PROMPT,
   WORKFLOW_PROMPT,
-  type AcpAgentSession,
-  type AcpAgentSessionOptions,
+  type PiAgentSession,
+  type PiAgentSessionOptions,
 } from '@evidence/agent';
 import { createModelSession } from '@evidence/model-session';
 import type { SensorReport } from '@evidence/model-core';
@@ -32,13 +32,9 @@ const FIXTURE_ROOT = path.resolve(
 
 const PROJECT_ROOT = '/models/procurement';
 
-const fakeSession = (): AcpAgentSession => ({
+const fakeSession = (): PiAgentSession => ({
   start: async () => undefined,
   getSessionId: () => 'test',
-  hasSystemPrompt: () => true,
-  getConfigOptions: () => [],
-  setConfigOption: async () => [],
-  subscribeConfigOptions: () => () => undefined,
   prompt: async () => undefined,
   abort: async () => undefined,
   subscribe: () => () => undefined,
@@ -111,7 +107,7 @@ describe('phase 3 control loop', () => {
     const published: SensorReport[] = [];
     const applied: PatchTransaction[] = [];
     const agentSession = fakeSession();
-    let captured: AcpAgentSessionOptions | null = null;
+    let captured: PiAgentSessionOptions | null = null;
     const auditor: EntityCreation = {
       type: 'entity',
       key: 'party.auditor',
@@ -127,10 +123,11 @@ describe('phase 3 control loop', () => {
       sensors: {
         runFullSensors: async () => ({ report: sensorReport() }),
       },
-      resolveLaunchSpec: async () => ({
-        agentId: 'builtin',
-        launch: { command: process.execPath },
-        supportsMcpPassthrough: true,
+      resolveLaunchSpec: async (sessionDirectory) => ({
+        agentDir: sessionDirectory,
+        sessionDirectory,
+        providerId: 'fixture',
+        modelId: 'offline',
       }),
       mcpLaunch: {
         command: process.execPath,

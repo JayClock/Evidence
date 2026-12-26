@@ -195,6 +195,7 @@ it.each(['offline', 'metadata', 'content'])(
       { content: singleReply },
     ];
     let calls = 0;
+    let pendingProviderRequest: (() => void) | undefined;
     const requests = vi.fn();
     type Span = {
       traceId: string;
@@ -229,6 +230,10 @@ it.each(['offline', 'metadata', 'content'])(
       let body = '';
       for await (const chunk of req) body += chunk.toString();
       requests(JSON.parse(body));
+      if (pendingProviderRequest) {
+        pendingProviderRequest();
+        return;
+      }
       const delta = transcript[calls++];
       const event = (payload: object) =>
         `data: ${JSON.stringify({ id: 'reply-' + calls, model: 'fixture', ...payload })}\n\n`;
@@ -518,6 +523,23 @@ it.each(['offline', 'metadata', 'content'])(
       const exhausted = await provider.callApi('再次核对', limited);
       expect(exhausted.error).toContain('Generation budget exhausted');
       expect(calls - before).toBe(2);
+
+      const controller = new AbortController();
+      const requesting = Promise.withResolvers<void>();
+      pendingProviderRequest = requesting.resolve;
+      const inFlight = provider.callApi('取消这轮。', limited, {
+        abortSignal: controller.signal,
+      });
+      await requesting.promise;
+      controller.abort();
+      const cancelled = await inFlight;
+      expect(cancelled).toMatchObject({
+        error: 'Pi turn was cancelled',
+        metadata: { toolCalls: [], turnSnapshots: [] },
+      });
+      expect(cancelled.metadata?.finalDocument).toEqual(
+        cancelled.metadata?.beforeDocument,
+      );
     } finally {
       vi.unstubAllEnvs();
       server.closeAllConnections();

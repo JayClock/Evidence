@@ -2,16 +2,15 @@ import type {
   AgentTurnFocus,
   PatchTransaction,
 } from '@evidence/protocol/agent';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { AgentSessionState } from '@evidence/desktop-contracts/agentIpc';
 import {
   composeEvidenceSystemPrompt,
-  type AcpAgentSession,
-  type AcpAgentSessionOptions,
-  type AcpConfigOption,
+  type PiAgentSession,
+  type PiAgentSessionOptions,
   type AgentStreamEvent,
 } from '@evidence/agent';
 import { applyModelPatches, executeOperator } from '@evidence/model-session';
@@ -45,7 +44,6 @@ import {
   readWorkspaceSnapshot,
   type EditRequest,
   type AgentRuntimeOptions,
-  type AgentLaunchSelection,
 } from '@evidence/runtime';
 
 const rootPath = path.resolve('/models/procurement');
@@ -54,24 +52,6 @@ const patch = commandPatch(document, {
   operator: 'update_model_manifest',
   input: { name: 'edited' },
 });
-const launch = {
-  agentId: 'builtin',
-  launch: { command: process.execPath },
-  supportsMcpPassthrough: true,
-};
-const externalLaunch = { ...launch, agentId: 'external' };
-const modelOption = (currentValue = 'fast'): AcpConfigOption => ({
-  id: 'model',
-  name: 'Model',
-  category: 'model',
-  type: 'select',
-  currentValue,
-  options: [
-    { value: 'fast', name: 'Fast' },
-    { value: 'smart', name: 'Smart' },
-  ],
-});
-
 const setup = (
   options: Partial<AgentRuntimeOptions> = {},
   initial = { document, revision: 1 },
@@ -81,41 +61,21 @@ const setup = (
   const publishReport = vi.fn();
   const states: AgentSessionState[] = [];
   let update = (_event: AgentStreamEvent) => undefined as void;
-  let configOptions: readonly AcpConfigOption[] = [modelOption()];
-  let configListener = (_options: readonly AcpConfigOption[]) =>
-    undefined as void;
-  const emitOptions = (options: readonly AcpConfigOption[]) => {
-    configOptions = options;
-    configListener(options);
-  };
   const releaseStream = vi.fn(() => {
     update = () => undefined;
-  });
-  const releaseConfig = vi.fn(() => {
-    configListener = () => undefined;
   });
   const fake = {
     start: vi.fn<() => Promise<void>>(async () => undefined),
     getSessionId: () => 'session',
-    hasSystemPrompt: vi.fn(() => false),
-    getConfigOptions: () => configOptions,
-    setConfigOption: vi.fn(async (_id: string, value: string | boolean) => {
-      emitOptions([modelOption(String(value))]);
-      return configOptions;
-    }),
-    subscribeConfigOptions: (listener: typeof configListener) => {
-      configListener = listener;
-      return releaseConfig;
-    },
-    prompt: vi.fn<AcpAgentSession['prompt']>(async () => undefined),
-    abort: vi.fn<AcpAgentSession['abort']>(async () => undefined),
-    dispose: vi.fn<AcpAgentSession['dispose']>(async () => undefined),
+    prompt: vi.fn<PiAgentSession['prompt']>(async () => undefined),
+    abort: vi.fn<PiAgentSession['abort']>(async () => undefined),
+    dispose: vi.fn<PiAgentSession['dispose']>(async () => undefined),
     subscribe: vi.fn((listener: typeof update) => {
       update = listener;
       return releaseStream;
     }),
-  } satisfies AcpAgentSession;
-  const sessions: AcpAgentSessionOptions[] = [];
+  } satisfies PiAgentSession;
+  const sessions: PiAgentSessionOptions[] = [];
   const runtime = createAgentRuntime({
     rootPath,
     mcpLaunch: {
@@ -123,7 +83,12 @@ const setup = (
       args: ['/test/cli.js', 'mcp', '--stdio', '--bridge'],
     },
     mcpEndpoint: 'http://127.0.0.1:12345/mcp',
-    resolveLaunchSpec: async () => launch,
+    resolveLaunchSpec: async (sessionDirectory) => ({
+      agentDir: sessionDirectory,
+      sessionDirectory,
+      providerId: 'fixture',
+      modelId: 'offline',
+    }),
     sessionFactory: (options) => {
       sessions.push(options);
       return fake;
@@ -150,8 +115,6 @@ const setup = (
     patches,
     publishReport,
     releaseStream,
-    releaseConfig,
-    emitOptions,
     emit: (event: AgentStreamEvent) => update(event),
     token: () =>
       sessions
@@ -161,7 +124,7 @@ const setup = (
   };
 };
 
-describe('ACP editor runtime', () => {
+describe('Pi editor runtime', () => {
   it.each([
     ['undo_ai_write', 60_000, 1],
     ['undo_ai_write', 60_001, 0],
@@ -361,41 +324,33 @@ describe('ACP editor runtime', () => {
     expect(fake.prompt).toHaveBeenCalledOnce();
     runtime.dispose();
   });
-  it.each([launch, externalLaunch])(
-    'only accepts local Pi turn usage from the built-in agent ($agentId)',
-    async (selection) => {
-      const { runtime, fake, events, emit } = setup({
-        resolveLaunchSpec: async () => selection,
-      });
-      const usage = {
-        type: 'turn-usage',
-        usage: {
-          llmTurns: 1,
-          inputTokens: 5,
-          outputTokens: 4,
-          cacheReadTokens: 2,
-          cacheWriteTokens: 1,
-          costUsd: null,
-        },
-      } as const;
-      const settled = { type: 'agent-settled', aborted: false } as const;
-      fake.prompt.mockImplementation(async () => {
-        emit(usage);
-        emit(settled);
-      });
-      await runtime.prompt('核对', { kind: 'canvas' }, 1);
-      expect(events).toEqual(
-        selection.agentId === 'builtin' ? [usage, settled] : [settled],
-      );
-      runtime.dispose();
-    },
-  );
+  it('publishes Pi usage before turn settlement', async () => {
+    const { runtime, fake, events, emit } = setup();
+    const usage = {
+      type: 'turn-usage',
+      usage: {
+        llmTurns: 1,
+        inputTokens: 5,
+        outputTokens: 4,
+        cacheReadTokens: 2,
+        cacheWriteTokens: 1,
+        costUsd: null,
+      },
+    } as const;
+    const settled = { type: 'agent-settled', aborted: false } as const;
+    fake.prompt.mockImplementation(async () => {
+      emit(usage);
+      emit(settled);
+    });
+    await runtime.prompt('核对', { kind: 'canvas' }, 1);
+    expect(events).toEqual([usage, settled]);
+    runtime.dispose();
+  });
 
   it('prewarms a session and reuses it while pinning focus for each turn', async () => {
     const { runtime, fake, sessions, token, events, emit } = setup();
     await expect(runtime.warm()).resolves.toMatchObject({
       phase: 'ready',
-      agentId: launch.agentId,
     });
     expect(fake.start).toHaveBeenCalledOnce();
     expect(fake.prompt).not.toHaveBeenCalled();
@@ -440,7 +395,6 @@ describe('ACP editor runtime', () => {
     expect(fake.start).toHaveBeenCalledOnce();
     const [sent, correlation] = fake.prompt.mock.calls[0];
     expect(sent).toContain('【对象焦点：');
-    expect(sent).not.toContain('用现有材料起草可审阅的主线故事');
     expect(correlation?.turnId).toBe(turnId);
     expect(sent.slice(correlation?.userTextOffset)).toBe('第一轮 🌱');
     expect(sessions[0]).toMatchObject({
@@ -461,56 +415,8 @@ describe('ACP editor runtime', () => {
     expect(runtime.ownsToken(token())).toBe(false);
   });
 
-  it('does not duplicate instructions in turns when an external session has a system prompt', async () => {
-    const { runtime, fake, sessions } = setup({
-      resolveLaunchSpec: async () => externalLaunch,
-    });
-    fake.hasSystemPrompt.mockReturnValue(true);
-    try {
-      await runtime.prompt('第一轮');
-      await runtime.prompt('第二轮');
-      expect(sessions[0].instructions.join('\n\n')).toBe(
-        composeEvidenceSystemPrompt(),
-      );
-      for (const [sent, correlation] of fake.prompt.mock.calls) {
-        expect(sent).not.toContain('用现有材料起草可审阅的主线故事');
-        expect(correlation).toBeUndefined();
-      }
-    } finally {
-      runtime.dispose();
-    }
-  });
-
-  it('sends a compact fallback only on the first successful modeling turn without a system prompt', async () => {
-    const { runtime, fake } = setup({
-      resolveLaunchSpec: async () => externalLaunch,
-    });
-    try {
-      await runtime.prompt('先只看', { kind: 'canvas', readOnly: true });
-      fake.prompt.mockRejectedValueOnce(new Error('网络错误'));
-      await expect(runtime.prompt('起草故事')).rejects.toThrow('网络错误');
-      await runtime.prompt('重试起草');
-      await runtime.prompt('起草另一篇故事');
-      const [readOnly, attempted, first, next] = fake.prompt.mock.calls.map(
-        ([sent]) => sent,
-      );
-      expect(readOnly).toContain('本轮任务：只读探问');
-      expect(readOnly).not.toContain('用现有材料起草可审阅的主线故事');
-      expect(attempted).toContain('用现有材料起草可审阅的主线故事');
-      expect(first).toContain('用现有材料起草可审阅的主线故事');
-      expect(first).toContain('每步补齐模拟演练数据与中文旁白');
-      expect(first).not.toContain('模型规范与演练样本分开处理');
-      expect(next).not.toContain('用现有材料起草可审阅的主线故事');
-      expect(next).toContain('所有模型修改均使用 evidence-mcp 工具');
-    } finally {
-      runtime.dispose();
-    }
-  });
-
-  it('shares a single prewarm across retry, config and the first prompt', async () => {
-    const { runtime, fake, states } = setup({
-      resolveLaunchSpec: async () => externalLaunch,
-    });
+  it('shares a single prewarm across retry and the first prompt', async () => {
+    const { runtime, fake, states } = setup();
     let resume = () => undefined as void;
     fake.start.mockReturnValueOnce(
       new Promise<void>((resolve) => {
@@ -520,21 +426,11 @@ describe('ACP editor runtime', () => {
     try {
       const warming = runtime.warm();
       expect(runtime.warm({ force: true })).toBe(warming);
-      const config = runtime.setConfigOption('model', 'smart');
       const prompt = runtime.prompt('first');
       resume();
-      await expect(config).resolves.toMatchObject({
-        success: false,
-        error: expect.stringContaining('尚未结束'),
-      });
       await prompt;
       expect(fake.start).toHaveBeenCalledOnce();
-      expect(fake.setConfigOption).not.toHaveBeenCalled();
-      expect(states[0]).toMatchObject({ phase: 'warming', configOptions: [] });
-      expect(states.at(-1)).toMatchObject({
-        phase: 'ready',
-        agentId: externalLaunch.agentId,
-      });
+      expect(states.map((state) => state.phase)).toEqual(['warming', 'ready']);
     } finally {
       runtime.dispose();
     }
@@ -552,9 +448,7 @@ describe('ACP editor runtime', () => {
       try {
         await expect(runtime.warm()).resolves.toEqual({
           rootPath,
-          agentId: null,
           phase: 'unconfigured',
-          configOptions: [],
         });
         expect(fake.start).not.toHaveBeenCalled();
       } finally {
@@ -563,150 +457,26 @@ describe('ACP editor runtime', () => {
     },
   );
 
-  it('reports a startup failure, retries, and applies idle configuration on the same session', async () => {
-    const { runtime, fake, sessions, states, emitOptions } = setup({
-      resolveLaunchSpec: async () => externalLaunch,
-    });
+  it('reports a Pi startup failure and retries with a fresh session', async () => {
+    const { runtime, fake } = setup();
     fake.start.mockRejectedValueOnce(new Error('login required'));
     try {
       await expect(runtime.warm()).resolves.toMatchObject({
         phase: 'error',
         error: 'login required',
-        agentId: externalLaunch.agentId,
       });
       expect(fake.dispose).toHaveBeenCalledOnce();
       await expect(runtime.warm({ force: true })).resolves.toMatchObject({
         phase: 'ready',
-        configOptions: [modelOption()],
       });
-      expect(sessions[1].canUseTool?.('upsert_entities')).toBe(false);
-      emitOptions([modelOption('smart')]);
-      expect(states.at(-1)?.configOptions).toEqual([modelOption('smart')]);
-      await expect(
-        runtime.setConfigOption('model', 'fast'),
-      ).resolves.toMatchObject({
-        success: true,
-        state: { configOptions: [modelOption()] },
-      });
-      fake.prompt.mockImplementationOnce(async () => {
-        await expect(
-          runtime.setConfigOption('model', 'smart'),
-        ).resolves.toMatchObject({ success: false });
-        await expect(runtime.warm({ force: true })).resolves.toMatchObject({
-          phase: 'ready',
-        });
-      });
-      await runtime.prompt('first');
       expect(fake.start).toHaveBeenCalledTimes(2);
-      expect(fake.setConfigOption).toHaveBeenCalledExactlyOnceWith(
-        'model',
-        'fast',
-      );
-    } finally {
-      runtime.dispose();
-    }
-  });
-
-  it('locks prompts and forced warmup while applying a config option', async () => {
-    const configuring = Promise.withResolvers<void>();
-    const applied = Promise.withResolvers<readonly AcpConfigOption[]>();
-    const { runtime, fake, emitOptions } = setup({
-      resolveLaunchSpec: async () => externalLaunch,
-    });
-    fake.setConfigOption.mockImplementationOnce(() => {
-      configuring.resolve();
-      return applied.promise;
-    });
-    try {
-      await runtime.warm();
-      const setting = runtime.setConfigOption('model', 'smart');
-      await configuring.promise;
-      await expect(runtime.prompt('核对')).rejects.toThrow('正在切换');
-      await runtime.warm({ force: true });
-      expect(fake.start).toHaveBeenCalledOnce();
-      expect(fake.prompt).not.toHaveBeenCalled();
-      const options = [modelOption('smart')];
-      emitOptions(options);
-      applied.resolve(options);
-      await expect(setting).resolves.toMatchObject({ success: true });
-      await runtime.prompt('配置完成后核对');
-      expect(fake.prompt).toHaveBeenCalledOnce();
-      expect(fake.start).toHaveBeenCalledOnce();
-      expect(fake.setConfigOption).toHaveBeenCalledOnce();
-    } finally {
-      applied.resolve([]);
-      runtime.dispose();
-    }
-  });
-
-  it('does not overwrite a newer config notification with a set response', async () => {
-    const { runtime, fake, emitOptions } = setup({
-      resolveLaunchSpec: async () => externalLaunch,
-    });
-    fake.setConfigOption.mockImplementationOnce(async () => {
-      emitOptions([modelOption('smart')]);
-      const response = fake.getConfigOptions();
-      emitOptions([modelOption('fast')]);
-      return response;
-    });
-    try {
-      await runtime.warm();
-      await expect(
-        runtime.setConfigOption('model', 'smart'),
-      ).resolves.toMatchObject({
-        success: true,
-        state: { configOptions: [modelOption('fast')] },
-      });
-    } finally {
-      runtime.dispose();
-    }
-  });
-
-  it('replays chosen options after reset and reconnect, but not for another launch', async () => {
-    let selection: AgentLaunchSelection = externalLaunch;
-    const { runtime, fake, sessions, emitOptions, token } = setup({
-      resolveLaunchSpec: async () => selection,
-    });
-    fake.start.mockImplementation(async () => emitOptions([modelOption()]));
-    try {
-      await runtime.warm();
-      await runtime.setConfigOption('model', 'smart');
-      const oldToken = token();
-      await runtime.resetModel({ rewarm: true });
-      expect(runtime.ownsToken(oldToken)).toBe(false);
-      expect(fake.dispose).toHaveBeenCalledOnce();
-      await vi.waitFor(() =>
-        expect(runtime.getSessionState()).toMatchObject({
-          phase: 'ready',
-          configOptions: [modelOption('smart')],
-        }),
-      );
-      expect(fake.setConfigOption).toHaveBeenCalledTimes(2);
-      sessions[1].onClose?.();
-      expect(runtime.getSessionState()).toMatchObject({
-        phase: 'error',
-        configOptions: [],
-      });
-      await runtime.prompt('recover');
-      expect(sessions[2].sessionId).toBe('session');
-      expect(fake.setConfigOption).toHaveBeenCalledTimes(3);
-      selection = {
-        ...externalLaunch,
-        launch: { ...launch.launch, args: ['different-command-args'] },
-      };
-      await runtime.resetModel({ rewarm: true });
-      await runtime.warm();
-      expect(sessions[3].sessionId).toBeUndefined();
-      expect(fake.setConfigOption).toHaveBeenCalledTimes(3);
     } finally {
       runtime.dispose();
     }
   });
 
   it('stages writes directly from the active turn and rejects stale or missing credentials', async () => {
-    const { runtime, fake, sessions, token, patches } = setup({
-      resolveLaunchSpec: async () => externalLaunch,
-    });
+    const { runtime, fake, token, patches } = setup();
     const committed: PatchTransaction[] = [];
     fake.prompt.mockImplementation(async () => {
       expect(runtime.commitMcpPatch(patch, 1)).toMatchObject({
@@ -716,12 +486,6 @@ describe('ACP editor runtime', () => {
       expect(
         runtime.commitMcpPatch(patch, 1, { sessionToken: 'stale' }),
       ).toMatchObject({ success: false });
-      expect(sessions[0].canUseTool?.('get_domain_model')).toBe(true);
-      expect(
-        sessions[0].canUseTool?.('mcp__evidence-mcp__upsert_entities'),
-      ).toBe(true);
-      expect(sessions[0].canUseTool?.('bash')).toBe(false);
-      expect(sessions[0].canUseTool?.('mcp__other__update_entity')).toBe(false);
       expect(await runtime.requestSessionPatch(patch, 'stale')).toMatchObject({
         success: false,
       });
@@ -1449,7 +1213,6 @@ describe('ACP editor runtime', () => {
         .mockResolvedValue(true);
       const { runtime, fake, token, patches, emit } = setup({
         approve: outcome === 'no-approval' ? undefined : approve,
-        resolveLaunchSpec: async () => externalLaunch,
       });
       const staged: PatchTransaction[] = [];
       runtime.notifyModelChanged({
@@ -1888,9 +1651,7 @@ describe('ACP editor runtime', () => {
   );
 
   it('stages only rehearsal fields on existing steps in the requested prefix', async () => {
-    const { runtime, fake, sessions, token, patches } = setup({
-      resolveLaunchSpec: async () => externalLaunch,
-    });
+    const { runtime, fake, token, patches } = setup();
     const model = createDesktopStoryFixture();
     const story = model.stories[0]!;
     const [step, next] = story.steps;
@@ -1919,8 +1680,6 @@ describe('ACP editor runtime', () => {
         token(),
       );
     fake.prompt.mockImplementationOnce(async () => {
-      expect(sessions[0].canUseTool?.('upsert_entities')).toBe(false);
-      expect(sessions[0].canUseTool?.('upsert_stories')).toBe(true);
       expect(
         await runtime.requestSessionPatch(
           commandPatch(model, {
@@ -1967,23 +1726,12 @@ describe('ACP editor runtime', () => {
   });
 
   it('revokes read-only credentials before granting writes and reuses ordinary sessions', async () => {
-    const {
-      runtime,
-      fake,
-      sessions,
-      token,
-      patches,
-      events,
-      releaseStream,
-      releaseConfig,
-    } = setup({ resolveLaunchSpec: async () => externalLaunch });
+    const { runtime, fake, token, patches, events, releaseStream } = setup();
     fake.prompt.mockImplementationOnce(async () => {
       expect(await runtime.requestSessionPatch(patch, token())).toMatchObject({
         success: false,
         error: expect.stringContaining('只读'),
       });
-      expect(sessions[0].canUseTool?.('get_domain_model')).toBe(true);
-      expect(sessions[0].canUseTool?.('upsert_entities')).toBe(false);
     });
     try {
       await runtime.prompt(
@@ -2000,7 +1748,6 @@ describe('ACP editor runtime', () => {
       const [oldListener] = fake.subscribe.mock.calls[0];
       fake.prompt.mockImplementationOnce(async () => {
         expect(runtime.ownsToken(readToken)).toBe(false);
-        expect(sessions[0].canUseTool?.('upsert_entities')).toBe(false);
         oldListener({ type: 'agent-settled', aborted: true });
         await expect(
           runtime.requestSessionPatch(patch, readToken),
@@ -2017,7 +1764,6 @@ describe('ACP editor runtime', () => {
       expect(fake.start).toHaveBeenCalledTimes(2);
       expect(fake.prompt).toHaveBeenCalledTimes(3);
       expect(releaseStream).toHaveBeenCalledTimes(3);
-      expect(releaseConfig).toHaveBeenCalledOnce();
       expect(fake.dispose).toHaveBeenCalledOnce();
       expect(patches.map(({ revision }) => revision)).toEqual([2]);
       const settled = { type: 'agent-settled', aborted: false };
@@ -2039,16 +1785,9 @@ describe('ACP editor runtime', () => {
       .mockResolvedValue(true)
       .mockResolvedValueOnce(true)
       .mockReturnValueOnce(approval.promise);
-    const {
-      runtime,
-      fake,
-      events,
-      patches,
-      sessions,
-      token,
-      releaseStream,
-      releaseConfig,
-    } = setup({ approve, resolveLaunchSpec: async () => externalLaunch });
+    const { runtime, fake, events, patches, token, releaseStream } = setup({
+      approve,
+    });
     let pendingWrite!: Promise<McpPatchResult>;
     const committed: PatchTransaction[] = [];
     const nextPatch = commandPatch(
@@ -2085,7 +1824,6 @@ describe('ACP editor runtime', () => {
       expect(runtime.canCancelTurn('first')).toBe(false);
       expect(runtime.ownsToken(oldToken)).toBe(false);
       expect(releaseStream).toHaveBeenCalledOnce();
-      expect(releaseConfig).toHaveBeenCalledOnce();
       expect(fake.abort).toHaveBeenCalledOnce();
       expect(events).toEqual([{ type: 'agent-settled', aborted: true }]);
       expect(committed.map(({ revision }) => revision)).toEqual([2]);
@@ -2105,7 +1843,6 @@ describe('ACP editor runtime', () => {
       );
       oldListener({ type: 'assistant-message', parts: [], done: true });
       oldListener({ type: 'agent-settled', aborted: true });
-      sessions[0].onClose?.();
       oldPrompt.resolve();
       await expect(pendingWrite).resolves.toMatchObject({ success: false });
       approval.resolve(true);
@@ -2148,7 +1885,7 @@ describe('ACP editor runtime', () => {
       const started = Promise.withResolvers<void>();
       const release = Promise.withResolvers<void>();
       const { runtime, fake, emit, events, token, patches, releaseStream } =
-        setup({ resolveLaunchSpec: async () => externalLaunch });
+        setup();
       const settled: AgentStreamEvent = {
         type: 'agent-settled',
         aborted: outcome === 'aborted',
@@ -2179,12 +1916,7 @@ describe('ACP editor runtime', () => {
         await started.promise;
         expect(runtime.canCancelTurn('settled')).toBe(true);
         expect(events).toEqual([]);
-        await expect(
-          runtime.setConfigOption('model', 'smart'),
-        ).resolves.toMatchObject({
-          success: false,
-          error: expect.stringContaining('尚未结束'),
-        });
+        await expect(runtime.prompt('并发提问')).rejects.toThrow('尚未结束');
         const anotherEdit = commandPatch(
           executeOperator(document, patch.command).document,
           {
@@ -2195,17 +1927,12 @@ describe('ACP editor runtime', () => {
         await expect(
           runtime.requestSessionPatch(anotherEdit, token()),
         ).resolves.toMatchObject({ success: false });
-        expect(fake.setConfigOption).not.toHaveBeenCalled();
         release.resolve();
         await result;
         expect(events).toEqual([settled]);
         expect(patches.map(({ revision }) => revision)).toEqual([2]);
         expect(releaseStream).toHaveBeenCalledOnce();
         expect(runtime.canCancelTurn('settled')).toBe(false);
-        await expect(
-          runtime.setConfigOption('model', 'smart'),
-        ).resolves.toMatchObject({ success: true });
-        expect(fake.setConfigOption).toHaveBeenCalledOnce();
       } finally {
         release.resolve();
         runtime.dispose();
@@ -2213,39 +1940,16 @@ describe('ACP editor runtime', () => {
     },
   );
 
-  it('settles a disconnected turn before its provider rejects and reconnects', async () => {
-    const started = Promise.withResolvers<void>();
-    const provider = Promise.withResolvers<void>();
-    const {
-      runtime,
-      fake,
-      sessions,
-      token,
-      emit,
-      events,
-      releaseStream,
-      releaseConfig,
-    } = setup();
-    fake.prompt.mockImplementationOnce(() => {
-      started.resolve();
-      return provider.promise;
-    });
+  it('releases the turn after a Pi request fails and isolates late events', async () => {
+    const { runtime, fake, emit, events, releaseStream } = setup();
+    fake.prompt.mockRejectedValueOnce(new Error('模型请求中断'));
     try {
-      const first = expect(
-        runtime.prompt('连接断开', undefined, 1, [], 'disconnected'),
-      ).rejects.toThrow('连接已断开');
-      await started.promise;
-      const oldToken = token();
-      const [oldListener] = fake.subscribe.mock.calls[0];
-      sessions[0].onClose?.();
-      await first;
-      expect(runtime.canCancelTurn('disconnected')).toBe(false);
-      expect(runtime.ownsToken(oldToken)).toBe(false);
-      expect(runtime.getSessionState()).toMatchObject({ phase: 'error' });
+      await expect(
+        runtime.prompt('连接断开', undefined, 1, [], 'failed'),
+      ).rejects.toThrow('模型请求中断');
+      expect(runtime.canCancelTurn('failed')).toBe(false);
       expect(releaseStream).toHaveBeenCalledOnce();
-      expect(releaseConfig).toHaveBeenCalledOnce();
-      expect(fake.dispose).toHaveBeenCalledOnce();
-      expect(fake.abort).not.toHaveBeenCalled();
+      const [oldListener] = fake.subscribe.mock.calls[0];
       const fresh = {
         type: 'assistant-message',
         parts: [],
@@ -2254,19 +1958,15 @@ describe('ACP editor runtime', () => {
       fake.prompt.mockImplementationOnce(async () => {
         oldListener({ type: 'agent-settled', aborted: true });
         emit(fresh);
-        provider.reject(new Error('迟到的断线错误'));
       });
-      await runtime.prompt('重新连接', undefined, 1);
+      await runtime.prompt('继续', undefined, 1);
       const settled = { type: 'agent-settled', aborted: false };
       expect(events).toEqual([settled, fresh, settled]);
-      expect(fake.start).toHaveBeenCalledTimes(2);
       expect(releaseStream).toHaveBeenCalledTimes(2);
     } finally {
-      provider.resolve();
       runtime.dispose();
     }
   });
-
   it('waits for the previous writer to close before resuming a cancelled session', async () => {
     const started = Promise.withResolvers<void>();
     const releasing = Promise.withResolvers<void>();
@@ -2303,83 +2003,41 @@ describe('ACP editor runtime', () => {
       runtime.dispose();
     }
   });
-  it('negotiates and reloads a saved session ID after replacing the client', async () => {
-    const sessionDirectory = await mkdtemp(path.join(tmpdir(), 'editor-acp-'));
-    const first = setup({ sessionDirectory });
+  it('settles an opening turn on reset without waiting for startup', async () => {
+    const starting = Promise.withResolvers<void>();
+    const start = Promise.withResolvers<void>();
+    const { runtime, fake, token } = setup();
+    fake.start.mockImplementationOnce(() => {
+      starting.resolve();
+      return start.promise;
+    });
     try {
-      await first.runtime.warm();
-      expect(
-        JSON.parse(
-          await readFile(
-            path.join(sessionDirectory, 'acp-builtin.json'),
-            'utf8',
-          ),
-        ),
-      ).toBe('session');
-      expect(first.fake.prompt).not.toHaveBeenCalled();
-      await first.runtime.resetModel();
-      await first.runtime.prompt('second');
-      expect(first.sessions[1].sessionId).toBe('session');
-      expect(first.sessions[0].mcpServers).not.toEqual(
-        first.sessions[1].mcpServers,
-      );
-      first.runtime.dispose();
-      const reopened = setup({ sessionDirectory });
-      await reopened.runtime.prompt('reopened');
-      expect(reopened.sessions[0].sessionId).toBe('session');
-      reopened.runtime.dispose();
+      const warming = runtime.warm();
+      const pending = expect(
+        runtime.prompt('等待连接', undefined, 1, [], 'opening'),
+      ).rejects.toThrow('已取消');
+      await starting.promise;
+      const oldToken = token();
+      expect(runtime.canCancelTurn('opening')).toBe(true);
+      expect(runtime.ownsToken(oldToken)).toBe(true);
+      await runtime.resetModel({ turnId: 'opening' });
+      await pending;
+      await expect(warming).resolves.toMatchObject({
+        phase: 'unconfigured',
+      });
+      expect(runtime.ownsToken(oldToken)).toBe(false);
+      expect(fake.dispose).toHaveBeenCalledOnce();
+      expect(fake.prompt).not.toHaveBeenCalled();
+      expect(fake.abort).not.toHaveBeenCalled();
+      await runtime.prompt('重新连接', undefined, 1);
+      expect(fake.prompt).toHaveBeenCalledOnce();
+      expect(fake.start).toHaveBeenCalledTimes(2);
+      expect(runtime.ownsToken(token())).toBe(true);
     } finally {
-      await rm(sessionDirectory, { recursive: true, force: true });
+      start.resolve();
+      runtime.dispose();
     }
   });
-
-  it.each(['reset', 'disconnect'] as const)(
-    'settles an opening turn on %s without waiting for startup',
-    async (outcome) => {
-      const starting = Promise.withResolvers<void>();
-      const start = Promise.withResolvers<void>();
-      const { runtime, fake, token, sessions, releaseConfig } = setup();
-      fake.start.mockImplementationOnce(() => {
-        starting.resolve();
-        return start.promise;
-      });
-      try {
-        const warming = runtime.warm();
-        const pending = expect(
-          runtime.prompt('等待连接', undefined, 1, [], 'opening'),
-        ).rejects.toThrow(outcome === 'reset' ? '已取消' : '连接已断开');
-        await starting.promise;
-        const oldToken = token();
-        expect(runtime.canCancelTurn('opening')).toBe(true);
-        await expect(
-          runtime.setConfigOption('model', 'smart'),
-        ).resolves.toMatchObject({
-          success: false,
-          error: expect.stringContaining('尚未结束'),
-        });
-        expect(runtime.ownsToken(oldToken)).toBe(true);
-        if (outcome === 'reset')
-          await runtime.resetModel({ turnId: 'opening' });
-        else sessions[0].onClose?.();
-        await pending;
-        await expect(warming).resolves.toMatchObject({
-          phase: outcome === 'reset' ? 'unconfigured' : 'error',
-        });
-        expect(runtime.ownsToken(oldToken)).toBe(false);
-        expect(fake.dispose).toHaveBeenCalledOnce();
-        expect(releaseConfig).toHaveBeenCalledOnce();
-        expect(fake.prompt).not.toHaveBeenCalled();
-        expect(fake.abort).not.toHaveBeenCalled();
-        await runtime.prompt('重新连接', undefined, 1);
-        expect(fake.prompt).toHaveBeenCalledOnce();
-        expect(fake.start).toHaveBeenCalledTimes(2);
-        expect(runtime.ownsToken(token())).toBe(true);
-      } finally {
-        start.resolve();
-        runtime.dispose();
-      }
-    },
-  );
 
   it('keeps the live sensor baseline and discards stale runs', async () => {
     const pending: ((

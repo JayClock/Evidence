@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline/promises';
 import {
   AI_HARNESS_CONFIG_ENV,
   PI_AGENT_DIR_ENV,
-  runBuiltinPiAcpStdio,
+  type BuiltinPiLaunchConfig,
   type AgentStreamEvent,
 } from '@evidence/agent';
 import {
@@ -28,21 +28,9 @@ import {
 
 export function agentPorts(): AgentPorts {
   const cli = resolve(process.argv[1]);
-  const env: NodeJS.ProcessEnv = {};
-  for (const name of [
-    'HOME',
-    'USERPROFILE',
-    'TMPDIR',
-    'TMP',
-    'TEMP',
-    'PATH',
-    'SystemRoot',
-    'ELECTRON_RUN_AS_NODE',
-  ])
-    if (process.env[name]) env[name] = process.env[name];
-  const external = process.env.EVIDENCE_ACP_EXECUTABLE;
   const config = process.env[AI_HARNESS_CONFIG_ENV];
   const directory = process.env[PI_AGENT_DIR_ENV];
+  delete process.env[AI_HARNESS_CONFIG_ENV];
   return {
     writePolicy: 'session-authorized',
     mcpLaunch: {
@@ -50,45 +38,43 @@ export function agentPorts(): AgentPorts {
       args: [cli, 'mcp', '--stdio', '--bridge'],
     },
     resolveLaunchSpec: async (sessionDirectory) => {
-      if (external) {
-        if (!isAbsolute(external))
-          throw Error('Expected absolute ACP executable');
-        return {
-          agentId: 'external',
-          supportsMcpPassthrough: true,
-          launch: { command: external, env },
-        };
-      }
       if (!config || !directory) throw Error('AI_NOT_CONFIGURED');
+      let model: Pick<
+        BuiltinPiLaunchConfig,
+        'providerId' | 'modelId' | 'thinkingLevel' | 'apiKey'
+      >;
+      try {
+        model = JSON.parse(config);
+      } catch {
+        throw Error('无效的 Pi 模型配置。');
+      }
+      if (
+        !isAbsolute(directory) ||
+        typeof model?.providerId !== 'string' ||
+        !model.providerId ||
+        typeof model.modelId !== 'string' ||
+        !model.modelId ||
+        (model.thinkingLevel !== undefined &&
+          !['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'].includes(
+            model.thinkingLevel,
+          )) ||
+        (model.apiKey !== undefined && typeof model.apiKey !== 'string')
+      )
+        throw Error('无效的 Pi 模型配置。');
+      const { providerId, modelId, thinkingLevel, apiKey } = model;
       return {
-        agentId: 'builtin',
-        supportsMcpPassthrough: true,
-        launch: {
-          command: process.execPath,
-          args: [cli, 'acp', '--stdio'],
-          env: {
-            ...env,
-            [AI_HARNESS_CONFIG_ENV]: JSON.stringify({
-              ...JSON.parse(config),
-              sessionDirectory,
-            }),
-            [PI_AGENT_DIR_ENV]: directory,
-          },
-        },
+        providerId,
+        modelId,
+        thinkingLevel,
+        apiKey,
+        agentDir: directory,
+        sessionDirectory,
       };
     },
   };
 }
-export async function serveTools(
-  kind: 'acp' | 'mcp',
-  options: CommandOptions,
-  ctx: CommandContext,
-) {
+export async function serveTools(options: CommandOptions, ctx: CommandContext) {
   if (options.stdio !== true) throw Error('Expected --stdio');
-  if (kind === 'acp') {
-    await runBuiltinPiAcpStdio();
-    return 0;
-  }
   if (options.bridge) {
     const endpoint = process.env[MCP_HTTP_URL_ENV],
       token = process.env[MCP_BEARER_TOKEN_ENV];

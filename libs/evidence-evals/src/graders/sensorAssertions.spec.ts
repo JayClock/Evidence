@@ -25,17 +25,23 @@ import { gradeSensors, type CaseChecks } from './sensorAssertions.js';
 
 type ToolEvent = EvidenceMetadata['toolCalls'][number];
 
-const start = (toolCallId: string, name: string): ToolEvent => ({
-  sessionUpdate: 'tool_call',
-  toolCallId,
-  name,
-  title: name,
-  status: 'in_progress',
-});
+const start = (toolCallId: string, name: string) =>
+  ({
+    sessionUpdate: 'tool_call',
+    toolCallId,
+    name,
+    title: name,
+    status: 'in_progress',
+  }) satisfies ToolEvent;
 const finish = (
   toolCallId: string,
   status: 'completed' | 'failed' = 'completed',
-): ToolEvent => ({ sessionUpdate: 'tool_call_update', toolCallId, status });
+) =>
+  ({
+    sessionUpdate: 'tool_call_update',
+    toolCallId,
+    status,
+  }) satisfies ToolEvent;
 
 const readTool = 'get_focus_context';
 const appState = [start('state', 'get_app_state'), finish('state')];
@@ -1253,7 +1259,7 @@ it('grades the trace benchmark from a real atomic write and rejects split or inc
     ...finish('trace'),
     name: tool.name,
     rawOutput: result.text,
-  } as ToolEvent;
+  } satisfies ToolEvent;
   const metadata: EvidenceMetadata = {
     beforeDocument,
     finalDocument: host.getSnapshot().document,

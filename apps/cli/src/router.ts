@@ -1,3 +1,4 @@
+import { Console } from 'node:console';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { cac, type CAC, type Command } from 'cac';
@@ -41,6 +42,8 @@ function createCli(context: CommandContext): CAC {
       const buildId = hostBundle
         ? createRequire(import.meta.url)('./host.json').buildId
         : version;
+      // Pi and its providers share this process. Only RPC frames belong on stdout.
+      globalThis.console = new Console(process.stderr);
       return (await import('./appServer.js')).serve(
         buildId,
         process.stdin,
@@ -68,13 +71,7 @@ function createCli(context: CommandContext): CAC {
       'Use EVIDENCE_MCP_HTTP_URL and EVIDENCE_MCP_BEARER_TOKEN instead of --workspace',
     )
     .action(async (options: CommandOptions) =>
-      (await import('./commands/agent.js')).serveTools('mcp', options, context),
-    );
-  cli
-    .command('acp', 'Start the built-in ACP provider')
-    .option('--stdio', 'Use standard I/O')
-    .action(async (options: CommandOptions) =>
-      (await import('./commands/agent.js')).serveTools('acp', options, context),
+      (await import('./commands/agent.js')).serveTools(options, context),
     );
   for (const name of ['model', 'assumption'] as const) {
     cli

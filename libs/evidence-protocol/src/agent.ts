@@ -24,7 +24,6 @@ export {
   type ReviewSuggestion,
   ReviewSuggestionSchema,
 } from './review.js';
-export const BUILTIN_AGENT_ID = 'builtin' as const;
 export const AI_NOT_CONFIGURED = 'AI_NOT_CONFIGURED';
 /** The baseline is the document at editor open; save does not silently accept changes. */
 const liveModelSchema = z.custom<DomainModelDocument>(

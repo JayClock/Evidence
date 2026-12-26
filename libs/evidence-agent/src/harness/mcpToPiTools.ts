@@ -1,11 +1,6 @@
 import { digestBytes } from '@evidence/schema';
 import path from 'node:path';
-import {
-  RequestError,
-  type McpServer,
-  type McpServerStdio,
-} from '@agentclientprotocol/sdk';
-import type { ToolCall } from '@earendil-works/pi-ai';
+import { validateToolArguments, type ToolCall } from '@earendil-works/pi-ai';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -22,28 +17,25 @@ export const MCP_WRITE_APPROVAL_MS = 120_000;
 // Allow the approval deadline to expire and the bridge to return its decision.
 const writeTimeout = MCP_WRITE_APPROVAL_MS + 30_000;
 
-const validateServers = (servers: McpServer[]): McpServerStdio[] => {
-  const names = new Set<string>();
-  return servers.map((server) => {
-    if (
-      'type' in server ||
-      !('command' in server) ||
-      !path.isAbsolute(server.command) ||
-      !server.name.trim() ||
-      names.has(server.name)
-    ) {
-      throw new RequestError(
-        -32602,
-        'MCP requires unique stdio servers with absolute commands.',
-      );
-    }
-    names.add(server.name);
-    return server;
-  });
-};
+export interface PiMcpServer {
+  name: string;
+  command: string;
+  args: string[];
+  env: { name: string; value: string }[];
+}
 
 type ToolInput = Record<string, unknown>;
 type Parameters = { '~unsafe': ToolInput };
+
+export type LocalMcp = () => Promise<Transport>;
+
+export interface McpTools {
+  tools: ToolDefinition<Parameters>[];
+  guard: ToolErrorGuard;
+  close(): Promise<void>;
+  recover(signal?: AbortSignal): Promise<string | undefined>;
+  acknowledge(signal?: AbortSignal): Promise<void>;
+}
 
 const toPiResult = (result: CallToolResult) => ({
   content: result.content.map((part) => {
@@ -60,7 +52,7 @@ const toPiResult = (result: CallToolResult) => ({
   isError: result.isError === true,
 });
 
-function stdioTransport({ command, args, env }: McpServerStdio, cwd: string) {
+function stdioTransport({ command, args, env }: PiMcpServer, cwd: string) {
   const transport = new StdioClientTransport({
     command,
     args,
@@ -79,16 +71,29 @@ export async function connectMcpTools({
   cwd,
   signal,
 }: {
-  servers: McpServer[];
-  localMcp?: () => Promise<Transport>;
+  servers: PiMcpServer[];
+  localMcp?: LocalMcp;
   cwd: string;
   signal: AbortSignal;
-}) {
+}): Promise<McpTools> {
   const guard = new ToolErrorGuard();
-  const configs = validateServers(servers).map((server) => ({
-    name: server.name,
-    open: async () => stdioTransport(server, cwd) as Transport,
-  }));
+  const configs: { name: string; open: () => Promise<Transport> }[] = [];
+  const names = new Set<string>();
+  for (const server of servers) {
+    if (
+      !path.isAbsolute(server.command) ||
+      !server.name.trim() ||
+      names.has(server.name)
+    )
+      throw new Error(
+        'MCP requires unique stdio servers with absolute commands.',
+      );
+    names.add(server.name);
+    configs.push({
+      name: server.name,
+      open: async () => stdioTransport(server, cwd),
+    });
+  }
   if (localMcp) configs.push({ name: 'evidence-local', open: localMcp });
   const clients: Client[] = [];
   const recoveries: McpOperationRecovery[] = [];
@@ -98,15 +103,18 @@ export async function connectMcpTools({
     await Promise.allSettled(clients.map((mcp) => mcp.close()));
   };
   try {
-    const { validateToolArguments } = await import('@earendil-works/pi-ai');
     for (const { name, open } of configs) {
       const mcp = new Client({ name: 'evidence-pi', version: '0.0.1' });
+      signal.throwIfAborted();
       const transport = await open();
+      if (signal.aborted) {
+        await transport.close();
+        signal.throwIfAborted();
+      }
       clients.push(mcp);
       const onAbort = () => {
         void mcp.close().catch(() => undefined);
       };
-      signal.throwIfAborted();
       signal.addEventListener('abort', onAbort, { once: true });
       try {
         await mcp.connect(transport);
@@ -251,6 +259,6 @@ export async function connectMcpTools({
   } catch {
     await close();
     signal.throwIfAborted();
-    throw new Error('无法连接 ACP 会话的 MCP 工具。');
+    throw new Error('无法连接 Pi 会话的 MCP 工具。');
   }
 }

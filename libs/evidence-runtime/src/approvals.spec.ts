@@ -118,7 +118,7 @@ it('limits approvals to one action, owner, revision and lifetime', async () => {
     approvals.resolve(requests[2].approvalId, 'turn', 7, true),
   ).toThrow('APPROVAL_EXPIRED');
 });
-it('blocks direct field review replay and still saves and restores an ordinary approved ACP edit', async () => {
+it('blocks direct field review replay and still saves and restores an ordinary approved Pi edit', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'agent-turn-'));
   await createWorkspace(root, document);
   const editor = await openEditor(root);
@@ -135,10 +135,11 @@ it('blocks direct field review replay and still saves and restores an ordinary a
       args: ['cli.js', 'mcp', '--stdio', '--bridge'],
     },
     mcpEndpoint: 'http://127.0.0.1:1/mcp',
-    resolveLaunchSpec: async () => ({
-      agentId: 'builtin',
-      launch: { command: 'fake' },
-      supportsMcpPassthrough: true,
+    resolveLaunchSpec: async (sessionDirectory) => ({
+      agentDir: sessionDirectory,
+      sessionDirectory,
+      providerId: 'fixture',
+      modelId: 'offline',
     }),
     sessionFactory: (options) => {
       token =
@@ -148,10 +149,6 @@ it('blocks direct field review replay and still saves and restores an ordinary a
       return {
         start: async () => undefined,
         getSessionId: () => 'session',
-        getConfigOptions: () => [],
-        hasSystemPrompt: () => true,
-        setConfigOption: async () => [],
-        subscribeConfigOptions: () => () => undefined,
         subscribe: () => () => undefined,
         prompt,
         abort: async () => undefined,

@@ -72,7 +72,7 @@ it('rejects a prerelease engine for a stable desktop and same-version engine dri
     );
     return dir;
   };
-  const protocol = { major: 3, minor: 0 };
+  const protocol = { major: 4, minor: 0 };
   const host = await pair('host', protocol, 'export {};');
   await assert.rejects(
     verifyPair(host, host, version, false),
@@ -87,7 +87,7 @@ it('rejects a prerelease engine for a stable desktop and same-version engine dri
     verifyPair(host, changed, version, true),
     /differ from the released CLI/,
   );
-  const previous = await pair('previous', { major: 2, minor: 0 }, 'export {};');
+  const previous = await pair('previous', { major: 3, minor: 0 }, 'export {};');
   await assert.rejects(
     verifyPair(host, previous, version, true),
     /differ from the released CLI/,
@@ -100,7 +100,7 @@ it('ships the complete offline starter inventory and rejects missing resources',
     const dist = path.join(dir, 'dist');
     await mkdir(dist);
     await writeFile(path.join(dist, 'cli.js'), 'export {};');
-    const buildId = await buildManifest(dir, '0.0.0', { major: 3, minor: 0 });
+    const buildId = await buildManifest(dir, '0.0.0', { major: 4, minor: 0 });
     assert.equal(await verifyHostResources(dir), buildId);
 
     const hostManifest = path.join(dist, 'host.json');
@@ -169,7 +169,7 @@ it('boots the verified host outside the repository and rejects incompatible or i
       SystemRoot: process.env.SystemRoot,
       PATH: '',
     };
-    assert.deepEqual(protocol, { major: 3, minor: 0 });
+    assert.deepEqual(protocol, { major: 4, minor: 0 });
     checkAppServer(process.execPath, [cli], { cwd: dir, env, buildId });
     const contract = path.join(dir, 'openapi.json');
     await writeFile(

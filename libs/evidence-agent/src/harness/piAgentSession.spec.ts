@@ -6,11 +6,7 @@ import path from 'node:path';
 import { buffer } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import {
-  client,
-  type SessionUpdate,
-  type NewSessionRequest,
-} from '@agentclientprotocol/sdk';
+import type { AgentStreamEvent } from '../client/streamEvents.js';
 import {
   createFauxCore,
   fauxAssistantMessage,
@@ -25,14 +21,22 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { createHarnessTelemetry } from '../telemetry/otelHarnessTracer.js';
+import {
+  createHarnessTelemetry,
+  type TurnTrace,
+} from '../telemetry/otelHarnessTracer.js';
 import { expect, it, vi } from 'vitest';
 import { createIsolatedPiModelRuntime } from '../completion/modelOptions.js';
 import {
   composeEvidenceSystemPrompt,
   WHAT_IF_PROMPT,
 } from '../prompts/index.js';
-import { createPiAcpHarnessAgent } from './piAcpHarnessAgent.js';
+import {
+  createPiAgentSession,
+  createPiEvaluationSession,
+  type PiAgentSessionOptions,
+  type PiSessionUsage,
+} from './piAgentSession.js';
 import { connectMcpTools, MCP_WRITE_APPROVAL_MS } from './mcpToPiTools.js';
 
 type ExportedSpan = {
@@ -47,7 +51,7 @@ type ExportedSpan = {
 };
 
 it('exports Langfuse observations for MCP, cancellation and a disconnected model stream', async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'evidence-acp-'));
+  const directory = await mkdtemp(path.join(tmpdir(), 'evidence-pi-'));
   const log = path.join(directory, 'calls');
   const requested = vi.fn();
   let readyToCancel = () => undefined as void;
@@ -173,9 +177,6 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
       },
     }),
   );
-  const modelRuntime = await createIsolatedPiModelRuntime(directory, {
-    fixture: 'fixture-key',
-  });
   const telemetry = await createHarnessTelemetry({
     LANGFUSE_PUBLIC_KEY: 'fixture',
     LANGFUSE_SECRET_KEY: 'fixture',
@@ -183,118 +184,100 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
     LANGFUSE_TRACING_ENVIRONMENT: 'test',
     EVIDENCE_OTEL_CAPTURE_CONTENT: '1',
   });
-  const harness = createPiAcpHarnessAgent({
-    telemetry,
-    sessionDirectory: path.join(directory, 'sessions'),
-    getModelOptions: async () => ({
+  const ablatedPrompt = composeEvidenceSystemPrompt({ omit: ['whatIf'] });
+  const config: PiAgentSessionOptions = {
+    cwd: directory,
+    instructions: [ablatedPrompt],
+    config: {
       agentDir: directory,
-      modelRuntime,
-      model: modelRuntime.getModel('fixture', 'local'),
-    }),
-  });
-  const updates: SessionUpdate[] = [];
-  const connection = client()
-    .onNotification('session/update', ({ params }) => {
-      const { update } = params;
-      if (
-        update.sessionUpdate === 'agent_message_chunk' &&
-        update.content.type === 'text' &&
-        update.content.text === 'Before socket drop.'
+      providerId: 'fixture',
+      modelId: 'local',
+      apiKey: 'fixture-key',
+      sessionDirectory: path.join(directory, 'sessions'),
+    },
+    mcpServers: [
+      {
+        name: 'canvas',
+        command: process.execPath,
+        args: [
+          fileURLToPath(new URL('./fixtures/mcp.mjs', import.meta.url)),
+          log,
+        ],
+        env: [],
+      },
+    ],
+  };
+  const updates: AgentStreamEvent[] = [];
+  const usage: PiSessionUsage[] = [];
+  const trace = vi.fn<(trace: TurnTrace) => void>();
+  let session = createPiEvaluationSession(
+    { ...config, onTurnTrace: trace },
+    {
+      telemetry,
+      onUsage: (value) => usage.push(value),
+    },
+  );
+  session.subscribe((update) => {
+    if (
+      update.type === 'assistant-message' &&
+      update.parts.some(
+        (part) => part.type === 'text' && part.text === 'Before socket drop.',
       )
-        partial.resolve();
-      updates.push(params.update);
-    })
-    .connect(harness.app);
-  const { agent } = connection;
+    )
+      partial.resolve();
+    updates.push(update);
+  });
   try {
-    expect(
-      await agent.request('initialize', { protocolVersion: 1 }),
-    ).toMatchObject({
-      protocolVersion: 1,
-      agentCapabilities: {
-        loadSession: true,
-        mcpCapabilities: { http: false, sse: false },
-        sessionCapabilities: { systemPrompt: { mode: { override: {} } } },
-      },
+    const invalid = createPiAgentSession({
+      ...config,
+      mcpServers: [...config.mcpServers, ...config.mcpServers],
     });
-    const ablatedPrompt = composeEvidenceSystemPrompt({ omit: ['whatIf'] });
-    const config: NewSessionRequest = {
-      cwd: directory,
-      systemPrompt: {
-        mode: 'override',
-        content: [{ type: 'text', text: ablatedPrompt }],
-      },
-      mcpServers: [
-        {
-          name: 'canvas',
-          command: process.execPath,
-          args: [
-            fileURLToPath(new URL('./fixtures/mcp.mjs', import.meta.url)),
-            log,
-          ],
-          env: [],
-        },
-      ],
-    };
-    await expect(
-      agent.request('session/new', {
-        ...config,
-        mcpServers: [...config.mcpServers, ...config.mcpServers],
-      }),
-    ).rejects.toMatchObject({ code: -32602 });
-    await expect(
-      agent.request('session/new', {
-        ...config,
-        systemPrompt: {
-          content: [{ type: 'text', text: 'valid content' }],
-          mode: 'unknown',
-        },
-      }),
-    ).rejects.toMatchObject({ code: -32602 });
-    const { sessionId } = await agent.request('session/new', config);
-    const prompt = (text: string) =>
-      agent.request('session/prompt', {
-        sessionId,
-        prompt: [{ type: 'text', text }],
-      });
-    expect(await prompt('update the canvas')).toMatchObject({
-      stopReason: 'end_turn',
+    try {
+      await expect(invalid.start()).rejects.toThrow('MCP 配置');
+    } finally {
+      await invalid.dispose();
+    }
+    await session.start();
+    const sessionId = session.getSessionId();
+    await session.prompt('update the canvas', {
+      turnId: 'update-turn',
+      userTextOffset: 0,
     });
     expect(await readFile(log, 'utf8')).toBe('committed\n');
-    expect(
-      updates.find((update) => update.sessionUpdate === 'usage_update'),
-    ).toMatchObject({
-      _meta: {
-        'evidence/llmTurns': 2,
-        'evidence/firstInputTokens': 15,
-        'evidence/turnUsage': {
-          llmTurns: 2,
-          inputTokens: 20,
-          outputTokens: 12,
-          cacheReadTokens: 10,
-          cacheWriteTokens: 0,
-          costUsd: expect.closeTo(0.000049, 10),
-        },
+    expect(usage[0]).toMatchObject({ llmTurns: 2, firstInputTokens: 15 });
+    expect(updates).toContainEqual({
+      type: 'turn-usage',
+      usage: {
+        llmTurns: 2,
+        inputTokens: 20,
+        outputTokens: 12,
+        cacheReadTokens: 10,
+        cacheWriteTokens: 0,
+        costUsd: expect.closeTo(0.000049, 10),
       },
     });
     expect(updates).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          sessionUpdate: 'agent_thought_chunk',
-          content: { type: 'text', text: 'Check canvas. ' },
+          type: 'assistant-message',
+          done: true,
+          parts: expect.arrayContaining([
+            { type: 'reasoning', text: 'Check canvas. ' },
+          ]),
         }),
         expect.objectContaining({
-          sessionUpdate: 'agent_message_chunk',
-          content: { type: 'text', text: 'Finished.' },
+          type: 'assistant-message',
+          done: true,
+          parts: expect.arrayContaining([{ type: 'text', text: 'Finished.' }]),
         }),
         expect.objectContaining({
-          sessionUpdate: 'tool_call',
+          type: 'tool-call-started',
           toolCallId: 'call_1',
         }),
         expect.objectContaining({
-          sessionUpdate: 'tool_call_update',
+          type: 'tool-call-completed',
           toolCallId: 'call_1',
-          status: 'completed',
+          isError: false,
         }),
       ]),
     );
@@ -306,18 +289,17 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
         ({ function: { name } }: { function: { name: string } }) => name,
       ),
     ).toEqual(['update_canvas', 'read_canvas']);
-    const pending = prompt('cancel this turn');
+    const pending = session.prompt('cancel this turn');
     await waiting;
-    await agent.notify('session/cancel', { sessionId });
-    await expect(pending).resolves.toMatchObject({ stopReason: 'cancelled' });
-    const disconnected = prompt('disconnect mid-stream');
+    await session.abort();
+    await pending;
+    expect(updates.at(-1)).toEqual({ type: 'agent-settled', aborted: true });
+    const disconnected = session.prompt('disconnect mid-stream');
     await partial.promise;
     dropSocket!();
-    await expect(disconnected).resolves.toMatchObject({
-      stopReason: 'end_turn',
-    });
+    await disconnected;
+    expect(updates.at(-1)).toEqual({ type: 'agent-settled', aborted: false });
     await telemetry.shutdown();
-    expect(JSON.stringify(exported)).not.toContain('evidence/turnUsage');
     const attr = (span: ExportedSpan | undefined, key: string) =>
       span?.attributes.find((entry) => entry.key === key)?.value.stringValue;
     const turns = exported.filter(
@@ -329,6 +311,16 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
       'end_turn',
     ]);
     const [root, cancelled, disconnectedTurn] = turns;
+    expect(trace).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        sessionId,
+        turnId: 'update-turn',
+        parent: expect.objectContaining({
+          traceId: root.traceId,
+          spanId: root.spanId,
+        }),
+      }),
+    );
     expect(attr(root, 'langfuse.observation.type')).toBe('agent');
     expect(attr(root, 'langfuse.observation.input')).toBe('update the canvas');
     expect(attr(root, 'langfuse.observation.output')).toBe('Finished.');
@@ -394,33 +386,42 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
     );
     expect(numberAttribute('evidence.error.received_chunks')).toBe(1);
     expect(JSON.stringify(exported)).not.toContain(ablatedPrompt);
-    await agent.request('session/close', { sessionId });
-    updates.length = 0;
-    await agent.request('session/load', { ...config, sessionId });
-    expect(updates).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          sessionUpdate: 'user_message_chunk',
-          content: { type: 'text', text: 'update the canvas' },
-        }),
-        expect.objectContaining({
-          sessionUpdate: 'agent_message_chunk',
-          content: { type: 'text', text: 'Finished.' },
-        }),
-      ]),
-    );
-    updates.length = 0;
-    omitUsage = true;
-    await expect(
-      prompt('turn without provider counters'),
-    ).resolves.toMatchObject({
-      stopReason: 'end_turn',
+    await session.dispose();
+    const other = await mkdtemp(path.join(directory, 'other-'));
+    const wrongWorkspace = createPiAgentSession({
+      ...config,
+      cwd: other,
+      sessionId,
     });
-    const latest = updates.find(
-      (update) => update.sessionUpdate === 'usage_update',
+    try {
+      await wrongWorkspace.start();
+      expect(wrongWorkspace.getSessionId()).not.toBe(sessionId);
+    } finally {
+      await wrongWorkspace.dispose();
+    }
+    updates.length = 0;
+    session = createPiEvaluationSession(
+      { ...config, resumeLatest: true },
+      {
+        onUsage: (value) => usage.push(value),
+      },
     );
-    expect(latest?._meta?.['evidence/tokens']).toBeDefined();
-    expect(latest?._meta).not.toHaveProperty('evidence/turnUsage');
+    session.subscribe((update) => updates.push(update));
+    await session.start();
+    expect(session.getSessionId()).toBe(sessionId);
+    expect(updates).toEqual([]);
+    omitUsage = true;
+    const previousUsage = usage.at(-1);
+    await session.prompt('turn without provider counters');
+    expect(requested.mock.lastCall?.[0].messages).toContainEqual(
+      expect.objectContaining({
+        role: 'user',
+        content: [{ type: 'text', text: 'update the canvas' }],
+      }),
+    );
+    expect(usage.at(-1)).not.toBe(previousUsage);
+    expect(usage.at(-1)?.firstInputTokens).toBe(0);
+    expect(updates.some((update) => update.type === 'turn-usage')).toBe(false);
     overloaded = true;
     const retry = vi
       .spyOn(SettingsManager.prototype, 'getRetrySettings')
@@ -431,19 +432,79 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
         maxAgentDelayMs: 1,
       });
     try {
-      await expect(prompt('model overloaded')).rejects.toThrow('模型服务过载');
+      await expect(session.prompt('model overloaded')).rejects.toThrow(
+        '模型服务过载',
+      );
     } finally {
       retry.mockRestore();
     }
   } finally {
-    connection.close();
-    await harness.close();
+    await session.dispose();
     await telemetry.shutdown();
     provider.closeAllConnections();
     await new Promise<void>((resolve) => provider.close(() => resolve()));
     await rm(directory, { recursive: true, force: true });
   }
 }, 15_000);
+
+it('cancels a prompt while its MCP tools are still being discovered', async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'evidence-pi-startup-'));
+  const modelRuntime = await createIsolatedPiModelRuntime(directory, {
+    openai: 'fixture-key',
+  });
+  const stream = vi.spyOn(modelRuntime, 'streamSimple');
+  const server = new Server(
+    { name: 'startup-test', version: '1' },
+    { capabilities: { tools: {} } },
+  );
+  const discovery = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    discovery.resolve();
+    await release.promise;
+    return { tools: [] };
+  });
+  const session = createPiEvaluationSession(
+    {
+      cwd: directory,
+      config: {
+        agentDir: directory,
+        sessionDirectory: path.join(directory, 'sessions'),
+        providerId: 'openai',
+        modelId: 'gpt-4o-mini',
+      },
+      mcpServers: [],
+      instructions: [],
+    },
+    {
+      modelRuntime,
+      async localMcp() {
+        const [remote, local] = InMemoryTransport.createLinkedPair();
+        await server.connect(remote);
+        return local;
+      },
+    },
+  );
+  const events: AgentStreamEvent[] = [];
+  session.subscribe((event) => events.push(event));
+  try {
+    const turn = session.prompt('Do not send this prompt.');
+    await discovery.promise;
+    await expect(session.prompt('A concurrent turn')).rejects.toThrow(
+      '尚未结束',
+    );
+    await session.abort();
+    await turn;
+    expect(events).toEqual([{ type: 'agent-settled', aborted: true }]);
+    expect(session.getSessionId()).toBeUndefined();
+    expect(stream).not.toHaveBeenCalled();
+  } finally {
+    release.resolve();
+    await session.dispose();
+    await server.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
 
 it('keeps a write tool open throughout approval and cancels it if the bridge never replies', async () => {
   const server = new Server(
@@ -494,7 +555,7 @@ it('keeps a write tool open throughout approval and cancels it if the bridge nev
 });
 
 it('stops repeated MCP validation errors on the third attempt and resets the guard next turn', async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'evidence-acp-guard-'));
+  const directory = await mkdtemp(path.join(tmpdir(), 'evidence-pi-guard-'));
   const modelRuntime = await createIsolatedPiModelRuntime(directory, {
     openai: 'fixture-key',
   });
@@ -580,26 +641,32 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
   );
   mcp.setRequestHandler(CallToolRequestSchema, onCall);
 
-  const harness = createPiAcpHarnessAgent({
-    sessionDirectory: path.join(directory, 'sessions'),
-    getModelOptions: async () => ({
-      agentDir: directory,
-      modelRuntime,
-      model: modelRuntime.getModel('openai', 'gpt-4o-mini'),
-    }),
-    localMcp: async () => {
-      const [serverTransport, clientTransport] =
-        InMemoryTransport.createLinkedPair();
-      await mcp.connect(serverTransport);
-      return clientTransport;
+  const updates: AgentStreamEvent[] = [];
+  const usage: PiSessionUsage[] = [];
+  const session = createPiEvaluationSession(
+    {
+      cwd: directory,
+      config: {
+        agentDir: directory,
+        providerId: 'openai',
+        modelId: 'gpt-4o-mini',
+        sessionDirectory: path.join(directory, 'sessions'),
+      },
+      mcpServers: [],
+      instructions: [],
     },
-  });
-  const updates: SessionUpdate[] = [];
-  const connection = client()
-    .onNotification('session/update', ({ params }) => {
-      updates.push(params.update);
-    })
-    .connect(harness.app);
+    {
+      modelRuntime,
+      onUsage: (value) => usage.push(value),
+      localMcp: async () => {
+        const [serverTransport, clientTransport] =
+          InMemoryTransport.createLinkedPair();
+        await mcp.connect(serverTransport);
+        return clientTransport;
+      },
+    },
+  );
+  session.subscribe((update) => updates.push(update));
   const callFocus = (index: number) =>
     fauxToolCall(
       readFocus,
@@ -613,16 +680,7 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
       { id: `rebind_${index}` },
     );
   try {
-    await connection.agent.request('initialize', { protocolVersion: 1 });
-    const { sessionId } = await connection.agent.request('session/new', {
-      cwd: directory,
-      mcpServers: [],
-    });
-    const prompt = () =>
-      connection.agent.request('session/prompt', {
-        sessionId,
-        prompt: [{ type: 'text', text: 'Review the canvas.' }],
-      });
+    const prompt = () => session.prompt('Review the canvas.');
     faux.setResponses([
       fauxAssistantMessage([callRebind(1), callRebind(2), callRebind(3)]),
       fauxAssistantMessage([callFocus(1), callFocus(2), callFocus(3)]),
@@ -631,7 +689,7 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
       ),
       fauxAssistantMessage('Done.'),
     ]);
-    await expect(prompt()).resolves.toMatchObject({ stopReason: 'end_turn' });
+    await prompt();
     expect(onCall.mock.calls.map(([request]) => request.params.name)).toEqual([
       rebind,
       rebind,
@@ -643,12 +701,10 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
         (
           update,
         ): update is Extract<
-          SessionUpdate,
-          { sessionUpdate: 'tool_call_update' }
-        > =>
-          update.sessionUpdate === 'tool_call_update' &&
-          update.toolCallId === id,
-      )?.rawOutput;
+          AgentStreamEvent,
+          { type: 'tool-call-completed' }
+        > => update.type === 'tool-call-completed' && update.toolCallId === id,
+      )?.output;
     expect(output('rebind_1')).toBe(
       '履约请求与履约确认必须由不同参与方角色负责。',
     );
@@ -663,26 +719,25 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
       fauxAssistantMessage(callRebind(4)),
       fauxAssistantMessage('Done.'),
     ]);
-    await expect(prompt()).resolves.toMatchObject({ stopReason: 'end_turn' });
+    await prompt();
     expect(
       onCall.mock.calls.filter(([request]) => request.params.name === rebind),
     ).toHaveLength(3);
     expect(output('rebind_4')).toBe(
       '履约请求与履约确认必须由不同参与方角色负责。',
     );
-    const [first, second] = updates.filter(
-      (update) => update.sessionUpdate === 'usage_update',
-    );
-    const before = first._meta?.['evidence/tokens'] as Record<string, number>;
-    const after = second._meta?.['evidence/tokens'] as Record<string, number>;
+    const [{ tokens: before }, { tokens: after }] = usage;
     expect(after.cacheWrite).toBeGreaterThan(before.cacheWrite);
-    expect(second._meta?.['evidence/turnUsage']).toEqual({
-      llmTurns: 2,
-      inputTokens: after.input - before.input,
-      outputTokens: after.output - before.output,
-      cacheReadTokens: after.cacheRead - before.cacheRead,
-      cacheWriteTokens: after.cacheWrite - before.cacheWrite,
-      costUsd: null,
+    expect(updates.findLast((update) => update.type === 'turn-usage')).toEqual({
+      type: 'turn-usage',
+      usage: {
+        llmTurns: 2,
+        inputTokens: after.input - before.input,
+        outputTokens: after.output - before.output,
+        cacheReadTokens: after.cacheRead - before.cacheRead,
+        cacheWriteTokens: after.cacheWrite - before.cacheWrite,
+        costUsd: null,
+      },
     });
 
     const beforeDraft = onCall.mock.calls.length;
@@ -693,13 +748,11 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
       fauxAssistantMessage(callRebind(5)),
       fauxAssistantMessage('Done.'),
     ]);
-    await expect(
-      connection.agent.request('session/prompt', {
-        sessionId,
-        prompt: [{ type: 'text', text: 'Review the empty canvas.' }],
-        _meta: { 'evidence/emptyModel': true },
-      }),
-    ).resolves.toMatchObject({ stopReason: 'end_turn' });
+    await session.prompt('Review the empty canvas.', {
+      turnId: 'empty-canvas',
+      userTextOffset: 0,
+      emptyModel: true,
+    });
     expect(
       onCall.mock.calls
         .slice(beforeDraft)
@@ -713,8 +766,7 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
     ]);
     expect(new Set(toolSets[firstDraft + 1])).toEqual(new Set(normalTools));
   } finally {
-    connection.close();
-    await harness.close();
+    await session.dispose();
     await mcp.close();
     await rm(directory, { recursive: true, force: true });
   }

@@ -27,7 +27,6 @@ import {
   matchesCanvasFocus,
   primaryNodeIdOf,
   findEntityByRef,
-  MODEL_OPERATORS,
   type ModelSelection,
   type StoryReviewFocus,
 } from '@evidence/model-session';
@@ -61,9 +60,6 @@ import {
   type GuidedWriteAuthorization,
   type TurnWriteScope,
 } from './turnWriteScope.js';
-
-export const isMcpModelWrite = (name: string) =>
-  Object.hasOwn(MODEL_OPERATORS, name);
 
 function requiresGuidedConfirmation(
   command: McpPatchInput['command'],
@@ -312,7 +308,7 @@ export function createRuntimeMcpSession({
     )
       return {
         result: session.rejected(
-          'ACP 访谈已结束或取消，未提交模型变更。',
+          '访谈已结束或取消，未提交模型变更。',
           'request.cancelled',
         ).result,
         transaction: undefined,

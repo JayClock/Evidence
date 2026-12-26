@@ -1,12 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { z } from 'zod';
 import type { LiveDeliveryInput } from '@evidence/protocol/agent';
 import {
   AgentTurnFocusSchema,
   AI_NOT_CONFIGURED,
-  BUILTIN_AGENT_ID,
 } from '@evidence/protocol/agent';
 import {
   type AgentTurnFocus,
@@ -18,25 +16,21 @@ import {
   type FollowUps,
 } from '@evidence/protocol/agent';
 import {
-  createAcpAgentSession,
+  createPiAgentSession,
   createHarnessTelemetry,
   type FeedbackKind,
   type TurnTrace,
   EVIDENCE_PROMPT_SECTIONS,
   GUIDED_MODELING_INSTRUCTIONS,
-  type AcpAgentSession,
-  type AcpAgentSessionOptions,
-  type AcpMcpServer,
+  type BuiltinPiLaunchConfig,
+  type PiAgentSession,
+  type PiAgentSessionOptions,
   type AgentStreamEvent,
 } from '@evidence/agent';
 import type { WhatIfFocusContext } from '@evidence/fulfillment';
 import type { StoryReviewFocus } from '@evidence/model-session';
 import type { SensorReport } from '@evidence/model-core';
-import {
-  compactCanonicalJson,
-  digestBytes,
-  equalJsonData,
-} from '@evidence/schema';
+import { compactCanonicalJson, equalJsonData } from '@evidence/schema';
 import type { SensorsEngine } from '@evidence/sensors';
 import {
   checkWorkspacePath,
@@ -48,12 +42,11 @@ import {
   MCP_BEARER_TOKEN_ENV,
   createMcpBearerToken,
   EvidenceMcpError,
-  TOOL_NAMES,
   type EvidenceMcpAppRequest,
   type McpBridgeContext,
 } from '@evidence/mcp';
 import { createAgentTurnActor } from './agentTurnMachine.js';
-import { createRuntimeMcpSession, isMcpModelWrite } from './mcpSession.js';
+import { createRuntimeMcpSession } from './mcpSession.js';
 import {
   disputeResult,
   prepareReviewDiscussion,
@@ -63,7 +56,6 @@ import {
 } from './reviewTurn.js';
 import { acceptedQuestions, followUpInstructions } from './followUps.js';
 import { prepareStoryQuestion } from './storyQuestion.js';
-import { createLocalConfig } from './localConfig.js';
 import {
   prepareGuidedWrite,
   resolveTurnWriteAccess,
@@ -71,27 +63,14 @@ import {
   type TurnWriteScope,
 } from './turnWriteScope.js';
 
-import type {
-  AgentSessionState,
-  SetAgentConfigOptionResult,
-} from '@evidence/agent/browser';
+import type { AgentSessionState } from '@evidence/agent/browser';
 const unconfiguredAgentSessionState = (
   rootPath: string,
 ): AgentSessionState => ({
   rootPath,
-  agentId: null,
   phase: 'unconfigured',
-  configOptions: [],
 });
 
-import {
-  AgentLaunchUnavailableError,
-  type AgentLaunchSelection,
-} from './native.js';
-export {
-  AgentLaunchUnavailableError,
-  type AgentLaunchSelection,
-} from './native.js';
 export function workspaceAgentSessionDirectory(rootPath: string) {
   const { root, cache } = openWorkspace(rootPath);
   const directory = path.join(cache, 'sessions');
@@ -113,17 +92,16 @@ export interface AgentRuntimeOptions {
   >[0]['implementationSnapshot'];
   transport: AgentRuntimeTransport;
   sensors?: Pick<SensorsEngine, 'runFullSensors'>;
-  sessionFactory?: (options: AcpAgentSessionOptions) => AcpAgentSession;
+  sessionFactory?: (options: PiAgentSessionOptions) => PiAgentSession;
   sessionDirectory?: string;
   resolveLaunchSpec?: (
     sessionDirectory: string,
-  ) => Promise<AgentLaunchSelection>;
+  ) => Promise<BuiltinPiLaunchConfig>;
   exportFeedback?: (trace: TurnTrace, kind: FeedbackKind) => Promise<void>;
   approve?: Parameters<typeof createRuntimeMcpSession>[0]['approve'];
   writePolicy?: Parameters<typeof createRuntimeMcpSession>[0]['writePolicy'];
   mcpLaunch?: { command: string; args: string[] };
   mcpEndpoint?: string | (() => string | undefined);
-  version?: string;
 }
 
 type TurnAccess = 'read-only' | 'scoped-write' | 'write';
@@ -138,12 +116,8 @@ type PromptResult =
   | undefined;
 
 type ActiveSession = {
-  client: AcpAgentSession;
-  agentId: string;
+  client: PiAgentSession;
   token: string;
-  resumeKey: string;
-  sentModelingFallback: boolean;
-  supportsMcpPassthrough: boolean;
   access?: TurnAccess;
   close: (cancel?: boolean) => Promise<void>;
 };
@@ -172,12 +146,7 @@ type Turn = {
   lastWriteAt?: number;
 };
 
-const evidenceTools = new Set<string>(Object.values(TOOL_NAMES));
-const sessionIdSchema = z.string().min(1).max(4096).nullable();
 const notConfiguredMessage = `${AI_NOT_CONFIGURED}: 请配置 AI 对话引擎。`;
-const disconnectedMessage = 'ACP 会话连接已断开。';
-const activeTurnMessage = '当前对话尚未结束，请结束后再切换模型或配置。';
-const configuringMessage = '正在切换 ACP 会话配置。';
 const cancelledMessage = '访谈已取消。';
 
 export class AgentTurnCancelledError extends Error {
@@ -187,24 +156,19 @@ export class AgentTurnCancelledError extends Error {
   }
 }
 
-// MCP supplies the modeling rules to ACP agents without a custom system prompt.
-const modelingFallback =
-  '用现有材料起草可审阅的主线故事，按需串联旅程，每步补齐模拟演练数据与中文旁白。用简洁的中文说明业务结果。首稿可概括主线和关键条件，修订只说本轮改动及影响。说明重要缺口或未核实的结果，只有需要业务方决定时才问具体选择。按用户要求报告保存、检查或交付状态，无需例行面板邀请或通用追问。';
-
-/** One ACP conversation and one live model mirror per editor. */
+/** One Pi conversation and one live model mirror per editor. */
 export const createAgentRuntime = ({
   rootPath,
   implementationSnapshot,
   transport,
   sensors,
-  sessionFactory = createAcpAgentSession,
+  sessionFactory = createPiAgentSession,
   sessionDirectory,
   resolveLaunchSpec,
   approve,
   writePolicy,
   mcpLaunch,
   mcpEndpoint,
-  version,
   exportFeedback = async (trace, kind) => {
     const telemetry = await createHarnessTelemetry();
     try {
@@ -215,8 +179,7 @@ export const createAgentRuntime = ({
   },
 }: AgentRuntimeOptions) => {
   const resolvedRoot = path.resolve(rootPath);
-  const sessionIds = new Map<string, string>();
-  const preferredOptions = new Map<string, Map<string, string | boolean>>();
+  let sessionId: string | undefined;
   const traces = new Map<
     string,
     { trace: TurnTrace; writtenAt?: number; sent: Set<FeedbackKind> }
@@ -237,9 +200,8 @@ export const createAgentRuntime = ({
   let generation = 0;
   let session: ActiveSession | undefined;
   let opening: Opening | undefined;
-  // A new client may resume the same on-disk ACP conversation.
+  // Never open the same Pi transcript while its previous writer is closing.
   let releasing: Promise<void> | undefined;
-  let configuring: ActiveSession | undefined;
   const turns = createAgentTurnActor<Turn, PromptResult>();
   const activeTurn = () => turns.getSnapshot().context.job?.turn ?? null;
   const initialState = unconfiguredAgentSessionState(resolvedRoot);
@@ -303,77 +265,34 @@ export const createAgentRuntime = ({
     const directory =
       sessionDirectory ??
       path.join(workspacePaths(resolvedRoot).cache, 'sessions');
-    const selection = await resolveLaunchSpec?.(directory);
+    const config = await resolveLaunchSpec?.(directory);
     checkGeneration(current);
-    if (!selection) throw new Error(notConfiguredMessage);
-    const { agentId, launch, supportsMcpPassthrough } = selection;
-    publishState({ ...sessionState, agentId });
+    if (!config) throw new Error(notConfiguredMessage);
+    const endpoint =
+      typeof mcpEndpoint === 'function' ? mcpEndpoint() : mcpEndpoint;
+    if (!mcpLaunch || !endpoint) throw new Error('MCP 工具入口不可用。');
     const token = createMcpBearerToken();
-    const mcpServers: AcpMcpServer[] = [];
-    if (supportsMcpPassthrough) {
-      const endpoint =
-        typeof mcpEndpoint === 'function' ? mcpEndpoint() : mcpEndpoint;
-      const launcher = mcpLaunch;
-      if (!launcher || !endpoint) throw new Error('桌面 MCP 工具入口不可用。');
-      mcpServers.push({
-        name: 'evidence-mcp',
-        ...launcher,
-        env: [
-          { name: 'ELECTRON_RUN_AS_NODE', value: '1' },
-          { name: MCP_HTTP_URL_ENV, value: endpoint },
-          { name: MCP_BEARER_TOKEN_ENV, value: token },
-        ],
-      });
-    }
-    const resumeKey =
-      agentId === BUILTIN_AGENT_ID
-        ? agentId
-        : digestBytes(
-            compactCanonicalJson([agentId, launch.command, launch.args ?? []]),
-          );
-    const resumeFile =
-      sessionDirectory && path.join(sessionDirectory, `acp-${resumeKey}.json`);
-    let previous = sessionIds.get(resumeKey) ?? null;
-    if (previous === null && resumeFile) {
-      try {
-        previous = createLocalConfig(resumeFile, sessionIdSchema, null).read();
-      } catch {
-        // A stale resume marker should not prevent a new session.
-      }
-    }
-    checkGeneration(current);
     const client = sessionFactory({
       cwd: resolvedRoot,
-      launch,
-      mcpServers,
-      version,
-      sessionId: previous ?? undefined,
+      config,
+      sessionId,
+      resumeLatest: sessionDirectory !== undefined,
       instructions: Object.values(EVIDENCE_PROMPT_SECTIONS),
-      preferSystemPromptOverride: agentId === BUILTIN_AGENT_ID,
-      canUseTool:
-        supportsMcpPassthrough && agentId !== BUILTIN_AGENT_ID
-          ? (toolName) => {
-              const turn = activeTurn();
-              const name = toolName.replace(
-                /^(?:mcp__evidence-mcp__|evidence-mcp\/)/,
-                '',
-              );
-              return (
-                turn?.running === true &&
-                turn.sessionToken === token &&
-                !turn.controller.signal.aborted &&
-                evidenceTools.has(name) &&
-                (!isMcpModelWrite(name) ||
-                  (!turn.readOnly &&
-                    (!turn.rehearsalSteps || name === 'upsert_stories')))
-              );
-            }
-          : undefined,
+      mcpServers: [
+        {
+          name: 'evidence-mcp',
+          ...mcpLaunch,
+          env: [
+            { name: 'ELECTRON_RUN_AS_NODE', value: '1' },
+            { name: MCP_HTTP_URL_ENV, value: endpoint },
+            { name: MCP_BEARER_TOKEN_ENV, value: token },
+          ],
+        },
+      ],
       onTurnTrace: (trace) => {
         const turn = activeTurn();
         if (
           !isCurrent(current) ||
-          agentId !== BUILTIN_AGENT_ID ||
           !turn ||
           turn.controller.signal.aborted ||
           turn.sessionToken !== token ||
@@ -388,40 +307,13 @@ export const createAgentRuntime = ({
         if (traces.size > 100)
           traces.delete(traces.keys().next().value as string);
       },
-      onClose: () => {
-        if (
-          !isCurrent(current) ||
-          (session?.token !== token && opening?.candidate?.token !== token)
-        )
-          return;
-        turns.send({
-          type: 'DISCONNECT',
-          error: new Error(disconnectedMessage),
-        });
-        void retireSession().catch(() => undefined);
-        publishState({
-          ...initialState,
-          agentId,
-          phase: 'error',
-          error: disconnectedMessage,
-        });
-      },
-    });
-    const unsubscribeConfig = client.subscribeConfigOptions((configOptions) => {
-      if (isCurrent(current) && session?.token === token)
-        publishState({ ...sessionState, configOptions });
     });
     let release: Promise<void> | undefined;
     const created: ActiveSession = {
       client,
-      agentId,
       token,
-      resumeKey,
-      sentModelingFallback: false,
-      supportsMcpPassthrough,
       close: (cancel) =>
         (release ??= (async () => {
-          unsubscribeConfig();
           try {
             if (cancel) {
               const stopTimer = new AbortController();
@@ -446,37 +338,9 @@ export const createAgentRuntime = ({
     try {
       await client.start();
       checkGeneration(current);
-      const id = client.getSessionId();
-      if (id && sessionIds.get(resumeKey) !== id) {
-        sessionIds.set(resumeKey, id);
-        if (resumeFile) {
-          try {
-            createLocalConfig(resumeFile, sessionIdSchema, null).save(id);
-          } catch {
-            // Resumption is best effort.
-          }
-        }
-      }
-      for (const [configId, value] of preferredOptions.get(resumeKey) ?? []) {
-        checkGeneration(current);
-        const option = client
-          .getConfigOptions()
-          .find(({ id }) => id === configId);
-        if (
-          option &&
-          option.currentValue !== value &&
-          typeof option.currentValue === typeof value
-        )
-          await client.setConfigOption(configId, value).catch(() => undefined);
-      }
-      checkGeneration(current);
+      sessionId = client.getSessionId();
       session = created;
-      return publishState({
-        ...initialState,
-        agentId,
-        phase: 'ready',
-        configOptions: client.getConfigOptions(),
-      });
+      return publishState({ ...initialState, phase: 'ready' });
     } catch (error) {
       const stopped = created.close();
       if (isCurrent(current)) releasing = stopped;
@@ -488,7 +352,7 @@ export const createAgentRuntime = ({
   const warm = ({ force = false } = {}): Promise<AgentSessionState> => {
     if (disposed) return Promise.resolve(sessionState);
     if (opening) return opening.promise;
-    if (session && (!force || activeTurn() || configuring))
+    if (session && (!force || activeTurn()))
       return Promise.resolve(sessionState);
     if (session) void retireSession().catch(() => undefined);
     const current = generation;
@@ -503,15 +367,11 @@ export const createAgentRuntime = ({
         .catch((error: unknown) => {
           if (!isCurrent(current)) return sessionState;
           const message =
-            error instanceof Error ? error.message : '无法启动 ACP 会话。';
+            error instanceof Error ? error.message : '无法启动 Pi 会话。';
           if (message.startsWith(AI_NOT_CONFIGURED))
             return publishState(initialState);
           return publishState({
             ...initialState,
-            agentId:
-              error instanceof AgentLaunchUnavailableError
-                ? error.agentId
-                : sessionState.agentId,
             phase: 'error',
             error: message,
           });
@@ -529,7 +389,7 @@ export const createAgentRuntime = ({
     ++generation;
     const pending = opening;
     const previous = session ?? pending?.candidate;
-    session = opening = configuring = undefined;
+    session = opening = undefined;
     pending?.interrupt();
     if (previous) releasing = previous.close(cancel);
     return releasing ?? Promise.resolve();
@@ -556,8 +416,7 @@ export const createAgentRuntime = ({
   };
 
   const ensureReady = async (access: TurnAccess, signal: AbortSignal) => {
-    // ACP streams and MCP credentials belong to the session. Rotate them
-    // before changing tool permissions or entering a different scoped write.
+    // Rotate session-bound MCP credentials before changing write authority.
     if (
       session?.access &&
       (session.access !== access || access === 'scoped-write')
@@ -595,47 +454,6 @@ export const createAgentRuntime = ({
     ownsToken,
     getSessionState: () => sessionState,
     warm,
-    async setConfigOption(
-      configId: string,
-      value: string | boolean,
-    ): Promise<SetAgentConfigOptionResult> {
-      const fail = (error: string) => ({
-        success: false as const,
-        error,
-        state: sessionState,
-      });
-      if (disposed) return fail('当前项目已关闭。');
-      if (activeTurn()) return fail(activeTurnMessage);
-      const current = generation;
-      if (!session) await warm();
-      if (!isCurrent(current)) return fail('ACP 会话已更换。');
-      if (activeTurn()) return fail(activeTurnMessage);
-      if (configuring) return fail(configuringMessage);
-      if (!session) return fail(sessionState.error ?? notConfiguredMessage);
-      if (session.agentId === BUILTIN_AGENT_ID)
-        return fail('请在 AI 配置中切换内置模型。');
-      const target = session;
-      configuring = target;
-      try {
-        await target.client.setConfigOption(configId, value);
-        if (session !== target)
-          return fail(sessionState.error ?? 'ACP 会话已更换。');
-        const preferences = preferredOptions.get(target.resumeKey) ?? new Map();
-        preferences.set(configId, value);
-        preferredOptions.set(target.resumeKey, preferences);
-        // A notification may have superseded the RPC response before this continuation.
-        const configOptions = target.client.getConfigOptions();
-        if (sessionState.configOptions !== configOptions)
-          publishState({ ...sessionState, configOptions });
-        return { success: true, state: sessionState };
-      } catch (error) {
-        return fail(
-          error instanceof Error ? error.message : '无法切换 ACP 会话配置。',
-        );
-      } finally {
-        if (configuring === target) configuring = undefined;
-      }
-    },
     async prompt(
       text: string,
       focus?: AgentTurnFocus,
@@ -647,7 +465,6 @@ export const createAgentRuntime = ({
     ): Promise<PromptResult> {
       if (disposed) throw new Error('当前项目已关闭。');
       if (activeTurn()) throw new Error('本轮访谈尚未结束。');
-      if (configuring) throw new Error(configuringMessage);
       focus = focus && AgentTurnFocusSchema.parse(focus);
       const canvasFocus = focus?.kind === 'canvas' ? focus : undefined;
       const review = canvasFocus?.reviewRequest;
@@ -827,14 +644,6 @@ export const createAgentRuntime = ({
       const prepare = async (signal: AbortSignal) => {
         const active = await ensureReady(access, signal);
         signal.throwIfAborted();
-        if ((preparedDiscussion || review) && !active.supportsMcpPassthrough)
-          throw new Error(
-            '当前 Agent 不支持受控审阅，请使用支持 Evidence MCP 的对话引擎。',
-          );
-        if (turn.writeScope && !active.supportsMcpPassthrough)
-          throw new Error(
-            '当前 Agent 不支持受控写入，请使用支持 Evidence MCP 的对话引擎。',
-          );
         const prefix =
           !focus || selection.kind === 'none'
             ? ''
@@ -887,15 +696,9 @@ export const createAgentRuntime = ({
                 : '';
         const instructions =
           '在 Evidence 画布中问询和建模。通过 evidence-mcp 读取当前选区和领域模型，所有模型修改均使用 evidence-mcp 工具。禁止直接写入 .evidence/model。';
-        const needsModelingFallback =
-          active.agentId !== BUILTIN_AGENT_ID &&
-          !active.client.hasSystemPrompt() &&
-          !active.sentModelingFallback &&
-          !turn.readOnly;
         const preamble = `${prefix}${[
           inquiry,
           instructions,
-          needsModelingFallback ? modelingFallback : '',
           reviewInstructions,
           guided ? GUIDED_MODELING_INSTRUCTIONS[guided] : '',
           guidedWrite && turn.readOnly
@@ -915,7 +718,6 @@ export const createAgentRuntime = ({
             throw new Error(
               '审阅结果与已确认的规则和事实不一致，已保留原业务版本。',
             );
-          if (needsModelingFallback) active.sentModelingFallback = true;
           if (
             review &&
             !turn.review?.applied &&
@@ -986,11 +788,6 @@ export const createAgentRuntime = ({
           subscribe: (receive: (event: AgentStreamEvent) => void) =>
             active.client.subscribe((event) => {
               if (session !== active) return;
-              if (
-                event.type === 'turn-usage' &&
-                active.agentId !== BUILTIN_AGENT_ID
-              )
-                return;
               receive(event);
             }),
           run: () => {
@@ -1000,14 +797,12 @@ export const createAgentRuntime = ({
               preparedDiscussion
                 ? preamble
                 : preamble + (guidedIntent?.prompt ?? text),
-              active.agentId === BUILTIN_AGENT_ID
-                ? {
-                    turnId,
-                    ...(turn.retry && { retry: turn.retry }),
-                    userTextOffset: preamble.length,
-                    emptyModel: emptyModel && !turn.readOnly,
-                  }
-                : undefined,
+              {
+                turnId,
+                ...(turn.retry && { retry: turn.retry }),
+                userTextOffset: preamble.length,
+                emptyModel: emptyModel && !turn.readOnly,
+              },
             );
           },
           finish,

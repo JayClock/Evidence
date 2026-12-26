@@ -24,7 +24,7 @@ export {
   type SaveBusinessCounterexample,
 } from './storyCounterexamples.js';
 
-export const VERSION = { major: 3, minor: 0 } as const;
+export const VERSION = { major: 4, minor: 0 } as const;
 export const MAX_FRAME_BYTES = 4 * 1024 * 1024;
 export const MAX_HEADER_BYTES = 1024;
 export const HANDSHAKE_TIMEOUT_MS = 5000;
@@ -112,11 +112,6 @@ export const parameters = {
   'agent.state': z.strictObject(session),
   'agent.warm': z.strictObject(session),
   'agent.reset': z.strictObject(session),
-  'agent.configure': z.strictObject({
-    ...session,
-    configId: id,
-    value: z.union([id, z.boolean()]),
-  }),
   'agent.selection': z.strictObject({
     ...session,
     selection: CanvasSelectionSchema,

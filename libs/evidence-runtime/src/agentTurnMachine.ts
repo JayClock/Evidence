@@ -34,8 +34,7 @@ type TurnEvent<Turn, Result> =
       job: TurnJob<Turn, Result>;
       event: ProviderSettlement;
     }
-  | { type: 'CANCEL' }
-  | { type: 'DISCONNECT'; error: Error };
+  | { type: 'CANCEL' };
 
 type TurnContext<Turn, Result> = {
   job?: TurnJob<Turn, Result>;
@@ -92,12 +91,6 @@ export function createAgentTurnActor<Turn, Result>() {
           CANCEL: {
             target: 'settling',
             actions: assign({ outcome: { type: 'cancelled' } }),
-          },
-          DISCONNECT: {
-            target: 'settling',
-            actions: assign({
-              outcome: ({ event }) => ({ type: 'failed', error: event.error }),
-            }),
           },
         },
         states: {

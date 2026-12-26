@@ -19,11 +19,11 @@ function frames(stdout) {
 }
 
 export function checkAppServer(executable, args, { cwd, env, buildId }) {
-  const version = { major: 3, minor: 0 };
+  const version = { major: 4, minor: 0 };
   const request = (id, method, params) =>
     JSON.stringify({ jsonrpc: '2.0', id, method, params });
   const initialize = request('采购', 'initialize', { version, buildId });
-  const old = request('old', 'initialize', { version: { major: 2, minor: 0 } });
+  const old = request('old', 'initialize', { version: { major: 3, minor: 0 } });
   const wrongBuild = request('wrong-build', 'initialize', {
     version,
     buildId: 'mismatched-smoke-build',

@@ -102,18 +102,6 @@ export function createAgentHandlers(options: {
       call.session.agent = undefined;
       return call.view({});
     },
-    'agent.configure': async (call, { params }) => {
-      if (call.snapshot.readOnly) throw Error('READ_ONLY');
-      if (call.session.turn)
-        return call.view({
-          success: false,
-          error: '当前对话尚未结束，请结束后再切换模型或配置。',
-          state: getAgent(call.session).state(),
-        });
-      return call.view(
-        await getAgent(call.session).configure(params.configId, params.value),
-      );
-    },
     'agent.selection': (call, { params }) => {
       const selection = params.selection as ModelSelection;
       call.session.mcp().setCanvasSelection(selection);
