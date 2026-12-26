@@ -6402,18 +6402,6 @@
                       }
                     },
                     {
-                      "id": "studio542",
-                      "type": "ref",
-                      "ref": "ui:Nav",
-                      "name": "本地 CLI 助手",
-                      "width": "fill_container",
-                      "descendants": {
-                        "ui:NavLabel": {
-                          "content": "本地 CLI 助手"
-                        }
-                      }
-                    },
-                    {
                       "id": "studio543",
                       "type": "ref",
                       "ref": "ui:Nav",
@@ -7099,18 +7087,6 @@
                       }
                     },
                     {
-                      "id": "studio772",
-                      "type": "ref",
-                      "ref": "ui:Nav",
-                      "name": "本地 CLI 助手",
-                      "width": "fill_container",
-                      "descendants": {
-                        "ui:NavLabel": {
-                          "content": "本地 CLI 助手"
-                        }
-                      }
-                    },
-                    {
                       "id": "studio773",
                       "type": "ref",
                       "ref": "ui:Nav",
@@ -7591,7 +7567,7 @@
           "id": "I3Nm0w",
           "x": 2560,
           "y": 2040,
-          "name": "03c · 统一设置 · AI 模型服务 (AI Model)",
+          "name": "03c · AI 模型服务 · API Key",
           "width": 1024,
           "height": 680,
           "fill": "$ui:background",
@@ -7630,18 +7606,6 @@
                       "descendants": {
                         "ui:NavActiveLabel": {
                           "content": "AI 模型服务"
-                        }
-                      }
-                    },
-                    {
-                      "id": "studio599",
-                      "type": "ref",
-                      "ref": "ui:Nav",
-                      "name": "本地 CLI 助手",
-                      "width": "fill_container",
-                      "descendants": {
-                        "ui:NavLabel": {
-                          "content": "本地 CLI 助手"
                         }
                       }
                     },
@@ -7699,7 +7663,7 @@
                           "fontSize": "$ui:text-control",
                           "fontWeight": "normal",
                           "lineHeight": 1.45,
-                          "content": "密钥按提供商单独保存。"
+                          "content": "密钥按提供商单独保存。切换认证方式前请确认计费来源。"
                         }
                       ]
                     },
@@ -7709,6 +7673,7 @@
                       "ref": "ui:Card",
                       "name": "模型提供商",
                       "width": "fill_container",
+                      "height": "fit_content",
                       "descendants": {
                         "ui:CardBody": {
                           "children": [
@@ -7753,6 +7718,63 @@
                                       "content": "OpenAI"
                                     }
                                   }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "EEQA4",
+                              "name": "认证方式",
+                              "width": 674,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "IRriR",
+                                  "name": "认证方式标签",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "认证方式"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "UQv9x",
+                                  "name": "凭据来源",
+                                  "width": 230,
+                                  "fill": "$ui:muted",
+                                  "cornerRadius": 6,
+                                  "gap": 3,
+                                  "padding": 3,
+                                  "children": [
+                                    {
+                                      "id": "uGZEd",
+                                      "type": "ref",
+                                      "ref": "ui:TabActive",
+                                      "name": "API Key",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "ui:TabActiveLabel": {
+                                          "content": "API Key"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "z1sNWw",
+                                      "type": "ref",
+                                      "ref": "ui:Tab",
+                                      "name": "订阅登录",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "ui:TabLabel": {
+                                          "content": "订阅登录"
+                                        }
+                                      }
+                                    }
+                                  ]
                                 }
                               ]
                             },
@@ -7943,7 +7965,7 @@
                       "fontSize": "$ui:text-control",
                       "fontWeight": "normal",
                       "lineHeight": 1.45,
-                      "content": "系统密钥环不可用时，密钥仅在本次运行中生效。",
+                      "content": "系统密钥环不可用时，凭据仅在本次运行中生效。",
                       "textGrowth": "fixed-width"
                     }
                   ]
@@ -7983,431 +8005,6 @@
                       "name": "保存并应用 · 未更改",
                       "descendants": {
                         "ui:ButtonDisabledLabel": {
-                          "content": "保存并应用"
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        {
-          "type": "frame",
-          "id": "f1hGyz",
-          "x": 3840,
-          "y": 2040,
-          "name": "03d · 统一设置 · 本地 CLI 助手 (Local CLI)",
-          "width": 1200,
-          "height": 820,
-          "fill": "$ui:background",
-          "layout": "vertical",
-          "padding": 16,
-          "justifyContent": "center",
-          "alignItems": "center",
-          "clip": true,
-          "children": [
-            {
-              "id": "studio843",
-              "type": "ref",
-              "ref": "ui:Settings",
-              "name": "设置 / 本地 CLI 助手",
-              "descendants": {
-                "ui:SettingsNav": {
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "studio809",
-                      "name": "项目与交付 · 当前工作区",
-                      "fill": "$ui:muted-foreground",
-                      "fontFamily": "Inter",
-                      "fontSize": 11,
-                      "fontWeight": "600",
-                      "lineHeight": 1.45,
-                      "content": "项目与交付 · 当前工作区"
-                    },
-                    {
-                      "id": "studio810",
-                      "type": "ref",
-                      "ref": "ui:Nav",
-                      "name": "交付与契约",
-                      "width": "fill_container",
-                      "descendants": {
-                        "ui:NavLabel": {
-                          "content": "交付与契约"
-                        }
-                      }
-                    },
-                    {
-                      "id": "studio811",
-                      "type": "ref",
-                      "ref": "ui:Nav",
-                      "name": "验收与门禁",
-                      "width": "fill_container",
-                      "descendants": {
-                        "ui:NavLabel": {
-                          "content": "验收与门禁"
-                        }
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "id": "studio812",
-                      "name": "本机与应用 · 仅本机生效",
-                      "fill": "$ui:muted-foreground",
-                      "fontFamily": "Inter",
-                      "fontSize": 11,
-                      "fontWeight": "600",
-                      "lineHeight": 1.45,
-                      "content": "本机与应用 · 仅本机生效"
-                    },
-                    {
-                      "id": "studio813",
-                      "type": "ref",
-                      "ref": "ui:Nav",
-                      "name": "AI 模型服务",
-                      "width": "fill_container",
-                      "descendants": {
-                        "ui:NavLabel": {
-                          "content": "AI 模型服务"
-                        }
-                      }
-                    },
-                    {
-                      "id": "studio814",
-                      "type": "ref",
-                      "ref": "ui:NavActive",
-                      "name": "本地 CLI 助手",
-                      "width": "fill_container",
-                      "descendants": {
-                        "ui:NavActiveLabel": {
-                          "content": "本地 CLI 助手"
-                        }
-                      }
-                    },
-                    {
-                      "id": "studio815",
-                      "type": "ref",
-                      "ref": "ui:Nav",
-                      "name": "工作台与通用",
-                      "width": "fill_container",
-                      "descendants": {
-                        "ui:NavLabel": {
-                          "content": "工作台与通用"
-                        }
-                      }
-                    }
-                  ]
-                },
-                "ui:SettingsContent": {
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "studio816",
-                      "name": "本地 CLI 助手",
-                      "fill": "$ui:foreground",
-                      "fontFamily": "Inter",
-                      "fontSize": 16,
-                      "fontWeight": "600",
-                      "lineHeight": 1.45,
-                      "content": "本地 CLI 助手"
-                    },
-                    {
-                      "id": "studio828",
-                      "type": "ref",
-                      "ref": "ui:Card",
-                      "name": "ACP 目录",
-                      "width": "fill_container",
-                      "descendants": {
-                        "ui:CardBody": {
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "studio827",
-                              "name": "ACP 目录",
-                              "fill": "$ui:foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 13,
-                              "fontWeight": "600",
-                              "lineHeight": 1.45,
-                              "content": "ACP 目录"
-                            },
-                            {
-                              "type": "frame",
-                              "id": "studio820",
-                              "name": "搜索与状态",
-                              "width": "fill_container",
-                              "gap": 8,
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "id": "studio817",
-                                  "type": "ref",
-                                  "ref": "ui:Input",
-                                  "name": "搜索名称、ID 或简介…",
-                                  "width": "fill_container",
-                                  "descendants": {
-                                    "ui:InputLabel": {
-                                      "content": "搜索名称、ID 或简介…"
-                                    }
-                                  }
-                                },
-                                {
-                                  "id": "studio818",
-                                  "type": "ref",
-                                  "ref": "ui:Select",
-                                  "name": "全部状态",
-                                  "width": 130,
-                                  "descendants": {
-                                    "ui:SelectLabel": {
-                                      "content": "全部状态"
-                                    }
-                                  }
-                                },
-                                {
-                                  "id": "studio819",
-                                  "type": "ref",
-                                  "ref": "ui:ButtonOutline",
-                                  "name": "刷新",
-                                  "descendants": {
-                                    "ui:ButtonOutlineLabel": {
-                                      "content": "刷新"
-                                    }
-                                  }
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "studio823",
-                              "name": "目录中的助手 · 未安装",
-                              "width": "fill_container",
-                              "gap": 8,
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "studio822",
-                                  "name": "目录中的助手 · 未安装",
-                                  "fill": "$ui:muted-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": "$ui:text-control",
-                                  "fontWeight": "normal",
-                                  "lineHeight": 1.45,
-                                  "content": "目录中的助手 · 未安装"
-                                },
-                                {
-                                  "id": "studio821",
-                                  "type": "ref",
-                                  "ref": "ui:ButtonOutline",
-                                  "name": "安装",
-                                  "descendants": {
-                                    "ui:ButtonOutlineLabel": {
-                                      "content": "安装"
-                                    }
-                                  }
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "studio826",
-                              "name": "已安装的助手",
-                              "width": "fill_container",
-                              "gap": 8,
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "studio825",
-                                  "name": "已安装的助手",
-                                  "fill": "$ui:muted-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": "$ui:text-control",
-                                  "fontWeight": "normal",
-                                  "lineHeight": 1.45,
-                                  "content": "已安装的助手"
-                                },
-                                {
-                                  "id": "studio824",
-                                  "type": "ref",
-                                  "ref": "ui:ButtonOutline",
-                                  "name": "测试连接",
-                                  "descendants": {
-                                    "ui:ButtonOutlineLabel": {
-                                      "content": "测试连接"
-                                    }
-                                  }
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      }
-                    },
-                    {
-                      "id": "studio835",
-                      "type": "ref",
-                      "ref": "ui:Card",
-                      "name": "自定义命令",
-                      "width": "fill_container",
-                      "descendants": {
-                        "ui:CardBody": {
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "studio834",
-                              "name": "自定义命令",
-                              "fill": "$ui:foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 13,
-                              "fontWeight": "600",
-                              "lineHeight": 1.45,
-                              "content": "自定义命令"
-                            },
-                            {
-                              "id": "studio829",
-                              "type": "ref",
-                              "ref": "ui:Input",
-                              "name": "显示名称",
-                              "width": "fill_container",
-                              "descendants": {
-                                "ui:InputLabel": {
-                                  "content": "显示名称"
-                                }
-                              }
-                            },
-                            {
-                              "id": "studio830",
-                              "type": "ref",
-                              "ref": "ui:Input",
-                              "name": "可执行命令或绝对路径",
-                              "width": "fill_container",
-                              "descendants": {
-                                "ui:InputLabel": {
-                                  "content": "可执行命令或绝对路径"
-                                }
-                              }
-                            },
-                            {
-                              "type": "frame",
-                              "id": "studio833",
-                              "name": "接入 Evidence 画布工具",
-                              "width": "fill_container",
-                              "gap": 8,
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "studio832",
-                                  "name": "接入 Evidence 画布工具",
-                                  "fill": "$ui:muted-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": "$ui:text-control",
-                                  "fontWeight": "normal",
-                                  "lineHeight": 1.45,
-                                  "content": "接入 Evidence 画布工具"
-                                },
-                                {
-                                  "id": "studio831",
-                                  "type": "ref",
-                                  "ref": "ui:ButtonOutline",
-                                  "name": "测试连接",
-                                  "descendants": {
-                                    "ui:ButtonOutlineLabel": {
-                                      "content": "测试连接"
-                                    }
-                                  }
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      }
-                    },
-                    {
-                      "type": "frame",
-                      "id": "studio838",
-                      "name": "加载失败",
-                      "gap": 8,
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "id": "studio836",
-                          "type": "ref",
-                          "ref": "ui:AlertDestructive",
-                          "name": "无法读取助手目录",
-                          "descendants": {
-                            "ui:AlertDestructiveLabel": {
-                              "content": "无法读取助手目录"
-                            }
-                          }
-                        },
-                        {
-                          "id": "studio837",
-                          "type": "ref",
-                          "ref": "ui:ButtonRetry",
-                          "name": "重试",
-                          "descendants": {
-                            "ui:ButtonRetryLabel": {
-                              "content": "重试"
-                            }
-                          }
-                        }
-                      ]
-                    }
-                  ]
-                },
-                "ui:SettingsActions": {
-                  "children": [
-                    {
-                      "id": "studio839",
-                      "type": "ref",
-                      "ref": "ui:ButtonOutline",
-                      "name": "预览 config.json",
-                      "descendants": {
-                        "ui:ButtonOutlineLabel": {
-                          "content": "预览 config.json"
-                        }
-                      }
-                    },
-                    {
-                      "id": "studio840",
-                      "type": "ref",
-                      "ref": "ui:ButtonOutline",
-                      "name": "刷新配置",
-                      "descendants": {
-                        "ui:ButtonOutlineLabel": {
-                          "content": "刷新配置"
-                        }
-                      }
-                    }
-                  ]
-                },
-                "ui:SettingsSave": {
-                  "children": [
-                    {
-                      "id": "studio841",
-                      "type": "ref",
-                      "ref": "ui:ButtonOutline",
-                      "name": "取消",
-                      "descendants": {
-                        "ui:ButtonOutlineLabel": {
-                          "content": "取消"
-                        }
-                      }
-                    },
-                    {
-                      "id": "studio842",
-                      "type": "ref",
-                      "ref": "ui:ButtonDefault",
-                      "name": "保存并应用",
-                      "descendants": {
-                        "ui:ButtonDefaultLabel": {
                           "content": "保存并应用"
                         }
                       }
@@ -8496,18 +8093,6 @@
                       "descendants": {
                         "ui:NavLabel": {
                           "content": "AI 模型服务"
-                        }
-                      }
-                    },
-                    {
-                      "id": "studio849",
-                      "type": "ref",
-                      "ref": "ui:Nav",
-                      "name": "本地 CLI 助手",
-                      "width": "fill_container",
-                      "descendants": {
-                        "ui:NavLabel": {
-                          "content": "本地 CLI 助手"
                         }
                       }
                     },
@@ -75214,6 +74799,1665 @@
               "width": 1,
               "height": 844,
               "fill": "$ui:border"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "EiDGj",
+          "x": 3840,
+          "y": 2040,
+          "name": "03d · 订阅登录 · 未连接",
+          "width": 1024,
+          "height": 680,
+          "fill": "$ui:background",
+          "layout": "vertical",
+          "padding": 16,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "clip": true,
+          "children": [
+            {
+              "id": "czmf0",
+              "type": "ref",
+              "ref": "ui:Settings",
+              "name": "设置 / AI 模型服务",
+              "height": 648,
+              "descendants": {
+                "ui:SettingsNav": {
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "V8O4la",
+                      "name": "本机与应用 · 仅本机生效",
+                      "fill": "$ui:muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "600",
+                      "lineHeight": 1.45,
+                      "content": "本机与应用 · 仅本机生效"
+                    },
+                    {
+                      "id": "ukpGN",
+                      "type": "ref",
+                      "ref": "ui:NavActive",
+                      "name": "AI 模型服务",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:NavActiveLabel": {
+                          "content": "AI 模型服务"
+                        }
+                      }
+                    },
+                    {
+                      "id": "u5KYQS",
+                      "type": "ref",
+                      "ref": "ui:Nav",
+                      "name": "工作台与通用",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:NavLabel": {
+                          "content": "工作台与通用"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "ui:SettingsContent": {
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "H8QyJ",
+                      "name": "AI 模型服务",
+                      "fill": "$ui:foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 16,
+                      "fontWeight": "600",
+                      "lineHeight": 1.45,
+                      "content": "AI 模型服务"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "p1amg",
+                      "name": "本机状态",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "id": "fmvEu",
+                          "type": "ref",
+                          "ref": "ui:BadgeOutline",
+                          "name": "未登录",
+                          "descendants": {
+                            "ui:BadgeOutlineLabel": {
+                              "content": "未登录"
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "WEyma",
+                          "name": "当前计费来源",
+                          "fill": "$ui:muted-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": "$ui:text-control",
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "content": "使用订阅额度，不会自动切换到 API Key。"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "iLSl1",
+                      "type": "ref",
+                      "ref": "ui:Card",
+                      "name": "模型提供商",
+                      "width": "fill_container",
+                      "height": "fit_content",
+                      "descendants": {
+                        "ui:CardBody": {
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "C7DWq0",
+                              "name": "模型提供商",
+                              "fill": "$ui:foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "600",
+                              "lineHeight": 1.45,
+                              "content": "模型提供商"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "eFKSa",
+                              "name": "提供商",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "JCLWa",
+                                  "name": "提供商",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "提供商"
+                                },
+                                {
+                                  "id": "t0MEAb",
+                                  "type": "ref",
+                                  "ref": "ui:Select",
+                                  "name": "OpenAI",
+                                  "descendants": {
+                                    "ui:SelectLabel": {
+                                      "content": "OpenAI"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "fmENK",
+                              "name": "认证方式",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "f4T8lZ",
+                                  "name": "认证方式标签",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "认证方式"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "HVzJu",
+                                  "name": "凭据来源",
+                                  "width": 230,
+                                  "fill": "$ui:muted",
+                                  "cornerRadius": 6,
+                                  "gap": 3,
+                                  "padding": 3,
+                                  "children": [
+                                    {
+                                      "id": "YfLvQ",
+                                      "type": "ref",
+                                      "ref": "ui:Tab",
+                                      "name": "API Key",
+                                      "width": 110,
+                                      "descendants": {
+                                        "ui:TabLabel": {
+                                          "content": "API Key"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "sikaT",
+                                      "type": "ref",
+                                      "ref": "ui:TabActive",
+                                      "name": "订阅登录",
+                                      "width": 110,
+                                      "descendants": {
+                                        "ui:TabActiveLabel": {
+                                          "content": "订阅登录"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "WhuIN",
+                              "name": "订阅授权操作",
+                              "width": 674,
+                              "gap": 10,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "TiGaX",
+                                  "name": "授权说明",
+                                  "width": "fill_container",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "在系统浏览器中授权，完成后返回这里。",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "id": "US1vk",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonDefault",
+                                  "name": "使用 ChatGPT 登录",
+                                  "descendants": {
+                                    "ui:ButtonDefaultLabel": {
+                                      "content": "使用 ChatGPT 登录"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "id": "g2Brl",
+                      "type": "ref",
+                      "ref": "ui:Card",
+                      "name": "默认模型",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:CardBody": {
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "n02rAm",
+                              "name": "默认模型",
+                              "fill": "$ui:foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "600",
+                              "lineHeight": 1.45,
+                              "content": "默认模型"
+                            },
+                            {
+                              "id": "fVyr3",
+                              "type": "ref",
+                              "ref": "ui:Input",
+                              "name": "搜索模型名称或 ID…",
+                              "width": "fill_container(674)",
+                              "enabled": false,
+                              "descendants": {
+                                "ui:InputLabel": {
+                                  "content": "搜索模型名称或 ID…"
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "fxZHN",
+                              "name": "授权说明",
+                              "width": 674,
+                              "fill": "$ui:muted-foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.45,
+                              "content": "登录后显示当前订阅可用的模型。",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "K4ltDX",
+                              "x": 12,
+                              "y": 136,
+                              "name": "思考深度",
+                              "enabled": false,
+                              "width": "fill_container(674)",
+                              "gap": 8,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "B6aov",
+                                  "name": "思考深度",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "思考深度"
+                                },
+                                {
+                                  "id": "c84pF",
+                                  "type": "ref",
+                                  "ref": "ui:Select",
+                                  "name": "默认",
+                                  "descendants": {
+                                    "ui:SelectLabel": {
+                                      "content": "默认"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "NIgJX",
+                      "name": "端点与连接",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "id": "q7O2t",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "添加自定义端点",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "添加自定义端点"
+                            }
+                          }
+                        },
+                        {
+                          "id": "IAv46",
+                          "type": "ref",
+                          "ref": "ui:ButtonDisabled",
+                          "name": "测试连接",
+                          "descendants": {
+                            "ui:ButtonDisabledLabel": {
+                              "content": "测试连接"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "Eq74u",
+                      "name": "系统密钥环不可用时，密钥仅在本次运行中生效。",
+                      "width": "fill_container",
+                      "fill": "$ui:muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": "$ui:text-control",
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "content": "系统密钥环不可用时，凭据仅在本次运行中生效。",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                "ui:SettingsActions": {
+                  "children": [
+                    {
+                      "id": "Qs7FZ",
+                      "type": "ref",
+                      "ref": "ui:ButtonOutline",
+                      "name": "刷新配置",
+                      "descendants": {
+                        "ui:ButtonOutlineLabel": {
+                          "content": "刷新配置"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "ui:SettingsSave": {
+                  "children": [
+                    {
+                      "id": "JyNdY",
+                      "type": "ref",
+                      "ref": "ui:ButtonOutline",
+                      "name": "取消",
+                      "descendants": {
+                        "ui:ButtonOutlineLabel": {
+                          "content": "取消"
+                        }
+                      }
+                    },
+                    {
+                      "id": "wDuWa",
+                      "type": "ref",
+                      "ref": "ui:ButtonDisabled",
+                      "name": "保存并应用 · 未更改",
+                      "descendants": {
+                        "ui:ButtonDisabledLabel": {
+                          "content": "保存并应用"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "tNz0L",
+          "x": 6400,
+          "y": 2040,
+          "name": "03f · 订阅登录 · 等待授权",
+          "width": 1024,
+          "height": 680,
+          "fill": "$ui:background",
+          "layout": "vertical",
+          "padding": 16,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "clip": true,
+          "children": [
+            {
+              "id": "kh0nc",
+              "type": "ref",
+              "ref": "ui:Settings",
+              "name": "设置 / AI 模型服务",
+              "height": 648,
+              "descendants": {
+                "ui:SettingsNav": {
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "pclzC",
+                      "name": "本机与应用 · 仅本机生效",
+                      "fill": "$ui:muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "600",
+                      "lineHeight": 1.45,
+                      "content": "本机与应用 · 仅本机生效"
+                    },
+                    {
+                      "id": "clQab",
+                      "type": "ref",
+                      "ref": "ui:NavActive",
+                      "name": "AI 模型服务",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:NavActiveLabel": {
+                          "content": "AI 模型服务"
+                        }
+                      }
+                    },
+                    {
+                      "id": "j1gug5",
+                      "type": "ref",
+                      "ref": "ui:Nav",
+                      "name": "工作台与通用",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:NavLabel": {
+                          "content": "工作台与通用"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "ui:SettingsContent": {
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "o92fqC",
+                      "name": "AI 模型服务",
+                      "fill": "$ui:foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 16,
+                      "fontWeight": "600",
+                      "lineHeight": 1.45,
+                      "content": "AI 模型服务"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "wio2K",
+                      "name": "本机状态",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "id": "RnO0O",
+                          "type": "ref",
+                          "ref": "ui:BadgeInfo",
+                          "name": "等待授权",
+                          "descendants": {
+                            "ui:BadgeInfoLabel": {
+                              "content": "等待授权"
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "peJCx",
+                          "name": "当前计费来源",
+                          "fill": "$ui:muted-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": "$ui:text-control",
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "content": "请在浏览器中完成授权。未自动返回时，可提交回调地址或授权码。"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "GVVu9",
+                      "type": "ref",
+                      "ref": "ui:Card",
+                      "name": "模型提供商",
+                      "width": "fill_container",
+                      "height": "fit_content",
+                      "descendants": {
+                        "ui:CardBody": {
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "K2HNP",
+                              "name": "模型提供商",
+                              "fill": "$ui:foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "600",
+                              "lineHeight": 1.45,
+                              "content": "模型提供商"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "v20kA4",
+                              "name": "提供商",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "kfTit",
+                                  "name": "提供商",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "提供商"
+                                },
+                                {
+                                  "id": "RtIOq",
+                                  "type": "ref",
+                                  "ref": "ui:Select",
+                                  "name": "OpenAI",
+                                  "descendants": {
+                                    "ui:SelectLabel": {
+                                      "content": "OpenAI"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "c97um",
+                              "name": "认证方式",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "WJR7u",
+                                  "name": "认证方式标签",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "认证方式"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "o2HE0",
+                                  "name": "凭据来源",
+                                  "width": 230,
+                                  "fill": "$ui:muted",
+                                  "cornerRadius": 6,
+                                  "gap": 3,
+                                  "padding": 3,
+                                  "children": [
+                                    {
+                                      "id": "jl4be",
+                                      "type": "ref",
+                                      "ref": "ui:Tab",
+                                      "name": "API Key",
+                                      "width": 110,
+                                      "descendants": {
+                                        "ui:TabLabel": {
+                                          "content": "API Key"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "O377f2",
+                                      "type": "ref",
+                                      "ref": "ui:TabActive",
+                                      "name": "订阅登录",
+                                      "width": 110,
+                                      "descendants": {
+                                        "ui:TabActiveLabel": {
+                                          "content": "订阅登录"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "i1fZwJ",
+                              "name": "订阅授权操作",
+                              "width": 674,
+                              "gap": 10,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "id": "DIowr",
+                                  "type": "ref",
+                                  "ref": "ui:Input",
+                                  "name": "粘贴回调地址或授权码",
+                                  "width": 495,
+                                  "descendants": {
+                                    "ui:InputLabel": {
+                                      "content": "粘贴回调地址或授权码"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "AzUBs",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonDefault",
+                                  "name": "提交",
+                                  "descendants": {
+                                    "ui:ButtonDefaultLabel": {
+                                      "content": "提交"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "KVF5i",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonOutline",
+                                  "name": "取消登录",
+                                  "descendants": {
+                                    "ui:ButtonOutlineLabel": {
+                                      "content": "取消登录"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "id": "BfA5b",
+                      "type": "ref",
+                      "ref": "ui:Card",
+                      "name": "默认模型",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:CardBody": {
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "aCBP3",
+                              "name": "默认模型",
+                              "fill": "$ui:foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "600",
+                              "lineHeight": 1.45,
+                              "content": "默认模型"
+                            },
+                            {
+                              "type": "text",
+                              "id": "X61UGo",
+                              "name": "授权说明",
+                              "width": 674,
+                              "fill": "$ui:muted-foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.45,
+                              "content": "登录后显示当前订阅可用的模型。",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "qj7H1",
+                      "name": "端点与连接",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "id": "mz9sb",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "添加自定义端点",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "添加自定义端点"
+                            }
+                          }
+                        },
+                        {
+                          "id": "M6ptZm",
+                          "type": "ref",
+                          "ref": "ui:ButtonDisabled",
+                          "name": "测试连接",
+                          "descendants": {
+                            "ui:ButtonDisabledLabel": {
+                              "content": "测试连接"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "B6Qazv",
+                      "name": "系统密钥环不可用时，密钥仅在本次运行中生效。",
+                      "width": "fill_container",
+                      "fill": "$ui:muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": "$ui:text-control",
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "content": "系统密钥环不可用时，凭据仅在本次运行中生效。",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                "ui:SettingsActions": {
+                  "children": [
+                    {
+                      "id": "bgk1z",
+                      "type": "ref",
+                      "ref": "ui:ButtonOutline",
+                      "name": "刷新配置",
+                      "descendants": {
+                        "ui:ButtonOutlineLabel": {
+                          "content": "刷新配置"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "ui:SettingsSave": {
+                  "children": [
+                    {
+                      "id": "h5oPjk",
+                      "type": "ref",
+                      "ref": "ui:ButtonOutline",
+                      "name": "取消",
+                      "descendants": {
+                        "ui:ButtonOutlineLabel": {
+                          "content": "取消"
+                        }
+                      }
+                    },
+                    {
+                      "id": "ugq52",
+                      "type": "ref",
+                      "ref": "ui:ButtonDisabled",
+                      "name": "保存并应用 · 未更改",
+                      "descendants": {
+                        "ui:ButtonDisabledLabel": {
+                          "content": "保存并应用"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "UEroD",
+          "x": 8960,
+          "y": 2040,
+          "name": "03h · 订阅登录 · 需要重新登录",
+          "width": 1024,
+          "height": 680,
+          "fill": "$ui:background",
+          "layout": "vertical",
+          "padding": 16,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "clip": true,
+          "children": [
+            {
+              "id": "HnVRH",
+              "type": "ref",
+              "ref": "ui:Settings",
+              "name": "设置 / AI 模型服务",
+              "height": 648,
+              "descendants": {
+                "ui:SettingsNav": {
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "T6POr",
+                      "name": "本机与应用 · 仅本机生效",
+                      "fill": "$ui:muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "600",
+                      "lineHeight": 1.45,
+                      "content": "本机与应用 · 仅本机生效"
+                    },
+                    {
+                      "id": "Uk2X1",
+                      "type": "ref",
+                      "ref": "ui:NavActive",
+                      "name": "AI 模型服务",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:NavActiveLabel": {
+                          "content": "AI 模型服务"
+                        }
+                      }
+                    },
+                    {
+                      "id": "pB2xX",
+                      "type": "ref",
+                      "ref": "ui:Nav",
+                      "name": "工作台与通用",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:NavLabel": {
+                          "content": "工作台与通用"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "ui:SettingsContent": {
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "wd6UF",
+                      "name": "AI 模型服务",
+                      "fill": "$ui:foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 16,
+                      "fontWeight": "600",
+                      "lineHeight": 1.45,
+                      "content": "AI 模型服务"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "D2Wo3",
+                      "name": "本机状态",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "id": "vfJDo",
+                          "type": "ref",
+                          "ref": "ui:BadgeWarning",
+                          "name": "登录已失效",
+                          "descendants": {
+                            "ui:BadgeWarningLabel": {
+                              "content": "登录已失效"
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "Ukj4X",
+                          "name": "当前计费来源",
+                          "fill": "$ui:muted-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": "$ui:text-control",
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "content": "授权已过期，已暂停请求。不会切换计费方式。"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "i0jAi",
+                      "type": "ref",
+                      "ref": "ui:Card",
+                      "name": "模型提供商",
+                      "width": "fill_container",
+                      "height": "fit_content",
+                      "descendants": {
+                        "ui:CardBody": {
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "U9dlV",
+                              "name": "模型提供商",
+                              "fill": "$ui:foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "600",
+                              "lineHeight": 1.45,
+                              "content": "模型提供商"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "h1bfm",
+                              "name": "提供商",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ca6lT",
+                                  "name": "提供商",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "提供商"
+                                },
+                                {
+                                  "id": "EYaEZ",
+                                  "type": "ref",
+                                  "ref": "ui:Select",
+                                  "name": "OpenAI",
+                                  "descendants": {
+                                    "ui:SelectLabel": {
+                                      "content": "OpenAI"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "UXPaQ",
+                              "name": "认证方式",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "N0nRnV",
+                                  "name": "认证方式标签",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "认证方式"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "VCcWz",
+                                  "name": "凭据来源",
+                                  "width": 230,
+                                  "fill": "$ui:muted",
+                                  "cornerRadius": 6,
+                                  "gap": 3,
+                                  "padding": 3,
+                                  "children": [
+                                    {
+                                      "id": "hGg55",
+                                      "type": "ref",
+                                      "ref": "ui:Tab",
+                                      "name": "API Key",
+                                      "width": 110,
+                                      "descendants": {
+                                        "ui:TabLabel": {
+                                          "content": "API Key"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "QicXh",
+                                      "type": "ref",
+                                      "ref": "ui:TabActive",
+                                      "name": "订阅登录",
+                                      "width": 110,
+                                      "descendants": {
+                                        "ui:TabActiveLabel": {
+                                          "content": "订阅登录"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "mRaYZ",
+                              "name": "订阅授权操作",
+                              "width": 674,
+                              "gap": 10,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "yqYoo",
+                                  "name": "授权说明",
+                                  "width": "fill_container",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "重新授权即可继续，已有对话不会丢失。",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "id": "FQlPc",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonDefault",
+                                  "name": "重新登录",
+                                  "descendants": {
+                                    "ui:ButtonDefaultLabel": {
+                                      "content": "重新登录"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "id": "T85eA",
+                      "type": "ref",
+                      "ref": "ui:Card",
+                      "name": "默认模型",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:CardBody": {
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "r29Hk",
+                              "name": "默认模型",
+                              "fill": "$ui:foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "600",
+                              "lineHeight": 1.45,
+                              "content": "默认模型"
+                            },
+                            {
+                              "type": "text",
+                              "id": "Dh07O",
+                              "name": "授权说明",
+                              "width": 674,
+                              "fill": "$ui:muted-foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.45,
+                              "content": "登录后显示当前订阅可用的模型。",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "SuCub",
+                      "name": "端点与连接",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "id": "NNKXt",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "添加自定义端点",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "添加自定义端点"
+                            }
+                          }
+                        },
+                        {
+                          "id": "lcqti",
+                          "type": "ref",
+                          "ref": "ui:ButtonDisabled",
+                          "name": "测试连接",
+                          "descendants": {
+                            "ui:ButtonDisabledLabel": {
+                              "content": "测试连接"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "EhPP4",
+                      "name": "系统密钥环不可用时，密钥仅在本次运行中生效。",
+                      "width": "fill_container",
+                      "fill": "$ui:muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": "$ui:text-control",
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "content": "系统密钥环不可用时，凭据仅在本次运行中生效。",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                "ui:SettingsActions": {
+                  "children": [
+                    {
+                      "id": "u0PUID",
+                      "type": "ref",
+                      "ref": "ui:ButtonOutline",
+                      "name": "刷新配置",
+                      "descendants": {
+                        "ui:ButtonOutlineLabel": {
+                          "content": "刷新配置"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "ui:SettingsSave": {
+                  "children": [
+                    {
+                      "id": "yeIyV",
+                      "type": "ref",
+                      "ref": "ui:ButtonOutline",
+                      "name": "取消",
+                      "descendants": {
+                        "ui:ButtonOutlineLabel": {
+                          "content": "取消"
+                        }
+                      }
+                    },
+                    {
+                      "id": "R8fP6n",
+                      "type": "ref",
+                      "ref": "ui:ButtonDisabled",
+                      "name": "保存并应用 · 未更改",
+                      "descendants": {
+                        "ui:ButtonDisabledLabel": {
+                          "content": "保存并应用"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "d5TcSb",
+          "x": 7680,
+          "y": 2040,
+          "name": "03g · 订阅登录 · 已连接",
+          "width": 1024,
+          "height": 680,
+          "fill": "$ui:background",
+          "layout": "vertical",
+          "padding": 16,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "clip": true,
+          "children": [
+            {
+              "id": "HNVLX",
+              "type": "ref",
+              "ref": "ui:Settings",
+              "name": "设置 / AI 模型服务",
+              "height": 648,
+              "descendants": {
+                "ui:SettingsNav": {
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "SVmVb",
+                      "name": "本机与应用 · 仅本机生效",
+                      "fill": "$ui:muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "600",
+                      "lineHeight": 1.45,
+                      "content": "本机与应用 · 仅本机生效"
+                    },
+                    {
+                      "id": "Dnu9D",
+                      "type": "ref",
+                      "ref": "ui:NavActive",
+                      "name": "AI 模型服务",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:NavActiveLabel": {
+                          "content": "AI 模型服务"
+                        }
+                      }
+                    },
+                    {
+                      "id": "Z8uhZV",
+                      "type": "ref",
+                      "ref": "ui:Nav",
+                      "name": "工作台与通用",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:NavLabel": {
+                          "content": "工作台与通用"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "ui:SettingsContent": {
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "guDHe",
+                      "name": "AI 模型服务",
+                      "fill": "$ui:foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 16,
+                      "fontWeight": "600",
+                      "lineHeight": 1.45,
+                      "content": "AI 模型服务"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "iql2h",
+                      "name": "本机状态",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "id": "rJ9pY",
+                          "type": "ref",
+                          "ref": "ui:BadgeSuccess",
+                          "name": "已登录",
+                          "descendants": {
+                            "ui:BadgeSuccessLabel": {
+                              "content": "已登录"
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "osmHn",
+                          "name": "当前计费来源",
+                          "fill": "$ui:muted-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": "$ui:text-control",
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "content": "正在使用 ChatGPT 订阅，不会自动切换到 API Key。"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "a5iSy",
+                      "type": "ref",
+                      "ref": "ui:Card",
+                      "name": "模型提供商",
+                      "width": "fill_container",
+                      "height": "fit_content",
+                      "descendants": {
+                        "ui:CardBody": {
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "EENo1",
+                              "name": "模型提供商",
+                              "fill": "$ui:foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "600",
+                              "lineHeight": 1.45,
+                              "content": "模型提供商"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ttAlv",
+                              "name": "提供商",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "nmggS",
+                                  "name": "提供商",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "提供商"
+                                },
+                                {
+                                  "id": "iIcTe",
+                                  "type": "ref",
+                                  "ref": "ui:Select",
+                                  "name": "OpenAI",
+                                  "descendants": {
+                                    "ui:SelectLabel": {
+                                      "content": "OpenAI"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "iCYQs",
+                              "name": "认证方式",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "F4wB6R",
+                                  "name": "认证方式标签",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "认证方式"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "zM4YF",
+                                  "name": "凭据来源",
+                                  "width": 230,
+                                  "fill": "$ui:muted",
+                                  "cornerRadius": 6,
+                                  "gap": 3,
+                                  "padding": 3,
+                                  "children": [
+                                    {
+                                      "id": "h3wirK",
+                                      "type": "ref",
+                                      "ref": "ui:Tab",
+                                      "name": "API Key",
+                                      "width": 110,
+                                      "descendants": {
+                                        "ui:TabLabel": {
+                                          "content": "API Key"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "G8SA5",
+                                      "type": "ref",
+                                      "ref": "ui:TabActive",
+                                      "name": "订阅登录",
+                                      "width": 110,
+                                      "descendants": {
+                                        "ui:TabActiveLabel": {
+                                          "content": "订阅登录"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "o4WJd",
+                              "name": "订阅授权操作",
+                              "width": 674,
+                              "gap": 10,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ax9SX",
+                                  "name": "授权说明",
+                                  "width": "fill_container",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "ChatGPT 订阅 · 仅在本机保存登录凭据",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "id": "E6bkW",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonOutline",
+                                  "name": "退出登录",
+                                  "descendants": {
+                                    "ui:ButtonOutlineLabel": {
+                                      "content": "退出登录"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "id": "d7Y4H",
+                      "type": "ref",
+                      "ref": "ui:Card",
+                      "name": "订阅可用模型",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:CardBody": {
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ODoJ9",
+                              "name": "默认模型",
+                              "fill": "$ui:foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "600",
+                              "lineHeight": 1.45,
+                              "content": "默认模型"
+                            },
+                            {
+                              "id": "I5Fw5H",
+                              "type": "ref",
+                              "ref": "ui:Input",
+                              "name": "搜索模型名称或 ID…",
+                              "width": "fill_container",
+                              "descendants": {
+                                "ui:InputLabel": {
+                                  "content": "搜索模型名称或 ID…"
+                                }
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "IASjV",
+                              "name": "搜索模型 · 列表示例",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "bu5R5",
+                                  "name": "候选模型 1",
+                                  "fill": "$ui:primary",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "600",
+                                  "content": "GPT-5.4"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "DAtPP",
+                                  "name": "候选模型 2",
+                                  "fill": "$ui:secondary-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "content": "GPT-5.4 mini"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "j434m4",
+                                  "name": "候选模型 3",
+                                  "fill": "$ui:secondary-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "content": "GPT-5.2"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "to8w1",
+                              "name": "思考深度",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "NGVRm",
+                                  "name": "思考深度",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "思考深度"
+                                },
+                                {
+                                  "id": "jJkC0",
+                                  "type": "ref",
+                                  "ref": "ui:Select",
+                                  "name": "默认",
+                                  "descendants": {
+                                    "ui:SelectLabel": {
+                                      "content": "默认"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "LhrFF",
+                      "name": "端点与连接",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "id": "t4b8Nw",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "添加自定义端点",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "添加自定义端点"
+                            }
+                          }
+                        },
+                        {
+                          "id": "Ifdzm",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "测试连接",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "测试连接"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "MdUu1",
+                      "name": "系统密钥环不可用时，密钥仅在本次运行中生效。",
+                      "width": "fill_container",
+                      "fill": "$ui:muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": "$ui:text-control",
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "content": "系统密钥环不可用时，凭据仅在本次运行中生效。",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                "ui:SettingsActions": {
+                  "children": [
+                    {
+                      "id": "PlgzI",
+                      "type": "ref",
+                      "ref": "ui:ButtonOutline",
+                      "name": "刷新配置",
+                      "descendants": {
+                        "ui:ButtonOutlineLabel": {
+                          "content": "刷新配置"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "ui:SettingsSave": {
+                  "children": [
+                    {
+                      "id": "ODYxL",
+                      "type": "ref",
+                      "ref": "ui:ButtonOutline",
+                      "name": "取消",
+                      "descendants": {
+                        "ui:ButtonOutlineLabel": {
+                          "content": "取消"
+                        }
+                      }
+                    },
+                    {
+                      "id": "RrwLG",
+                      "type": "ref",
+                      "ref": "ui:ButtonDefault",
+                      "name": "保存并应用",
+                      "descendants": {
+                        "ui:ButtonDefaultLabel": {
+                          "content": "保存并应用"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
             }
           ]
         }
