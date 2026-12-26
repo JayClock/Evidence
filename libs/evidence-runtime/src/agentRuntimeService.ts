@@ -755,6 +755,7 @@ export const createAgentRuntime = ({
               guidedIntent?.changes ?? text,
               before,
               guidedWrite,
+              guidedIntent?.confirmed,
             );
       const guidedAuthorization: GuidedWriteAuthorization | undefined =
         guidedIntent &&

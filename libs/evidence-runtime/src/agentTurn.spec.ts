@@ -910,6 +910,32 @@ it('applies a confirmed batch within the named fields and excludes impact text f
   expect(after.data.document.domainStories![0]).toEqual(domain);
 });
 
+it('limits an approved removal to exactly the named story and excludes impact text', async () => {
+  const model = createProcurementModel();
+  const story = createPaymentStory();
+  const other = { ...story, id: 'second-payment', title: '另一笔付款' };
+  model.stories.push(story, other);
+  const t = await setup(true, model);
+  const taskId = randomUUID();
+  t.prompt.mockImplementationOnce(async () => {
+    const outside = await t.tool('delete_stories', { storyIds: [other.id] });
+    expect(outside.result.isError).toBe(true);
+    const cascade = await t.tool('delete_stories', {
+      storyIds: [story.id],
+      cascade: true,
+    });
+    expect(cascade.result.isError).toBe(true);
+    const saved = await t.tool('delete_stories', { storyIds: [story.id] });
+    expect(saved.result.isError).not.toBe(true);
+  });
+  await t.start(taskId, {
+    prompt: `确认并更新：\n删除履约故事《${story.title}》\n影响范围：删除履约故事《${other.title}》`,
+    focus: { kind: 'canvas', guidedModeling: 'write' },
+  });
+  await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+  expect((await t.snapshot()).data.document.stories).toEqual([other]);
+});
+
 it('requires confirmation for destructive tools during a direct guided write', async () => {
   const t = await setup(true, accountingModel());
   const before = await t.snapshot();

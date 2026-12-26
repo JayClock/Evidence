@@ -120,6 +120,7 @@ export function confirmsRuleChange(changes: string, rule: RuleAST) {
 
 export type TurnWriteScope = {
   readonly revision: number;
+  readonly remove?: boolean;
   readonly targets: readonly {
     readonly type: FlowType;
     readonly id: string;
@@ -320,6 +321,7 @@ export function resolveTurnWriteAccess(
   text: string,
   snapshot?: Snapshot,
   guidedWrite = false,
+  confirmed = false,
 ):
   | { kind: 'read-only' }
   | { kind: 'write' }
@@ -375,6 +377,15 @@ export function resolveTurnWriteAccess(
     return { kind: 'write' };
   }
 
+  // Only a confirmed, explicit deletion of the entire named flow can bypass
+  // field selection. Deleting a description is still a metadata edit.
+  const remove =
+    confirmed &&
+    parts.every(
+      ({ ref, allowed }) =>
+        !allowed.length &&
+        /^(?:请)?(?:删除|移除|delete|remove)\s*$/iu.test(ref.context.trim()),
+    );
   const targets = new Map<string, TurnWriteScope['targets'][number]>();
   for (const [
     index,
@@ -398,7 +409,10 @@ export function resolveTurnWriteAccess(
           .slice(index + 1)
           .find((part) => part.group === group && part.allowed.length);
     const grant = trailing?.allowed ?? allowed;
-    if (!grant.length || (item.type === 'read_story' && grant.includes('tags')))
+    if (
+      (!remove && !grant.length) ||
+      (item.type === 'read_story' && grant.includes('tags'))
+    )
       throw new WriteScopeUnresolvedError(
         `请明确要修改${label}的哪个字段（例如说明或标题），并重新提交。`,
       );
@@ -412,7 +426,11 @@ export function resolveTurnWriteAccess(
   }
   return {
     kind: 'scoped',
-    scope: { revision: snapshot!.revision, targets: [...targets.values()] },
+    scope: {
+      revision: snapshot!.revision,
+      targets: [...targets.values()],
+      remove,
+    },
   };
 }
 
@@ -421,6 +439,28 @@ export function validateTurnWriteScope(
   before: DomainModelDocument,
   after: DomainModelDocument,
 ) {
+  if (scope.remove) {
+    // The operator may recycle orphaned evidence and generated read views,
+    // but it must not remove another authored story or journey implicitly.
+    const allowed = new Set(scope.targets.map(({ id }) => id));
+    for (const key of Object.values(flowCollections)) {
+      for (const flow of before[key] ?? []) {
+        if (
+          'origin' in flow &&
+          flow.origin === 'ai_derived' &&
+          !allowed.has(flow.id)
+        )
+          continue;
+        const removed = !after[key]?.some(({ id }) => id === flow.id);
+        if (removed !== allowed.has(flow.id))
+          return {
+            code: 'WRITE_SCOPE_VIOLATION',
+            error: `删除范围与已确认的故事或旅程不符，请重新核对「${flow.title}」。`,
+          };
+      }
+    }
+    return undefined;
+  }
   const changed: string[] = [];
   const affected = new Set<string>();
   const approved = scope.targets

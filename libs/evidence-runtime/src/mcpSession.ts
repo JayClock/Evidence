@@ -345,6 +345,33 @@ export function createRuntimeMcpSession({
     try {
       const command = request.command;
       if (
+        scope?.remove ||
+        (turn?.guidedAuthorization?.kind === 'confirmed' &&
+          command.operator === 'delete_stories')
+      ) {
+        if (
+          !scope?.remove ||
+          command.operator !== 'delete_stories' ||
+          command.input.cascade ||
+          command.input.deleteJourneys ||
+          command.input.recycleDomainRefs?.length ||
+          (command.input.storyIds?.length ?? 0) +
+            (command.input.journeyIds?.length ?? 0) !==
+            scope.targets.length ||
+          !scope.targets.every(({ type, id }) =>
+            (type === 'journey'
+              ? command.input.journeyIds
+              : command.input.storyIds
+            )?.includes(id),
+          )
+        )
+          return reject(
+            '本轮只允许删除逐项确认的故事或旅程，不能扩大清理范围。',
+            undefined,
+            'WRITE_SCOPE_VIOLATION',
+          );
+      }
+      if (
         turn?.guidedAuthorization?.kind === 'draft' &&
         requiresGuidedConfirmation(command, session.snapshot()?.document)
       )
