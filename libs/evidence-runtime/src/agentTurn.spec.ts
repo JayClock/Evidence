@@ -724,6 +724,58 @@ it('requires disambiguation, denies writes to a read-only inquiry, and permits a
   ]);
 });
 
+it('keeps guided starts and follow-ups read-only while preserving existing explicit write scopes', async () => {
+  const t = await setup(true, accountingModel());
+  const before = await t.snapshot();
+  const [journey] = before.data.document.journeys;
+  const [story] = before.data.document.stories;
+  const update = {
+    type: journey.type,
+    id: journey.id,
+    description: '已核对口径',
+  };
+  const other = { type: story.type, id: story.id, description: '越界写入' };
+  const prompt = '更新旅程财务核算全程的说明。';
+
+  for (const phase of ['start', 'discuss'] as const) {
+    const taskId = randomUUID();
+    t.prompt.mockImplementationOnce(async () => {
+      const attempted = await t.tool('upsert_stories', {
+        descriptions: [update],
+      });
+      expect(JSON.stringify(attempted)).toContain('本轮探问只读');
+    });
+    await t.start(taskId, {
+      prompt,
+      focus: { kind: 'canvas', guidedModeling: phase },
+    });
+    await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+    expect(t.prompt).toHaveBeenLastCalledWith(
+      expect.stringContaining(
+        phase === 'start' ? '引导式建模 · 开始' : '引导式建模 · 继续讨论',
+      ),
+      undefined,
+    );
+    expect((await t.snapshot()).revision).toBe(before.revision);
+  }
+
+  const write = randomUUID();
+  t.prompt.mockImplementationOnce(async () => {
+    const attempted = await t.tool('upsert_stories', { descriptions: [other] });
+    expect(attempted.result.isError).toBe(true);
+    const saved = await t.tool('upsert_stories', { descriptions: [update] });
+    expect(saved.result.isError).not.toBe(true);
+  });
+  await t.start(write, {
+    prompt,
+    focus: { kind: 'canvas', guidedModeling: 'write' },
+  });
+  await vi.waitFor(() => expect(t.terminals(write)).toEqual(['completed']));
+  const after = await t.snapshot();
+  expect(after.data.document.journeys[0]?.description).toBe(update.description);
+  expect(after.data.document.stories[0]?.description).toBe(story.description);
+});
+
 it('refuses a writable retry of a read-only or unknown turn while allowing an ordinary retry', async () => {
   const t = await setup();
   const read = randomUUID();

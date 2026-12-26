@@ -14,6 +14,7 @@ export {
   WORKFLOW_PROMPT,
 } from './prompts/index.js';
 export {
+  GUIDED_MODELING_INSTRUCTIONS,
   INTENT_ROUTING_INSTRUCTIONS,
   STORY_ENTRY_INSTRUCTIONS,
 } from './prompts/workflow.js';

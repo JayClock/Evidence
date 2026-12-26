@@ -38,8 +38,11 @@ export const LiveDeliveryInputSchema = z.strictObject({
 });
 export type LiveDeliveryInput = z.infer<typeof LiveDeliveryInputSchema>;
 const readOnlyField = { readOnly: z.literal(true).optional() };
+const guidedModeling = z.enum(['start', 'discuss', 'write', 'handover']);
+export type GuidedModelingPhase = z.infer<typeof guidedModeling>;
 const inquiryFields = {
   ...readOnlyField,
+  guidedModeling: guidedModeling.exclude(['start']).optional(),
   inquiry: z.literal('trace').optional(),
 };
 const rehearsalScope = z.strictObject({
@@ -161,6 +164,7 @@ export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
       reviewDiscussion: ReviewDiscussionSchema.optional(),
       reviewExecution: ReviewExecutionSchema.optional(),
       ...readOnlyField,
+      guidedModeling: guidedModeling.optional(),
       rehearsal: rehearsalScope.optional(),
     })
     .strict()
@@ -186,6 +190,17 @@ export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
             !focus.storyReviewFocus &&
             !focus.rehearsal)),
       'Review discussion must be read-only and review execution must have one matching request.',
+    )
+    .refine(
+      (focus) =>
+        !focus.guidedModeling ||
+        (!focus.storyQuestion &&
+          !focus.storyReviewFocus &&
+          !focus.reviewRequest &&
+          !focus.reviewDiscussion &&
+          !focus.reviewExecution &&
+          !focus.rehearsal),
+      'Guided modeling is a separate conversation from review and rehearsal.',
     ),
   z
     .object({

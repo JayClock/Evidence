@@ -22,6 +22,7 @@ export {
   type AgentTurnFocus,
   type WhatIfFocus,
   type InquiryFocus,
+  type GuidedModelingPhase,
   type RehearsalScope,
   type CanvasContext,
 } from '@evidence/protocol/agent';

@@ -32,6 +32,8 @@ export interface ProjectSourceHandoff {
   initialPrompt: string;
   /** False keeps the source in the composer without submitting it. */
   startAiDraft?: boolean;
+  /** Opt into a guided conversation for this editor launch. */
+  guidedModeling?: true;
 }
 
 export type InspectDiskResult =
