@@ -56,6 +56,46 @@ it('Q09 hides split, duplicate and unfinished trailers in the same visible messa
   ).toBe('正文');
 });
 
+it('hides proposed metadata at every streamed split and omits repeated blocks on settlement', () => {
+  const fence =
+    '```evidence-guidance\n{"changes":["增加验收凭证"],"impact":"只调整收货"}\n```';
+  const prose = '先核对凭证。';
+  for (let offset = 1; offset <= fence.length; offset++) {
+    const partial = fence.slice(0, offset);
+    const streaming = convertMessage(
+      {
+        role: 'assistant',
+        status: { type: 'running' },
+        content: `${prose}\n${partial}`,
+      },
+      false,
+      true,
+    );
+    expect(streaming.content).toBe(prose);
+    const settled = convertMessage(
+      {
+        role: 'assistant',
+        status: { type: 'complete', reason: 'stop' },
+        content: [
+          { type: 'text', text: `${prose}\n${partial}` },
+          { type: 'text', text: `${fence.slice(offset)}\n${fence}` },
+        ],
+      },
+      false,
+      true,
+    );
+    expect(settled.content).toEqual([{ type: 'text', text: prose }]);
+  }
+  const literalCode = '返回格式\n```json\n{}\n```';
+  expect(
+    convertMessage({ role: 'assistant', content: literalCode }, false, true)
+      .content,
+  ).toBe(literalCode);
+  expect(
+    convertMessage({ role: 'assistant', content: fence }, false).content,
+  ).toBe(fence);
+});
+
 it('A02 fails closed if glossary focus is replaced by a story or a review', async () => {
   const focus = {
     kind: 'entities',

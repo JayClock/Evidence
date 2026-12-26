@@ -25,7 +25,10 @@ import {
   type ThreadMessageLike,
   useAui,
 } from '@evidence/desktop-ui-chat';
-import type { GuidedModelingPhase } from '@evidence/desktop-contracts/agentIpc';
+import {
+  guidedConfirmationText,
+  type GuidedProposal,
+} from '../../state/guidedProposal';
 import { agentReplayBlock } from '../../state/agentReplay';
 import {
   requestsModelChange,
@@ -138,6 +141,7 @@ interface AgentComposerProps
       | 'renderQuestionAction'
       | 'compactToolGroup'
       | 'replayDisabled'
+      | 'guided'
     > {
   modelingContext?: ModelingContext;
   commandBarRef: RefObject<HTMLDivElement | null>;
@@ -154,8 +158,8 @@ interface AgentComposerProps
   settings?: ReactNode;
   sendLabel?: string;
   guided?: {
-    action: Exclude<GuidedModelingPhase, 'start'>;
-    setAction: (action: Exclude<GuidedModelingPhase, 'start'>) => void;
+    onConfirm: (prompt: string) => void;
+    proposal?: GuidedProposal;
   };
   mode?: {
     setReadOnly: (enabled: boolean) => void;
@@ -164,7 +168,10 @@ interface AgentComposerProps
   };
   readOnlyStoryScope?: string;
   onQuestion?: (id: string) => Promise<void>;
-  renderModeling?: (hasDraft: boolean) => ReactNode;
+  renderModeling?: (
+    hasDraft: boolean,
+    prefill: (text: string) => void,
+  ) => ReactNode;
   label: string;
   emptyModel: boolean;
   threadOpen: boolean;
@@ -330,6 +337,43 @@ function useProgressByReply(
   }, [messages, focusByMessageId, project]);
 }
 
+function GuidedProposalFooter({
+  proposal,
+  disabled,
+  onConfirm,
+}: {
+  proposal: GuidedProposal;
+  disabled: boolean;
+  onConfirm: () => void;
+}) {
+  return (
+    <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-xs wrap-anywhere">
+      <p className="font-medium text-muted-foreground">建议更新模型</p>
+      <ul className="list-disc space-y-1 ps-4 text-sm marker:text-primary">
+        {proposal.changes.map((change, index) => (
+          <li key={index} className="whitespace-pre-wrap">
+            {change}
+          </li>
+        ))}
+      </ul>
+      <div className="flex items-start gap-2">
+        <Button type="button" size="xs" disabled={disabled} onClick={onConfirm}>
+          确认并更新
+        </Button>
+        <details className="min-w-0 flex-1">
+          <summary className="w-fit cursor-pointer rounded px-1 py-1 leading-4 text-muted-foreground hover:text-foreground focus-visible:outline-ring">
+            查看变更
+          </summary>
+          <p className="mt-1.5 whitespace-pre-wrap text-muted-foreground">
+            <span className="font-medium">影响范围：</span>
+            {proposal.impact}
+          </p>
+        </details>
+      </div>
+    </div>
+  );
+}
+
 function ScopedAgentComposer(
   props: AgentComposerProps & {
     drafts: ScopedComposerDrafts;
@@ -475,8 +519,12 @@ function ScopedAgentComposer(
   const overLimit =
     characterLimit !== undefined && characterCount > characterLimit;
   // Keep the viewport mounted so collapse preserves scroll and follow state.
+  const guidedMode = !!guided;
   const offsets = useRef(
-    new Map<string | undefined, { top: number; last?: string }>(),
+    new Map<
+      string | undefined,
+      { top: number; last?: string; atBottom?: boolean }
+    >(),
   );
   const lastQuestion = Array.from(questions.keys()).at(-1);
   const lastQuestionRef = useRef(lastQuestion);
@@ -491,7 +539,9 @@ function ScopedAgentComposer(
     if (!viewport) return;
     const saved = offsets.current.get(scope);
     const last = lastQuestionRef.current;
-    if (saved && last === saved.last) viewport.scrollTop = saved.top;
+    if (guidedMode && saved?.atBottom !== undefined)
+      viewport.scrollTop = saved.atBottom ? viewport.scrollHeight : saved.top;
+    else if (saved && last === saved.last) viewport.scrollTop = saved.top;
     else if (last) {
       const message = Array.from(
         viewport.querySelectorAll<HTMLElement>('[data-message-id]'),
@@ -505,9 +555,15 @@ function ScopedAgentComposer(
       offsets.current.set(scope, {
         top: viewport.scrollTop,
         last: lastQuestionRef.current,
+        atBottom: guidedMode
+          ? viewport.scrollHeight -
+              viewport.clientHeight -
+              viewport.scrollTop <=
+            1
+          : undefined,
       });
     };
-  }, [commandBarRef, threadOpen, scope]);
+  }, [commandBarRef, threadOpen, scope, guidedMode]);
   const [opened, setOpened] = useState(threadOpen);
   if (threadOpen && !opened) setOpened(true);
   const empty = emptyModel && !agent.messages.length;
@@ -517,21 +573,17 @@ function ScopedAgentComposer(
       ? '询问词条定义、边界或依据…'
       : readOnlyStoryScope
         ? '询问本步凭证、规则或依据…'
-        : guided?.action === 'write'
-          ? '写明本次要落下的凭证、字段或规则…'
-          : guided?.action === 'handover'
-            ? '写明交给 AI 起草的范围…'
-            : guided
-              ? '回答当前问题，或说明哪些信息还不确定…'
-              : readOnlyMode
-                ? '询问当前模型的对象、规则或依据…'
-                : empty
-                  ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
-                  : activeFocus.kind === 'what_if'
-                    ? '讲出接下来的异常故事，或说明为何不算违约…'
-                    : mode
-                      ? '描述要分析或修改的模型内容…'
-                      : '询问 AI，或描述修改意见…';
+        : guided
+          ? '回答问题，或补充业务细节…'
+          : readOnlyMode
+            ? '询问当前模型的对象、规则或依据…'
+            : empty
+              ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
+              : activeFocus.kind === 'what_if'
+                ? '讲出接下来的异常故事，或说明为何不算违约…'
+                : mode
+                  ? '描述要分析或修改的模型内容…'
+                  : '询问 AI，或描述修改意见…';
   const [dismissedPatch, setDismissedPatch] = useState<string>();
   const patch = checkpoints.latest;
   const latestResponse = agent.messages.findLast(
@@ -608,8 +660,10 @@ function ScopedAgentComposer(
                     modelRevision={modelingContext?.revision}
                     compactToolGroup={compactToolGroup}
                     replayDisabled={readOnlyMode}
+                    guided={guidedMode}
                     renderAssistantMessageFooter={(id) => {
                       const progress = progressByReply.get(id);
+                      const proposal = guided?.proposal;
                       return (
                         <>
                           {progress && modelingContext && (
@@ -618,6 +672,34 @@ function ScopedAgentComposer(
                               context={modelingContext}
                             />
                           )}
+                          {guided &&
+                            proposal?.messageId === id &&
+                            agent.messages.at(-1)?.id === id &&
+                            status?.type === 'complete' && (
+                              <GuidedProposalFooter
+                                proposal={proposal}
+                                disabled={
+                                  !!text ||
+                                  composing ||
+                                  materialRejected ||
+                                  modelActionsBlocked ||
+                                  agent.running ||
+                                  props.aiConfigured === false
+                                }
+                                onConfirm={() => {
+                                  if (
+                                    currentScope.current !== scope ||
+                                    isMaterialRejected() ||
+                                    aui.composer().getState().text
+                                  )
+                                    return;
+                                  focusComposer();
+                                  guided.onConfirm(
+                                    guidedConfirmationText(proposal),
+                                  );
+                                }}
+                              />
+                            )}
                           {props.renderAssistantMessageFooter?.(id)}
                         </>
                       );
@@ -663,7 +745,10 @@ function ScopedAgentComposer(
                     activity,
                     modeling:
                       !composing &&
-                      props.renderModeling?.(!!text || !!savedDraft),
+                      props.renderModeling?.(
+                        !!text || !!savedDraft,
+                        replaceQuestion,
+                      ),
                     clearDrafts: () => {
                       offsets.current.clear();
                       clearedGlossaryDrafts.current.clear();
@@ -804,40 +889,10 @@ function ScopedAgentComposer(
         <div
           className={cn(
             'pointer-events-auto w-full min-w-0 border border-input bg-surface shadow-hud focus-within:border-primary',
-            mode || guided || threadOpen ? 'rounded-2xl' : 'rounded-full',
+            mode || threadOpen ? 'rounded-2xl' : 'rounded-full',
             engineeringLens && 'border-dev-border',
           )}
         >
-          {guided && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2.5 pt-1.5">
-              <span className="text-xs text-muted-foreground">引导式建模</span>
-              <ToggleGroup
-                aria-label="引导式建模操作"
-                role="radiogroup"
-                type="single"
-                value={guided.action}
-                disabled={modelActionsBlocked || composing}
-                onValueChange={(value) => {
-                  if (
-                    value === 'discuss' ||
-                    value === 'write' ||
-                    value === 'handover'
-                  )
-                    guided.setAction(value);
-                }}
-              >
-                <ToggleGroupItem type="button" value="discuss">
-                  继续讨论
-                </ToggleGroupItem>
-                <ToggleGroupItem type="button" value="write">
-                  写入本步
-                </ToggleGroupItem>
-                <ToggleGroupItem type="button" value="handover">
-                  交给 AI 起草
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </div>
-          )}
           {mode && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2.5 pt-1.5">
               <ToggleGroup

@@ -4,6 +4,7 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
 } from '@evidence/desktop-ui-kit';
@@ -11,10 +12,13 @@ import { ChevronDown, FileText, History } from 'lucide-react';
 import type { TriageItem } from '@evidence/desktop-feature-story';
 import { matchesCanvasFocus } from '@evidence/model-session/view';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
-import { AgentComposer } from '@evidence/desktop-feature-agent';
+import {
+  AgentComposer,
+  getGuidedProposal,
+} from '@evidence/desktop-feature-agent';
+import { draftRequest, guidedIntent } from './guidedIntent';
 import {
   type AgentTurnFocus,
-  type GuidedModelingPhase,
   type InquiryFocus,
 } from '@evidence/desktop-contracts/agentIpc';
 import { AiModelStatusPill } from '../../components/settings/AiModelStatusPill';
@@ -255,8 +259,6 @@ export const EditorAiComposer = ({
   const toolDraft = !!(composerDraft?.intent || variationDraft || whatIfFocus);
   const canChooseMode = !glossary && !reviewSubject && !toolDraft;
   const guided = canChooseMode && !storyCommentDraft && modeling.guided;
-  const [guidedAction, setGuidedAction] =
-    useState<Exclude<GuidedModelingPhase, 'start'>>('discuss');
   const modeScope = conversationDraftScope ?? 'canvas';
   const readOnlyMode =
     !guided && canChooseMode && readOnlyScopes.has(modeScope);
@@ -294,6 +296,22 @@ export const EditorAiComposer = ({
       }
     : undefined;
   const selecting = useRef(false);
+  const proposal = guided
+    ? getGuidedProposal(agent, revision, conversationDraftScope)
+    : undefined;
+  const confirmProposal = async (prompt: string) => {
+    if (!proposal || !current() || selecting.current) return false;
+    selecting.current = true;
+    try {
+      return await modeling.submitGuided(
+        { focus: activeFocus, prompt },
+        'write',
+        conversationDraftScope,
+      );
+    } finally {
+      selecting.current = false;
+    }
+  };
   const onQuestion = async (id: string) => {
     const item = resolve(id);
     if (!item || !scope || selecting.current || !current()) return;
@@ -475,7 +493,7 @@ export const EditorAiComposer = ({
       readOnlyStoryScope={readOnlyStory ? scope : undefined}
       guided={
         guided
-          ? { action: guidedAction, setAction: setGuidedAction }
+          ? { proposal, onConfirm: (prompt) => void confirmProposal(prompt) }
           : undefined
       }
       mode={
@@ -494,9 +512,7 @@ export const EditorAiComposer = ({
         reviewSubject
           ? '发送审阅问题'
           : guided
-            ? guidedAction === 'discuss'
-              ? '发送引导消息'
-              : '提交写入请求'
+            ? '发送引导消息'
             : glossary || readOnlyMode || composerDraft?.intent?.readOnly
               ? '发送问题'
               : whatIfFocus
@@ -505,12 +521,12 @@ export const EditorAiComposer = ({
       }
       suggestions={questions}
       onQuestion={glossary ? undefined : onQuestion}
-      renderModeling={(hasDraft) =>
+      renderModeling={(hasDraft, prefill) =>
         !review.subject &&
         !readOnlyMode &&
         !composerDraft?.intent &&
         !variationDraft &&
-        actions.length > 0 && (
+        (canChooseMode || actions.length > 0) && (
           <DropdownMenu key={scope ?? label} modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
@@ -527,23 +543,48 @@ export const EditorAiComposer = ({
               {hasDraft && (
                 <DropdownMenuLabel>保留当前草稿并执行</DropdownMenuLabel>
               )}
-              {actions.map((action) => (
-                <DropdownMenuItem
-                  key={action.title}
-                  onSelect={() => {
-                    if (!current() || selecting.current) return;
-                    selecting.current = true;
-                    void dispatchIntent({
-                      ...action,
-                      focus: action.focus ?? activeFocus,
-                    }).finally(() => {
-                      selecting.current = false;
-                    });
-                  }}
-                >
-                  {action.title}
-                </DropdownMenuItem>
-              ))}
+              <DropdownMenuGroup>
+                {actions.map((action) => (
+                  <DropdownMenuItem
+                    key={action.title}
+                    onSelect={() => {
+                      if (!current() || selecting.current) return;
+                      selecting.current = true;
+                      void dispatchIntent({
+                        ...action,
+                        focus: action.focus ?? activeFocus,
+                      }).finally(() => {
+                        selecting.current = false;
+                      });
+                    }}
+                  >
+                    {action.title}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+              {canChooseMode && !storyCommentDraft && (
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>
+                    {guided ? '引导式建模' : '快速起草'}
+                  </DropdownMenuLabel>
+                  {guided && (
+                    <DropdownMenuItem
+                      disabled={hasDraft}
+                      onSelect={() => prefill(draftRequest)}
+                    >
+                      让 AI 起草…
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setReadOnly(modeScope, false);
+                      modeling.setGuided(!guided);
+                    }}
+                  >
+                    {guided ? '切换到快速起草' : '切换到引导式建模'}
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              )}
               {hasDraft && <DropdownMenuItem>取消</DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -552,12 +593,23 @@ export const EditorAiComposer = ({
       dispatchIntent={(intent) => {
         if (glossary) return Promise.resolve(false);
         if (guided) {
-          return modeling
-            .submitGuided(intent, guidedAction, conversationDraftScope)
-            .then((sent) => {
-              if (sent) setGuidedAction('discuss');
-              return sent;
-            });
+          if (!current() || !intent.prompt) return Promise.resolve(false);
+          const { phase, confirmation } = guidedIntent(intent.prompt, proposal);
+          if (confirmation) return confirmProposal(confirmation);
+          if (intent.prompt.trim() === draftRequest) {
+            toast.info('请补充要起草的业务范围。');
+            return Promise.resolve(false);
+          }
+          const pending =
+            proposal && phase === 'discuss'
+              ? `上一轮待核对的建议（仅供讨论，尚未授权）：${JSON.stringify({ changes: proposal.changes, impact: proposal.impact })}\n本轮原话：`
+              : '';
+          return modeling.submitGuided(
+            intent,
+            phase,
+            conversationDraftScope,
+            pending,
+          );
         }
         const draft =
           composerDraft?.intent && activeFocus === composerDraft.focus
@@ -627,7 +679,9 @@ export const EditorAiComposer = ({
       retryLastTurn={retryLastTurn}
       error={dock.error}
       modelActionsBlocked={
-        modelActionsBlocked || reviewBlocked || (!!storyCommentDraft && blocked)
+        modelActionsBlocked ||
+        reviewBlocked ||
+        ((!!storyCommentDraft || guided) && blocked)
       }
       commandBarRef={surfaces.commandBarRef}
       threadOpen={threadOpen}

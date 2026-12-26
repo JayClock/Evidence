@@ -7,6 +7,7 @@ import {
   type ExternalThreadAdapter,
   type ThreadMessageLike,
 } from '@evidence/desktop-ui-chat';
+import { assistantText, guidedVisibleLength } from './guidedProposal';
 import type { AgentConversation } from './useAgentConversation';
 import { stripStorySuggestions } from './storySuggestions';
 import {
@@ -79,28 +80,48 @@ const visibleLength = (text: string) => {
 export function convertMessage(
   message: ThreadMessageLike,
   controlled: boolean,
+  guided = false,
 ): ThreadMessageLike {
   if (message.role !== 'assistant') return message;
-  if (typeof message.content === 'string')
+  const { content } = message;
+  let remaining = Infinity;
+  if (controlled || guided) {
+    const text = assistantText(content);
+    remaining = controlled ? visibleLength(text) : text.length;
+    if (guided) {
+      const guidedEnd = guidedVisibleLength(
+        text,
+        message.status?.type === 'running',
+      );
+      if (guidedEnd < text.length)
+        remaining = text
+          .slice(0, Math.min(remaining, guidedEnd))
+          .trimEnd().length;
+    }
+  }
+  if (typeof content === 'string') {
     return {
       ...message,
-      content: controlled
-        ? message.content.slice(0, visibleLength(message.content)).trimEnd()
-        : stripStorySuggestions(message.content),
+      content: stripStorySuggestions(
+        controlled || remaining < content.length
+          ? content.slice(0, remaining).trimEnd()
+          : content,
+      ),
     };
-  const text = message.content
-    .flatMap((part) =>
-      part?.type === 'text' && typeof part.text === 'string' ? [part.text] : [],
-    )
-    .join('');
-  let remaining = controlled ? visibleLength(text) : text.length;
-  const content = message.content.map((part) => {
-    if (part?.type !== 'text' || typeof part.text !== 'string') return part;
+  }
+  const parts: (typeof content)[number][] = [];
+  for (const part of content) {
+    if (part?.type !== 'text' || typeof part.text !== 'string') {
+      parts.push(part);
+      continue;
+    }
+    if (guided && remaining === 0) continue;
     const visible = part.text.slice(0, remaining);
     remaining = Math.max(0, remaining - part.text.length);
-    return { ...part, text: stripStorySuggestions(visible) };
-  });
-  return { ...message, content };
+    const text = stripStorySuggestions(visible);
+    parts.push(text === part.text ? part : { ...part, text });
+  }
+  return { ...message, content: parts };
 }
 
 export function useAgentThreadAdapter({
@@ -157,6 +178,7 @@ export function useAgentThreadAdapter({
           message,
           focus?.kind === 'canvas' &&
             !!(focus.reviewDiscussion || focus.storyQuestion),
+          focus?.kind !== 'what_if' && !!focus?.guidedModeling,
         );
       },
       isRunning: agent.running,

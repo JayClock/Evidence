@@ -552,6 +552,38 @@ it('A02 sends confirmation text only in a versioned read-only turn and never reg
   expect(question.content).toBe('确认修改');
 });
 
+it.each(['write', 'handover'] as const)(
+  'does not replay a guided %s from current or historical turns',
+  async (guidedModeling) => {
+    const api = installDesktopApi();
+    const run = vi.fn(async (_input: AgentPromptInput) => ({
+      success: true as const,
+    }));
+    const { result } = renderHook(() =>
+      useAgentConversation(api.agent, root, run, persistenceId),
+    );
+    await act(() =>
+      result.current.submit('已确认的范围', { kind: 'canvas', guidedModeling }),
+    );
+    const previous = result.current.messages[0]?.id;
+    assert(previous);
+    await act(() => result.current.reload(null));
+    await act(() =>
+      result.current.submit('继续讨论', {
+        kind: 'canvas',
+        guidedModeling: 'discuss',
+      }),
+    );
+    await act(() => result.current.reload(previous));
+    await act(() => result.current.reload(null));
+    expect(run.mock.calls.map(([input]) => input.text)).toEqual([
+      '已确认的范围',
+      '继续讨论',
+      '继续讨论',
+    ]);
+  },
+);
+
 it('keeps a historical focus read-only when the current focus becomes writable', async () => {
   const api = installDesktopApi();
   const run = vi.fn(async () => ({ success: true as const }));

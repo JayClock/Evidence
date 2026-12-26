@@ -26,6 +26,11 @@ export function agentReplayBlock(
     (focus && 'readOnly' in focus && focus.readOnly === true)
   )
     return 'controlled';
+  if (
+    focus?.kind !== 'what_if' &&
+    (focus?.guidedModeling === 'write' || focus?.guidedModeling === 'handover')
+  )
+    return 'controlled';
   if (focus?.kind !== 'canvas') return undefined;
   if (focus.reviewDiscussion || focus.reviewRequest || focus.reviewExecution)
     return 'controlled';

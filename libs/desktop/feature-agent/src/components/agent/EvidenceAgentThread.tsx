@@ -13,15 +13,21 @@ import {
   toolResultNeedsAttention,
 } from './toolUis';
 
-function EvidenceThreadWelcome() {
+function EvidenceThreadWelcome({ guided = false }: { guided?: boolean }) {
   return (
     <div className="space-y-1 px-3 py-4 text-center">
       <h3 className="text-sm font-semibold">画布 AI 对话已就绪</h3>
       <p className="text-xs text-muted-foreground">
-        在输入框选择对话模式，再输入业务内容。
+        {guided
+          ? '输入业务内容，开始对话。'
+          : '在输入框选择对话模式，再输入业务内容。'}
       </p>
     </div>
   );
+}
+
+function GuidedThreadWelcome() {
+  return <EvidenceThreadWelcome guided />;
 }
 
 const defaultFocusLabel = (focus: AgentTurnFocus) => {
@@ -49,6 +55,7 @@ export interface EvidenceAgentThreadProps {
   compactToolGroup?: ThreadComponents['compactToolGroup'];
   renderQuestionAction?: ThreadComponents['renderAssistantActionBarExtra'];
   replayDisabled?: boolean;
+  guided?: boolean;
   canLocateMessage?: (messageId: string) => boolean;
   onLocateMessage?: (messageId: string) => void;
   resolveFocusLabel?: (focus: AgentTurnFocus) => string;
@@ -67,7 +74,7 @@ export const EvidenceAgentThread = ({
   renderAssistantMessageFooter,
   renderQuestionAction,
   replayDisabled,
-
+  guided,
   canLocateMessage,
   onLocateMessage,
   resolveFocusLabel = defaultFocusLabel,
@@ -99,7 +106,7 @@ export const EvidenceAgentThread = ({
       renderAssistantMessageFooter,
       canReloadMessage: (messageId) =>
         !replayDisabled && !blockedReplies.has(messageId),
-      Welcome: EvidenceThreadWelcome,
+      Welcome: guided ? GuidedThreadWelcome : EvidenceThreadWelcome,
       ToolCard: EvidenceToolCard,
       summarizeToolGroup: (parts, active) =>
         summarizeEvidenceToolGroup(parts, active, modelRevision),
@@ -168,6 +175,7 @@ export const EvidenceAgentThread = ({
       renderAssistantMessageFooter,
       renderQuestionAction,
       replayDisabled,
+      guided,
       canLocateMessage,
       onLocateMessage,
 

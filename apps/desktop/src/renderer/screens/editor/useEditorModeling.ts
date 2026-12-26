@@ -551,11 +551,15 @@ export const useEditorModeling = (
       intent: CanvasAiIntent,
       phase: Exclude<GuidedModelingPhase, 'start'>,
       composerScope?: string,
+      discussionContext = '',
     ) => {
       const { focus } = intent;
       if (focus.kind === 'what_if') return false;
       const guidedModeling =
-        phase === 'discuss' && focus.kind === 'canvas' && !agent.messages.length
+        phase === 'discuss' &&
+        focus.kind === 'canvas' &&
+        !agent.messages.length &&
+        !state.document.entities.length
           ? 'start'
           : phase;
       const guidedFocus: CanvasAiIntent['focus'] =
@@ -564,8 +568,9 @@ export const useEditorModeling = (
           : { ...focus, guidedModeling: phase };
       const sent = await dispatchIntent(
         { ...intent, focus: guidedFocus },
-        '',
+        phase === 'discuss' ? discussionContext : '',
         composerScope,
+        { revision: state.persistenceRevision },
       );
       if (
         sent &&
@@ -575,7 +580,13 @@ export const useEditorModeling = (
         setGuided(false);
       return sent;
     },
-    [agent.messages.length, dispatchIntent, persistenceId],
+    [
+      agent.messages.length,
+      dispatchIntent,
+      persistenceId,
+      state.persistenceRevision,
+      state.document.entities.length,
+    ],
   );
 
   const startImportedSketch = useCallback(
@@ -642,6 +653,7 @@ export const useEditorModeling = (
     modelActionsBlocked,
     dock,
     guided,
+    setGuided,
     submitGuided,
     startImportedSketch,
     retryLastTurn,

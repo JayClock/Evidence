@@ -753,7 +753,7 @@ describe('Editor modeling and patch review', () => {
     },
   );
 
-  it('continues guided discussion after an individual write and returns to drafting after handover', async () => {
+  it('confirms only the current guided suggestion, then hands off a named scope from the menu', async () => {
     const source = '客户付款，合作方按月收取服务佣金。';
     const api = installDesktopApi({
       openResult: {
@@ -765,6 +765,28 @@ describe('Editor modeling and patch review', () => {
         guidedModeling: true,
       },
     });
+    const submit = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const result = await submit(input);
+      const fact = input.text.includes('改口')
+        ? '付款期限为两天'
+        : '付款期限为一天';
+      const text =
+        input.focus?.kind === 'canvas' &&
+        input.focus.guidedModeling === 'discuss'
+          ? `我理解了。\n\`\`\`evidence-guidance\n${JSON.stringify({ changes: [fact], impact: '只影响付款期限' })}\n\`\`\``
+          : '下一笔款项呢？';
+      return {
+        ...result,
+        events: [
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text }],
+            done: true,
+          },
+        ],
+      };
+    };
     render(
       <StrictMode>
         <AiConfigurationProvider>
@@ -777,9 +799,10 @@ describe('Editor modeling and patch review', () => {
     );
     const input = composer.getByRole('textbox', { name: '业务场景' });
     const choose = async (name: string) => {
-      const option = composer.getByRole('radio', { name });
-      await waitFor(() => expect(option).toBeEnabled());
-      fireEvent.click(option);
+      const menu = composer.getByRole('button', { name: '建模操作' });
+      await waitFor(() => expect(menu).toBeEnabled());
+      fireEvent.keyDown(menu, { key: 'Enter' });
+      fireEvent.click(await screen.findByRole('menuitem', { name }));
     };
     const send = async (text: string, name: string, turnCount: number) => {
       fireEvent.change(input, { target: { value: text } });
@@ -791,34 +814,47 @@ describe('Editor modeling and patch review', () => {
     };
     await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
     await waitFor(() => expect(input).toHaveValue(''));
-    await send('先看客户付款。', '发送引导消息', 2);
-    await choose('写入本步');
-    await send('新增付款到账确认，写入到账金额字段。', '提交写入请求', 3);
-    await send('付款依据暂时未知。', '发送引导消息', 4);
-    await choose('交给 AI 起草');
-    await send('起草已确认的付款流程。', '提交写入请求', 5);
-    await send('查看现有模型。', '发送建模请求', 6);
     expect(
-      api.calls.prompt.map(({ focus, text }) => ({ focus, text })),
+      composer.queryByRole('radiogroup', { name: '引导式建模操作' }),
+    ).toBeNull();
+    await send('客户收到通知后一天内付款。', '发送引导消息', 2);
+    expect(await composer.findByText('付款期限为一天')).toBeVisible();
+    await send('我改口，实际是两天。', '发送引导消息', 3);
+    expect(await composer.findByText('付款期限为两天')).toBeVisible();
+    expect(composer.queryByText('付款期限为一天')).toBeNull();
+    expect(api.calls.prompt[2]?.text).toContain('付款期限为一天');
+    fireEvent.click(composer.getByText('查看变更'));
+    expect(composer.getByText(/只影响付款期限/)).toBeVisible();
+    fireEvent.click(composer.getByRole('button', { name: '确认并更新' }));
+    await waitFor(() => expect(api.calls.prompt).toHaveLength(4));
+    expect(api.calls.prompt[3]?.text).toBe(
+      '确认并更新：\n付款期限为两天\n影响范围：只影响付款期限',
+    );
+    await send('付款期限一天。', '发送引导消息', 5);
+    await composer.findByText('付款期限为一天');
+    await send('对，就按这个约定。', '发送引导消息', 6);
+    expect(api.calls.prompt[5]?.text).toContain('确认并更新：\n付款期限为一天');
+    await choose('让 AI 起草…');
+    await waitFor(() => expect(input).toHaveValue('请按已确认的约定起草：'));
+    expect(api.calls.prompt).toHaveLength(6);
+    await send('请按已确认的约定起草：客户付款流程。', '发送引导消息', 7);
+    await send('查看现有模型。', '发送建模请求', 8);
+    await choose('切换到引导式建模');
+    await send('如果客户没有付款会怎样？', '发送引导消息', 9);
+    expect(
+      api.calls.prompt.map(
+        ({ focus }) => focus?.kind === 'canvas' && focus.guidedModeling,
+      ),
     ).toEqual([
-      { focus: { kind: 'canvas', guidedModeling: 'start' }, text: source },
-      {
-        focus: { kind: 'canvas', guidedModeling: 'discuss' },
-        text: '先看客户付款。',
-      },
-      {
-        focus: { kind: 'canvas', guidedModeling: 'write' },
-        text: '新增付款到账确认，写入到账金额字段。',
-      },
-      {
-        focus: { kind: 'canvas', guidedModeling: 'discuss' },
-        text: '付款依据暂时未知。',
-      },
-      {
-        focus: { kind: 'canvas', guidedModeling: 'handover' },
-        text: '起草已确认的付款流程。',
-      },
-      { focus: { kind: 'canvas' }, text: '查看现有模型。' },
+      'start',
+      'discuss',
+      'discuss',
+      'write',
+      'discuss',
+      'write',
+      'handover',
+      undefined,
+      'discuss',
     ]);
   });
 

@@ -4,7 +4,10 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
+import type { AgentTurnFocus } from '@evidence/desktop-contracts/agentIpc';
+import type { ThreadMessageLike } from '@evidence/desktop-ui-chat';
 import { createRef, StrictMode, type ComponentProps } from 'react';
 import { expect, it, vi } from 'vitest';
 import { AgentComposer } from './AgentComposer';
@@ -224,6 +227,185 @@ it('preserves the reading viewport and counts uncapped modeling text across coll
   expect(viewport.scrollTop).toBe(40);
   expect(input).toHaveValue('稿'.repeat(701));
 });
+
+const proposal = {
+  messageId: 'discuss',
+  changes: ['为每批收货增加验收凭证'],
+  impact: '仅涉及收货环节。\n保留现有对账规则。',
+};
+
+function guidedAgent(running = false) {
+  const messages: ThreadMessageLike[] = [
+    { id: 'discuss:user', role: 'user', content: '补充验收条件' },
+    {
+      id: 'discuss',
+      role: 'assistant',
+      status: running
+        ? { type: 'running' }
+        : { type: 'complete', reason: 'stop' },
+      content: [
+        { type: 'text', text: '我建议按批次验收。\n' },
+        { type: 'text', text: '```evidence-' },
+        {
+          type: 'text',
+          text: 'guidance\n{"changes":["隐藏原始变更"],"impact":"隐藏原始影响"}\n```',
+        },
+      ],
+    },
+  ];
+  return {
+    messages,
+    running,
+    stop: vi.fn(),
+    stopError: null,
+    focusByMessageId: new Map<string, AgentTurnFocus>([
+      ['discuss:user', { kind: 'canvas', guidedModeling: 'discuss' }],
+    ]),
+  };
+}
+
+it('confirms only from the settled reply with an idle, empty composer and copies only its prose', async () => {
+  const onConfirm = vi.fn();
+  const writeText = vi.fn(async () => undefined);
+  const agent = guidedAgent();
+  const view = (overrides?: Partial<ComponentProps<typeof AgentComposer>>) =>
+    sketch(false, vi.fn(), {
+      agent,
+      guided: { proposal, onConfirm },
+      initialPrompt: undefined,
+      threadOpen: true,
+      renderDock: (_, content, { modeling }) => (
+        <>
+          {content}
+          {modeling}
+        </>
+      ),
+      renderModeling: (hasDraft, prefill) => (
+        <button
+          type="button"
+          disabled={hasDraft}
+          onClick={() => prefill('起草范围：')}
+        >
+          起草范围
+        </button>
+      ),
+      ...overrides,
+    });
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+  try {
+    const { rerender } = render(view());
+    const input = screen.getByPlaceholderText('回答问题，或补充业务细节…');
+    const answer = screen
+      .getByText('我建议按批次验收。')
+      .closest<HTMLElement>('[data-role="assistant"]')!;
+    const confirm = within(answer).getByRole('button', { name: '确认并更新' });
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(answer).not.toHaveTextContent(/evidence-guidance|隐藏原始/);
+    fireEvent.click(within(answer).getByRole('button', { name: '复制' }));
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith('我建议按批次验收。'),
+    );
+    const details = within(answer).getByText('查看变更');
+    const change = within(answer).getByText(proposal.changes[0]);
+    expect(change).toBeVisible();
+    expect(within(answer).getByText(/仅涉及收货环节/)).not.toBeVisible();
+    fireEvent.click(details);
+    expect(within(answer).getByText(/仅涉及收货环节/)).toBeVisible();
+    expect(within(answer).getByText(/仅涉及收货环节/).textContent).toContain(
+      proposal.impact,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '起草范围' }));
+    expect(input).toHaveValue('起草范围：');
+    expect(confirm).toBeDisabled();
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.compositionStart(input);
+    expect(confirm).toBeDisabled();
+    fireEvent.compositionEnd(input);
+    rerender(view({ modelActionsBlocked: true }));
+    expect(confirm).toBeDisabled();
+    rerender(view({ agent: { ...agent, running: true } }));
+    expect(confirm).toBeDisabled();
+    rerender(view());
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith(
+      '确认并更新：\n为每批收货增加验收凭证\n影响范围：仅涉及收货环节。\n保留现有对账规则。',
+    );
+
+    rerender(
+      view({
+        agent: {
+          ...agent,
+          messages: [
+            ...agent.messages,
+            { id: 'next:user', role: 'user', content: '继续讨论' },
+            {
+              id: 'next',
+              role: 'assistant',
+              content: '本轮未完成。',
+              status: { type: 'incomplete', reason: 'cancelled' },
+            },
+          ],
+        },
+      }),
+    );
+    expect(screen.queryByRole('button', { name: '确认并更新' })).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  { top: 100, expected: 160 },
+  { top: 40, expected: 40 },
+])(
+  'reveals the settled proposal while respecting a viewport initially at $top',
+  async ({ top, expected }) => {
+    const onConfirm = vi.fn();
+    const view = (running: boolean) =>
+      sketch(false, vi.fn(), {
+        agent: guidedAgent(running),
+        initialPrompt: undefined,
+        threadOpen: true,
+        guided: { onConfirm, proposal: running ? undefined : proposal },
+      });
+    const { container, rerender } = render(view(true));
+    const viewport = container.querySelector<HTMLElement>(
+      '[data-slot="aui_thread-viewport"]',
+    )!;
+    Object.defineProperties(viewport, {
+      clientHeight: { value: 200 },
+      scrollHeight: {
+        get: () => (viewport.querySelector('summary') ? 360 : 300),
+      },
+      scrollTo: {
+        value: ({ top }: ScrollToOptions) => {
+          viewport.scrollTop = Math.min(
+            top ?? 0,
+            viewport.scrollHeight - viewport.clientHeight,
+          );
+        },
+      },
+    });
+    await act(async () => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      requestAnimationFrame(() => resolve());
+      await promise;
+    });
+    viewport.scrollTop = 100;
+    fireEvent.scroll(viewport);
+    viewport.scrollTop = top;
+    fireEvent.scroll(viewport);
+
+    rerender(view(false));
+    expect(screen.getByRole('button', { name: '确认并更新' })).toBeVisible();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(viewport.scrollTop).toBe(expected);
+  },
+);
 
 it('does not overwrite a draft edited before the model becomes ready', async () => {
   const start = vi.fn(async () => true);
