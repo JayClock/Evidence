@@ -43,6 +43,7 @@ import {
   previewDelivery,
   readWorkspaceSnapshot,
   type EditRequest,
+  type AgentRuntime,
   type AgentRuntimeOptions,
 } from '@evidence/runtime';
 
@@ -122,6 +123,19 @@ const setup = (
         .mcpServers.flatMap((server) => ('env' in server ? server.env : []))
         .find(({ name }) => name === MCP_BEARER_TOKEN_ENV)!.value,
   };
+};
+
+const readStagedDocument = async (
+  runtime: AgentRuntime,
+  sessionToken: string,
+) => {
+  const snapshot = await runtime.handleMcpRead(
+    { method: 'get_domain_model' },
+    { sessionToken },
+  );
+  if (!snapshot || !('document' in snapshot))
+    throw new Error('Expected the staged model snapshot');
+  return snapshot.document;
 };
 
 describe('Pi editor runtime', () => {
@@ -916,7 +930,7 @@ describe('Pi editor runtime', () => {
           const secondApproval = nextApproval();
           fake.prompt.mockImplementationOnce(async () => {
             expect(await approveWrite(rules)).toMatchObject({ success: true });
-            const revised = executeOperator(initial.document, rules).document;
+            const revised = await readStagedDocument(runtime, token());
             if (outcome !== 'complete') {
               if (outcome === 'timeout')
                 vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -1340,7 +1354,7 @@ describe('Pi editor runtime', () => {
               expect(approve).toHaveBeenCalledOnce();
               return;
             }
-            next = executeOperator(document, ruleEdit.command).document;
+            next = await readStagedDocument(runtime, token());
           }
           if (outcome === 'unrelated-write') {
             expect(

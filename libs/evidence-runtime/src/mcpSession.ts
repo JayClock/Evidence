@@ -8,6 +8,7 @@ import type {
   RehearsalScope,
 } from '@evidence/protocol/agent';
 import type { LiveDeliveryInput } from '@evidence/protocol/agent';
+import { createReadStoryProjection } from '@evidence/api';
 import type { SensorsEngine } from '@evidence/sensors';
 import {
   buildWhatIfFocusContext,
@@ -23,10 +24,12 @@ import {
   type SensorReport,
 } from '@evidence/model-core';
 import {
+  createReadStorySynthesizer,
   describeSelectionContext,
   matchesCanvasFocus,
   primaryNodeIdOf,
   findEntityByRef,
+  type MaintainReads,
   type ModelSelection,
   type StoryReviewFocus,
 } from '@evidence/model-session';
@@ -257,8 +260,14 @@ export function createRuntimeMcpSession({
   onCommit: (transaction: PatchTransaction) => void;
 }) {
   const workspace = workspacePaths(rootPath);
+  const getDeliveryPolicy = () =>
+    configForModelDirectory(workspace.model).delivery;
+  const maintainReads: MaintainReads = createReadStorySynthesizer(
+    createReadStoryProjection(getDeliveryPolicy),
+  );
   const session = createInProcessMcpSession({
-    getDeliveryPolicy: () => configForModelDirectory(workspace.model).delivery,
+    getDeliveryPolicy,
+    maintainReads,
     rootPath,
     modelRoot: workspace.model,
     implementationSnapshot,
@@ -743,6 +752,7 @@ export function createRuntimeMcpSession({
   return {
     modelRoot: workspace.model,
     runSensors: session.runSensors,
+    maintainReads,
     beginReview: session.beginBatch,
     snapshot: session.snapshot,
     stageOperator: (

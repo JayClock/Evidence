@@ -18,6 +18,7 @@ import type { SensorReport } from '@evidence/model-core';
 import { readModelDirectory } from '@evidence/model-io';
 import { MCP_BEARER_TOKEN_ENV, TOOL_NAMES } from '@evidence/mcp';
 import {
+  AssumptionSchema,
   EVIDENCE_KINDS,
   ROLE_KINDS,
   type EntityCreation,
@@ -74,6 +75,18 @@ const sensorReport = (): SensorReport => ({
 
 it('keeps the packaged modeling instructions aligned with the MCP tool names', () => {
   const evidenceToolNames = Object.values(TOOL_NAMES);
+  const modelKeywords = new Set([
+    ...ROLE_KINDS,
+    ...EVIDENCE_KINDS,
+    ...AssumptionSchema.shape.status.options,
+    'plays_role',
+    'proof_role',
+    'promote_to_confirmation',
+    'breach_branch',
+    'pre_contract',
+    'signed_at',
+    'expired_at',
+  ]);
   for (const prompt of [
     STORMING_PROMPT,
     CLARIFICATION_PROMPT,
@@ -82,17 +95,6 @@ it('keeps the packaged modeling instructions aligned with the MCP tool names', (
     WORKFLOW_PROMPT,
   ]) {
     // Qualified input fields such as forkSource.values.expired_at are not tool calls.
-    const modelKeywords = new Set([
-      ...ROLE_KINDS,
-      ...EVIDENCE_KINDS,
-      'plays_role',
-      'proof_role',
-      'promote_to_confirmation',
-      'breach_branch',
-      'pre_contract',
-      'signed_at',
-      'expired_at',
-    ]);
     for (const name of prompt.match(/(?<!\.)\b[a-z]+(?:_[a-z]+)+\b/g) ?? [])
       if (!modelKeywords.has(name)) expect(evidenceToolNames).toContain(name);
   }

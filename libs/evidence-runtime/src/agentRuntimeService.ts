@@ -541,7 +541,11 @@ export const createAgentRuntime = ({
       const preparedDiscussion =
         discussion &&
         before &&
-        prepareReviewDiscussion(before.document, discussion);
+        prepareReviewDiscussion(
+          before.document,
+          discussion,
+          model.maintainReads,
+        );
       const {
         selection,
         whatIf,

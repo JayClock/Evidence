@@ -10,7 +10,7 @@ import {
   projectDisputeEvidenceChain,
   resolveStoryTraces,
 } from '@evidence/model-core';
-import { executeOperator } from '@evidence/model-session';
+import { executeOperator, type MaintainReads } from '@evidence/model-session';
 import {
   ReviewProposalSchema,
   ReviewSuggestionSchema,
@@ -140,6 +140,7 @@ function prepareRewrite(
   assumption: Assumption,
   suggestion: Extract<ReviewProposal['suggestion'], { kind: 'revise' }>,
   revision: number,
+  maintainReads: MaintainReads,
 ) {
   if (
     assumption.status !== 'ai_assumed' ||
@@ -175,15 +176,19 @@ function prepareRewrite(
       : [];
   });
   if (approvedRules.length !== expressions.size) return;
-  const revised = executeOperator(document, {
-    operator: 'mutate_rules',
-    input: {
-      upsert: approvedRules.map(({ id, expression }) => ({
-        ruleId: id,
-        patch: { expression },
-      })),
+  const revised = executeOperator(
+    document,
+    {
+      operator: 'mutate_rules',
+      input: {
+        upsert: approvedRules.map(({ id, expression }) => ({
+          ruleId: id,
+          patch: { expression },
+        })),
+      },
     },
-  }).document;
+    maintainReads,
+  ).document;
   if (!equalJsonData(document.disputes, revised.disputes)) return;
   if (newModelErrors(document, revised)) return;
   const beforeFlows = resolveStoryTraces(document);
@@ -252,10 +257,14 @@ function prepareRewrite(
   }
   if (observedRules.size !== approvedRules.length) return;
   const id = randomUUID();
-  const expected = executeOperator(revised, {
-    operator: 'resolve_assumptions',
-    input: { resolutions: [resolution] },
-  }).document;
+  const expected = executeOperator(
+    revised,
+    {
+      operator: 'resolve_assumptions',
+      input: { resolutions: [resolution] },
+    },
+    maintainReads,
+  ).document;
   return {
     rewrite: {
       id,
@@ -289,6 +298,7 @@ function prepareRewrite(
 export function prepareReviewDiscussion(
   document: DomainModelDocument,
   discussion: ReviewDiscussion,
+  maintainReads: MaintainReads,
 ) {
   const { target, flowId } = discussion;
   const graph = createDomainGraph(document);
@@ -472,6 +482,7 @@ export function prepareReviewDiscussion(
             assumption,
             suggestion,
             discussion.revision,
+            maintainReads,
           );
         } catch {
           // An unverified suggestion remains available for discussion only.
