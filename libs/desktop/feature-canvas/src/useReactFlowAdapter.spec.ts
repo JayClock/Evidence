@@ -170,6 +170,62 @@ describe('convertLayoutToReactFlow', () => {
         ?.data,
     ).toMatchObject({ highlighted: false, dimmed: true });
   });
+  it('keeps the names of buyer and beneficiary separate when both play the same party type', () => {
+    const doc = createDesktopStoryFixture();
+    const story = doc.stories[0]!;
+    const flowHighlight = computeFlowHighlight({
+      graph,
+      layout,
+      story,
+      resolvedSteps: resolveStorySteps(doc, story.id),
+    });
+    const receipt = story.steps[1]!;
+    const roleId = summaries.get(receipt.workObjectRef)!.responsibilityRef!;
+    const party = graph.partiesOfRole(roleId)[0]!;
+    const parties = [{ partyId: party.id, partyLabel: party.label }];
+    const otherId =
+      story.steps[0]!.actorRef === roleId
+        ? story.steps[0]!.targetActorRef!
+        : story.steps[0]!.actorRef;
+    const { nodes } = convert({
+      flowHighlight,
+      activeFlowStep: receipt.sequence,
+      storyScenes: new Map([
+        [
+          receipt.sequence,
+          {
+            activity: {
+              actor: {
+                roleId,
+                roleLabel: '付款人',
+                instanceName: '小林',
+                parties,
+              },
+              recipient: {
+                roleId: otherId,
+                roleLabel: '读者',
+                instanceName: '小周',
+                parties,
+              },
+              verb: '提交',
+              actionPhrase: '提交',
+              workObject: {
+                entityId: receipt.workObjectRef,
+                entityLabel: '账单',
+                entityKind: 'fulfillment_request',
+                playedRoles: [],
+              },
+            },
+          },
+        ],
+      ]),
+    });
+    const data = (id: string) => nodes.find((node) => node.id === id)?.data;
+    expect(data(receipt.workObjectRef)?.storySigner).toBe('小林');
+    expect(data(roleId)?.storyName).toBe('小林（付款人）');
+    expect(data(otherId)?.storyName).toBe('小周（读者）');
+    expect(data(party.id)?.storyName).toBeUndefined();
+  });
   it('keeps current side roles lit and carries temporal progress independently of selection', () => {
     const doc = createDesktopStoryFixture();
     const story = doc.stories[0]!;

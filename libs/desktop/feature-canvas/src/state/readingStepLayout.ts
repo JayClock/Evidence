@@ -19,6 +19,23 @@ export interface ReadingStepLayout {
   }[];
 }
 
+export function fitReadingStepOverview(
+  { layout: { bounds } }: ReadingStepLayout,
+  width: number,
+  height: number,
+  minZoom: number,
+) {
+  const zoom = Math.max(
+    minZoom,
+    Math.min(1, (width - 28) / bounds.width, (height - 80) / bounds.height),
+  );
+  return {
+    x: (width - bounds.width * zoom) / 2,
+    y: (height - 54 - bounds.height * zoom) / 2,
+    zoom,
+  };
+}
+
 /** Place the reading order on the same canvas as the full model. */
 export function buildReadingStepLayout(
   graph: DomainGraph,

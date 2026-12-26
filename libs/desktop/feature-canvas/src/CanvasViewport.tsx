@@ -1,5 +1,8 @@
 import { ReadingStepNeighbors } from './ReadingStepNeighbors';
-import { buildReadingStepLayout } from './state/readingStepLayout';
+import {
+  buildReadingStepLayout,
+  fitReadingStepOverview,
+} from './state/readingStepLayout';
 import { storyStepScope } from './state/storyStepScope';
 // The engine ships its structural styles beside its JavaScript; the layer must
 // travel with the component, not with the app that happens to host it.
@@ -38,7 +41,9 @@ import {
   boundsOfRects,
   computeCameraFollow,
   computeHighlight,
+  computeReadingViewport,
   emptyHighlight,
+  MIN_READING_ZOOM,
   type CanvasContext,
   type FlowHighlightResult,
   type CanvasViewMode,
@@ -155,6 +160,7 @@ interface CanvasViewportProps {
   selectStoryOnActivate?: boolean;
   storyRange?: 'step' | 'story';
   storySummaries?: ConvertLayoutInput['storySummaries'];
+  storyScenes?: ConvertLayoutInput['storyScenes'];
   receiptEvidencePath?: ConvertLayoutInput['activeStoryPath'];
   readingRouteLabel?: string;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
@@ -323,6 +329,7 @@ const CanvasSurface = ({
   selectStoryOnActivate = companionFlowControls,
   storyRange = 'story',
   storySummaries,
+  storyScenes,
   receiptEvidencePath,
   readingRouteLabel,
   frameRequest,
@@ -380,6 +387,10 @@ const CanvasSurface = ({
   const layout = reading?.layout ?? modelLayout;
   const scope = reading ? null : (stepScope ?? contextScope);
   const cameraMode = playback?.cameraMode ?? 'auto';
+  const hasCompanionStep =
+    companionFlowControls && flowHighlight !== null && activeFlowStep !== null;
+  const followCompanionStep = hasCompanionStep && cameraMode === 'auto';
+  const companionFrameRequest = followCompanionStep ? frameRequest : undefined;
   const canvasVisible = visible && !domainFocus;
   const previousCameraMode = useRef(cameraMode);
   const takeOverCamera = useCallback(() => {
@@ -540,6 +551,7 @@ const CanvasSurface = ({
             ? (focusedReceiptPath ?? activeStoryPath)
             : null,
         storySummaries,
+        storyScenes,
         focusNodeId,
         highlightedNodeIds: highlight.nodeIds,
         highlightedEdgeIds: highlight.edgeIds,
@@ -564,6 +576,7 @@ const CanvasSurface = ({
       activeStoryPath,
       focusedReceiptPath,
       storySummaries,
+      storyScenes,
       focusNodeId,
       highlight,
       scope,
@@ -619,22 +632,18 @@ const CanvasSurface = ({
       boundsOf(layout, null),
     [reading, stepScope, contextScope, flowHighlight, layout],
   );
-  const readingFit = useMemo(() => {
-    if (!reading) return null;
-    const zoom = Math.max(
-      MIN_ZOOM,
-      Math.min(
-        1,
-        (viewportWidth - 28) / fitArea.width,
-        (viewportHeight - 80) / fitArea.height,
-      ),
-    );
-    return {
-      x: (viewportWidth - fitArea.width * zoom) / 2,
-      y: (viewportHeight - 54 - fitArea.height * zoom) / 2,
-      zoom,
-    };
-  }, [reading, fitArea, viewportWidth, viewportHeight]);
+  const readingFit = useMemo(
+    () =>
+      reading
+        ? fitReadingStepOverview(
+            reading,
+            viewportWidth,
+            viewportHeight,
+            MIN_ZOOM,
+          )
+        : null,
+    [reading, viewportWidth, viewportHeight],
+  );
   const fitContentBounds = useCallback(
     (duration: number) => {
       if (!canvasVisible || !viewportSized) return;
@@ -711,6 +720,7 @@ const CanvasSurface = ({
         if (previous.board !== board) {
           if (previous.key === key || previous.board === 'model')
             boardViews.current.set(previous.board, getViewport());
+          if (followCompanionStep) return;
           const saved = boardViews.current.get(board);
           if (saved && (cameraMode === 'manual' || board === 'model')) {
             void setViewport(saved);
@@ -719,13 +729,10 @@ const CanvasSurface = ({
           fitContentBounds(0);
           return;
         }
-        if (cameraMode === 'manual') return;
+        if (cameraMode === 'manual' || followCompanionStep) return;
         if (
-          (reading &&
-            (previous.bounds.height !== fitArea.height ||
-              previous.width !== viewportWidth ||
-              previous.height !== viewportHeight)) ||
-          (previous.key !== key && activeFlowStep === null) ||
+          (activeFlowStep === null &&
+            (previous.key !== key || previous.step !== null)) ||
           (previous.layout.nodes.length === 0 && layout.nodes.length > 0)
         ) {
           fitContentBounds(0);
@@ -733,6 +740,7 @@ const CanvasSurface = ({
         }
         if (board !== 'model' || previous.key !== key) return;
       }
+      if (followCompanionStep) return;
       // The mounted companion keeps its transform across collapse and lens changes.
     }
     if (
@@ -811,7 +819,7 @@ const CanvasSurface = ({
     layout,
     contextScope,
     board,
-    reading,
+    followCompanionStep,
     setViewport,
     canvasVisible,
     companionFlowControls,
@@ -842,6 +850,8 @@ const CanvasSurface = ({
     key: string;
     layout: DomainGraphLayout;
     placed: boolean;
+    width: number;
+    height: number;
   }>(null);
   const followTarget = JSON.stringify([
     flowId,
@@ -860,8 +870,8 @@ const CanvasSurface = ({
       return;
     pendingFollow.current = false;
     if (!stepBox || cameraMode === 'manual') return;
-    if (readingFit) {
-      const camera = getViewport();
+    const camera = getViewport();
+    if (readingFit && readingFit.zoom >= MIN_READING_ZOOM) {
       if (
         Math.abs(camera.zoom - readingFit.zoom) > 0.001 ||
         Math.abs(camera.x - readingFit.x) > 0.5 ||
@@ -870,16 +880,49 @@ const CanvasSurface = ({
         fitContentBounds(0);
       return;
     }
-    if (stepScope) {
+    if (stepScope && !reading) {
       const { x, y, width, height } = stepScope.bounds;
-      const camera = getViewport();
       const margin = 32;
       const fits =
         x * camera.zoom + camera.x >= margin &&
         y * camera.zoom + camera.y >= margin &&
         (x + width) * camera.zoom + camera.x <= viewportWidth - margin &&
         (y + height) * camera.zoom + camera.y <= viewportHeight - margin;
-      if (!fits) fitToContent();
+      if (!companionFlowControls) {
+        if (!fits) fitToContent();
+        return;
+      }
+      if (fits && camera.zoom >= MIN_READING_ZOOM) return;
+      const target = getViewportForBounds(
+        stepScope.bounds,
+        viewportWidth,
+        viewportHeight,
+        MIN_ZOOM,
+        MAX_ZOOM,
+        FIT_PADDING,
+      );
+      if (target.zoom >= MIN_READING_ZOOM) {
+        fitToContent();
+        return;
+      }
+    }
+    if (followCompanionStep) {
+      const relatedBoxes = [];
+      for (const id of activeStoryPath?.nodeIds ?? []) {
+        const box = layout.nodeById.get(id)?.worldBox;
+        if (box && box !== stepBox) relatedBoxes.push(box);
+      }
+      const target = computeReadingViewport(
+        { ...camera, width: viewportWidth, height: getVisibleHeight() },
+        stepBox,
+        relatedBoxes,
+      );
+      if (
+        target.x !== camera.x ||
+        target.y !== camera.y ||
+        target.zoom !== camera.zoom
+      )
+        void setViewport(target, { duration: reducedMotion() ? 0 : 360 });
       return;
     }
     const actor =
@@ -890,7 +933,7 @@ const CanvasSurface = ({
       workObjectBox: stepBox,
       actorBox: actor ? (layout.nodeById.get(actor)?.worldBox ?? null) : null,
       viewport: {
-        ...getViewport(),
+        ...camera,
         width: viewportWidth,
         height: viewportHeight,
       },
@@ -910,17 +953,34 @@ const CanvasSurface = ({
   });
   useEffect(() => {
     const previous = lastFollowTarget.current;
+    const frameStep =
+      companionFrameRequest &&
+      !companionFrameRequest.skip &&
+      framedTurn.current !== companionFrameRequest.turnId;
     if (
       !companionFlowControls ||
+      frameStep ||
       previous?.key !== followTarget ||
-      (previous.layout !== layout && board !== 'model') ||
+      (previous.layout !== layout &&
+        (followCompanionStep || board !== 'model')) ||
+      (followCompanionStep &&
+        (previous.width !== viewportWidth ||
+          previous.height !== viewportHeight)) ||
       (!previous.placed && stepBox)
     )
       pendingFollow.current = true;
-    lastFollowTarget.current = { key: followTarget, layout, placed: !!stepBox };
+    lastFollowTarget.current = {
+      key: followTarget,
+      layout,
+      placed: !!stepBox,
+      width: viewportWidth,
+      height: viewportHeight,
+    };
     if (pendingFollow.current) followStep();
   }, [
     companionFlowControls,
+    followCompanionStep,
+    companionFrameRequest,
     followTarget,
     board,
     layout,
@@ -1097,9 +1157,11 @@ const CanvasSurface = ({
 
   useEffect(() => {
     if (!frameRequest || framedTurn.current === frameRequest.turnId) return;
+    // A committed companion step follows its receipt as the updated layout lands.
     if (
       frameRequest.skip ||
       cameraMode === 'manual' ||
+      hasCompanionStep ||
       storyRange === 'step' ||
       contextScope ||
       domainFocus
@@ -1140,6 +1202,7 @@ const CanvasSurface = ({
   }, [
     frameRequest,
     cameraMode,
+    hasCompanionStep,
     storyRange,
     contextScope,
     domainFocus,

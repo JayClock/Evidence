@@ -86,5 +86,7 @@ export {
 } from './selection/hoverHighlight.js';
 export {
   computeCameraFollow,
+  computeReadingViewport,
+  MIN_READING_ZOOM,
   type CameraFollowMode,
 } from './layout/cameraFollow.js';

@@ -1,5 +1,12 @@
 import { Separator } from '@evidence/desktop-ui-kit';
 import { useRef } from 'react';
+import {
+  MAX_COMPANION_PERCENT,
+  MIN_COMPANION_WIDTH,
+  MIN_NAVIGATOR_WIDTH,
+  MIN_STORY_WIDTH,
+} from '../../state/workspacePaneWidths';
+
 type Side = 'navigator' | 'companion';
 
 export function WorkbenchSplitter({
@@ -27,17 +34,20 @@ export function WorkbenchSplitter({
   };
   const drag = useRef<{ x: number; width: number }>(null);
   const left = side === 'navigator';
-  const min = left ? 190 : 260;
+  const min = left ? MIN_NAVIGATOR_WIDTH : MIN_COMPANION_WIDTH;
   const resize = (element: HTMLElement, next: number) => {
     const grid = element.parentElement;
     const other = grid?.querySelector(
       left ? '#workbench-canvas' : '#flow-navigator',
     );
     const total = grid?.clientWidth || window.innerWidth;
-    const available = total - (other?.clientWidth ?? 0) - 360;
+    const available = total - (other?.clientWidth ?? 0) - MIN_STORY_WIDTH;
     const max = Math.max(
       min,
-      Math.min(left ? 400 : Math.floor(total * 0.56), available),
+      Math.min(
+        left ? 400 : Math.floor((total * MAX_COMPANION_PERCENT) / 100),
+        available,
+      ),
     );
     onResize(Math.max(min, Math.min(next, max)));
   };

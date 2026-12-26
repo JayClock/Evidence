@@ -28,6 +28,7 @@ import {
   type SensorSeverity,
   type DiagnosticIndex,
   type DocumentCardField,
+  type StoryScene,
 } from '@evidence/model-core';
 import { NODE_STRATEGY_MANIFEST } from './nodes';
 
@@ -46,6 +47,8 @@ export interface EntityNodeData extends Record<string, unknown> {
   flowOverlay?: FlowNodeOverlay;
   fallbackSteps: FlowHighlightResult['orderedSteps'];
   storyStep?: number;
+  storyName?: string;
+  storySigner?: string;
   storySummary?: readonly Pick<DocumentCardField, 'name' | 'label' | 'value'>[];
   onEvidencePath?: boolean;
   stepMuted: boolean;
@@ -134,6 +137,7 @@ export interface ConvertLayoutInput {
     ContextScope,
     'nodeIds' | 'contextIds' | 'edgeIds'
   > | null;
+  storyScenes?: ReadonlyMap<number, Pick<StoryScene, 'activity'>>;
   storySummaries?: ReadonlyMap<
     number,
     NonNullable<EntityNodeData['storySummary']>
@@ -167,6 +171,7 @@ export const convertLayoutToReactFlow = ({
   activeFlowStep = null,
   activeStoryPath = null,
   storySummaries,
+  storyScenes,
   hiddenLabels,
 }: ConvertLayoutInput): {
   nodes: CanvasFlowNode[];
@@ -194,6 +199,26 @@ export const convertLayoutToReactFlow = ({
     if (step.collapsedContextId && step.nodeId) remember(step.nodeId);
   }
 
+  const active =
+    activeFlowStep === null
+      ? undefined
+      : storyScenes?.get(activeFlowStep)?.activity;
+  const names = new Map<string, string>();
+  if (active) {
+    for (const role of [active.actor, active.recipient]) {
+      if (!role?.instanceName) continue;
+      names.set(role.roleId, `${role.instanceName}（${role.roleLabel}）`);
+      const [party] = role.parties;
+      const other = role === active.actor ? active.recipient : active.actor;
+      // A gift's buyer and reader can share a single party type.
+      if (
+        party &&
+        role.parties.length === 1 &&
+        !other?.parties.some(({ partyId }) => partyId === party.partyId)
+      )
+        names.set(party.partyId, role.instanceName);
+    }
+  }
   // Parents first: React Flow adopts a child only once its parent is known.
   for (const group of layout.contextGroups) {
     const related = (flowHighlight?.contextIds ?? highlightedContextIds).has(
@@ -246,6 +271,15 @@ export const convertLayoutToReactFlow = ({
       : highlightedNodeIds.has(node.nodeId);
     const highlighted = onEvidencePath ?? related;
     const storyStep = storyStepByNode.get(node.nodeId);
+    const summary = summaries.get(node.nodeId);
+    const activity =
+      storyStep && storyScenes?.get(storyStep.sequence)?.activity;
+    const signer =
+      activity && summary?.responsibilityRef
+        ? [activity.actor, activity.recipient].find(
+            (role) => role?.roleId === summary.responsibilityRef,
+          )
+        : undefined;
 
     nodes.push({
       id: node.nodeId,
@@ -272,7 +306,7 @@ export const convertLayoutToReactFlow = ({
           ...node,
           box: { ...node.box, x: 0, y: 0 },
         },
-        summary: summaries.get(node.nodeId) ??
+        summary: summary ??
           // A card summarised from nothing still has to render; the layout
           // builder summarises every placed node, so this is unreachable.
           {
@@ -299,6 +333,8 @@ export const convertLayoutToReactFlow = ({
               )
             : [],
         storyStep: storyStep?.sequence,
+        storyName: names.get(node.entity.id),
+        storySigner: signer?.instanceName,
         storySummary:
           storyStep?.workObjectRef === node.nodeId
             ? storySummaries?.get(storyStep.sequence)

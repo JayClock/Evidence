@@ -234,6 +234,11 @@ export const EditorCanvasStage = ({
           previewFlowStep={surfaces.previewFlowStep}
           storyRange={navigation.storyRange}
           storySummaries={storySummaries}
+          storyScenes={
+            !engineering && !stale && activeFlowId === selectedFlowId
+              ? storyScenes
+              : undefined
+          }
           receiptEvidencePath={receiptEvidencePath}
           readingRouteLabel={engineering ? readingRouteLabel : undefined}
           onSelectFlowStep={onGraphStep}

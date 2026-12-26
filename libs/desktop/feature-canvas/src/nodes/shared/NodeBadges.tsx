@@ -68,19 +68,21 @@ export function NodeBadges({
 
 export function PartyBadge({
   party,
+  instanceName,
 }: {
   party: NonNullable<CardSummary['partyBadge']>;
+  instanceName?: string;
 }) {
   return (
     <span
       className="min-w-0 max-w-full truncate rounded border border-domain-participant-border px-1"
       style={participantLabelStyle}
-      title={`当事人：${party.participants.map(({ label }) => label).join('、')}`}
-      aria-label={`当事人：${party.label}`}
+      title={`当事人：${instanceName ?? party.participants.map(({ label }) => label).join('、')}`}
+      aria-label={`当事人：${instanceName ?? party.label}`}
       data-card-party-badge=""
     >
-      ◉ {party.label}
-      {party.total > 1 ? ` +${party.total - 1}` : ''}
+      ◉ {instanceName ?? party.label}
+      {!instanceName && party.total > 1 ? ` +${party.total - 1}` : ''}
     </span>
   );
 }

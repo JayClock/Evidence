@@ -1,5 +1,11 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { workspacePaneWidths } from './workspacePaneWidths';
+import {
+  MAX_COMPANION_PERCENT,
+  MIN_COMPANION_WIDTH,
+  MIN_NAVIGATOR_WIDTH,
+  MIN_STORY_WIDTH,
+  workspacePaneWidths,
+} from './workspacePaneWidths';
 
 const COMPANION_BREAKPOINT = 1180;
 const NAVIGATOR_BREAKPOINT = 920;
@@ -104,13 +110,15 @@ export const useWorkspaceLayoutState = (chainDebugOpen = false) => {
   }, [companionTemporary]);
   const closeOverlay = useCallback(() => setOverlay(null), []);
 
+  const navigatorReserve =
+    MIN_STORY_WIDTH + (companionDocked ? MIN_COMPANION_WIDTH : 0);
   const navigatorTarget = sidebarOverlay
     ? `min(${navigatorWidth}px, calc(100cqw - 2rem))`
-    : `clamp(190px, ${navigatorWidth}px, calc(100cqw - ${companionDocked ? 620 : 360}px))`;
+    : `clamp(${MIN_NAVIGATOR_WIDTH}px, ${navigatorWidth}px, calc(100cqw - ${navigatorReserve}px))`;
   const navigatorTrack = sidebarDocked ? navigatorTarget : '0px';
   const companionTarget = companionOverlay
     ? `min(${companionWidth}px, calc(100cqw - 2rem))`
-    : `clamp(260px, ${companionWidth}px, min(56cqw, calc(100cqw - 360px - ${navigatorTrack})))`;
+    : `clamp(${MIN_COMPANION_WIDTH}px, ${companionWidth}px, min(${MAX_COMPANION_PERCENT}cqw, calc(100cqw - ${MIN_STORY_WIDTH}px - ${navigatorTrack})))`;
   const navigatorRef = usePaneWidth(sidebarOpen, navigatorTarget);
   const companionRef = usePaneWidth(companionGraphOpen, companionTarget);
   return {

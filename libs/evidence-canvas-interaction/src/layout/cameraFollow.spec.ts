@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeCameraFollow } from './cameraFollow.js';
+import { computeCameraFollow, computeReadingViewport } from './cameraFollow.js';
 const input = {
   mode: 'auto' as const,
   workObjectBox: { x: 250, y: 200, width: 100, height: 80 },
@@ -71,5 +71,37 @@ describe('computeCameraFollow', () => {
       duration: 0,
       pacingBonusMs: 0,
     });
+  });
+});
+
+describe('computeReadingViewport', () => {
+  it('includes the closest related card that fits at reading size', () => {
+    const receipt = { x: 3600, y: 160, width: 220, height: 104 };
+    const viewport = { x: 0, y: 0, width: 320, height: 480, zoom: 0.29 };
+    const target = computeReadingViewport(viewport, receipt, [
+      { x: 3370, y: 160, width: 180, height: 64 },
+      { x: 3630, y: 410, width: 180, height: 64 },
+      { x: 3630, y: 300, width: 180, height: 64 },
+    ]);
+    expect(target).toEqual({ x: -3550, y: -46, zoom: 1 });
+  });
+
+  it('pans only as far as needed at the current reading zoom', () => {
+    const viewport = { x: 0, y: 0, width: 320, height: 480, zoom: 1 };
+    const receipt = { x: 250, y: 200, width: 100, height: 80 };
+    const target = computeReadingViewport(viewport, receipt);
+    expect(target).toEqual({ x: -46, y: 0, zoom: 1 });
+    expect(computeReadingViewport({ ...viewport, ...target }, receipt)).toEqual(
+      target,
+    );
+  });
+
+  it('keeps an oversized receipt centered at the minimum reading zoom', () => {
+    const viewport = { x: 0, y: 0, width: 320, height: 280, zoom: 0.29 };
+    const receipt = { x: 3600, y: 160, width: 1200, height: 700 };
+    const target = computeReadingViewport(viewport, receipt);
+    expect(target.zoom).toBe(0.75);
+    expect(target.x + (receipt.x + receipt.width / 2) * target.zoom).toBe(160);
+    expect(target.y + (receipt.y + receipt.height / 2) * target.zoom).toBe(117);
   });
 });

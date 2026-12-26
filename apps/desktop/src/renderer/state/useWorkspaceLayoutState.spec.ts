@@ -12,10 +12,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('useWorkspaceLayoutState', () => {
   it.each([
-    [1180, 596, 330],
-    [1280, 680, 346],
-    [1440, 777, 389],
-    [1600, 868, 432],
+    [1180, 640, 320],
+    [1280, 740, 320],
+    [1440, 840, 360],
+    [1600, 933, 400],
     [1920, 1140, 480],
   ])(
     'keeps a readable story and a usable graph at %ipx',

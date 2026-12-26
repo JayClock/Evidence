@@ -828,6 +828,139 @@ describe('CanvasViewport', () => {
     expect(viewportTransform(container)).toBe(initial);
   });
 
+  it('follows a long story at reading size in a narrow companion and resumes after an explicit overview', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(320);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(330);
+    const doc = createDesktopStoryFixture();
+    const story = doc.stories[0]!;
+    const base = computeFlowHighlight({
+      graph,
+      layout,
+      story,
+      resolvedSteps: resolveStorySteps(doc, story.id),
+    })!;
+    const positions = new Map(
+      base.orderedSteps.map(({ nodeId, sequence }) => [
+        nodeId,
+        sequence * 2300,
+      ]),
+    );
+    const nodes = layout.nodes.map((node) => {
+      const x = positions.get(node.nodeId);
+      if (x === undefined) return node;
+      return {
+        ...node,
+        box: { ...node.box, x: node.box.x + x - node.worldBox.x },
+        worldBox: { ...node.worldBox, x },
+      };
+    });
+    const extendedLayout = {
+      ...layout,
+      nodes,
+      nodeById: new Map(nodes.map((node) => [node.nodeId, node])),
+      bounds: { x: 0, y: 0, width: 7500, height: 800 },
+    };
+    const flow = { ...base, bounds: extendedLayout.bounds };
+    const first = flow.orderedSteps[0]!;
+    const last = flow.orderedSteps.at(-1)!;
+    const Harness = ({
+      step,
+      range,
+    }: {
+      step: number | null;
+      range?: 'step';
+    }) => {
+      const [cameraMode, setCameraMode] = useState<'auto' | 'manual'>('auto');
+      return (
+        <CanvasViewport
+          graph={graph}
+          document={doc}
+          layout={extendedLayout}
+          selection={{ kind: 'none' }}
+          viewMode="simplified"
+          companionFlowControls
+          storyRange={range}
+          flowHighlight={flow}
+          activeFlowStep={step}
+          frameRequest={
+            step === last.sequence
+              ? {
+                  turnId: 'growth',
+                  nodeIds: [first.nodeId!, last.nodeId!],
+                  initial: true,
+                }
+              : undefined
+          }
+          playback={{
+            cameraMode,
+            onCameraModeChange: setCameraMode,
+            onSelectFork: vi.fn(),
+          }}
+          hud={({ fitToContent }) => (
+            <>
+              <button onClick={fitToContent}>总览</button>
+              <button onClick={() => setCameraMode('auto')}>重新跟随</button>
+            </>
+          )}
+          focusRequest={null}
+          zoomCommand={null}
+          onSelectNode={vi.fn()}
+          onSelectEdge={vi.fn()}
+          onClearSelection={vi.fn()}
+        />
+      );
+    };
+    const { container, rerender } = render(<Harness step={null} />);
+    const readCamera = () => {
+      const transform = viewportTransform(container);
+      const match = transform.match(
+        /translate\(([^,]+)px,([^,]+)px\) scale\(([^)]+)\)/,
+      );
+      assert(match);
+      return {
+        x: Number(match[1]),
+        y: Number(match[2]),
+        zoom: Number(match[3]),
+      };
+    };
+    const expectReceiptInView = (id: string) => {
+      const { x, y, width, height } = extendedLayout.nodeById.get(id)!.worldBox;
+      const camera = readCamera();
+      expect(camera.zoom).toBeGreaterThanOrEqual(0.9);
+      expect(x * camera.zoom + camera.x).toBeGreaterThanOrEqual(0);
+      expect(y * camera.zoom + camera.y).toBeGreaterThanOrEqual(0);
+      expect((x + width) * camera.zoom + camera.x).toBeLessThanOrEqual(320);
+      expect((y + height) * camera.zoom + camera.y).toBeLessThanOrEqual(330);
+    };
+    const overview = viewportTransform(container);
+    expect(readCamera().zoom).toBeLessThan(0.75);
+    rerender(<Harness step={first.sequence} />);
+    await waitFor(() => expectReceiptInView(first.nodeId!));
+    const readingZoom = readCamera().zoom;
+    rerender(<Harness step={last.sequence} />);
+    await waitFor(() => expectReceiptInView(last.nodeId!));
+    expect(readCamera().zoom).toBe(readingZoom);
+    expect(
+      container.querySelector('[data-story-range="story"]'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '总览' }));
+    await waitFor(() => expect(viewportTransform(container)).toBe(overview));
+    rerender(<Harness step={first.sequence} />);
+    expect(viewportTransform(container)).toBe(overview);
+    fireEvent.click(screen.getByRole('button', { name: '重新跟随' }));
+    await waitFor(() => expectReceiptInView(first.nodeId!));
+
+    rerender(<Harness step={first.sequence} range="step" />);
+    expect(container.querySelector('[data-reading-step]')).toBeInTheDocument();
+    await waitFor(() => {
+      const camera = readCamera();
+      expect(Math.abs(camera.x)).toBeLessThan(320);
+      expect(camera.zoom).toBeGreaterThanOrEqual(0.75);
+    });
+  });
+
   it('follows only the latest hidden step and skips unchanged reopens', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);

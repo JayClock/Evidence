@@ -88,6 +88,7 @@ export function EntityNodeShell({
     onEvidencePath,
     fallbackSteps,
   } = data;
+  const displayLabel = data.storyName ?? entity.label;
   const descriptor = getNodeDescriptor(nodeType);
   const flowOverlay = capabilities.supportsFlowPreview
     ? data.flowOverlay
@@ -285,7 +286,7 @@ export function EntityNodeShell({
       role={interactiveRole ? 'button' : 'group'}
       tabIndex={interactive ? 0 : -1}
       aria-disabled={outOfScope || undefined}
-      aria-label={`${entity.label}（${entityKindLabel(entity)}）${canJump ? `，${storyCount} 个关联故事或旅程` : ''}`}
+      aria-label={`${displayLabel}（${entityKindLabel(entity)}）${canJump ? `，${storyCount} 个关联故事或旅程` : ''}`}
       aria-current={
         storyStep !== undefined && storyStep === activeFlowStep
           ? 'step'
@@ -447,8 +448,8 @@ export function EntityNodeShell({
             )}
           >
             <ReadingIcon aria-hidden="true" className="size-4 shrink-0" />
-            <span className="truncate" title={entity.label}>
-              {entity.label}
+            <span className="truncate" title={displayLabel}>
+              {displayLabel}
             </span>
           </div>
           {receiptSummary}
@@ -456,7 +457,7 @@ export function EntityNodeShell({
       ) : (
         <>
           <NodeHeader
-            label={entity.label}
+            label={displayLabel}
             kindLabel={entityKindLabel(entity)}
             categoryLabel={token.label}
             diagramType={presentation.diagramType}
@@ -489,7 +490,12 @@ export function EntityNodeShell({
                 data-node-business-strip=""
                 className="flex h-6 shrink-0 items-center px-2 text-[9px]"
               >
-                {!standard && partyBadge && <PartyBadge party={partyBadge} />}
+                {!standard && partyBadge && (
+                  <PartyBadge
+                    party={partyBadge}
+                    instanceName={data.storySigner}
+                  />
+                )}
               </div>
             ))}
         </>
