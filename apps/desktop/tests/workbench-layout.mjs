@@ -35,6 +35,61 @@ export async function checkControl(locator, size, icon = false) {
   return result.actual;
 }
 
+export async function checkStoryDisclosure(page, story) {
+  const name = '如果违约或超时';
+  const trigger = story.getByRole('button', { name, exact: true });
+  const panel = story.getByRole('region', { name, exact: true });
+  const colors = async () =>
+    trigger.evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations().map((animation) => animation.finished),
+      );
+      const style = getComputedStyle(el);
+      const context = document.createElement('canvas').getContext('2d');
+      const color = (value) => {
+        context.fillStyle = value;
+        return context.fillStyle;
+      };
+      const token = (key) => color(style.getPropertyValue(`--color-${key}`));
+      return {
+        background: color(style.backgroundColor),
+        text: color(style.color),
+        hover: token('muted'),
+        active: token('accent'),
+        primary: token('primary'),
+      };
+    });
+  const closed = await trigger.boundingBox();
+  await trigger.hover();
+  const hovered = await colors();
+  assert.equal(hovered.background, hovered.hover);
+  await page.mouse.down();
+  try {
+    const pressed = await colors();
+    assert.equal(pressed.background, pressed.active);
+    assert.equal(pressed.text, pressed.primary);
+  } finally {
+    await page.mouse.up();
+  }
+  await panel.waitFor();
+  await trigger.hover();
+  const expanded = await colors();
+  assert.equal(expanded.background, expanded.active);
+  assert.equal(expanded.text, expanded.primary);
+  assert.equal((await trigger.boundingBox()).width, closed.width);
+  await trigger.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  assert(
+    await trigger.evaluate(
+      (el) =>
+        el.matches(':focus-visible') &&
+        getComputedStyle(el).boxShadow !== 'none',
+    ),
+  );
+  await page.keyboard.press('Enter');
+  await panel.waitFor({ state: 'hidden' });
+}
+
 export async function checkTouchTargets(page, ...groups) {
   const session = await page.context().newCDPSession(page);
   try {
@@ -384,6 +439,7 @@ export async function checkDirectOrder(editor, context, temp) {
   await review
     .getByText('订单总价 = 3 件 × ¥15.00 = ¥45.00', { exact: true })
     .waitFor();
+  await checkStoryDisclosure(page, review);
   for (const [width, height] of [
     [1440, 900],
     [1180, 760],
