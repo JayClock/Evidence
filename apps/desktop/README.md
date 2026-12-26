@@ -114,11 +114,12 @@ Open **设置** from the gear in the header or press **Cmd/Ctrl+,**. With a proj
 
 The AI badge opens **AI 模型服务** directly. The model and thinking level appear beside the canvas input.
 
-- **AI 模型服务** manages provider API keys, custom endpoints, models and thinking
-  levels. Evidence keeps its Pi configuration in `userData/pi-agent` and uses
-  Electron `safeStorage` for saved keys. If the system keyring is unavailable,
-  keys stay in memory until the app exits. Supported provider environment
-  variables can also supply credentials. **测试连接** exercises the current draft
+- **AI 模型服务** manages subscription login (ChatGPT, GitHub Copilot and Kimi
+  Code), API keys, custom endpoints, models and thinking levels. Evidence stores
+  Pi settings in `userData/pi-agent` and encrypts credentials with Electron
+  `safeStorage`. Without a system keyring, credentials stay in memory until exit.
+  API key mode also supports provider environment variables. Signing out of a
+  subscription never activates those keys. **测试连接** exercises the current draft
   with a streaming tool call before **保存并应用**. Local endpoints such as
   Ollama can be used without entering a key.
 - Canvas drafting and document import use the selected Pi model.

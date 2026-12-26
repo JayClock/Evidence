@@ -19,7 +19,9 @@ covers:
 ## Configure built-in Pi (cloud providers and local Ollama)
 
 1. Click the AI badge in the desktop header to open **AI 模型服务** (AI Model Service) in Settings. You can also press `Cmd/Ctrl+,` and choose the tab.
-2. **Cloud Providers**: Choose a provider, model, and supported thinking level. Enter an API key or rely on the corresponding provider environment variable.
+2. **Cloud providers**: Choose a provider and an authentication method, then pick a model and thinking level.
+   - **Subscription login**: Select OpenAI (ChatGPT), GitHub Copilot (github.com), or Kimi Code and authorize in your browser. Enter the device code if prompted. If ChatGPT doesn't return automatically, paste the full callback URL from the browser into Settings. Your provider determines model access and usage limits.
+   - **API key**: Enter a key or use the provider's environment variable. API billing is separate from subscription usage. If authorization expires, sign in again. Signing out removes local authorization without cancelling the plan or switching to an API key.
 3. **Local Ollama / OpenAI-Compatible Endpoints**:
    - Start Ollama locally and pull a model that supports tool calling.
    - Click **Add Custom Endpoint** and configure:
@@ -32,7 +34,7 @@ covers:
 4. Click **Test Connection** to exercise the draft configuration with a live streaming tool call. Once verified, select your default model and click **Save & Apply**.
 
 ::: info Credential & Config Storage
-Pi configuration lives under `pi-agent/` in the Electron `userData` directory. Saved keys use Electron `safeStorage` (OS keyring); when no keyring is available, keys remain in memory only until the app exits.
+Pi configuration lives under `pi-agent/` in the Electron `userData` directory. The app encrypts API keys and subscription credentials with Electron `safeStorage`. Without an OS keyring, credentials stay in memory only until the app exits.
 :::
 
 ## Connect Cursor or Claude Desktop via MCP

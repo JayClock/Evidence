@@ -28,6 +28,7 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 
 ### Added
 
+- [Sign in to ChatGPT, GitHub Copilot or Kimi Code](apps/docs/en/how-to/ai-and-mcp.md) from AI Model Service to use a subscription with Pi. Signing out or losing authorization won't switch you to separately billed API keys.
 - The [desktop dashboard](apps/docs/en/guide/first-model.md) previews local business matches, supporting phrases and questions. Start from a complete offline template, adapt an archetype outline, or combine fulfillment patterns. A quotation alone no longer suggests a goods procurement project.
 - Both modeling MCP tools now return [explainable built-in suggestions](apps/docs/en/reference/mcp-tools.md) with `matchVersion: 2`. Use `matches[].archetypeId` and `patterns[].patternId` for identity. The deprecated `example` field remains available throughout v2. Rankings can change. See the [migration table and offline comparison](docs/internal/business-patterns.md) before updating strict readers.
 
