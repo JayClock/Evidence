@@ -1371,6 +1371,559 @@
                   "content": "运行"
                 }
               ]
+            },
+            {
+              "type": "frame",
+              "id": "F72rR",
+              "name": "Ghost XS · 收起",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "zkge6",
+                  "name": "状态名称",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$text-control-xs",
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "content": "Ghost XS · 收起"
+                },
+                {
+                  "type": "frame",
+                  "id": "s2ids",
+                  "name": "Button / ghost xs / 收起",
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control-xs"
+                  },
+                  "height": 24,
+                  "fill": "$clear",
+                  "cornerRadius": 4,
+                  "reusable": true,
+                  "gap": "$spacing-control-gap",
+                  "padding": [
+                    0,
+                    6
+                  ],
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "ntW3w",
+                      "x": 0,
+                      "y": 0,
+                      "name": "可选前置图标",
+                      "enabled": false,
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "list-filter",
+                      "fill": "$muted-foreground"
+                    },
+                    {
+                      "type": "text",
+                      "id": "bUEFQ",
+                      "name": "Label",
+                      "fill": "$muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control-xs",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "content": "如果违约或超时"
+                    },
+                    {
+                      "type": "icon",
+                      "id": "m5dZWD",
+                      "name": "展开指示",
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "chevron-down",
+                      "fill": "$muted-foreground"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "EzGjx",
+              "name": "Ghost XS · 悬停",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "dprwo",
+                  "name": "状态名称",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$text-control-xs",
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "content": "Ghost XS · 悬停"
+                },
+                {
+                  "type": "frame",
+                  "id": "I3AN6",
+                  "name": "Button / ghost xs / 悬停",
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control-xs"
+                  },
+                  "height": 24,
+                  "fill": "$muted",
+                  "cornerRadius": 4,
+                  "reusable": true,
+                  "gap": "$spacing-control-gap",
+                  "padding": [
+                    0,
+                    6
+                  ],
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "WjCjg",
+                      "x": 0,
+                      "y": 0,
+                      "name": "可选前置图标",
+                      "enabled": false,
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "list-filter",
+                      "fill": "$foreground"
+                    },
+                    {
+                      "type": "text",
+                      "id": "rhxuk",
+                      "name": "Label",
+                      "fill": "$foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control-xs",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "content": "如果违约或超时"
+                    },
+                    {
+                      "type": "icon",
+                      "id": "D3GDwb",
+                      "name": "展开指示",
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "chevron-down",
+                      "fill": "$foreground"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "chuuw",
+              "name": "Ghost XS · 键盘焦点",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "R8pTF",
+                  "name": "状态名称",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$text-control-xs",
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "content": "Ghost XS · 键盘焦点"
+                },
+                {
+                  "type": "frame",
+                  "id": "RXjMV",
+                  "name": "Button / ghost xs / 键盘焦点",
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control-xs"
+                  },
+                  "height": 24,
+                  "stroke": "$ring",
+                  "strokeWidth": 2,
+                  "fill": "$clear",
+                  "cornerRadius": 4,
+                  "reusable": true,
+                  "gap": "$spacing-control-gap",
+                  "padding": [
+                    0,
+                    6
+                  ],
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "w0keGy",
+                      "x": 0,
+                      "y": 0,
+                      "name": "可选前置图标",
+                      "enabled": false,
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "list-filter",
+                      "fill": "$foreground"
+                    },
+                    {
+                      "type": "text",
+                      "id": "tNKqw",
+                      "name": "Label",
+                      "fill": "$foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control-xs",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "content": "如果违约或超时"
+                    },
+                    {
+                      "type": "icon",
+                      "id": "jB8QU",
+                      "name": "展开指示",
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "chevron-down",
+                      "fill": "$foreground"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "UmVMA",
+              "name": "Ghost XS · 按下",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "GsBao",
+                  "name": "状态名称",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$text-control-xs",
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "content": "Ghost XS · 按下"
+                },
+                {
+                  "type": "frame",
+                  "id": "O2GSc",
+                  "name": "Button / ghost xs / 按下",
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control-xs"
+                  },
+                  "height": 24,
+                  "fill": "$accent",
+                  "cornerRadius": 4,
+                  "reusable": true,
+                  "gap": "$spacing-control-gap",
+                  "padding": [
+                    0,
+                    6
+                  ],
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "b0JbKU",
+                      "x": 0,
+                      "y": 0,
+                      "name": "可选前置图标",
+                      "enabled": false,
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "list-filter",
+                      "fill": "$primary"
+                    },
+                    {
+                      "type": "text",
+                      "id": "Rw3f1",
+                      "name": "Label",
+                      "fill": "$primary",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control-xs",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "content": "如果违约或超时"
+                    },
+                    {
+                      "type": "icon",
+                      "id": "Q7rN3",
+                      "name": "展开指示",
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "chevron-down",
+                      "fill": "$primary"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Gtbrq",
+              "name": "Ghost XS · 展开",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "v3MExg",
+                  "name": "状态名称",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$text-control-xs",
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "content": "Ghost XS · 展开"
+                },
+                {
+                  "type": "frame",
+                  "id": "K2luJ",
+                  "name": "Button / ghost xs / 展开",
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control-xs"
+                  },
+                  "height": 24,
+                  "fill": "$accent",
+                  "cornerRadius": 4,
+                  "reusable": true,
+                  "gap": "$spacing-control-gap",
+                  "padding": [
+                    0,
+                    6
+                  ],
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "t4vjl",
+                      "x": 0,
+                      "y": 0,
+                      "name": "可选前置图标",
+                      "enabled": false,
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "list-filter",
+                      "fill": "$primary"
+                    },
+                    {
+                      "type": "text",
+                      "id": "e29u1",
+                      "name": "Label",
+                      "fill": "$primary",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control-xs",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "content": "如果违约或超时"
+                    },
+                    {
+                      "type": "icon",
+                      "id": "E8oNe",
+                      "name": "展开指示",
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "chevron-up",
+                      "fill": "$primary"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "q6Jmvc",
+              "name": "Ghost XS · 选中",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "yLJN7",
+                  "name": "状态名称",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$text-control-xs",
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "content": "Ghost XS · 选中"
+                },
+                {
+                  "type": "frame",
+                  "id": "eVLDx",
+                  "name": "Button / ghost xs / 选中",
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control-xs"
+                  },
+                  "height": 24,
+                  "fill": "$accent",
+                  "cornerRadius": 4,
+                  "reusable": true,
+                  "gap": "$spacing-control-gap",
+                  "padding": [
+                    0,
+                    6
+                  ],
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "Fn9iO",
+                      "name": "可选前置图标",
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "list-filter",
+                      "fill": "$primary"
+                    },
+                    {
+                      "type": "text",
+                      "id": "AyFcX",
+                      "name": "Label",
+                      "fill": "$primary",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control-xs",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "content": "仅未就绪"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "SgeAn",
+              "name": "Ghost Icon · 已开启",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "teSgv",
+                  "name": "状态名称",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$text-control-xs",
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "content": "Ghost Icon · 已开启"
+                },
+                {
+                  "type": "frame",
+                  "id": "e226VT",
+                  "name": "Button / ghost icon / 已开启",
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control",
+                    "width": "spacing-control"
+                  },
+                  "width": 28,
+                  "height": 28,
+                  "fill": "$accent",
+                  "cornerRadius": "$radius-control",
+                  "reusable": true,
+                  "gap": "$spacing-control-gap",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "DqHX8",
+                      "name": "图标",
+                      "width": 16,
+                      "height": 16,
+                      "library": "lucide",
+                      "icon": "panel-left",
+                      "fill": "$primary"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "uGDkX",
+              "name": "Ghost Icon XS · 已开启",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "W1XdW",
+                  "name": "状态名称",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$text-control-xs",
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "content": "Ghost Icon XS · 已开启"
+                },
+                {
+                  "type": "frame",
+                  "id": "wtQNE",
+                  "name": "Button / ghost icon xs / 已开启",
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control-xs",
+                    "width": "spacing-control-xs"
+                  },
+                  "width": 24,
+                  "height": 24,
+                  "fill": "$accent",
+                  "cornerRadius": 4,
+                  "reusable": true,
+                  "gap": "$spacing-control-gap",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "pdEPf",
+                      "name": "图标",
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "map",
+                      "fill": "$primary"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -3682,6 +4235,178 @@
                       "fontWeight": "normal",
                       "lineHeight": 1.45,
                       "content": "↗"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "bHO2x",
+              "name": "异常假设 / 默认",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "c7fAhf",
+                  "name": "状态名称",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$text-control-xs",
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "content": "异常假设 / 默认"
+                },
+                {
+                  "type": "frame",
+                  "id": "BoHjB",
+                  "name": "异常假设 / 默认",
+                  "width": 360,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "fill": "$surface",
+                  "cornerRadius": "$radius-control",
+                  "reusable": true,
+                  "gap": 10,
+                  "padding": [
+                    9,
+                    12
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "foV3O",
+                      "name": "假设及说明",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 2,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "auM1Z",
+                          "name": "假设",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": "$text-control-md",
+                          "fontWeight": "600",
+                          "lineHeight": 1.45,
+                          "content": "到期仍未支付",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "F6ZRf",
+                          "name": "说明",
+                          "width": "fill_container",
+                          "fill": "$secondary-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": "$text-control",
+                          "fontWeight": "400",
+                          "lineHeight": 1.45,
+                          "content": "付款期限已过，仍未收到到账确认。",
+                          "textGrowth": "fixed-width"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "icon",
+                      "id": "QFWUv",
+                      "name": "选择标记",
+                      "width": 16,
+                      "height": 16,
+                      "library": "lucide",
+                      "icon": "circle",
+                      "fill": "$border-strong"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "jMk6A",
+              "name": "异常假设 / 已选",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "tVGjx",
+                  "name": "状态名称",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$text-control-xs",
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "content": "异常假设 / 已选"
+                },
+                {
+                  "type": "frame",
+                  "id": "OnHj2",
+                  "name": "异常假设 / 已选",
+                  "width": 360,
+                  "stroke": "$primary",
+                  "strokeWidth": 1,
+                  "fill": "$accent",
+                  "cornerRadius": "$radius-control",
+                  "reusable": true,
+                  "gap": 10,
+                  "padding": [
+                    9,
+                    12
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "TOiRh",
+                      "name": "假设及说明",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 2,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "JP5JG",
+                          "name": "假设",
+                          "width": "fill_container",
+                          "fill": "$primary",
+                          "fontFamily": "Inter",
+                          "fontSize": "$text-control-md",
+                          "fontWeight": "600",
+                          "lineHeight": 1.45,
+                          "content": "到期仍未支付",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "eaFf1",
+                          "name": "说明",
+                          "width": "fill_container",
+                          "fill": "$secondary-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": "$text-control",
+                          "fontWeight": "400",
+                          "lineHeight": 1.45,
+                          "content": "付款期限已过，仍未收到到账确认。",
+                          "textGrowth": "fixed-width"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "icon",
+                      "id": "nfqlV",
+                      "name": "选择标记",
+                      "width": 16,
+                      "height": 16,
+                      "library": "lucide",
+                      "icon": "circle-check",
+                      "fill": "$primary"
                     }
                   ]
                 }
