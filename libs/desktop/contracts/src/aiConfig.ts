@@ -22,12 +22,24 @@ export interface AiModelDescriptor {
   thinkingLevels: AiThinkingLevel[];
 }
 
+export interface SubscriptionLoginProgress {
+  providerId: string;
+  type: 'browser' | 'manual_code' | 'device_code';
+  userCode?: string;
+  verificationUri?: string;
+}
+
 export interface ProviderCredentialStatus {
   providerId: string;
   hasStoredKey: boolean;
   maskedKey?: string;
   hasEnvKey: boolean;
   envVarName?: string;
+  subscription?: {
+    label: string;
+    state: 'signed-out' | 'connected' | 'expired';
+    selected: boolean;
+  };
 }
 
 export interface CustomProviderEndpoint {
@@ -84,6 +96,11 @@ export const EVIDENCE_AI_CONFIG_IPC_CHANNELS = {
   selectModel: 'evidence:ai-config:select-model',
   testConnection: 'evidence:ai-config:test-connection',
   saveProviderKey: 'evidence:ai-config:save-provider-key',
+  loginSubscription: 'evidence:ai-config:subscription-login',
+  cancelSubscriptionLogin: 'evidence:ai-config:subscription-cancel',
+  submitSubscriptionCode: 'evidence:ai-config:subscription-code',
+  logoutSubscription: 'evidence:ai-config:subscription-logout',
+  subscriptionProgress: 'evidence:ai-config:subscription-progress',
   saveCustomEndpoint: 'evidence:ai-config:save-custom-endpoint',
   deleteCustomEndpoint: 'evidence:ai-config:delete-custom-endpoint',
   changed: 'evidence:ai-config:changed',
@@ -97,6 +114,13 @@ export interface EvidenceAiConfigApi {
     request: TestAiConnectionRequest,
   ): Promise<TestAiConnectionResult>;
   saveProviderKey(request: SaveProviderKeyRequest): Promise<AiConfigStatus>;
+  loginSubscription(providerId: string): Promise<AiConfigStatus>;
+  cancelSubscriptionLogin(): Promise<void>;
+  submitSubscriptionCode(code: string): Promise<void>;
+  logoutSubscription(providerId: string): Promise<AiConfigStatus>;
+  onSubscriptionLogin(
+    listener: (progress: SubscriptionLoginProgress) => void,
+  ): () => void;
   saveCustomEndpoint(request: CustomProviderEndpoint): Promise<AiConfigStatus>;
   deleteCustomEndpoint(providerId: string): Promise<AiConfigStatus>;
   onChanged(listener: (status: AiConfigStatus) => void): () => void;

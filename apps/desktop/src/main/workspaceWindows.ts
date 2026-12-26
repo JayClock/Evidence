@@ -124,11 +124,13 @@ export function createWorkspaceWindows(
 ) {
   const editors = new Map<WebContents, EditorWindow>();
   const observed = new WeakSet<WebContents>();
+  let afterShutdown: (() => Promise<void>) | undefined;
   const quit = createActor(quitMachine, {
     input: async () => {
       if (!(await drain(true))) return false;
       await transientTail;
       await supervisor.shutdown();
+      await afterShutdown?.();
       return true;
     },
   }).start();
@@ -777,7 +779,8 @@ export function createWorkspaceWindows(
     },
     hasPending: () => editors.size > 0,
     drain: () => drain(),
-    registerQuit() {
+    registerQuit(finalize?: () => Promise<void>) {
+      afterShutdown = finalize;
       quit.subscribe((state) => {
         if (state.matches('finished')) app.quit();
       });

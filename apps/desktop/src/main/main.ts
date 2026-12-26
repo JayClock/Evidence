@@ -106,6 +106,14 @@ const startApplication = async (): Promise<void> => {
         return response === 1;
       }),
     resolveLaunchSpec: (dir) => aiConfig.resolveLaunchSpec(dir),
+    resolveSubscription: async (providerId) => {
+      try {
+        return await aiConfig.resolveSubscription(providerId);
+      } catch (error) {
+        await aiConfigIpc.refreshStatus();
+        throw error;
+      }
+    },
   });
   ipcMain.handle(EVIDENCE_IPC_CHANNELS.toggleWindowMaximize, ({ sender }) => {
     const window = BrowserWindow.fromWebContents(sender);
@@ -130,9 +138,12 @@ const startApplication = async (): Promise<void> => {
     ownsProject: ownsEditorProject,
     takeInitialPrompt: takeEditorInitialPrompt,
   });
-  persistence.registerQuit();
   const aiConfigIpc = registerAiConfigIpc(aiConfig, persistence.resetModels);
-  app.once('will-quit', () => aiConfigIpc.dispose());
+  persistence.registerQuit(async () => {
+    aiConfigIpc.dispose();
+    // A refresh in progress may already have consumed a single-use token.
+    await aiConfig.settleCredentialWrites();
+  });
   registerSettingsIpc({
     ownsProject: ownsEditorProject,
     preferences,

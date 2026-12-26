@@ -136,6 +136,7 @@ describe('sandboxed preload bridge', () => {
 
   it.each([
     [AI.changed, api.aiConfig.onChanged],
+    [AI.subscriptionProgress, api.aiConfig.onSubscriptionLogin],
     [WORKSPACE.appPreferencesChanged, api.settings.onAppPreferencesChanged],
     [WORKSPACE.persistenceStatus, api.projects.onPersistenceStatus],
     [WORKSPACE.artifactStatus, api.projects.onArtifactStatus],

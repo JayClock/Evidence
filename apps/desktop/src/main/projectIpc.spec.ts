@@ -1066,7 +1066,9 @@ it('keeps a disconnected editor on canceled quit and requires explicit discard t
     const overrideUnload = vi.fn();
     sender.emit('will-prevent-unload', { preventDefault: overrideUnload });
     expect(overrideUnload).not.toHaveBeenCalled();
-    projects.registerQuit();
+    const rotation = Promise.withResolvers<void>();
+    const finalize = vi.fn(() => rotation.promise);
+    projects.registerQuit(finalize);
     const beforeQuit = mocks.appEvents.get('before-quit')!;
     const preventDefault = vi.fn();
     mocks.confirmClose.mockResolvedValueOnce({ response: 0 });
@@ -1080,6 +1082,7 @@ it('keeps a disconnected editor on canceled quit and requires explicit discard t
       }),
     );
     expect(mocks.quit).not.toHaveBeenCalled();
+    expect(finalize).not.toHaveBeenCalled();
     expect(projects.hasPending()).toBe(true);
     await expect(
       invoke(channels.inspectDisk, sender, root),
@@ -1090,6 +1093,9 @@ it('keeps a disconnected editor on canceled quit and requires explicit discard t
     });
     mocks.confirmClose.mockResolvedValueOnce({ response: 1 });
     beforeQuit({ preventDefault });
+    await vi.waitFor(() => expect(finalize).toHaveBeenCalledOnce());
+    expect(mocks.quit).not.toHaveBeenCalled();
+    rotation.resolve();
     await vi.waitFor(() => expect(mocks.quit).toHaveBeenCalledOnce());
     expect(projects.hasPending()).toBe(false);
     sender.emit('will-prevent-unload', { preventDefault: overrideUnload });

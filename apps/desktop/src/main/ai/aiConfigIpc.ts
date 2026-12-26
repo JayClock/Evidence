@@ -4,6 +4,7 @@ import {
   type AiConfigStatus,
 } from '@evidence/desktop-contracts/aiConfig';
 import type { AiConfiguration } from '@evidence/desktop-native/ai';
+import { subscriptionLogin } from './subscriptionLogin';
 
 export const registerAiConfigIpc = (
   service: AiConfiguration,
@@ -44,6 +45,23 @@ export const registerAiConfigIpc = (
         return publish(await service.getStatus());
       });
 
+  const subscription = subscriptionLogin(service);
+  const refreshStatus = async () => publish(await service.getStatus());
+  const authChanged = () =>
+    submit(async () => {
+      await reset();
+      return refreshStatus();
+    });
+  ipcMain.handle(AI.loginSubscription, async (event, input: unknown) => {
+    await subscription.login(event, input);
+    return authChanged();
+  });
+  ipcMain.handle(AI.cancelSubscriptionLogin, subscription.cancel);
+  ipcMain.handle(AI.submitSubscriptionCode, subscription.submit);
+  ipcMain.handle(AI.logoutSubscription, async (event, input: unknown) => {
+    await subscription.logout(event, input);
+    return authChanged();
+  });
   ipcMain.handle(AI.getStatus, () => service.getStatus());
   ipcMain.handle(
     AI.reload,
@@ -77,15 +95,20 @@ export const registerAiConfigIpc = (
       '无法删除自定义端点。',
     ),
   );
-  ipcMain.handle(AI.testConnection, (_event, request: unknown) =>
-    service.testConnection(request),
-  );
+  ipcMain.handle(AI.testConnection, async (_event, request: unknown) => {
+    const result = await service.testConnection(request);
+    if (!result.success) await refreshStatus();
+    return result;
+  });
   return {
+    refreshStatus,
     dispose: () => {
       if (disposed) return;
       disposed = true;
+      subscription.dispose();
       for (const channel of Object.values(AI)) {
-        if (channel !== AI.changed) ipcMain.removeHandler(channel);
+        if (channel !== AI.changed && channel !== AI.subscriptionProgress)
+          ipcMain.removeHandler(channel);
       }
     },
   };
