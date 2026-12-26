@@ -77,6 +77,7 @@ import {
 import { McpStatusPill } from '../McpStatusPill';
 import { GeneralSettings } from './GeneralSettings';
 import { loadAppPreferences } from '../../state/appPreferences';
+import { useSubscriptionLogin } from './useSubscriptionLogin';
 
 const workspaceTabs = [
   { id: 'delivery', label: '交付与契约', Icon: FileText },
@@ -181,6 +182,15 @@ const SettingsModalSession = ({
   );
   const [pending, setPending] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<AiSettingsFeedback | null>(null);
+  const [authModeOverride, setAuthModeOverride] = useState<{
+    providerId: string;
+    mode: 'api-key' | 'subscription';
+  } | null>(null);
+  const subscriptionLogin = useSubscriptionLogin(
+    api,
+    open !== false,
+    setFeedback,
+  );
   const [snapshot, setSnapshot] = useState<WorkspaceSettingsSnapshot | null>(
     null,
   );
@@ -234,11 +244,28 @@ const SettingsModalSession = ({
     name: ['providerId', 'modelId'],
   });
   const workspaceValues = useWatch({ control: workspaceForm.control });
-  const model = status?.availableModels.find(
-    (entry) => entry.provider === providerId && entry.id === modelId,
-  );
+  const subscription = status?.providerCredentials.find(
+    (entry) => entry.providerId === providerId,
+  )?.subscription;
+  const authMode =
+    subscription && authModeOverride?.providerId === providerId
+      ? authModeOverride.mode
+      : subscription?.selected
+        ? 'subscription'
+        : 'api-key';
+  const authBlocked =
+    authMode === 'subscription'
+      ? !subscription?.selected || subscription.state !== 'connected'
+      : subscription?.selected === true;
+  const model = authBlocked
+    ? undefined
+    : status?.availableModels.find(
+        (entry) => entry.provider === providerId && entry.id === modelId,
+      );
   const submitting = workspaceSubmitting || builtinSubmitting;
   const busy = submitting || pending !== null;
+  const controlsBusy =
+    busy || subscriptionLogin.progress !== null || subscriptionLogin.canceling;
   const workspaceTab = isWorkspaceTab(tab);
   const aiTab = tab === 'builtin';
   const readGeneral =
@@ -292,7 +319,11 @@ const SettingsModalSession = ({
     };
   }, [readGeneral, settings]);
 
-  const run: AiSettingsTabProps['run'] = async (action, operation) => {
+  const run: AiSettingsTabProps['run'] = async (
+    action,
+    operation,
+    errorTitle,
+  ) => {
     if (inFlight.current || !active.current) return;
     inFlight.current = true;
     if (action) setPending(action);
@@ -302,8 +333,8 @@ const SettingsModalSession = ({
     } catch (error) {
       setFeedback({
         tone: 'destructive',
-        title: '操作失败',
-        description: errorText(error),
+        title: errorTitle ?? '操作失败',
+        description: errorTitle ? undefined : errorText(error),
       });
     } finally {
       inFlight.current = false;
@@ -420,7 +451,7 @@ const SettingsModalSession = ({
     <TabsTrigger
       key={id}
       value={id}
-      disabled={busy}
+      disabled={controlsBusy}
       data-dialog-autofocus={tab === id ? '' : undefined}
       className="h-8 w-full justify-start gap-2.5 rounded-md px-2.5 text-[13px] font-medium text-secondary-foreground hover:bg-muted data-[state=active]:bg-accent data-[state=active]:font-semibold"
     >
@@ -440,8 +471,10 @@ const SettingsModalSession = ({
       : Boolean(model) && !endpointEditor;
   const dirty = workspaceDirty || localDirty;
   const close = () => {
+    void subscriptionLogin.cancel();
     resetWorkspace();
     resetBuiltin();
+    setAuthModeOverride(null);
     setEndpointEditor(null);
     setPreview(false);
     setFocusRequest(undefined);
@@ -456,7 +489,7 @@ const SettingsModalSession = ({
       open={open}
       onExited={onExited}
       title="设置"
-      description="管理项目交付、AI 模型服务和本机应用偏好。为内置 Pi 配置 API 密钥、自定义端点和默认模型。"
+      description="管理项目交付、AI 模型服务和本机应用偏好。为内置 Pi 配置 API 密钥、订阅登录、自定义端点和默认模型。"
       busy={busy}
       onClose={close}
       headerAccessory={
@@ -549,7 +582,14 @@ const SettingsModalSession = ({
             <BuiltinModelSettings
               {...aiProps}
               formId={builtinFormId}
-              busy={busy}
+              busy={controlsBusy}
+              authMode={authMode}
+              authBlocked={authBlocked}
+              setAuthMode={(mode) => {
+                setAuthModeOverride(mode ? { providerId, mode } : null);
+                if (mode) setFeedback(null);
+              }}
+              subscriptionLogin={subscriptionLogin}
               form={builtinForm}
               providerId={providerId}
               model={model}
@@ -640,7 +680,7 @@ const SettingsModalSession = ({
             <Button
               type="button"
               variant="outline"
-              disabled={busy}
+              disabled={controlsBusy}
               loading={pending === 'reload'}
               onClick={() =>
                 void run('reload', async () => {
@@ -675,7 +715,7 @@ const SettingsModalSession = ({
             type="submit"
             variant="default"
             form={activeForm}
-            disabled={busy || !canSave}
+            disabled={controlsBusy || !canSave}
             loading={submitting || pending === 'apply'}
           >
             保存并应用
@@ -781,5 +821,6 @@ export interface AiSettingsTabProps {
   run: (
     action: string | null,
     operation: () => Promise<AiSettingsFeedback | null>,
+    errorTitle?: string,
   ) => Promise<void>;
 }

@@ -12,6 +12,11 @@ import {
   installDesktopApi,
 } from '@evidence/desktop-testing/desktopApi';
 import type { WorkspaceSettingsSnapshot } from '@evidence/desktop-contracts/settings';
+import type {
+  AiConfigStatus,
+  ProviderCredentialStatus,
+  SubscriptionLoginProgress,
+} from '@evidence/desktop-contracts/aiConfig';
 import { SettingsModal } from './SettingsModal';
 
 const status = aiConfigStatus({
@@ -44,7 +49,7 @@ const setup = (configuration = status) => {
   api.saveProviderKey = vi.fn(async () => configuration);
   api.saveCustomEndpoint = vi.fn(async () => configuration);
   api.testConnection = vi.fn(async () => ({ success: true, latencyMs: 142 }));
-  render(
+  const modal = (configuration: AiConfigStatus) => (
     <SettingsModal
       settings={window.evidenceAPI.settings}
       shortcut="Ctrl+,"
@@ -52,14 +57,302 @@ const setup = (configuration = status) => {
       status={configuration}
       onStatus={onStatus}
       onClose={onClose}
-    />,
+    />
   );
+  const view = render(modal(configuration));
   return {
     api,
     onStatus,
     onClose,
+    updateStatus: (next: AiConfigStatus) => view.rerender(modal(next)),
+    unmount: view.unmount,
   };
 };
+
+const subscriptionStatus = (
+  state: NonNullable<ProviderCredentialStatus['subscription']>['state'],
+  selected: boolean,
+): AiConfigStatus => ({
+  ...status,
+  providerCredentials: [
+    {
+      ...status.providerCredentials[0],
+      hasStoredKey: !selected,
+      maskedKey: selected ? undefined : status.providerCredentials[0].maskedKey,
+      hasEnvKey: true,
+      envVarName: 'OPENAI_API_KEY',
+      subscription: { state, selected, label: 'ChatGPT' },
+    },
+  ],
+});
+
+const selectAuthentication = (name: string) =>
+  fireEvent.click(
+    within(screen.getByRole('group', { name: '认证方式' })).getByRole('radio', {
+      name,
+    }),
+  );
+const testConnection = () => screen.getByRole('button', { name: '测试连接' });
+
+const setupSubscription = (configuration: AiConfigStatus) => {
+  const fixture = setup(configuration);
+  fixture.onStatus.mockImplementation(fixture.updateStatus);
+  const progress = new Set<(event: SubscriptionLoginProgress) => void>();
+  fixture.api.onSubscriptionLogin = (listener) => {
+    progress.add(listener);
+    return () => progress.delete(listener);
+  };
+  return { ...fixture, progress };
+};
+
+function emitProgress(
+  listeners: Set<(event: SubscriptionLoginProgress) => void>,
+  event: Omit<SubscriptionLoginProgress, 'providerId'>,
+) {
+  act(() => {
+    for (const listener of listeners)
+      listener({ providerId: 'openai', ...event });
+  });
+}
+
+describe('subscription authentication', () => {
+  it('completes manual authorization, refreshes the catalog and applies a model without sending a draft key', async () => {
+    const { api, progress } = setupSubscription(
+      subscriptionStatus('signed-out', false),
+    );
+    const login = Promise.withResolvers<AiConfigStatus>();
+    const connected = {
+      ...subscriptionStatus('connected', true),
+      activeModelId: null,
+      availableModels: [
+        {
+          provider: 'openai',
+          id: 'subscription-fixture',
+          name: 'Subscription Model',
+          thinkingLevels: ['off' as const],
+        },
+      ],
+    };
+    api.loginSubscription = vi.fn(() => login.promise);
+    api.submitSubscriptionCode = vi.fn(async () => undefined);
+    const application = Promise.withResolvers<AiConfigStatus>();
+    vi.mocked(api.selectModel).mockReturnValue(application.promise);
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/^API Key ·/), {
+        target: { value: 'unsaved-fixture-key' },
+      });
+    });
+    await act(async () => selectAuthentication('订阅登录'));
+    expect(
+      screen.queryByLabelText(/^API Key/, { selector: 'input[type=password]' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('搜索模型')).not.toBeInTheDocument();
+    expect(testConnection()).toBeDisabled();
+    expect(save()).toBeDisabled();
+    expect(api.saveProviderKey).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: '使用 ChatGPT 登录' }),
+      );
+    });
+    expect(api.loginSubscription).toHaveBeenCalledExactlyOnceWith('openai');
+    expect(screen.getByRole('button', { name: '取消登录' })).toBeEnabled();
+    await act(async () => emitProgress(progress, { type: 'manual_code' }));
+    const input = screen.getByLabelText('粘贴完整回调地址');
+    const callback =
+      'http://localhost:1455/auth/callback?code=fixture&state=fixture';
+    expect(input).toHaveAttribute('type', 'password');
+    await act(async () => {
+      fireEvent.change(input, { target: { value: callback } });
+      fireEvent.click(screen.getByRole('button', { name: '提交' }));
+    });
+    expect(api.submitSubscriptionCode).toHaveBeenCalledExactlyOnceWith(
+      callback,
+    );
+    expect(input).toHaveValue('');
+    expect(api.selectModel).not.toHaveBeenCalled();
+
+    await act(async () => login.resolve(connected));
+    expect(progress.size).toBe(0);
+    expect(input).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '订阅登录' })).toBeChecked();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('option', { name: 'Subscription Model' }),
+      );
+    });
+    await act(async () => {
+      fireEvent.click(testConnection());
+    });
+    expect(api.testConnection).toHaveBeenCalledExactlyOnceWith({
+      providerId: 'openai',
+      modelId: 'subscription-fixture',
+      apiKey: undefined,
+      endpoint: undefined,
+    });
+    fireEvent.click(save());
+    await waitFor(() => {
+      expect(api.selectModel).toHaveBeenCalledExactlyOnceWith({
+        providerId: 'openai',
+        modelId: 'subscription-fixture',
+        thinkingLevel: undefined,
+      });
+    });
+    await act(async () => {
+      application.resolve({
+        ...connected,
+        activeModelId: 'subscription-fixture',
+      });
+    });
+    expect(
+      screen.getByRole('option', { name: /Subscription Model/ }),
+    ).toHaveAttribute('aria-current', 'true');
+    expect(api.saveProviderKey).not.toHaveBeenCalled();
+  });
+
+  it('clears device authorization on cancellation, ignores late events, and stays closable during authorization', async () => {
+    const { api, progress, onClose, onStatus, unmount } = setupSubscription(
+      subscriptionStatus('signed-out', true),
+    );
+    const first = Promise.withResolvers<AiConfigStatus>();
+    const second = Promise.withResolvers<AiConfigStatus>();
+    api.loginSubscription = vi
+      .fn()
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+    const closeFirst = Promise.withResolvers<void>();
+    api.cancelSubscriptionLogin = vi
+      .fn()
+      .mockReturnValueOnce(closeFirst.promise)
+      .mockResolvedValue(undefined);
+    fireEvent.click(screen.getByRole('button', { name: '使用 ChatGPT 登录' }));
+    const [previousListener] = progress;
+    const verificationUri = 'https://auth.openai.com/device';
+    emitProgress(progress, {
+      type: 'device_code',
+      verificationUri,
+      userCode: 'ABCD-EFGH',
+    });
+    expect(screen.getByText(verificationUri)).toBeVisible();
+    expect(screen.getByText('ABCD-EFGH')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '取消登录' }));
+    expect(screen.queryByText('ABCD-EFGH')).not.toBeInTheDocument();
+    expect(progress.size).toBe(0);
+    expect(
+      screen.getByRole('button', { name: '使用 ChatGPT 登录' }),
+    ).toBeDisabled();
+    await act(async () => {
+      first.reject(new Error('已取消订阅登录。'));
+      closeFirst.resolve();
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '使用 ChatGPT 登录' }));
+    act(() =>
+      previousListener?.({ type: 'manual_code', providerId: 'openai' }),
+    );
+    expect(screen.queryByLabelText('粘贴完整回调地址')).not.toBeInTheDocument();
+    emitProgress(progress, { type: 'manual_code' });
+    fireEvent.change(screen.getByLabelText('粘贴完整回调地址'), {
+      target: { value: 'unsubmitted-code' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '取消' }));
+    });
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(
+      screen.queryByDisplayValue('unsubmitted-code'),
+    ).not.toBeInTheDocument();
+    expect(progress.size).toBe(0);
+    unmount();
+    await act(() => second.resolve(subscriptionStatus('connected', true)));
+    expect(api.cancelSubscriptionLogin).toHaveBeenCalledTimes(2);
+    expect(onStatus).not.toHaveBeenCalled();
+  });
+
+  it('does not fall back to the environment after logout until the user confirms the switch', async () => {
+    const { api } = setupSubscription(subscriptionStatus('connected', true));
+    api.logoutSubscription = vi.fn(async () =>
+      subscriptionStatus('signed-out', true),
+    );
+    vi.mocked(api.saveProviderKey).mockResolvedValue(
+      subscriptionStatus('signed-out', false),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '退出登录' }));
+    await screen.findByRole('button', { name: '使用 ChatGPT 登录' });
+    expect(api.logoutSubscription).toHaveBeenCalledExactlyOnceWith('openai');
+    expect(testConnection()).toBeDisabled();
+    expect(save()).toBeDisabled();
+    selectAuthentication('API Key');
+    expect(testConnection()).toBeDisabled();
+    expect(save()).toBeDisabled();
+    expect(api.saveProviderKey).not.toHaveBeenCalled();
+    const switchToEnv = screen.getByRole('button', { name: '使用环境变量' });
+    fireEvent.click(switchToEnv);
+    const dialogName = '使用环境变量并切换计费？';
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: dialogName })).getByRole(
+        'button',
+        { name: '取消' },
+      ),
+    );
+    expect(api.saveProviderKey).not.toHaveBeenCalled();
+    fireEvent.click(switchToEnv);
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: dialogName })).getByRole(
+        'button',
+        { name: '确认切换' },
+      ),
+    );
+    await waitFor(() => expect(testConnection()).toBeEnabled());
+    expect(api.saveProviderKey).toHaveBeenCalledExactlyOnceWith({
+      providerId: 'openai',
+      apiKey: null,
+    });
+  });
+
+  it('blocks model actions when a probe expires authorization and requires an explicit switch to a key', async () => {
+    const { api, updateStatus } = setupSubscription(
+      subscriptionStatus('connected', true),
+    );
+    const privateError = 'oauth provider error: secret-fixture';
+    vi.mocked(api.testConnection).mockImplementationOnce(async () => {
+      updateStatus(subscriptionStatus('expired', true));
+      return { success: false, error: privateError };
+    });
+    api.loginSubscription = vi.fn(async () => {
+      throw new Error(privateError);
+    });
+    fireEvent.click(testConnection());
+    expect(await screen.findByRole('alert')).not.toHaveTextContent(
+      privateError,
+    );
+    expect(screen.queryByLabelText('搜索模型')).not.toBeInTheDocument();
+    expect(save()).toBeDisabled();
+    expect(testConnection()).toBeDisabled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '重新登录' }));
+    });
+    expect(api.loginSubscription).toHaveBeenCalledExactlyOnceWith('openai');
+    expect(screen.getByRole('alert')).not.toHaveTextContent(privateError);
+    expect(screen.getByRole('button', { name: '重新登录' })).toBeEnabled();
+    selectAuthentication('API Key');
+    fireEvent.change(
+      screen.getByLabelText('API Key', { selector: 'input[type=password]' }),
+      { target: { value: 'explicit-fixture-api-key' } },
+    );
+    expect(save()).toBeDisabled();
+    expect(testConnection()).toBeDisabled();
+    expect(api.saveProviderKey).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '切换并保存 API Key' }));
+    await waitFor(() =>
+      expect(api.saveProviderKey).toHaveBeenCalledExactlyOnceWith({
+        providerId: 'openai',
+        apiKey: 'explicit-fixture-api-key',
+      }),
+    );
+  });
+});
 
 describe('managed AI settings', () => {
   it('shows effective settings and a single footer, and cancels without applying', () => {

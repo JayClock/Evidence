@@ -9,6 +9,8 @@ const providerLabels: Record<string, string> = {
   openai: 'OpenAI',
   google: 'Google',
   deepseek: 'DeepSeek',
+  'github-copilot': 'GitHub Copilot',
+  'kimi-coding': 'Kimi Code',
 };
 
 export const aiProviderLabel = (
