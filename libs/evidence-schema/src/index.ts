@@ -182,10 +182,3 @@ export * from './model/story.js';
 export * from './model/storyReview.js';
 export * from './model/journey.js';
 export * from './model/capability.js';
-
-// External contracts
-export {
-  ToolFailureSchema,
-  type ToolFailure,
-  type ToolFailureTarget,
-} from './protocol/toolRecovery.js';

@@ -302,6 +302,7 @@
     }
   },
   "edgeLabels": {
+    "Parses tool failures through the recovery entry": "通过恢复契约入口解析工具错误",
     "Reads FM values and rejection constraints": "读取 FM 值类型与拒绝条件",
     "Reads workspace policy and implementation queries": "读取工作区策略和实现查询",
     "Reads workspace policy": "读取工作区策略",

@@ -282,6 +282,7 @@ model {
         surface 'browser-safe'
       }
       -[inproc]-> evidence.libs.evidence-schema 'Validates prompt outputs and model structures'
+      -[inproc]-> evidence.libs.evidence-model-session 'Parses tool failures through the recovery entry'
       -[llm]-> llm-providers 'Streams modeling turns via Pi SDK / ACP'
       -[otlp]-> telemetry-backend 'Exports opt-in turn and MCP spans'
     }

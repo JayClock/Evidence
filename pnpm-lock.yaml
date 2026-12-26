@@ -1087,6 +1087,9 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: ^1.5.2
         version: 1.5.2(@aws-sdk/credential-provider-node@3.972.100)(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.5)(supports-color@10.2.2)(ws@8.22.2)(zod@4.6.7)
+      '@evidence/model-session':
+        specifier: workspace:*
+        version: link:../evidence-model-session
       '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema

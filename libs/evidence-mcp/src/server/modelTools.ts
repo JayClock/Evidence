@@ -1,6 +1,6 @@
 import { z } from 'zod';
+import type { ToolFailure } from '@evidence/model-session/tool-recovery';
 import {
-  type ToolFailure,
   isContractContext,
   isFulfillmentRequest,
   timeAttributeOf,

@@ -1,4 +1,4 @@
-import { ToolFailureSchema } from '@evidence/schema';
+import { ToolFailureSchema } from '@evidence/model-session/tool-recovery';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import {

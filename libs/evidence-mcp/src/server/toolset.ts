@@ -9,8 +9,8 @@ import {
   DomainIdSchema,
   EntityIdSchema,
   type DomainModelDocument,
-  type ToolFailure,
 } from '@evidence/schema';
+import type { ToolFailure } from '@evidence/model-session/tool-recovery';
 import { implementationQuerySchema } from '@evidence/delivery-contracts';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';

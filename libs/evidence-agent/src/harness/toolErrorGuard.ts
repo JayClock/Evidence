@@ -1,5 +1,8 @@
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
-import { ToolFailureSchema, type ToolFailure } from '@evidence/schema';
+import {
+  ToolFailureSchema,
+  type ToolFailure,
+} from '@evidence/model-session/tool-recovery';
 import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import {
   legacyReferenceFailure,

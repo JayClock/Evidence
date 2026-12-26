@@ -20,6 +20,12 @@
       "import": "./dist/view.js",
       "default": "./dist/view.js"
     },
+    "./tool-recovery": {
+      "@evidence/source": "./src/toolRecovery.ts",
+      "types": "./dist/toolRecovery.d.ts",
+      "import": "./dist/toolRecovery.js",
+      "default": "./dist/toolRecovery.js"
+    },
     "./contracts": {
       "@evidence/source": "./src/contracts.ts",
       "types": "./dist/contracts.d.ts",

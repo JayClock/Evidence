@@ -9,8 +9,8 @@ import {
   isDomainId,
   isPartyRole,
   type RoleEntityAST,
-  type ToolFailureTarget,
 } from '@evidence/schema';
+import type { ToolFailureTarget } from '../toolRecovery.js';
 import { entityPlacementIssues } from '@evidence/model-core';
 
 import {

@@ -1,4 +1,5 @@
-import { digestBytes, isRecord, ToolFailureSchema } from '@evidence/schema';
+import { digestBytes, isRecord } from '@evidence/schema';
+import { ToolFailureSchema } from '@evidence/model-session/tool-recovery';
 
 const record = (value: unknown) => (isRecord(value) ? value : undefined);
 const oneOf = <T extends string>(value: unknown, ...options: T[]) =>

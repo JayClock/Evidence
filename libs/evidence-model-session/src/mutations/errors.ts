@@ -1,5 +1,6 @@
 import type { EntityPlacementIssue } from '@evidence/model-core';
-import type { RelationshipAST, ToolFailureTarget } from '@evidence/schema';
+import type { RelationshipAST } from '@evidence/schema';
+import type { ToolFailureTarget } from '../toolRecovery.js';
 
 export type MutationIssueLocation = {
   objectRef: string;

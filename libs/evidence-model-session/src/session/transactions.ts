@@ -4,8 +4,8 @@ import {
   equalJsonData,
   isDomainModelDocumentShape,
   type DomainModelDocument,
-  type ToolFailureTarget,
 } from '@evidence/schema';
+import type { ToolFailureTarget } from '../toolRecovery.js';
 import {
   MODEL_OPERATOR_NAMES,
   type ModelOperatorName,

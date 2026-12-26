@@ -1,4 +1,4 @@
-import type { ToolFailure } from '@evidence/schema';
+import type { ToolFailure } from '@evidence/model-session/tool-recovery';
 
 type TargetKind = NonNullable<ToolFailure['target']>['kind'];
 type Evidence = (kind: TargetKind, reference: string) => void;
