@@ -1,5 +1,6 @@
 import {
   EntityIdSchema,
+  equalJsonData,
   EntityKeySchema,
   type AttributeAST,
   type ContextEntityAST,
@@ -26,6 +27,32 @@ export function fail(
   location?: MutationIssueLocation | ToolFailureTarget,
 ): never {
   throw new ModelMutationError(code, message, details, location);
+}
+
+// A former input becomes an output assertion without discarding its observed value.
+export function preserveComputedSample(
+  draft: DomainModelDocument,
+  entityId: string,
+  name: string,
+) {
+  for (const story of draft.stories) {
+    for (const step of story.steps) {
+      if (step.workObjectRef !== entityId || !Object.hasOwn(step.values, name))
+        continue;
+      const path = `$.${name}`;
+      if (
+        step.expect &&
+        Object.hasOwn(step.expect, path) &&
+        !equalJsonData(step.expect[path], step.values[name])
+      )
+        fail(
+          'attribute.source',
+          `故事「${story.title}」的 ${name} 样本与预期值冲突，请先核对。`,
+        );
+      (step.expect ??= {})[path] = step.values[name];
+      delete step.values[name];
+    }
+  }
 }
 
 export const assertId = (id: string): void => {

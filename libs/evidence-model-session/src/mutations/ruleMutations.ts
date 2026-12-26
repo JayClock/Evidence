@@ -13,6 +13,7 @@ import {
   fail,
   requireAttribute,
   requireEntity,
+  preserveComputedSample,
 } from './guards.js';
 import { assignFields } from './entityMutations.js';
 export function assertRuleCel(
@@ -121,6 +122,7 @@ export const createRuleMutator = (
     );
     delete attribute.source;
     attribute.derivedByRuleRef = rule.id;
+    preserveComputedSample(draft, rule.target.entityRef, rule.target.attribute);
   }
   draft.rules.splice(Math.max(0, index), 0, rule);
   return rule;

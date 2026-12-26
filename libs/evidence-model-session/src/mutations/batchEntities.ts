@@ -19,6 +19,7 @@ import {
   type DomainModelDocument,
   type EntityAST,
 } from '@evidence/schema';
+import { createDomainGraph, storyCapabilitySource } from '@evidence/model-core';
 import { nonEmptyText } from '../operators/inputSchemas.js';
 import {
   addAttributeMutator,
@@ -42,7 +43,7 @@ import {
   splitEvidenceToPairMutator,
 } from './evidenceGrowth.js';
 import { bindKeyDataSourceMutator } from './fieldSource.js';
-import { fail } from './guards.js';
+import { fail, preserveComputedSample } from './guards.js';
 import {
   EntityRefSchema,
   entityIdOf,
@@ -460,7 +461,35 @@ export function upsertEntities(
       );
     }
   }
+  preserveReferenceSamples(draft, entries);
   return { createdIds };
+}
+
+// An input promoted to an upstream reference is now an output. Keep the
+// original example as a replay assertion in the same undoable transaction.
+function preserveReferenceSamples(
+  draft: DomainModelDocument,
+  entries: readonly { item: EntityItem; entity: EntityAST | undefined }[],
+) {
+  if (!draft.stories.length) return;
+  let graph: ReturnType<typeof createDomainGraph> | undefined;
+  for (const { item, entity } of entries) {
+    if (!entity || (!item.attributes?.upsert && !item.keyDataSources)) continue;
+    for (const field of entity.attributes ?? []) {
+      if (field.source?.kind !== 'reference') continue;
+      // A confirmation may legitimately carry an observed capability result.
+      if (
+        entity.kind === 'fulfillment_confirmation' &&
+        storyCapabilitySource(
+          entity,
+          field,
+          (graph ??= createDomainGraph(draft)),
+        )
+      )
+        continue;
+      preserveComputedSample(draft, entity.id, field.name);
+    }
+  }
 }
 
 export function summarizeEntities({

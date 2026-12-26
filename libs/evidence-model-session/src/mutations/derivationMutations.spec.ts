@@ -6,7 +6,10 @@ import {
   assertMandatoryTime,
 } from './derivationMutations.js';
 import { ModelMutationError } from '../index.js';
-import { createProcurementModel } from '@evidence/model-core/testing';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
 
 const base = () => createProcurementModel();
 
@@ -39,6 +42,15 @@ const bind =
     });
 
 describe('bindDerivedRuleMutator', () => {
+  it('keeps the existing example as an assertion when a rule starts computing the amount', () => {
+    const document = base();
+    document.stories.push(createPaymentStory());
+    const outcome = runMutation(document, bind());
+    const request = outcome.document.stories[0]!.steps[1]!;
+    expect(request.values).toEqual({ expired_at: '2026-01-01T01:00:00Z' });
+    expect(request.expect).toEqual({ '$.requested_minor_units': 200 });
+    expect(outcome.undo()).toEqual(document);
+  });
   it('creates the rule and the attribute reference together', () => {
     const document = base();
     const snapshot = structuredClone(document);

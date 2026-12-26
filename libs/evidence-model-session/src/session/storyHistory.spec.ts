@@ -150,6 +150,80 @@ it('refreshes companion reads for rule edits and preserves explicit rename and d
   expect(session.getDocument()).toEqual(renamed);
 });
 
+it('keeps submitted payment independent while promoting the requested amount to an upstream reference', () => {
+  const { session, request } = paymentSession();
+  const original = session.getDocument();
+  session.dispatch({
+    operator: 'upsert_entities',
+    input: {
+      entities: [
+        {
+          ref: 'request.payment',
+          attributes: {
+            upsert: [
+              {
+                attributeName: 'requested_minor_units',
+                patch: {
+                  source: {
+                    kind: 'reference',
+                    entityRef: original.stories[0]!.steps[0]!.workObjectRef,
+                    attribute: 'total_minor_units',
+                  },
+                },
+              },
+            ],
+          },
+        },
+      ],
+    },
+  });
+  expect(request().values).toEqual({
+    memo: '首款',
+    expired_at: '2026-01-01T01:00:00Z',
+  });
+  expect(request().expect).toEqual({ '$.requested_minor_units': 200 });
+  expect(session.getDocument().stories[0]!.steps[2]!.values).toEqual({
+    paid_minor_units: 200,
+  });
+  expect(session.undo()).toBe(true);
+  expect(session.getDocument()).toEqual(original);
+});
+
+it('does not replace a conflicting assertion when a field becomes a reference', () => {
+  const model = createProcurementModel();
+  const story = createPaymentStory();
+  story.steps[1]!.expect = { '$.requested_minor_units': 300 };
+  model.stories.push(story);
+  const session = createModelSession({ document: model });
+  const before = session.getDocument();
+  expect(() =>
+    session.dispatch({
+      operator: 'upsert_entities',
+      input: {
+        entities: [
+          {
+            ref: 'request.payment',
+            keyDataSources: [
+              {
+                attribute: 'requested_minor_units',
+                decision: {
+                  kind: 'direct',
+                  source: {
+                    kind: 'reference',
+                    entityRef: story.steps[0]!.workObjectRef,
+                    attribute: 'total_minor_units',
+                  },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  ).toThrow(/样本与预期值冲突/);
+  expect(session.getDocument()).toBe(before);
+});
+
 it('merges local sample fields and makes explicit deletion and replacement reversible', () => {
   const { session, request, edit } = paymentSession();
   const original = request();
