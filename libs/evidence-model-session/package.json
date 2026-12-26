@@ -20,6 +20,12 @@
       "import": "./dist/view.js",
       "default": "./dist/view.js"
     },
+    "./story-review": {
+      "@evidence/source": "./src/storyReviewInputs.ts",
+      "types": "./dist/storyReviewInputs.d.ts",
+      "import": "./dist/storyReviewInputs.js",
+      "default": "./dist/storyReviewInputs.js"
+    },
     "./tool-recovery": {
       "@evidence/source": "./src/toolRecovery.ts",
       "types": "./dist/toolRecovery.d.ts",

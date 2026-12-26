@@ -1,4 +1,4 @@
-import type { StoryReviewRequest } from '@evidence/model-session/contracts';
+import type { StoryReviewRequest } from '@evidence/model-session/story-review';
 import type { StoryReviewFocus } from '@evidence/desktop-contracts/agentIpc';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, assert, describe, expect, it, vi } from 'vitest';

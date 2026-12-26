@@ -1,4 +1,4 @@
-import type { AssumptionResolution } from '../operators/storyReviewInputs.js';
+import type { AssumptionResolution } from '../storyReviewInputs.js';
 import { current } from 'immer';
 import {
   createDomainGraph,

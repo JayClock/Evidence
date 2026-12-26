@@ -1,7 +1,7 @@
 import type {
   AssumptionResolution,
   StoryReviewRequest,
-} from '@evidence/model-session/contracts';
+} from '@evidence/model-session/story-review';
 import { randomUUID } from 'node:crypto';
 import {
   buildFmCheckReport,

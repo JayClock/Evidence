@@ -1,4 +1,4 @@
-import type { StoryReviewRequest } from '@evidence/model-session/contracts';
+import type { StoryReviewRequest } from '@evidence/model-session/story-review';
 import {
   Button,
   Empty,

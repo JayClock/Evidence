@@ -1,4 +1,4 @@
-import { StoryReviewRequestSchema } from '@evidence/model-session/contracts';
+import { StoryReviewRequestSchema } from '@evidence/model-session/story-review';
 import { z } from 'zod';
 import type {
   CommittedOperatorTransaction,

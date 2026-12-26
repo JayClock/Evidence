@@ -1,7 +1,7 @@
 import {
   AssumptionResolutionSchema,
   VariationKindSchema,
-} from './operators/storyReviewInputs.js';
+} from './storyReviewInputs.js';
 import { modelOperatorLabel } from './operatorLabels.js';
 import {
   AssumptionSchema,
@@ -223,7 +223,7 @@ export {
   type FlowRenameRequest,
   type RoleifyConfirmationIntent,
 } from './operators/inputSchemas.js';
-export * from './operators/storyReviewInputs.js';
+export * from './storyReviewInputs.js';
 export {
   JsonPatchSchema,
   type JsonPatchOperation,
