@@ -1,3 +1,4 @@
+import { problemAssertions } from './problemAssertions.js';
 import {
   DEFAULT_WORKSPACE_CONFIG,
   isRoleEntity,
@@ -6,7 +7,6 @@ import {
   canonicalStepRef,
   resolveJourneyLineage,
   isTimestampText,
-  problemAssertions,
   timeAttributeOf,
   type DomainModelDocument,
   type ProblemResponse,

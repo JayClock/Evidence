@@ -1,9 +1,6 @@
+import { problemAssertions } from './problemAssertions.js';
 import { bindReadStories, type DeliveryRoute } from '@evidence/api/delivery';
-import {
-  problemAssertions,
-  type DomainModelDocument,
-  type ReadStoryAST,
-} from '@evidence/schema';
+import { type DomainModelDocument, type ReadStoryAST } from '@evidence/schema';
 import { copyAcceptancePrefix } from './acceptancePrefix.js';
 import { derivedNegativeContract } from './negativeContracts.js';
 import { compilerFail } from './storyCompiler.js';

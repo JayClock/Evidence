@@ -1,5 +1,5 @@
+import { deliveryAssetPathSchema } from '../../deliveryAssetPath.js';
 import { z } from 'zod';
-import { deliveryAssetPathSchema } from '@evidence/schema';
 import {
   acceptancePlanSchema,
   acceptanceTiers,

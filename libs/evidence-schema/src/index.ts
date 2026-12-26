@@ -274,4 +274,3 @@ export {
   type ToolFailure,
   type ToolFailureTarget,
 } from './protocol/toolRecovery.js';
-export { deliveryAssetPathSchema } from './contracts/deliveryAssetPath.js';

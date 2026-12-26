@@ -1,7 +1,7 @@
+import { deliveryAssetPathSchema } from '../../deliveryAssetPath.js';
 import {
   compactCanonicalJson,
   contractSourceSchema,
-  deliveryAssetPathSchema,
   equalJsonData,
   generateContractSchema,
   readContract,

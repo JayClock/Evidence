@@ -1,3 +1,4 @@
+import { problemAssertions } from './problemAssertions.js';
 import {
   prepareAggregateRuntime,
   type AggregateCommand,
@@ -5,7 +6,6 @@ import {
 import {
   canonicalStepRef,
   ownershipRejectionContract,
-  problemAssertions,
   ruleRejectionContract,
   type DomainModelDocument,
   type OwnershipRejectionStatus,

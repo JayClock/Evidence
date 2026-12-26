@@ -146,18 +146,3 @@ export function ownershipRejectionContract(
 export function problemTypeUri(code: ProblemCode): string {
   return `https://evidence.local/problems/${encodeURIComponent(code)}`;
 }
-
-export function problemAssertions(contract: {
-  readonly status: ProblemHttpStatus;
-  readonly code: ProblemCode;
-  readonly failedRuleRef?: string;
-}): Record<string, unknown> {
-  return {
-    '$.status': contract.status,
-    '$.code': contract.code,
-    '$.type': problemTypeUri(contract.code),
-    ...(contract.failedRuleRef && {
-      '$.failedRuleRef': contract.failedRuleRef,
-    }),
-  };
-}

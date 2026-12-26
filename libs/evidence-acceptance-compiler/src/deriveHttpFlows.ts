@@ -1,7 +1,7 @@
+import { problemAssertions } from './problemAssertions.js';
 import {
   equalJsonData,
   ownershipRejectionContract,
-  problemAssertions,
   type ProblemResponse,
   type WorkspaceAcceptanceConfig,
 } from '@evidence/schema';

@@ -1,3 +1,4 @@
+import { deliveryAssetPathSchema } from './deliveryAssetPath.js';
 import { z } from 'zod';
 import {
   acceptancePlanSchema,
@@ -14,7 +15,6 @@ import {
 } from '@evidence/acceptance-compiler/implementation';
 import { digestOf } from '@evidence/model-core';
 import { openApiOperationPointer } from '@evidence/api/delivery';
-import { deliveryAssetPathSchema } from '@evidence/schema';
 import type {
   ImplementationContext,
   ImplementationSlice,

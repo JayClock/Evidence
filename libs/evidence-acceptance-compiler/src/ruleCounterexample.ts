@@ -1,3 +1,4 @@
+import { problemAssertions } from './problemAssertions.js';
 import { problemBody } from '@evidence/api/delivery';
 import {
   readResponsePath,
@@ -6,7 +7,6 @@ import {
 } from '@evidence/fulfillment';
 import {
   equalJsonData,
-  problemAssertions,
   ruleRejectionContract,
   type DomainModelDocument,
   type RuleCounterexample,
