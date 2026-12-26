@@ -1,3 +1,9 @@
+import {
+  isCelDurationText,
+  isExactIntegerValue,
+} from '../primitives/celScalarValues.js';
+import { JSON_VALUE_SCHEMAS } from '../primitives/jsonValueSchemas.js';
+import type { ValueType } from '../primitives/valueTypes.js';
 import { z } from 'zod';
 import { EntityIdSchema } from './entity.js';
 import { DomainIdSchema } from '../primitives/identifiers.js';
@@ -7,6 +13,23 @@ import {
   TimestampSchema,
 } from '../primitives/json.js';
 import { vocabularyIds } from '../primitives/vocabulary.js';
+
+/** A bare fact ID belongs to the story which authored the reference. */
+export const canonicalStepRef = (storyId: string, stepRef: string): string =>
+  stepRef.includes('#') ? stepRef : `${storyId}#${stepRef}`;
+
+const storyValueSchemas = {
+  ...JSON_VALUE_SCHEMAS,
+  date: z.iso.date(),
+  timestamp: TimestampSchema,
+};
+
+export function isStoryValueOfType(value: unknown, type: ValueType): boolean {
+  if (type === 'int' || type === 'uint')
+    return isExactIntegerValue(value, type === 'uint');
+  if (type === 'duration') return isCelDurationText(value);
+  return storyValueSchemas[type].safeParse(value).success;
+}
 
 const nonEmptyText = z.string().regex(/\S/u, 'must be a non-empty string');
 export const StoryNarrationSchema = nonEmptyText.describe(

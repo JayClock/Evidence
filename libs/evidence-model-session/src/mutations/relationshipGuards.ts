@@ -2,16 +2,18 @@ import {
   type DomainModelDocument,
   type RelationshipAST,
   RelationshipASTSchema,
+  isContractEntity,
+  ownerContextOf,
+} from '@evidence/schema';
+import {
   isAllowedPlaysRoleEndpoints,
   isAllowedReferenceEndpoints,
   isAllowedSignsEndpoints,
   signingContextsOf,
   referenceConstraintIssues,
-  isContractEntity,
   isChannelEvidence,
   isNegotiationReference,
-  ownerContextOf,
-} from '@evidence/schema';
+} from '@evidence/model-core';
 import { assertEntityPlacement, fail, requireEntity } from './guards.js';
 
 export const assertRelationshipValid = (

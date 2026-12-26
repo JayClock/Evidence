@@ -1,10 +1,7 @@
 import type { prefixValidation } from './prefixValidation.js';
+import { isAttributeSourceReference } from '@evidence/schema';
 import {
-  isAttributeSourceReference,
   type StoryCallFrame,
-} from '@evidence/schema';
-import type { BoundStoryFlow, BoundStoryStep } from '@evidence/api/delivery';
-import {
   indexStoryBindings,
   matchesRuleBinding,
   RuleBindingError,
@@ -13,6 +10,7 @@ import {
   type StoryBindingDiagnostic,
   type StoryStateChangeObservation,
 } from '@evidence/model-core';
+import type { BoundStoryFlow, BoundStoryStep } from '@evidence/api/delivery';
 import {
   AcceptanceCompileError,
   type AcceptanceRuleFailure,

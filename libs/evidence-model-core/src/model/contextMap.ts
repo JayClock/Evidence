@@ -1,8 +1,6 @@
 import {
   ownerContextOf,
   compareText,
-  isAllowedPlaysRoleEndpoints,
-  signingContextsOf,
   isAttributeSourceReference,
   isContextEntity,
   isContractContext,
@@ -11,6 +9,10 @@ import {
   isParticipantEntity,
   type ContextEntityAST,
 } from '@evidence/schema';
+import {
+  isAllowedPlaysRoleEndpoints,
+  signingContextsOf,
+} from '../validation/validateRelationship.js';
 import type { DomainGraph } from './graph.js';
 import { stableTopologicalOrder } from './topologicalOrder.js';
 

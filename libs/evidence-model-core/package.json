@@ -30,6 +30,13 @@
       "scope:model"
     ],
     "targets": {
+      "test": {
+        "inputs": [
+          "...",
+          "{workspaceRoot}/libs/evidence-schema/tests/fixtures/**/*",
+          "{workspaceRoot}/libs/evidence-schema/schemas/*.schema.json"
+        ]
+      },
       "generate-schemas": {
         "command": "node libs/evidence-schema/scripts/generate-schemas.mjs {projectRoot}"
       }
@@ -38,7 +45,12 @@
   "dependencies": {
     "@evidence/cel": "workspace:*",
     "@evidence/schema": "workspace:*",
+    "graphology": "^0.26.0",
+    "graphology-dag": "^0.4.1",
     "tslib": "^2.3.0",
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0"
   }
 }

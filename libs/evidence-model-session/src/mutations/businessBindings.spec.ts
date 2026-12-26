@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   createEmptyDomainModel,
-  strictValidateDomainModel,
   type EntityAST,
   type AttributeAST,
   type DomainModelDocument,
   canonicalTimeAttributeName,
   evidenceTimeRolesOf,
 } from '@evidence/schema';
-import { createDomainGraph } from '@evidence/model-core';
+import {
+  strictValidateDomainModel,
+  createDomainGraph,
+} from '@evidence/model-core';
 import { selectionOperators } from '../selection/selectionContext.js';
 import { createModelSession } from '../session/createModelSession.js';
 

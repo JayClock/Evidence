@@ -1,11 +1,10 @@
 import {
   contractSourceIssue,
   storyCapabilitySource,
-  type AttributeAST,
-  type AttributeSource,
   type ChannelSubjectInput,
-} from '@evidence/schema';
-import type { DomainGraph } from '@evidence/model-core';
+  type DomainGraph,
+} from '@evidence/model-core';
+import type { AttributeAST, AttributeSource } from '@evidence/schema';
 import type { RouteAddress } from './routeAddressing.js';
 /** Why an attribute is or is not part of the request body. */
 export type DeliveryFieldReason =

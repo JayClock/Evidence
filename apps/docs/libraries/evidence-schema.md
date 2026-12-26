@@ -1,6 +1,6 @@
 ---
 title: evidence-schema 契约库
-description: FM 的通用 AST 类型、Zod 运行时校验、静态语义检查、只读领域查询与外部协作输入契约。
+description: FM 语法、AST 类型、JSON Schema 生成与 model-core 的校验分工。
 docType: library
 nxProjects:
   - evidence-schema
@@ -16,7 +16,7 @@ covers:
 
 # `evidence-schema` 契约库
 
-`@evidence/schema` 是 Evidence 最底层的通用契约包（`layer:schema`、`platform:universal`、`scope:shared`），为桌面工作台、模型核心、OpenAPI 投影器与 MCP 工具提供**同一套履约建模法AST 类型、Zod 两段式校验与只读领域查询**。
+`@evidence/schema` 定义桌面端、CLI 和服务端共用的 FM 语法、AST 类型与值约束。`@evidence/model-core` 在解析文档后检查跨对象引用和关系。
 
 - **运行环境**：零 Node / DOM 依赖，可在浏览器、Electron 渲染进程与 Node 服务端直接导入；包边界禁止依赖任何上层库（`onlyDependOnLibsWithTags: []`）。
 - **源码与契约**：[`libs/evidence-schema`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-schema) · 随包发布 8 份正式 JSON Schema（`libs/evidence-schema/schemas/*.schema.json`）。
@@ -37,7 +37,8 @@ covers:
 下面的自包含示例展示了如何创建一个最小合同上下文模型，执行两段式静态校验，并在失败时读取结构化错误码：
 
 ```ts
-import { DomainModelValidationError, assertValidDomainModel, createEmptyDomainModel, prettyCanonicalJson, strictValidateDomainModel } from '@evidence/schema';
+import { createEmptyDomainModel, prettyCanonicalJson } from '@evidence/schema';
+import { DomainModelValidationError, assertValidDomainModel, strictValidateDomainModel } from '@evidence/model-core';
 
 const contractContextId = 'c4ba2d7b-cf05-58b9-95e4-d24365c36c34';
 const contractEvidenceId = '7a1f3e20-9b44-4c68-8f12-1e3a9d5b6c01';
@@ -116,7 +117,7 @@ FM 的静态校验直接编码了履约建模法的业务不变量。下面 6 �
 
 ## 3. 核心能力速查
 
-按调用意图分为五个常用入口组（全部从 `@evidence/schema` 根入口导出）：
+从 `@evidence/schema` 导入构造函数、`DomainModelDocumentSyntaxSchema`、`canonicalStepRef` 和值类型守卫。从 `@evidence/model-core` 导入全量校验、编辑预检和领域查询。
 
 ### 3.1 文档构造与两段式校验
 
@@ -129,7 +130,7 @@ FM 的静态校验直接编码了履约建模法的业务不变量。下面 6 �
 所有查询均为无副作用纯函数，保证画布、侧边栏、台账与门禁传感器口径一致：
 
 - 从 `@evidence/model-core` 导入生命周期查询 `lifecycleStageOf`、`evidenceStageOf`、`LIFECYCLE_STAGES` 和关键数据分类 `classifyKeyDataSource`、`isKeyDataDecisionOwed`、`KEY_DATA_SOURCE_LABELS`。
-- **领域聚合与故事血缘**：`domainHierarchy(doc, domainContext)`、`isDomainParticipant`、`storyLineageSteps`、`storyLineageFixtures`、`canonicalStepRef`、`listStoryWorkObjects`。
+- **领域聚合与故事血缘**：`domainHierarchy(doc, domainContext)`、`isDomainParticipant`、`storyLineageSteps`、`storyLineageFixtures`、`listStoryWorkObjects`。
 
 ### 3.3 实体类型守卫与时间原语
 

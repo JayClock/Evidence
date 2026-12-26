@@ -1,4 +1,4 @@
-import { strictValidateDomainModel } from '@evidence/schema';
+import { strictValidateDomainModel } from '@evidence/model-core';
 import { halLinksFor } from '../hypermedia/weaver.js';
 import { fixtureContract } from '../testing/contract.js';
 import {

@@ -10,12 +10,15 @@ import {
   findAttribute,
   isCapabilityRole,
   isEvidenceEntity,
-  validateAttributeSource,
   type AttributeAST,
   type DomainModelDocument,
   equalJsonData,
 } from '@evidence/schema';
-import { createDomainGraph, analyzeTraceability } from '@evidence/model-core';
+import {
+  validateAttributeSource,
+  createDomainGraph,
+  analyzeTraceability,
+} from '@evidence/model-core';
 
 import { bindDerivedRuleMutator } from './derivationMutations.js';
 import { addAttributeMutator } from './attributeMutations.js';

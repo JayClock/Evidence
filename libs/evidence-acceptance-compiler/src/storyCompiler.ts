@@ -1,25 +1,18 @@
 import {
   HTTP_VALUE_SCHEMAS,
-  deriveStoryStepInputs,
   equalJsonData,
   isAttributeSourceReference,
   isValueType,
-  storyStepObservations,
-  validateStoryStepValues,
   type StoryStepAST,
-  type StoryStepValueIssue,
   type RuleAST,
-  type StoryCallFrame,
   type WorkspaceAcceptanceConfig,
 } from '@evidence/schema';
 import {
-  deriveExampleValues,
-  exampleCapabilityResults,
-  readResponsePath,
-  type FulfillmentRuntime,
-  type RequestTransition,
-} from '@evidence/fulfillment';
-import {
+  deriveStoryStepInputs,
+  storyStepObservations,
+  validateStoryStepValues,
+  type StoryStepValueIssue,
+  type StoryCallFrame,
   indexStoryBindings,
   storyStepInstanceId,
   type DomainGraph,
@@ -27,6 +20,13 @@ import {
   type StoryBindingDiagnostic,
   type StoryStateChangeObservation,
 } from '@evidence/model-core';
+import {
+  deriveExampleValues,
+  exampleCapabilityResults,
+  readResponsePath,
+  type FulfillmentRuntime,
+  type RequestTransition,
+} from '@evidence/fulfillment';
 import {
   bindRuntimeHypermedia,
   type BoundStoryFlow,

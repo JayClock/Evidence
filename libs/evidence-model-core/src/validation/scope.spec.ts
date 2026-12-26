@@ -1,7 +1,7 @@
 import { buildFmCheckReport, evaluateFmCheckContract } from './fmCheck.js';
 import { fileURLToPath } from 'node:url';
+import { strictValidateDomainModel } from './strictValidate.js';
 import {
-  strictValidateDomainModel,
   isContractEntity,
   type EvidenceEntityAST,
   isFulfillmentRequest,

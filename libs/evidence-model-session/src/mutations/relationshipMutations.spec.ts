@@ -1,8 +1,8 @@
 import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
+import { strictValidateDomainModel } from '@evidence/model-core';
 import {
-  strictValidateDomainModel,
   CapabilityOperationSchema,
   isContractEntity,
   type RelationshipAST,

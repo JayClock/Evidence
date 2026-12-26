@@ -35,7 +35,7 @@ covers:
 
 ## 2. Schema 分层架构（`evidence-schema`）
 
-[`libs/evidence-schema/src/index.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/src/index.ts) 按依赖从内到外组织为三层能力与两段校验：
+`@evidence/schema` 提供原语和模型语法。`@evidence/model-core` 负责领域查询和图语义校验。
 
 1. **L0 原语层（`primitives/`）**
    - 标识与正则契约：`DomainIdSchema`、`AttributeNameSchema`、`CEL_VARIABLE_PATTERN`。
@@ -44,8 +44,8 @@ covers:
 2. **L1 模型 AST（`model/`）**
    - `DomainModelManifestSchema`：校验模型标识、名称、`ruleLanguage: "CEL"` 与 `entryContextRefs`。
    - 四类核心 AST：`EntityASTSchema`（`context` / `participant` / `role` / `evidence`）、`RelationshipASTSchema`（`references` / `plays_role`）、`RuleASTSchema`（6 类规则）与 `DomainStoryASTSchema`（`primary` / `breach_branch`）。
-3. **L2 领域查询与两段校验（`queries/` & `validation/`）**
-   - `DomainModelDocumentSyntaxSchema` 先完成结构合法性（`.strict()` 拒绝未知字段）；
+3. **领域查询与两段校验（`@evidence/model-core`）**
+   - `@evidence/schema` 的 `DomainModelDocumentSyntaxSchema` 先完成结构合法性（`.strict()` 拒绝未知字段）；
    - `strictValidateDomainModel` 再执行跨对象语义校验（例如引用目标是否存在、`timeRole` 属性是否满足 `timestamp + required + keyData`、`source` 与 `derivedByRuleRef` 互斥、跨分支 `forkedFrom` 是否合法），产出稳定的诊断错误码供工具与 UI 消费。
 
 ---

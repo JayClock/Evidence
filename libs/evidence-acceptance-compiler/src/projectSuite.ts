@@ -1,8 +1,12 @@
 import {
   strictValidateDomainModel,
   DomainModelValidationError,
-  DEFAULT_WORKSPACE_CONFIG,
   buildStoryDependencyGraph,
+  createDomainGraph,
+  digestOf,
+} from '@evidence/model-core';
+import {
+  DEFAULT_WORKSPACE_CONFIG,
   compareText,
   compactCanonicalJson,
   canonicalStepRef,
@@ -24,7 +28,6 @@ import {
   type DeliveryContract,
   type DeliveryRoute,
 } from '@evidence/api/delivery';
-import { createDomainGraph, digestOf } from '@evidence/model-core';
 import {
   createFulfillmentRuntime,
   type FulfillmentRuntime,

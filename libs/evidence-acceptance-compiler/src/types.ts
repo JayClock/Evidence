@@ -1,11 +1,10 @@
 import type { CapabilityCallResult } from '@evidence/fulfillment';
 import type {
   StoryKind,
-  StoryCallFrame,
-  StoryFactOrigin,
   WorkspaceAcceptanceConfig,
   DeliveryProjectionPolicy,
 } from '@evidence/schema';
+import type { StoryCallFrame, StoryFactOrigin } from '@evidence/model-core';
 import type { DeliveryContract, DeliveryRoute } from '@evidence/api/delivery';
 
 export type StepNavigation =

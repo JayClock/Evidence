@@ -1,6 +1,6 @@
 # @evidence/schema
 
-FM 通用 AST 类型、Zod v4 运行时校验、静态语义检查、只读领域查询与 JSON Schema 契约（`platform:universal`）。
+FM 通用 AST 类型、Zod v4 结构校验与 JSON Schema 契约（`platform:universal`）。跨对象校验和只读领域查询从 [`@evidence/model-core`](../evidence-model-core/README.md) 导入。
 
 完整文档：[`apps/docs/libraries/evidence-schema.md`](../../apps/docs/libraries/evidence-schema.md) · [English](../../apps/docs/en/libraries/evidence-schema.md)
 

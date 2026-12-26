@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { assertValidDomainModel, type RuleAST } from '@evidence/schema';
+import { assertValidDomainModel } from '@evidence/model-core';
+import type { RuleAST } from '@evidence/schema';
 import {
   createCapabilityModel,
   createPaymentStory,

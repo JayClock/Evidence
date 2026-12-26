@@ -1,9 +1,5 @@
-import {
-  storyLineageSteps,
-  type DomainModelDocument,
-  type StoryStepAST,
-} from '@evidence/schema';
-import type { SensorIssue } from '@evidence/model-core';
+import { storyLineageSteps, type SensorIssue } from '@evidence/model-core';
+import type { DomainModelDocument, StoryStepAST } from '@evidence/schema';
 
 const signature = ({ workObjectRef, actorRef }: StoryStepAST) =>
   `${workObjectRef}/${actorRef}`;

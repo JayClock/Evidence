@@ -5,14 +5,17 @@ import {
   compareText,
   equalJsonData,
   canonicalStepRef,
-  resolveJourneyLineage,
   isTimestampText,
   timeAttributeOf,
   type DomainModelDocument,
   type ProblemResponse,
   type WorkspaceAcceptanceConfig,
 } from '@evidence/schema';
-import { createDomainGraph, storyStepInstanceId } from '@evidence/model-core';
+import {
+  resolveJourneyLineage,
+  createDomainGraph,
+  storyStepInstanceId,
+} from '@evidence/model-core';
 import {
   prepareFulfillmentRuntime,
   type DispatchResult,

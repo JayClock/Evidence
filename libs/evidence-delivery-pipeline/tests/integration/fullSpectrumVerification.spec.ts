@@ -3,11 +3,11 @@ import {
   resolveStoryTraces,
   parseModelSourceFiles,
   serializeDomainModel,
+  strictValidateDomainModel,
 } from '@evidence/model-core';
 import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
 import { evaluateRuleOnExample } from '@evidence/cel';
 import { computeFulfillmentLayout } from '@evidence/canvas-interaction';
-import { strictValidateDomainModel } from '@evidence/schema';
 import { renderDeliverables } from '../../src/index.js';
 import { fullSpectrumModel } from '../support/fullSpectrumModel.js';
 

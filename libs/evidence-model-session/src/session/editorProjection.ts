@@ -1,10 +1,11 @@
-import type { FlowScenarioTrace } from '@evidence/model-core';
-import { freeze } from 'immer';
-import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
 import {
+  type FlowScenarioTrace,
+  createDomainGraph,
+  type DomainGraph,
   strictValidateDomainModel,
-  type DomainModelDocument,
-} from '@evidence/schema';
+} from '@evidence/model-core';
+import { freeze } from 'immer';
+import type { DomainModelDocument } from '@evidence/schema';
 import type { ModelSessionEvent } from './types.js';
 import {
   type ModelSession,

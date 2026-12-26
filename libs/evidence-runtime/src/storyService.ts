@@ -1,4 +1,8 @@
-import { createStoryIndex, previewJourneyStep } from '@evidence/model-core';
+import {
+  createStoryIndex,
+  previewJourneyStep,
+  strictValidateDomainModel,
+} from '@evidence/model-core';
 import { buildDeterministicWhatIfTriggers } from '@evidence/fulfillment';
 import { buildDelivery } from '@evidence/api';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
@@ -6,10 +10,7 @@ import {
   readWorkspaceConfig,
   resolveWorkspaceConfig,
 } from '@evidence/model-io';
-import {
-  strictValidateDomainModel,
-  type DomainModelDocument,
-} from '@evidence/schema';
+import type { DomainModelDocument } from '@evidence/schema';
 
 /** Strict consumers (simulation, MCP) must not use draft delivery results. */
 export function storyReadinessFor(

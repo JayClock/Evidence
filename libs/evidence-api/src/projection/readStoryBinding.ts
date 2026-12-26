@@ -1,8 +1,5 @@
-import {
-  createReadStoryResolver,
-  type DomainModelDocument,
-  type ReadStoryStep,
-} from '@evidence/schema';
+import { createReadStoryResolver } from '@evidence/model-core';
+import type { DomainModelDocument, ReadStoryStep } from '@evidence/schema';
 import type { DeliveryRoute } from './routes.js';
 import { isCanonicalDetailRoute } from './routeHelpers.js';
 import { weaveHypermedia } from '../hypermedia/weaver.js';

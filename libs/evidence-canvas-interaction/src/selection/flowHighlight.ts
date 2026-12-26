@@ -5,11 +5,11 @@ import {
   type FlowStepTrace,
   type DomainGraph,
   type ResolvedStoryStep,
+  isStoryWorkObject,
 } from '@evidence/model-core';
 import {
   canonicalStepRef,
   isContractEntity,
-  isStoryWorkObject,
   type DomainStoryAST,
   type RelationshipAST,
   type StoryForkAnchor,

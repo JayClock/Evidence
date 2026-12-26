@@ -17,7 +17,7 @@ covers:
 
 # `evidence-model-core` 只读领域内核
 
-`@evidence/model-core` 在内存中读取模型快照，不依赖 Node 内置模块或 DOM，可供浏览器、Electron 渲染进程和 Node 工具使用。运行时只依赖 `evidence-schema`、`evidence-cel` 和 `tslib`。
+`@evidence/model-core` 在内存中读取模型快照，不依赖 Node 内置模块或 DOM，可供浏览器、Electron 渲染进程和 Node 工具使用。领域图查询与 `strictValidateDomainModel` 均从此包导入。
 
 | 职责           | 入口                                                                                                                                                            |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |

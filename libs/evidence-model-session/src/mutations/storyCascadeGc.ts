@@ -1,6 +1,6 @@
 import { current, isDraft } from 'immer';
+import { assertValidDomainModel } from '@evidence/model-core';
 import {
-  assertValidDomainModel,
   equalJsonData,
   isAttributeSourceReference,
   isFulfillmentRequest,

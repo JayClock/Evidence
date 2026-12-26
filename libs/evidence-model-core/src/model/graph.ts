@@ -4,7 +4,6 @@ import {
   groupDefinedBy,
   type AttributeAST,
   type ContextEntityAST,
-  type DomainHierarchy,
   type DomainModelDocument,
   type EntityAST,
   type EvidenceEntityAST,
@@ -15,12 +14,6 @@ import {
   type RuleAST,
   type TerminalRemedyKind,
   findAttribute,
-  channelEntryHost,
-  channelSubjectInputs,
-  type ChannelSubjectInput,
-  isChannelEvidence,
-  isNegotiationReference,
-  signingContextsOf,
   isContextEntity,
   isContractEntity,
   isEvidenceEntity,
@@ -29,8 +22,19 @@ import {
   isFulfillmentRequest,
   isParticipantEntity,
   isRoleEntity,
-  indexDomainHierarchies,
 } from '@evidence/schema';
+import {
+  type DomainHierarchy,
+  indexDomainHierarchies,
+} from '../queries/domainHierarchy.js';
+import {
+  channelEntryHost,
+  channelSubjectInputs,
+  type ChannelSubjectInput,
+  isChannelEvidence,
+  isNegotiationReference,
+} from '../queries/channelNegotiation.js';
+import { signingContextsOf } from '../validation/validateRelationship.js';
 
 /** One request paired with the results and rules that decide its fulfillment. */
 export interface FulfillmentPair {

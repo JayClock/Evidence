@@ -7,12 +7,14 @@ import {
   type McpAppState,
 } from '@evidence/mcp';
 import { buildWhatIfFocusContext } from '@evidence/fulfillment';
-import { createDomainGraph } from '@evidence/model-core';
+import {
+  createDomainGraph,
+  DomainModelDocumentSchema,
+} from '@evidence/model-core';
 import { configForModelDirectory, workspacePaths } from '@evidence/model-io';
 import type { ModelSelection } from '@evidence/model-session';
 import {
   createEmptyDomainModel,
-  DomainModelDocumentSchema,
   type DomainModelDocument,
 } from '@evidence/schema';
 

@@ -9,8 +9,8 @@ import {
 import {
   resolveJourneyLineage,
   strictValidateDomainModel,
-  type DomainModelDocument,
-} from '@evidence/schema';
+} from '@evidence/model-core';
+import type { DomainModelDocument } from '@evidence/schema';
 import { expect, it, vi } from 'vitest';
 import { createEvidenceTools, TOOL_NAMES } from '../server/toolset.js';
 import { createInProcessMcpSession } from './inProcessMcpSession.js';

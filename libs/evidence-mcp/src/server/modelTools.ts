@@ -1,15 +1,23 @@
 import { z } from 'zod';
 import {
   type ToolFailure,
-  deriveStoryStepInputs,
-  isChannelEvidence,
   isContractContext,
-  isDomainParticipant,
   isFulfillmentRequest,
-  storyStepObservations,
   timeAttributeOf,
   type DomainModelDocument,
 } from '@evidence/schema';
+import {
+  deriveStoryStepInputs,
+  isChannelEvidence,
+  isDomainParticipant,
+  storyStepObservations,
+  createDomainGraph,
+  deriveContextMapGraph,
+  aggregateTree,
+  inspectModelHealth,
+  matchBusinessPatterns,
+  type DomainGraph,
+} from '@evidence/model-core';
 import {
   EntityRefSchema,
   findEntityByRef,
@@ -19,14 +27,6 @@ import {
   type ModelPatchResult,
   type OperatorCommand,
 } from '@evidence/model-session/contracts';
-import {
-  createDomainGraph,
-  deriveContextMapGraph,
-  aggregateTree,
-  inspectModelHealth,
-  matchBusinessPatterns,
-  type DomainGraph,
-} from '@evidence/model-core';
 import {
   entitySearchParameters,
   evaluateRuleOrScenario,

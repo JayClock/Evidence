@@ -1,12 +1,12 @@
 import { createModelSelection } from './modelSelection.js';
 import { freeze } from 'immer';
+import { type DomainModelDocument, equalJsonData } from '@evidence/schema';
 import {
-  type DomainModelDocument,
   type ValidationResult,
   strictValidateDomainModel,
-  equalJsonData,
-} from '@evidence/schema';
-import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
+  createDomainGraph,
+  type DomainGraph,
+} from '@evidence/model-core';
 import { ModelMutationError } from '../mutations/errors.js';
 import { executeOperator } from '../operators/execute.js';
 import type {

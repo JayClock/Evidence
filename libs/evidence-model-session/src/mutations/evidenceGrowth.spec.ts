@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   createEmptyDomainModel,
-  DomainModelDocumentSchema,
   isEvidenceEntity,
   type DomainModelDocument,
 } from '@evidence/schema';
-import { createDomainGraph } from '@evidence/model-core';
+import {
+  DomainModelDocumentSchema,
+  createDomainGraph,
+} from '@evidence/model-core';
 import { evaluateScenario } from '@evidence/fulfillment';
 import {
   createPaymentStory,

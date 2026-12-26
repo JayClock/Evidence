@@ -1,10 +1,9 @@
 import {
   domainHierarchy,
   rootedAggregateRefs,
-  type ContextEntityAST,
   type DomainHierarchy,
-  type DomainModelDocument,
-} from '@evidence/schema';
+} from '../queries/domainHierarchy.js';
+import type { ContextEntityAST, DomainModelDocument } from '@evidence/schema';
 
 export const aggregatePaths = (
   document: DomainModelDocument,

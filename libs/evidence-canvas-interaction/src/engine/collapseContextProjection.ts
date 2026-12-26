@@ -1,10 +1,13 @@
-import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
+import {
+  createDomainGraph,
+  type DomainGraph,
+  isChannelEvidence,
+  signingContextsOf,
+} from '@evidence/model-core';
 import {
   isContractContext,
   isPreContractContext,
-  isChannelEvidence,
   isFulfillmentRequest,
-  signingContextsOf,
   type EntityAST,
   type RelationshipAST,
   type RoleEntityAST,

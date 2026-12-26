@@ -35,7 +35,7 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
 
 ## 2. Layered Schema Design (`evidence-schema`)
 
-[`libs/evidence-schema/src/index.ts`](https://github.com/evidence-modeling/Evidence/blob/main/libs/evidence-schema/src/index.ts) separates vocabulary primitives, AST syntax, and semantic validation:
+`@evidence/schema` provides primitives and model syntax. `@evidence/model-core` validates the graph and exposes domain queries.
 
 1. **L0 Primitives (`primitives/`)**
    - Identifiers & patterns: `DomainIdSchema`, `AttributeNameSchema`, `CEL_VARIABLE_PATTERN`.
@@ -44,8 +44,8 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
 2. **L1 Model AST (`model/`)**
    - `DomainModelManifestSchema`: checks the model ID, name, `ruleLanguage: "CEL"`, and `entryContextRefs`.
    - Core collections: `EntityASTSchema` (`context`, `participant`, `role`, `evidence`), `RelationshipASTSchema` (`references`, `plays_role`), `RuleASTSchema`, and `DomainStoryASTSchema` (`primary`, `breach_branch`).
-3. **L2 Queries & Two-Stage Validation (`queries/` & `validation/`)**
-   - `DomainModelDocumentSyntaxSchema` rejects unknown keys (`.strict()`);
+3. **Queries and two-stage validation (`@evidence/model-core`)**
+   - `DomainModelDocumentSyntaxSchema` from `@evidence/schema` rejects unknown keys (`.strict()`);
    - `strictValidateDomainModel` enforces cross-object invariants—validating reference targets, `timeRole` requirements (`timestamp`, `required`, `keyData`), mutual exclusion of `source` vs `derivedByRuleRef`, and `breach_branch` `forkedFrom` links.
 
 ---

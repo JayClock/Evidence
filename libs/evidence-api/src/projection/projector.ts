@@ -1,16 +1,14 @@
+import { strictValidateDomainModel } from '@evidence/model-core';
 import {
-  strictValidateDomainModel,
   DEFAULT_WORKSPACE_CONFIG,
   type ContractSnapshot,
   type DeliveryProjectionPolicy,
   type DomainModelDocument,
-} from '@evidence/schema';
-
-import { loadModelFromDocument, type ModelIndex } from '../model/modelIndex.js';
-import {
   digestBytes,
   prettyCanonicalJson as canonicalJson,
 } from '@evidence/schema';
+
+import { loadModelFromDocument, type ModelIndex } from '../model/modelIndex.js';
 import {
   buildModelDelivery,
   validateDeliveryExamples,

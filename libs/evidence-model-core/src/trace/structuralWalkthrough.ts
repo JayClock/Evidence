@@ -2,10 +2,10 @@ import {
   compareText,
   isContractContext,
   isEvidenceEntity,
-  signingContextsOf,
   type DomainModelDocument,
   type EvidenceEntityAST,
 } from '@evidence/schema';
+import { signingContextsOf } from '../validation/validateRelationship.js';
 import { createDomainGraph, type DomainGraph } from '../model/graph.js';
 import {
   buildKeyDataLedger,

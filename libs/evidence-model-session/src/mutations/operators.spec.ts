@@ -4,8 +4,8 @@ import {
   isContractEntity,
   isFulfillmentRequest,
   isFulfillmentConfirmation,
-  strictValidateDomainModel,
 } from '@evidence/schema';
+import { strictValidateDomainModel } from '@evidence/model-core';
 
 import {
   expandContextRoleOperator,

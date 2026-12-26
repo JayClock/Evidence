@@ -2,9 +2,9 @@ import {
   type DomainModelDocument,
   type RuleAST,
   RuleASTSchema,
-  ruleTriggerIssues,
   isContextEntity,
 } from '@evidence/schema';
+import { ruleTriggerIssues } from '@evidence/model-core';
 
 import { analyzeRule } from '@evidence/cel';
 import {

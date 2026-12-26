@@ -1,9 +1,12 @@
-import type { DomainGraph, FlowScenarioTrace } from '@evidence/model-core';
+import {
+  type DomainGraph,
+  type FlowScenarioTrace,
+  validateAttributeSource,
+} from '@evidence/model-core';
 import {
   canonicalStepRef,
   isEvidenceEntity,
   isRoleEntity,
-  validateAttributeSource,
   type AttributeAST,
 } from '@evidence/schema';
 

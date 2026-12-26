@@ -2,10 +2,12 @@ import type { FlowRenameCommit, FlowRenameRequest } from './inputSchemas.js';
 import { current, produce } from 'immer';
 import {
   assertValidDomainModel,
+  resolveJourneyLineage,
+} from '@evidence/model-core';
+import {
   canonicalStepRef,
   digestCanonicalJson,
   escapeJsonPointerSegment,
-  resolveJourneyLineage,
   type DomainJourneyAST,
   type DomainModelDocument,
 } from '@evidence/schema';

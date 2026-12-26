@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   isFulfillmentConfirmation,
   isFulfillmentRequest,
-  strictValidateDomainModel,
   type EvidenceEntityAST,
 } from '@evidence/schema';
+import { strictValidateDomainModel } from '../validation/strictValidate.js';
 import {
   link,
   sharedSigningChannelModel,

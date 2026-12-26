@@ -5,14 +5,13 @@ import {
 } from '../projection/routeHelpers.js';
 import {
   isFulfillmentRequest,
-  signingContextsOf,
   isContextEntity,
   isEvidenceEntity,
   isRoleEntity,
   isParticipantEntity,
   type DomainModelDocument,
 } from '@evidence/schema';
-import { createDomainGraph } from '@evidence/model-core';
+import { signingContextsOf, createDomainGraph } from '@evidence/model-core';
 import {
   buildRouteAddresses,
   createSegmentAllocator,

@@ -1,6 +1,6 @@
 ---
 title: 校验错误码与阶段门禁排查手册
-description: evidence-schema 静态 ValidationCode 与 evidence-model-core 作用域完备性、追溯性及非阻断建议（ModelAdvisoryCode）的可检索排查字典。
+description: model-core 静态 ValidationCode 与 evidence-model-core 作用域完备性、追溯性及非阻断建议（ModelAdvisoryCode）的可检索排查字典。
 docType: reference
 nxProjects:
   - evidence-schema
@@ -9,7 +9,7 @@ nxTargets:
   - evidence-schema:test
   - evidence-model-core:test
 covers:
-  - libs/evidence-schema/src/validation/errors.ts
+  - libs/evidence-model-core/src/validation/errors.ts
   - libs/evidence-model-core/src/validation/scope/completeness.ts
   - libs/evidence-model-core/src/validation/traceability.ts
 ---
@@ -18,12 +18,12 @@ covers:
 
 当 `evidence check`、`strictValidateDomainModel` 或桌面端交付中心报错时，问题通常来自两层检查：
 
-1. **`evidence-schema` 静态校验（`ValidationCode`）**：校验 AST 语法、实体落点、时间属性、`plays_role` 端点、规则触发与故事引用。
+1. **`evidence-model-core` 静态校验（`ValidationCode`）**：校验 AST 语法、实体落点、时间属性、`plays_role` 端点、规则触发与故事引用。
 2. **`evidence-model-core` 阶段门禁与追溯校验**：在静态一致之后，进一步检查 CEL 血缘追溯、作用域完备性（`completenessGaps`）、违约补偿闭环（`breachFlowGaps`）以及非阻断式建模建议（`ModelAdvisoryCode`）。
 
 > 可直接使用页面右上角搜索框按错误码（例如 `playsRole.momentOnly`、`nonCanonicalName`）或报错关键词检索。
 
-## 1. 标识、实体与上下文归属（`evidence-schema`）
+## 1. 标识、实体与上下文归属（`evidence-model-core`）
 
 | 错误码                                                                    | 触发原因                                                                       | 最小错误示例（Don't）                                         | 最小正确示例（Do）                                                      |
 | :------------------------------------------------------------------------ | :----------------------------------------------------------------------------- | :------------------------------------------------------------ | :---------------------------------------------------------------------- |
@@ -41,7 +41,7 @@ covers:
 | `relationship.signs.crossContext`                                         | 签约端点归属错误                                                               | 提案不在 `pre_contract` 中                                    | 把提案放在 `pre_contract` 中，合同放在合同上下文中。                    |
 | `relationship.signing.nonTerminal`                                        | 签约提案还有后续协商响应                                                       | 报价后仍有反询价                                              | 将 `signs` 移到终局提案。                                               |
 
-## 2. 属性、时间角色与来源契约（`evidence-schema`）
+## 2. 属性、时间角色与来源契约（`evidence-model-core`）
 
 | 错误码                                                                      | 触发原因                                                                               | 最小错误示例（Don't）                                                              | 最小正确示例（Do）                                                                                                                                          |
 | :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,7 +52,7 @@ covers:
 | `attribute.capabilitySource.unlinked`                                       | 凭证引用了某个能力角色的输出，但该凭证未与该角色建立关联                               | 属性声明 `capability-output`，凭证无 `references` 或 `callbackRoleRefs` 指向该角色 | 先在凭证上建立指向该 `role.domain` / `role.third_party` 的 `references` 边（或 `callbackRoleRefs`）                                                         |
 | `attribute.capabilitySource.unresolved` / `attribute.capabilitySource.type` | 能力操作名/输出字段不存在，或输出 `valueType` 与属性不一致                             | 引用了未定义的 `operation` 或 `int` 映射到 `decimal`                               | 对齐角色 `capabilities[].outputs[]` 中的名称与 `valueType`                                                                                                  |
 
-## 3. 关系与跨合同协作（`evidence-schema`）
+## 3. 关系与跨合同协作（`evidence-model-core`）
 
 | 错误码                                         | 触发原因                                                                                      | 最小错误示例（Don't）                                         | 最小正确示例（Do）                                                                                                              |
 | :--------------------------------------------- | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------ |
@@ -63,7 +63,7 @@ covers:
 | `relationship.references.crossContext`         | 跨上下文 `references` 违反边界规则（如边界角色未归属同上下文，或 `proposal -> rfp` 跨上下文） | 凭证引用其他上下文的 `role.domain`                            | 将边界角色建在凭证所在上下文内，或通过合法跨合同契约连接                                                                        |
 | `relationship.cardinality`                     | 在 `plays_role` 或指向边界角色的 `references` 上声明了基数                                    | `evidence --references--> role.domain` 带 `sourceCardinality` | 移除边界角色引用与 `plays_role` 上的基数配置                                                                                    |
 
-## 4. CEL 规则与领域故事（`evidence-schema`）
+## 4. CEL 规则与领域故事（`evidence-model-core`）
 
 | 错误码                                                 | 触发原因                                                                     | 最小错误示例（Don't）                                     | 最小正确示例（Do）                                                          |
 | :----------------------------------------------------- | :--------------------------------------------------------------------------- | :-------------------------------------------------------- | :-------------------------------------------------------------------------- |
@@ -74,7 +74,7 @@ covers:
 
 ## 5. 阶段门禁与追溯阻断项（`evidence-model-core`）
 
-通过 `evidence-schema` 基础校验后，`evidence check --scope <contextId>` 会继续执行 **`analyzeTraceability`**、**`completenessGaps`** 与 **`breachFlowGaps`**，以下阻断项会阻止模型进入交付/导出阶段：
+通过 `evidence-model-core` 基础校验后，`evidence check --scope <contextId>` 会继续执行 **`analyzeTraceability`**、**`completenessGaps`** 与 **`breachFlowGaps`**，以下阻断项会阻止模型进入交付/导出阶段：
 
 ### 5.1 作用域完备性门禁（`completenessGaps`）
 

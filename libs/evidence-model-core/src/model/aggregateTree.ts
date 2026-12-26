@@ -2,6 +2,8 @@ import { rootedAggregatePaths } from './aggregatePaths.js';
 import {
   indexAggregateOwnerParties,
   indexDomainHierarchies,
+} from '../queries/domainHierarchy.js';
+import {
   isContextEntity,
   isRoleEntity,
   type DomainModelDocument,

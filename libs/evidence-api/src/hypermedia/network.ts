@@ -1,9 +1,9 @@
 import {
   isContextEntity,
   isRoleEntity,
-  indexDomainHierarchies,
   type DomainModelDocument,
 } from '@evidence/schema';
+import { indexDomainHierarchies } from '@evidence/model-core';
 import { allowedCallerRoleRefs } from '../projection/addressing.js';
 import type { DeliveryRoute } from '../projection/routes.js';
 import type { HypermediaAffordance, HypermediaGraph } from './format.js';

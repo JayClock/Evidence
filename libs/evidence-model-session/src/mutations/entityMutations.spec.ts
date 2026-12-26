@@ -7,11 +7,8 @@ import {
 import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
-import {
-  strictValidateDomainModel,
-  type EvidenceEntityAST,
-  type ParticipantEntityAST,
-} from '@evidence/schema';
+import { strictValidateDomainModel } from '@evidence/model-core';
+import type { EvidenceEntityAST, ParticipantEntityAST } from '@evidence/schema';
 
 import {
   createContractMutator,

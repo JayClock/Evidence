@@ -24,12 +24,6 @@
       "scope:shared"
     ],
     "targets": {
-      "test": {
-        "inputs": [
-          "...",
-          "modelCoreFixtures"
-        ]
-      },
       "generate-schemas": {
         "command": "node libs/evidence-schema/scripts/generate-schemas.mjs {projectRoot}"
       }
@@ -38,8 +32,6 @@
   "dependencies": {
     "@noble/hashes": "^2.4.0",
     "fast-json-patch": "^3.1.1",
-    "graphology": "^0.26.0",
-    "graphology-dag": "^0.4.1",
     "lodash-es": "^4.18.1",
     "tslib": "^2.3.0",
     "zod": "4.6.7"

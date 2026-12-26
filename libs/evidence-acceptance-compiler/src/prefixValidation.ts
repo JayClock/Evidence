@@ -1,6 +1,5 @@
 import type { BoundStoryStep } from '@evidence/api/delivery';
-import type { DomainGraph } from '@evidence/model-core';
-import type { ValidationResult } from '@evidence/schema';
+import type { DomainGraph, ValidationResult } from '@evidence/model-core';
 
 type PrefixCheck = (
   step: BoundStoryStep,

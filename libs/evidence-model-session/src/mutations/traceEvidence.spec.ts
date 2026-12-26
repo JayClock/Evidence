@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createDomainGraph } from '@evidence/model-core';
 import {
-  createEmptyDomainModel,
+  createDomainGraph,
   strictValidateDomainModel,
-} from '@evidence/schema';
+} from '@evidence/model-core';
+import { createEmptyDomainModel } from '@evidence/schema';
 import { executeOperator } from '../operators/execute.js';
 import { createModelSession } from '../session/createModelSession.js';
 import { resolveEntityInDraft } from './resolveRef.js';

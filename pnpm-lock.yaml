@@ -1363,12 +1363,22 @@ importers:
       '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
+      graphology:
+        specifier: ^0.26.0
+        version: 0.26.0(patch_hash=7374b1daa31c83af7142f0050cd2261a09ebf691eed952e48d89acae5e442875)(graphology-types@0.24.8)
+      graphology-dag:
+        specifier: ^0.4.1
+        version: 0.4.1(graphology-types@0.24.8)
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
       zod:
         specifier: 4.6.7
         version: 4.6.7
+    devDependencies:
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
 
   libs/evidence-model-io:
     dependencies:
@@ -1508,12 +1518,6 @@ importers:
       fast-json-patch:
         specifier: ^3.1.1
         version: 3.1.1
-      graphology:
-        specifier: ^0.26.0
-        version: 0.26.0(patch_hash=7374b1daa31c83af7142f0050cd2261a09ebf691eed952e48d89acae5e442875)(graphology-types@0.24.8)
-      graphology-dag:
-        specifier: ^0.4.1
-        version: 0.4.1(graphology-types@0.24.8)
       lodash-es:
         specifier: ^4.18.1
         version: 4.18.1

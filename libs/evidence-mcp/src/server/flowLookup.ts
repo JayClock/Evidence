@@ -1,6 +1,6 @@
 import { findEntityByRef } from '@evidence/model-session/contracts';
+import { buildStoryDependencyGraph } from '@evidence/model-core';
 import {
-  buildStoryDependencyGraph,
   DomainIdSchema,
   type DomainModelDocument,
   type DomainStoryAST,

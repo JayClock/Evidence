@@ -1,8 +1,8 @@
 import {
   DomainModelValidationError,
   domainHierarchy,
-  type DomainModelDocument,
-} from '@evidence/schema';
+} from '@evidence/model-core';
+import type { DomainModelDocument } from '@evidence/schema';
 import { ZodError } from 'zod';
 import { ModelMutationError } from '../mutations/errors.js';
 import { assertRelationshipValid } from '../mutations/relationshipGuards.js';

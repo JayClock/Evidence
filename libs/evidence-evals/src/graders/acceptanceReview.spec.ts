@@ -1,16 +1,13 @@
 import {
   indexStoryReview,
   projectDisputeEvidenceChain,
+  strictValidateDomainModel,
 } from '@evidence/model-core';
 import {
   createPaymentStory,
   createProcurementModel,
 } from '@evidence/model-core/testing';
-import {
-  strictValidateDomainModel,
-  type Assumption,
-  type DisputePlayback,
-} from '@evidence/schema';
+import type { Assumption, DisputePlayback } from '@evidence/schema';
 import { expect, it } from 'vitest';
 import { acceptanceReviewIssues } from './acceptanceReview.js';
 

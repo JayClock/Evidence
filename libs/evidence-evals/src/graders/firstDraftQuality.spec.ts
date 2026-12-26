@@ -1,10 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createEvidenceTools, createInProcessMcpSession } from '@evidence/mcp';
-import {
-  DomainModelDocumentSchema,
-  type DomainModelDocument,
-} from '@evidence/schema';
+import { DomainModelDocumentSchema } from '@evidence/model-core';
+import type { DomainModelDocument } from '@evidence/schema';
 import { beforeAll, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';

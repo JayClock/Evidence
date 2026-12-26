@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { strictValidateDomainModel } from '@evidence/schema';
-import { createDomainGraph } from '@evidence/model-core';
+import {
+  strictValidateDomainModel,
+  createDomainGraph,
+} from '@evidence/model-core';
 import { createProcurementModel } from '@evidence/model-core/testing';
 
 import { upsertRelationships } from './batchRelationships.js';

@@ -5,13 +5,13 @@ import {
   type ContextEntityAST,
   type DomainModelDocument,
   type EntityAST,
-  entityPlacementIssues,
   isContextEntity,
   isDomainId,
   isPartyRole,
   type RoleEntityAST,
   type ToolFailureTarget,
 } from '@evidence/schema';
+import { entityPlacementIssues } from '@evidence/model-core';
 
 import {
   ModelMutationError,

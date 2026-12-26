@@ -1,10 +1,10 @@
 import {
   isAttributeSourceReference,
   isCapabilityRole,
-  validateAttributeSource,
   type DomainModelDocument,
   type RelationshipAST,
 } from '@evidence/schema';
+import { validateAttributeSource } from '../validation/validateAttributeSource.js';
 import type { ModelAdvisory } from '../validation/lintRules.js';
 
 const pathOf = (ref: string, attribute: string) => `${ref}#${attribute}`;

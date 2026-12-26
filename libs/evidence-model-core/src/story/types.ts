@@ -4,9 +4,9 @@ import type {
   RuleAST,
   StoryForkAnchor,
   StoryKind,
-  StoryFactOrigin,
-  StoryWorkObjectKind,
 } from '@evidence/schema';
+import type { StoryFactOrigin } from '../queries/storyLineage.js';
+import type { StoryWorkObjectKind } from '../queries/storyWorkObject.js';
 
 import type {
   FlowGapSlot,

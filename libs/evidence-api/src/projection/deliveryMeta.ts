@@ -4,12 +4,9 @@ import {
   orderContractContexts,
   type DomainGraph,
   type OrderedContractContext,
-} from '@evidence/model-core';
-import {
-  isContextEntity,
-  isParticipantEntity,
   rootedAggregateRefs,
-} from '@evidence/schema';
+} from '@evidence/model-core';
+import { isContextEntity, isParticipantEntity } from '@evidence/schema';
 
 export interface DeliveryDomainResourceMeta {
   readonly entityRef: string;

@@ -25,9 +25,9 @@ import type {
 import type { Request } from '@evidence/protocol';
 import {
   compactCanonicalJson,
-  assertValidDomainModel,
   type DomainModelDocument,
 } from '@evidence/schema';
+import { assertValidDomainModel } from '@evidence/model-core';
 import type { WorkspaceOwner } from './workspaceOwner.js';
 import { acquireWorkspaceLease, workspaceIdentities } from './lease.js';
 import {

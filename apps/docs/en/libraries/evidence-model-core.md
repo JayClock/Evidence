@@ -17,7 +17,7 @@ covers:
 
 # `evidence-model-core` Library
 
-`@evidence/model-core` is the read-only domain kernel. It reads a model snapshot in memory, with no Node built-ins or DOM dependencies. Browsers, Electron renderers, and Node tools all use the same API. Its runtime dependencies are `evidence-schema`, `evidence-cel`, and `tslib`.
+`@evidence/model-core` is the read-only domain kernel. It reads a model snapshot in memory, with no Node built-ins or DOM dependencies. Browsers, Electron renderers, and Node tools all use the same API. It owns graph queries and `strictValidateDomainModel`.
 
 | Responsibility           | Entry points                                                                                                                                                    |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |

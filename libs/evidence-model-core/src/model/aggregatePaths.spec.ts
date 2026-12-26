@@ -1,13 +1,15 @@
 import { expect, it } from 'vitest';
 import {
   createEmptyDomainModel,
-  domainHierarchy,
-  indexDomainHierarchies,
-  rootedAggregateRefs,
-  strictValidateDomainModel,
   type ContextEntityAST,
   type DomainModelDocument,
 } from '@evidence/schema';
+import {
+  domainHierarchy,
+  indexDomainHierarchies,
+  rootedAggregateRefs,
+} from '../queries/domainHierarchy.js';
+import { strictValidateDomainModel } from '../validation/strictValidate.js';
 import { aggregatePaths } from './aggregatePaths.js';
 
 const id = (n: number) =>

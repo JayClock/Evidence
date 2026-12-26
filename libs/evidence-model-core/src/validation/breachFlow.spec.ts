@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  RelationshipASTSchema,
-  strictValidateDomainModel,
-} from '@evidence/schema';
+import { RelationshipASTSchema } from '@evidence/schema';
+import { strictValidateDomainModel } from './strictValidate.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 const breachIssues = (model: ReturnType<typeof createProcurementModel>) =>
   strictValidateDomainModel(model).issues.filter(({ code }) =>

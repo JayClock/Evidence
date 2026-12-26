@@ -2,14 +2,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type {
-  ContextEntityAST,
   DomainModelDocument,
   DomainModelManifest,
   EntityAST,
-  EvidenceEntityAST,
-  ParticipantEntityAST,
   RelationshipAST,
-  RoleEntityAST,
   RuleAST,
 } from '../../src/index.js';
 
@@ -86,67 +82,4 @@ export function loadFixtureModel(
   }
 
   return document;
-}
-
-export function cloneDocument(
-  document: DomainModelDocument,
-): DomainModelDocument {
-  return structuredClone(document);
-}
-
-const requireCategory = <TCategory extends EntityAST['category']>(
-  document: DomainModelDocument,
-  entityId: string,
-  category: TCategory,
-): Extract<EntityAST, { category: TCategory }> => {
-  const entity = requireEntity(document, entityId);
-
-  if (entity.category !== category) {
-    throw new Error(
-      `fixture entity '${entityId}' is ${entity.category}, expected ${category}`,
-    );
-  }
-
-  return entity as Extract<EntityAST, { category: TCategory }>;
-};
-
-export function requireEvidence(
-  document: DomainModelDocument,
-  entityId: string,
-): EvidenceEntityAST {
-  return requireCategory(document, entityId, 'evidence');
-}
-
-export function requireContext(
-  document: DomainModelDocument,
-  entityId: string,
-): ContextEntityAST {
-  return requireCategory(document, entityId, 'context');
-}
-
-export function requireRole(
-  document: DomainModelDocument,
-  entityId: string,
-): RoleEntityAST {
-  return requireCategory(document, entityId, 'role');
-}
-
-export function requireParticipant(
-  document: DomainModelDocument,
-  entityId: string,
-): ParticipantEntityAST {
-  return requireCategory(document, entityId, 'participant');
-}
-
-export function requireEntity(
-  document: DomainModelDocument,
-  entityId: string,
-): EntityAST {
-  const entity = document.entities.find((item) => item.id === entityId);
-
-  if (entity === undefined) {
-    throw new Error(`fixture entity '${entityId}' is missing`);
-  }
-
-  return entity;
 }

@@ -15,12 +15,12 @@ import {
   summarizeDomainModel,
   type KeyDataAuditReport,
   type SensorReport,
-} from '@evidence/model-core';
-import {
   DomainModelValidationError,
   strictValidateDomainModel,
-  type DeliveryProjectionPolicy,
-  type DomainModelDocument,
+} from '@evidence/model-core';
+import type {
+  DeliveryProjectionPolicy,
+  DomainModelDocument,
 } from '@evidence/schema';
 import {
   checkNativeApiSensor,

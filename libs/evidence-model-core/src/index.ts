@@ -334,3 +334,80 @@ export {
   type VariationComparisonField,
   type VariationComparisonRow,
 } from './projection/variationComparison.js';
+
+// Domain queries
+export { createReadStoryResolver } from './queries/readStorySources.js';
+export {
+  domainHierarchy,
+  indexAggregateOwnerParties,
+  indexDomainHierarchies,
+  rootedAggregateRefs,
+  type DomainHierarchy,
+} from './queries/domainHierarchy.js';
+export { isDomainParticipant } from './queries/domainParticipant.js';
+export {
+  channelEntryHost,
+  channelParticipantReferences,
+  channelSubjectInputs,
+  type ChannelSubjectInput,
+  isChannelEvidence,
+  isNegotiationReference,
+} from './queries/channelNegotiation.js';
+export {
+  buildStoryDependencyGraph,
+  deriveStoryStepInputs,
+  storyStepObservations,
+  storyCapabilitySource,
+  copyObservedCapabilityAliases,
+  validateStoryStepValues,
+  type StoryStepInput,
+  type StoryStepObservation,
+  type StoryStepValueIssue,
+  storyLineage,
+  storyLineageFixtures,
+  type StoryFactOrigin,
+  type StoryCallFrame,
+  storyLineageSteps,
+  storyRehearsalValues,
+} from './queries/storyLineage.js';
+export {
+  isStoryEvidenceSlot,
+  isStoryWorkObject,
+  listStoryWorkObjects,
+  type StoryWorkObjectEntity,
+  type StoryWorkObjectKind,
+} from './queries/storyWorkObject.js';
+
+export {
+  resolveJourneyLineage,
+  JourneyLineageError,
+} from './queries/journeyLineage.js';
+
+// Static validation
+export {
+  DomainModelDocumentSchema,
+  assertValidDomainModel,
+  strictValidateDomainModel,
+} from './validation/strictValidate.js';
+export {
+  DomainModelValidationError,
+  type ValidationCode,
+  type ValidationResult,
+} from './validation/errors.js';
+export {
+  entityPlacementIssues,
+  isAllowedRoleContext,
+  type EntityPlacementIssue,
+} from './validation/validateEntity.js';
+export {
+  contractSourceIssue,
+  validateAttributeSource,
+} from './validation/validateAttributeSource.js';
+export {
+  isAllowedPlaysRoleEndpoints,
+  isAllowedReferenceEndpoints,
+  isAllowedSignsEndpoints,
+  referenceConstraintIssues,
+  signingContextsOf,
+} from './validation/validateRelationship.js';
+export { ruleTriggerIssues } from './validation/validateRuleTrigger.js';

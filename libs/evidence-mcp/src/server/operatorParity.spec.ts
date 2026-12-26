@@ -12,8 +12,8 @@ import {
   type OperatorCommand,
 } from '@evidence/model-session';
 import { previewFlowRename } from '@evidence/model-session/contracts';
+import { DomainModelValidationError } from '@evidence/model-core';
 import {
-  DomainModelValidationError,
   isContractEntity,
   isFulfillmentConfirmation,
   isFulfillmentRequest,

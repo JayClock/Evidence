@@ -1,4 +1,8 @@
-import type { FlowScenarioTrace } from '@evidence/model-core';
+import type {
+  FlowScenarioTrace,
+  DomainGraph,
+  ValidationResult,
+} from '@evidence/model-core';
 import type {
   AgentPromptInput,
   AgentPromptResult,
@@ -12,15 +16,11 @@ import {
 } from './editorPersistence';
 import { observeDraft } from './modelingPerformance';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { DomainGraph } from '@evidence/model-core';
 import type {
   ModelSelection,
   EditorClient,
 } from '@evidence/model-session/view';
-import {
-  type DomainModelDocument,
-  type ValidationResult,
-} from '@evidence/schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import type {
   CanvasSemanticIndex,
   CollapsedContextProjection,

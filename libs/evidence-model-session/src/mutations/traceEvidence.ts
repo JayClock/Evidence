@@ -1,18 +1,20 @@
 import { z } from 'zod';
-import { analyzeTraceability } from '@evidence/model-core';
+import {
+  analyzeTraceability,
+  assertValidDomainModel,
+  isChannelEvidence,
+  referenceConstraintIssues,
+} from '@evidence/model-core';
 import {
   CardinalityASTSchema,
   EvidenceStageSchema,
   FulfillmentActionSchema,
-  assertValidDomainModel,
   findAttribute,
-  isChannelEvidence,
   isContextEntity,
   isCapabilityRole,
   isEvidenceEntity,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
-  referenceConstraintIssues,
   type DomainModelDocument,
   type EvidenceEntityAST,
 } from '@evidence/schema';

@@ -1,13 +1,16 @@
 import {
   fixedProblem,
-  isChannelEvidence,
-  type ChannelSubjectInput,
   type DomainModelDocument,
   type EvidenceEntityAST,
   type ProblemStatus,
   type TerminalRemedyKind,
 } from '@evidence/schema';
-import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
+import {
+  isChannelEvidence,
+  type ChannelSubjectInput,
+  createDomainGraph,
+  type DomainGraph,
+} from '@evidence/model-core';
 import {
   createSegmentAllocator,
   allocateResourceRoots,

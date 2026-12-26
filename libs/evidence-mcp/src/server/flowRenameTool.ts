@@ -3,7 +3,7 @@ import {
   ModelMutationError,
   FlowRenameCommitSchema,
 } from '@evidence/model-session/contracts';
-import { DomainModelValidationError } from '@evidence/schema';
+import { DomainModelValidationError } from '@evidence/model-core';
 import type { z } from 'zod';
 import type { ModelToolPorts, ModelToolResult } from './modelTools.js';
 import { caughtToolFailure } from './toolRecovery.js';

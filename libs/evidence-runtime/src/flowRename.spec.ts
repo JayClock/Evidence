@@ -11,9 +11,12 @@ import {
   createPaymentStory,
   createProcurementModel,
 } from '@evidence/model-core/testing';
-import { storyStepInstanceId } from '@evidence/model-core';
+import {
+  storyStepInstanceId,
+  strictValidateDomainModel,
+} from '@evidence/model-core';
 import { applyModelPatches } from '@evidence/model-session';
-import { isRecord, strictValidateDomainModel } from '@evidence/schema';
+import { isRecord } from '@evidence/schema';
 import { openEditor } from './editor.js';
 import { bindWorkspaceMcp } from './workspaceMcp.js';
 import { createWorkspace, readWorkspaceSnapshot } from './workspaces.js';

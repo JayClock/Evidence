@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { strictValidateDomainModel } from '@evidence/schema';
+import { strictValidateDomainModel } from '@evidence/model-core';
 
 import { resolve } from 'node:path';
 import { createStarterModels } from '@evidence/runtime';

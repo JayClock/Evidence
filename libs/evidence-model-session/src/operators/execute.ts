@@ -5,8 +5,8 @@ import { ZodError } from 'zod';
 import {
   DomainModelDocumentSchema,
   DomainModelValidationError,
-  type DomainModelDocument,
-} from '@evidence/schema';
+} from '@evidence/model-core';
+import type { DomainModelDocument } from '@evidence/schema';
 import type { EntityIdentity } from '../mutations/entityMutations.js';
 import { ModelMutationError } from '../mutations/errors.js';
 import type { OperatorResult } from '../mutations/operators.js';

@@ -15,9 +15,9 @@ import {
   StoryInputSlotSchema,
   StoryStepASTSchema,
   StoryStepIdSchema,
-  assertValidDomainModel,
   type DomainModelDocument,
 } from '@evidence/schema';
+import { assertValidDomainModel } from '@evidence/model-core';
 import { EntityRefSchema, entityIdOf } from './resolveRef.js';
 import { deleteStory, deleteJourney, requireStory } from './storyMutations.js';
 import { deleteDomainStory } from './domainStoryMutations.js';

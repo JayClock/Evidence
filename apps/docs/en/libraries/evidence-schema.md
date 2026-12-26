@@ -1,6 +1,6 @@
 ---
 title: evidence-schema Library
-description: Universal FM AST types, Zod runtime validation, static semantic checks, read-only domain queries, and external collaboration contracts.
+description: FM syntax, AST types, JSON Schema generation and validation with model-core.
 docType: library
 nxProjects:
   - evidence-schema
@@ -16,7 +16,7 @@ covers:
 
 # `evidence-schema` Library
 
-`@evidence/schema` is the foundational universal contract package of Evidence (`layer:schema`, `platform:universal`, `scope:shared`). It provides the single source of truth for **Fulfillment Modeling AST types, two-stage Zod validation, and pure read-only domain queries** shared by the desktop workbench, model core, OpenAPI projector, and MCP tools.
+`@evidence/schema` defines FM syntax, AST types and value constraints for the desktop, CLI and services. `@evidence/model-core` checks references and relationships across the parsed document.
 
 - **Runtime Boundary**: Zero Node.js or DOM dependencies—safe to import in browsers, Electron renderers, and Node services. Package boundaries forbid importing any upper layer (`onlyDependOnLibsWithTags: []`).
 - **Source & Schemas**: [`libs/evidence-schema`](https://github.com/evidence-modeling/Evidence/tree/main/libs/evidence-schema) · ships 8 formal JSON Schema files under `libs/evidence-schema/schemas/*.schema.json`.
@@ -37,7 +37,8 @@ To keep the bottom contract layer pure and deterministic, this package **deliber
 The self-contained example below builds a minimal contract context model, runs two-stage static validation, and handles structured validation diagnostics:
 
 ```ts
-import { DomainModelValidationError, assertValidDomainModel, createEmptyDomainModel, prettyCanonicalJson, strictValidateDomainModel } from '@evidence/schema';
+import { createEmptyDomainModel, prettyCanonicalJson } from '@evidence/schema';
+import { DomainModelValidationError, assertValidDomainModel, strictValidateDomainModel } from '@evidence/model-core';
 
 const contractContextId = 'c4ba2d7b-cf05-58b9-95e4-d24365c36c34';
 const contractEvidenceId = '7a1f3e20-9b44-4c68-8f12-1e3a9d5b6c01';
@@ -116,7 +117,7 @@ FM static validation encodes core Fulfillment Modeling invariants. These six Do/
 
 ## 3. Core API Quick Reference
 
-All symbols below are exported from the root entrypoint `@evidence/schema`:
+Import construction helpers, `DomainModelDocumentSyntaxSchema`, `canonicalStepRef` and value guards from `@evidence/schema`. Import full validation, editor checks and domain queries from `@evidence/model-core`.
 
 ### 3.1 Document Construction & Two-Stage Validation
 
@@ -129,7 +130,7 @@ All symbols below are exported from the root entrypoint `@evidence/schema`:
 Every query is side-effect-free so the canvas, inspector, ledger, and gate sensors stay consistent:
 
 - Import lifecycle queries (`lifecycleStageOf`, `evidenceStageOf`, `LIFECYCLE_STAGES`) and key data classification (`classifyKeyDataSource`, `isKeyDataDecisionOwed`, `KEY_DATA_SOURCE_LABELS`) from `@evidence/model-core`.
-- **Domain Hierarchy & Story Lineage**: `domainHierarchy(doc, domainContext)`, `isDomainParticipant`, `storyLineageSteps`, `storyLineageFixtures`, `canonicalStepRef`, `listStoryWorkObjects`.
+- **Domain Hierarchy & Story Lineage**: `domainHierarchy(doc, domainContext)`, `isDomainParticipant`, `storyLineageSteps`, `storyLineageFixtures`, `listStoryWorkObjects`.
 
 ### 3.3 Entity Guards & Time Primitives
 

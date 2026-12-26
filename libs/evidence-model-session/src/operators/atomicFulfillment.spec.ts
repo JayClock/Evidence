@@ -1,8 +1,6 @@
 import { expect, it } from 'vitest';
-import {
-  createEmptyDomainModel,
-  strictValidateDomainModel,
-} from '@evidence/schema';
+import { createEmptyDomainModel } from '@evidence/schema';
+import { strictValidateDomainModel } from '@evidence/model-core';
 import { createModelSession } from '../session/createModelSession.js';
 
 it('commits a request, confirmation and their references in one transaction', () => {

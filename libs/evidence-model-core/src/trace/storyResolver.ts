@@ -1,20 +1,24 @@
+import { isDomainParticipant } from '../queries/domainParticipant.js';
 import {
-  isDomainParticipant,
   equalJsonData,
-  isStoryWorkObject,
-  isStoryEvidenceSlot,
-  storyLineage,
-  storyRehearsalValues,
-  resolveJourneyLineage,
-  type StoryCallFrame,
-  buildStoryDependencyGraph,
-  type StoryFactOrigin,
   type DomainModelDocument,
   type StoryFixtureAST,
   type StoryStepAST,
   type EntityAST,
   type RuleAST,
 } from '@evidence/schema';
+import {
+  isStoryWorkObject,
+  isStoryEvidenceSlot,
+} from '../queries/storyWorkObject.js';
+import {
+  storyLineage,
+  storyRehearsalValues,
+  type StoryCallFrame,
+  buildStoryDependencyGraph,
+  type StoryFactOrigin,
+} from '../queries/storyLineage.js';
+import { resolveJourneyLineage } from '../queries/journeyLineage.js';
 import { createDomainGraph, type DomainGraph } from '../model/graph.js';
 import { projectRehearsalFacts } from './rehearsalFacts.js';
 import { storyStepInstanceId } from './storyStepInstanceId.js';

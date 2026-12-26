@@ -6,12 +6,12 @@ import {
   executeRule,
   resolveRuleBindings,
   ruleReadsClock,
+  isChannelEvidence,
+  isDomainParticipant,
 } from '@evidence/model-core';
 import { validateTypedValue } from '@evidence/cel';
 import {
   isAttributeSourceReference,
-  isChannelEvidence,
-  isDomainParticipant,
   isFulfillmentRequest,
   isTimestampText,
   fixedProblem,

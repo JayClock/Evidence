@@ -1,7 +1,10 @@
 import path from 'node:path';
 
-import { assertValidDomainModel } from '@evidence/schema';
-import { serializeDomainModel } from '@evidence/model-core';
+import {
+  assertValidDomainModel,
+  serializeDomainModel,
+  projectModelStories,
+} from '@evidence/model-core';
 import {
   synthesizeReadStories,
   readWorkspaceDeliverableInputs,
@@ -17,7 +20,6 @@ import {
   renderStoryReports,
   renderStoryText,
 } from '@evidence/delivery-pipeline';
-import { projectModelStories } from '@evidence/model-core';
 import { compactCanonicalJson, prettyCanonicalJson } from '@evidence/schema';
 import { openWorkspace } from '@evidence/model-io';
 import { withWorkspaceLease } from './lease.js';

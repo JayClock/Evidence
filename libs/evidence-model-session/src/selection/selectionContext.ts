@@ -5,13 +5,13 @@ import {
   isContractContext,
   isContractEntity,
   isPreContractContext,
-  isChannelEvidence,
   isEvidenceEntity,
   isFulfillmentConfirmation,
   type EntityAST,
   type RelationshipAST,
 } from '@evidence/schema';
 import {
+  isChannelEvidence,
   type DomainGraph,
   capabilityBindingsOf,
   relationshipCapabilities,

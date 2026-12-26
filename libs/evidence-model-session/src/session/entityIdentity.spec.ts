@@ -2,16 +2,18 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createEmptyDomainModel,
   DomainIdSchema,
-  DomainModelDocumentSchema,
   EntityIdSchema,
 } from '@evidence/schema';
+import {
+  DomainModelDocumentSchema,
+  modelSourcePaths,
+} from '@evidence/model-core';
 import { createModelSession } from './createModelSession.js';
 import {
   prepareCommittedTransaction,
   type ModelPatchRequest,
 } from './transactions.js';
 import type { OperatorCommand } from '../operators/registry.js';
-import { modelSourcePaths } from '@evidence/model-core';
 
 const existing = '01234567-89ab-5123-89ab-cdef01234567';
 const first = '12345678-0000-4000-8000-000000000000';

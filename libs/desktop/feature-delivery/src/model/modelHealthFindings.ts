@@ -6,8 +6,8 @@ import {
   type DomainGraph,
   type SensorIssue,
   type FlowScenarioTrace,
+  type ValidationResult,
 } from '@evidence/model-core';
-import type { ValidationResult } from '@evidence/schema';
 import type {
   AcceptanceSyncStatus,
   DeliverySyncStatus,

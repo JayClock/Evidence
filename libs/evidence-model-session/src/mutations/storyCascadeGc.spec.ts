@@ -6,7 +6,7 @@ import {
   analyzeStoryDeleteImpact,
   deleteStoryWithCascadeMutator,
 } from './storyCascadeGc.js';
-import { assertValidDomainModel } from '@evidence/schema';
+import { assertValidDomainModel } from '@evidence/model-core';
 
 it('previews dependent reads without mutating and requires consent for authored dependencies', () => {
   const model = createProcurementModel();

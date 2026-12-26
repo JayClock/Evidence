@@ -1,5 +1,4 @@
-import { isStoryWorkObject } from '@evidence/schema';
-import type { DomainGraph } from '@evidence/model-core';
+import { isStoryWorkObject, type DomainGraph } from '@evidence/model-core';
 import type {
   WhatIfTrigger,
   WhatIfTriggerEvaluation,

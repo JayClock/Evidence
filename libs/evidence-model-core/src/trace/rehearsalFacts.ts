@@ -1,7 +1,7 @@
 import {
   copyObservedCapabilityAliases,
   storyStepObservations,
-} from '@evidence/schema';
+} from '../queries/storyLineage.js';
 import type { DomainGraph } from '../model/graph.js';
 import { deriveValues, type RuleFact } from './ruleEvaluation.js';
 import { traceReceiptDerivation } from '../story/storyReceiptRuleTrace.js';

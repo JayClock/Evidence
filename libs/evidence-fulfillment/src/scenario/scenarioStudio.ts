@@ -8,13 +8,10 @@ import {
   type StoryBindingDiagnostic,
   type StoryEvidenceEdge,
   type StoryEvidenceLocation,
-} from '@evidence/model-core';
-import {
   isDomainParticipant,
   isStoryWorkObject,
-  type DomainModelDocument,
-  equalJsonData,
-} from '@evidence/schema';
+} from '@evidence/model-core';
+import { type DomainModelDocument, equalJsonData } from '@evidence/schema';
 
 import { readResponsePath } from './responsePath.js';
 import { createStoryReplay } from './storyReplay.js';

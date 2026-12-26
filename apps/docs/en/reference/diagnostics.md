@@ -1,6 +1,6 @@
 ---
 title: Validation Codes & Stage Gate Diagnostics
-description: Searchable reference for evidence-schema static ValidationCodes, evidence-model-core completeness and traceability blockers, and non-blocking ModelAdvisoryCodes.
+description: Searchable reference for model-core static ValidationCodes, evidence-model-core completeness and traceability blockers, and non-blocking ModelAdvisoryCodes.
 docType: reference
 nxProjects:
   - evidence-schema
@@ -9,7 +9,7 @@ nxTargets:
   - evidence-schema:test
   - evidence-model-core:test
 covers:
-  - libs/evidence-schema/src/validation/errors.ts
+  - libs/evidence-model-core/src/validation/errors.ts
   - libs/evidence-model-core/src/validation/scope/completeness.ts
   - libs/evidence-model-core/src/validation/traceability.ts
 ---
@@ -18,12 +18,12 @@ covers:
 
 Errors reported by `evidence check`, `strictValidateDomainModel`, or the Desktop Delivery Center come from two layers:
 
-1. **`evidence-schema` Static Validation (`ValidationCode`)**: enforces AST syntax, entity placement, canonical time attributes, `plays_role` endpoints, rule triggers, and story references.
+1. **`evidence-model-core` Static Validation (`ValidationCode`)**: enforces AST syntax, entity placement, canonical time attributes, `plays_role` endpoints, rule triggers, and story references.
 2. **`evidence-model-core` Stage Gates & Lineage**: runs after static consistency to enforce CEL traceability, scope completeness (`completenessGaps`), breach compensation flows (`breachFlowGaps`), and non-blocking advisories (`ModelAdvisoryCode`).
 
 > Use the built-in site search in the top bar to jump straight to any error code (such as `playsRole.momentOnly` or `nonCanonicalName`) or message keyword.
 
-## 1. Identifiers, Entities & Context Ownership (`evidence-schema`)
+## 1. Identifiers, Entities & Context Ownership (`evidence-model-core`)
 
 | Code                                                                      | Cause                                                                              | Minimal Wrong Example (Don't)                                                              | Minimal Right Example (Do)                                                       |
 | :------------------------------------------------------------------------ | :--------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
@@ -41,7 +41,7 @@ Errors reported by `evidence check`, `strictValidateDomainModel`, or the Desktop
 | `relationship.signs.crossContext`                                         | Incorrect context ownership                                                        | Proposal outside `pre_contract`                                                            | Place the Proposal in `pre_contract` and the Contract in a Contract Context.     |
 | `relationship.signing.nonTerminal`                                        | A later negotiation round responds to the signing Proposal                         | A counter-inquiry follows the Proposal                                                     | Move `signs` to the final Proposal.                                              |
 
-## 2. Attributes, Time Roles & Provenance (`evidence-schema`)
+## 2. Attributes, Time Roles & Provenance (`evidence-model-core`)
 
 | Code                                                                        | Cause                                                                                               | Minimal Wrong Example (Don't)                                                                        | Minimal Right Example (Do)                                                                                                                                           |
 | :-------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,7 +52,7 @@ Errors reported by `evidence check`, `strictValidateDomainModel`, or the Desktop
 | `attribute.capabilitySource.unlinked`                                       | Evidence reads a capability role output without linking to that role                                | Attribute has `capability-output`, but evidence lacks `references` or `callbackRoleRefs` to the role | Add a `references` edge (or `callbackRoleRefs`) from the evidence to the `role.domain` / `role.third_party`                                                          |
 | `attribute.capabilitySource.unresolved` / `attribute.capabilitySource.type` | Referenced operation/output does not exist or its `valueType` mismatches the attribute              | Unknown `operation` name or mapping `int` output to `decimal` attribute                              | Match the role's `capabilities[].outputs[]` name and `valueType`                                                                                                     |
 
-## 3. Relationships & Cross-Contract Collaboration (`evidence-schema`)
+## 3. Relationships & Cross-Contract Collaboration (`evidence-model-core`)
 
 | Code                                           | Cause                                                                                                                             | Minimal Wrong Example (Don't)                                   | Minimal Right Example (Do)                                                                                                            |
 | :--------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
@@ -63,7 +63,7 @@ Errors reported by `evidence check`, `strictValidateDomainModel`, or the Desktop
 | `relationship.references.crossContext`         | Cross-context `references` violates boundary rules (e.g., referencing a foreign boundary role or cross-context `proposal -> rfp`) | Evidence referencing a `role.domain` in another context         | Place boundary roles inside the owning context or bridge through valid cross-contract links                                           |
 | `relationship.cardinality`                     | Cardinality declared on `plays_role` or a reference to a boundary role                                                            | `evidence --references--> role.domain` with `sourceCardinality` | Remove `sourceCardinality` / `targetCardinality` on boundary role refs and `plays_role`                                               |
 
-## 4. CEL Rules & Domain Stories (`evidence-schema`)
+## 4. CEL Rules & Domain Stories (`evidence-model-core`)
 
 | Code                                                   | Cause                                                                                           | Minimal Wrong Example (Don't)                                    | Minimal Right Example (Do)                                                               |
 | :----------------------------------------------------- | :---------------------------------------------------------------------------------------------- | :--------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |

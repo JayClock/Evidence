@@ -45,7 +45,7 @@ model {
     evidence-schema = component 'evidence-schema' {
       #layer-schema
       technology 'TypeScript / Zod / canonical JSON'
-      summary 'FM AST schemas, syntax & strict semantic validators, primitives, and domain queries'
+      summary 'FM AST schemas, syntax validation, primitive values and JSON Schema artifacts'
       metadata {
         nxProject 'evidence-schema'
         layer 'schema'
@@ -71,7 +71,7 @@ model {
     evidence-model-core = component 'evidence-model-core' {
       #layer-domain
       technology 'TypeScript / CEL'
-      summary 'Resolves story facts, checks the model and matches business patterns against the catalog'
+      summary 'Validates graph semantics, resolves story lineage and matches business patterns against the catalog'
       metadata {
         nxProject 'evidence-model-core'
         layer 'domain'
@@ -79,7 +79,7 @@ model {
         scope 'model'
       }
       -[inproc]-> evidence.libs.evidence-cel 'Compiles/evaluates CEL rules and lineage'
-      -[inproc]-> evidence.libs.evidence-schema 'Validates model syntax and semantics'
+      -[inproc]-> evidence.libs.evidence-schema 'Parses FM syntax before checking graph semantics'
     }
 
     evidence-fulfillment = component 'evidence-fulfillment' {
@@ -110,7 +110,7 @@ model {
       -[inproc]-> evidence.libs.evidence-cel 'Checks and rewrites rule expressions during edits'
       -[inproc]-> evidence.libs.evidence-fulfillment 'Recomputes route bindings when an entity key changes'
       -[inproc]-> evidence.libs.evidence-model-core 'Queries DomainGraph and guards story dependencies'
-      -[inproc]-> evidence.libs.evidence-schema 'Validates ASTs, patches, and semantics'
+      -[inproc]-> evidence.libs.evidence-schema 'Checks AST shapes and encodes JSON pointers'
     }
 
     evidence-canvas-interaction = component 'evidence-canvas-interaction' {

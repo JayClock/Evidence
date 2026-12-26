@@ -10,6 +10,8 @@ import {
   extractRuleAttributeAccesses,
   resolveStory,
   resolveJourney,
+  storyStepObservations,
+  type StoryStepObservation,
 } from '@evidence/model-core';
 import {
   derivationDiagnostics,
@@ -21,12 +23,10 @@ import {
 import {
   DomainIdSchema,
   equalJsonData,
-  storyStepObservations,
   ownerContextOf,
   TimestampSchema,
   type DomainModelDocument,
   type RuleAST,
-  type StoryStepObservation,
 } from '@evidence/schema';
 import { z } from 'zod';
 import {

@@ -16,8 +16,8 @@ import {
   type EntityAST,
   type RelationshipAST,
   type RuleAST,
-  strictValidateDomainModel,
 } from '@evidence/schema';
+import { strictValidateDomainModel } from '../validation/strictValidate.js';
 
 export const MODEL_MANIFEST_PATH = 'model.json';
 

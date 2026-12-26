@@ -1,11 +1,13 @@
 import {
   DomainStoryASTSchema,
   isContractContext,
-  deriveStoryStepInputs,
-  storyStepObservations,
   type DomainStoryAST,
 } from '@evidence/schema';
-import type { DomainGraph } from '@evidence/model-core';
+import {
+  deriveStoryStepInputs,
+  storyStepObservations,
+  type DomainGraph,
+} from '@evidence/model-core';
 import type {
   DispatchCommand,
   DispatchResult,

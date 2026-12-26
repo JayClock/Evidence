@@ -1,9 +1,6 @@
 import { ModelMutationError } from '@evidence/model-session/contracts';
-import {
-  DomainModelValidationError,
-  type ToolFailure,
-  type ToolFailureTarget,
-} from '@evidence/schema';
+import { DomainModelValidationError } from '@evidence/model-core';
+import type { ToolFailure, ToolFailureTarget } from '@evidence/schema';
 import { z } from 'zod';
 import { EvidenceMcpError } from '../types.js';
 

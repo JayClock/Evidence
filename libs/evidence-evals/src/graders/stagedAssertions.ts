@@ -3,9 +3,9 @@ import {
   createDomainGraph,
   indexStoryReview,
   projectDisputeEvidenceChain,
+  indexAggregateOwnerParties,
 } from '@evidence/model-core';
 import {
-  indexAggregateOwnerParties,
   isContextEntity,
   isContractEntity,
   isFulfillmentConfirmation,

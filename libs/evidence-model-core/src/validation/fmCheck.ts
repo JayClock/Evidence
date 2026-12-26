@@ -1,8 +1,5 @@
-import {
-  isRecord,
-  strictValidateDomainModel,
-  type DomainModelDocument,
-} from '@evidence/schema';
+import { isRecord, type DomainModelDocument } from '@evidence/schema';
+import { strictValidateDomainModel } from './strictValidate.js';
 import { completenessGaps, selectScope, ScopeSelectionError } from './scope.js';
 import { storyBusinessEvidenceErrors } from './storyBusinessEvidence.js';
 import { storyIssueLocation } from './storyIssueLocation.js';

@@ -10,21 +10,19 @@ import {
   type FlowSegmentRole,
   type ResolvedStoryFixture,
   type ResolvedStoryStep,
+  isStoryEvidenceSlot,
+  type StoryCallFrame,
+  type StoryFactOrigin,
 } from '@evidence/model-core';
 import { indexStoryRoutes, selectStepRoute } from '@evidence/fulfillment';
 import {
   isPartyRole,
-  isStoryEvidenceSlot,
   type DomainJourneyAST,
-  type StoryCallFrame,
-} from '@evidence/schema';
-import type {
-  DomainModelDocument,
-  DomainStoryAST,
-  StoryForkAnchor,
-  StoryKind,
-  StoryFactOrigin,
-  StoryPrerequisite,
+  type DomainModelDocument,
+  type DomainStoryAST,
+  type StoryForkAnchor,
+  type StoryKind,
+  type StoryPrerequisite,
 } from '@evidence/schema';
 import { allowedCallerRoleRefs } from './addressing.js';
 import type { DeliveryRoute } from './routes.js';

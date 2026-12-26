@@ -8,16 +8,18 @@ import {
   StoryStepASTSchema,
   StoryNarrationSchema,
   canonicalTimeRoleForName,
-  isChannelEvidence,
   FulfillmentActionSchema,
   RuleTriggerSchema,
   TerminalRemedyKindSchema,
   TERMINAL_REMEDY_LABELS,
-  assertValidDomainModel,
   isFulfillmentRequest,
   timeAttributeOf,
   type DomainModelDocument,
 } from '@evidence/schema';
+import {
+  isChannelEvidence,
+  assertValidDomainModel,
+} from '@evidence/model-core';
 import {
   upsertEntities,
   type UpsertEntityItemSchema,

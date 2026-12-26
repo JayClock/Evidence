@@ -1,9 +1,10 @@
 import { readModelRoot } from '@evidence/model-io';
-import { createDomainGraph, deriveContextMapGraph } from '@evidence/model-core';
 import {
+  createDomainGraph,
+  deriveContextMapGraph,
   strictValidateDomainModel,
-  type DomainModelDocument,
-} from '@evidence/schema';
+} from '@evidence/model-core';
+import type { DomainModelDocument } from '@evidence/schema';
 
 import { API_FIXTURES } from '../testing/fixtures.js';
 import { sharedConfirmationModel } from '../testing/fulfillment.js';

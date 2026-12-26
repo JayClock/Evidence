@@ -4,8 +4,8 @@ import type {
   DeliveryContract,
   DeliveryRoute,
 } from '@evidence/api/delivery';
+import { DomainModelValidationError } from '@evidence/model-core';
 import {
-  DomainModelValidationError,
   isProblemCode,
   isProblemHttpStatus,
   type DomainModelDocument,

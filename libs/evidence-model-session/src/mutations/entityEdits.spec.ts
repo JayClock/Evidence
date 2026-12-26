@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { strictValidateDomainModel } from '@evidence/schema';
+import { strictValidateDomainModel } from '@evidence/model-core';
 import { createProcurementModel } from '@evidence/model-core/testing';
 import {
   createEntityMutator,

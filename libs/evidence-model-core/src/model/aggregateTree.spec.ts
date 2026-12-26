@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { strictValidateDomainModel } from '@evidence/schema';
+import { strictValidateDomainModel } from '../validation/strictValidate.js';
 import { createCatalogModel, catalogIds } from '../testing/aggregateFixture.js';
 import { aggregateTree } from './aggregateTree.js';
 

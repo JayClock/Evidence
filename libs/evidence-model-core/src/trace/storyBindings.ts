@@ -1,4 +1,5 @@
-import { StoryStepRefSchema, type StoryCallFrame } from '@evidence/schema';
+import { StoryStepRefSchema } from '@evidence/schema';
+import type { StoryCallFrame } from '../queries/storyLineage.js';
 import type { DomainGraph } from '../model/graph.js';
 import {
   matchesRuleBinding,

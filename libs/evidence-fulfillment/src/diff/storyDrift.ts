@@ -1,18 +1,18 @@
 import {
   canonicalStepRef,
-  storyLineageFixtures,
-  strictValidateDomainModel,
   type DomainModelDocument,
   type DomainStoryAST,
 } from '@evidence/schema';
-import { derivationDiagnostics } from './storyRuleDrift.js';
-import { buildRouteAddresses } from '../delivery/routeAddressing.js';
 import {
+  storyLineageFixtures,
+  strictValidateDomainModel,
   storyIssueLocation,
   createDomainGraph,
   diffDomainModels,
   type ModelDiff,
 } from '@evidence/model-core';
+import { derivationDiagnostics } from './storyRuleDrift.js';
+import { buildRouteAddresses } from '../delivery/routeAddressing.js';
 
 export type StoryDriftReason =
   | 'missing_required_field'

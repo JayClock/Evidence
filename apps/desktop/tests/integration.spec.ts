@@ -12,7 +12,7 @@ import {
   rectCenter,
   rectRight,
 } from '@evidence/canvas-interaction';
-import { strictValidateDomainModel } from '@evidence/schema';
+import { strictValidateDomainModel } from '@evidence/model-core';
 
 const FIXTURE_ROOT = path.resolve(
   import.meta.dirname,

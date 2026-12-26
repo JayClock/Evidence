@@ -1,6 +1,5 @@
 import {
   evidenceTimeRolesOf,
-  isAllowedPlaysRoleEndpoints,
   isContractContext,
   isEvidenceEntity,
   isFulfillmentConfirmation,
@@ -9,6 +8,7 @@ import {
   type EntityAST,
   type RelationshipAST,
 } from '@evidence/schema';
+import { isAllowedPlaysRoleEndpoints } from '../validation/validateRelationship.js';
 import {
   hasDeclaredLineage,
   quantitativeKeyDataKind,

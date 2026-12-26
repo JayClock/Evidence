@@ -1,9 +1,8 @@
 import {
   buildStoryDependencyGraph,
-  equalJsonData,
   storyLineage,
-  type DomainModelDocument,
-} from '@evidence/schema';
+} from '../queries/storyLineage.js';
+import { equalJsonData, type DomainModelDocument } from '@evidence/schema';
 import { quantitativeKeyDataKind } from '../keyData/quantitativeKeyData.js';
 
 /** Validate modeled quantitative sources using the causal receipts in the rehearsal. */

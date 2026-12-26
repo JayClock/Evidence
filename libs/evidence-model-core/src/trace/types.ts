@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import type {
   StoryForkAnchor,
-  StoryFactOrigin,
   StoryPrerequisite,
   StoryKind,
-  StoryWorkObjectKind,
-  StoryCallFrame,
 } from '@evidence/schema';
+import type {
+  StoryFactOrigin,
+  StoryCallFrame,
+} from '../queries/storyLineage.js';
+import type { StoryWorkObjectKind } from '../queries/storyWorkObject.js';
 
 import type {
   FlowGapSlot,

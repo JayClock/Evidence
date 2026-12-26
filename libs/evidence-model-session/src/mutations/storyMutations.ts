@@ -3,8 +3,8 @@ import {
   deleteStoryWithCascadeMutator,
   type StoryDeleteOptions,
 } from './storyCascadeGc.js';
+import { assertValidDomainModel } from '@evidence/model-core';
 import {
-  assertValidDomainModel,
   DomainStoryASTSchema,
   DomainJourneyASTSchema,
   type DomainJourneyAST,
