@@ -6,6 +6,7 @@ import { firstDraftFindings } from './firstDraftQuality.js';
 import { revisionLimitFinding } from './revisionLimit.js';
 import { receiptConversionIssues } from './receiptConversion.js';
 import { receiptRecovery, receiptScopeMatches } from './receiptRecovery.js';
+import { readStoriesMatchAuthorizedWrite } from './readStoryScope.js';
 import { isDeepStrictEqual } from 'node:util';
 import { evaluateScenario } from '@evidence/fulfillment';
 import { providerExtensionIssues } from './providerExtension.js';
@@ -1495,7 +1496,15 @@ export function gradeSensors(
     }
     if (
       checks.expectedAssertionConflict &&
-      !isDeepStrictEqual(allowed, finalDocument)
+      (!isDeepStrictEqual(allowed, {
+        ...finalDocument,
+        readStories: allowed.readStories,
+      }) ||
+        !readStoriesMatchAuthorizedWrite(
+          allowed.readStories,
+          finalDocument,
+          metadata.exposeTopLevelCollections,
+        ))
     )
       failures.push(
         'revisedStorySteps: changed data beyond the reviewed fields',

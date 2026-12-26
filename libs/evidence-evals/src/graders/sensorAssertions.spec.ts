@@ -129,6 +129,7 @@ it.each(['grow_fulfillment', 'upsert_entities'])(
       beforeDocument,
       finalDocument,
       sensorOutcome: await host.runSensors(),
+      exposeTopLevelCollections: host.exposesTopLevelCollections(),
       writeTools: ['grow_fulfillment', 'upsert_entities'],
       toolCalls: [
         { ...start('create', name), rawInput: input },
@@ -192,6 +193,11 @@ it.each(['grow_fulfillment', 'upsert_entities'])(
     expect(
       finding((trial) => {
         trial.finalDocument.stories.pop();
+      })?.verdict,
+    ).toBe('fail');
+    expect(
+      finding((trial) => {
+        trial.finalDocument.readStories[0]!.title += ' (unrelated edit)';
       })?.verdict,
     ).toBe('fail');
     expect(

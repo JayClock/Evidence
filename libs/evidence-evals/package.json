@@ -106,6 +106,7 @@
   "dependencies": {
     "@earendil-works/pi-ai": "1.5.2",
     "@evidence/agent": "workspace:*",
+    "@evidence/api": "workspace:*",
     "@evidence/cel": "workspace:*",
     "@evidence/fulfillment": "workspace:*",
     "@evidence/mcp": "workspace:*",

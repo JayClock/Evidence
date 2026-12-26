@@ -637,6 +637,7 @@ it('applies both C10 field comments in one MCP patch without replacing unreviewe
     turnEnds: [toolCalls.length],
     turnSnapshots: [],
     sensorOutcome,
+    exposeTopLevelCollections: host.exposesTopLevelCollections(),
   };
   const result = gradeSensors(metadata, fixture.checks, 1000);
   expect(result.pass, result.reason).toBe(true);
@@ -648,6 +649,11 @@ it('applies both C10 field comments in one MCP patch without replacing unreviewe
   frontier!.message = 'direct-order#bill: missing upstream reference';
   expect(gradeSensors(unrelated, fixture.checks, 1000).reason).toContain(
     'zeroSensorBlocks',
+  );
+  const changedRead = structuredClone(metadata);
+  changedRead.finalDocument.readStories[0]!.origin = 'authored';
+  expect(gradeSensors(changedRead, fixture.checks, 1000).reason).toContain(
+    'changed data beyond',
   );
   for (const stepId of ['sign', 'pay']) {
     const changed = structuredClone(metadata.finalDocument);

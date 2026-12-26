@@ -59,6 +59,7 @@ export async function createInMemoryMcpClient({
   EvidenceMcpAppClient & {
     runSensors(scope?: string): Promise<SensorOutcome>;
     getSnapshot: ReturnType<typeof createInProcessMcpSession>['getSnapshot'];
+    exposesTopLevelCollections(): boolean;
   }
 > {
   let source: unknown;
@@ -106,8 +107,9 @@ export async function createInMemoryMcpClient({
         assumptions: [...(initial.assumptions ?? []), ...assumptions],
       })
     : initial;
+  const getDeliveryPolicy = () => configForModelDirectory(modelRoot).delivery;
   const session = createInProcessMcpSession({
-    getDeliveryPolicy: () => configForModelDirectory(modelRoot).delivery,
+    getDeliveryPolicy,
     rootPath,
     modelRoot,
     initial: { document: current, baseDocument: current, revision: 0 },
@@ -128,5 +130,7 @@ export async function createInMemoryMcpClient({
     runSensors: (scope?: string) =>
       session.runSensors(scope ? [scope] : undefined),
     getSnapshot: session.getSnapshot,
+    exposesTopLevelCollections: () =>
+      getDeliveryPolicy().hypermedia.exposeTopLevelCollections,
   });
 }

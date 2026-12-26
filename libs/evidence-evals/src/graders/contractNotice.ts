@@ -6,12 +6,14 @@ import {
 } from '@evidence/schema';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
 import type { CaseChecks } from './caseChecks.js';
+import { readStoriesMatchAuthorizedWrite } from './readStoryScope.js';
 
 export function checkContractNotice(
   {
     beforeDocument: before,
     finalDocument: after,
     turnSnapshots,
+    exposeTopLevelCollections,
   }: EvidenceMetadata,
   expected: NonNullable<CaseChecks['contractNotice']>,
 ) {
@@ -51,13 +53,21 @@ export function checkContractNotice(
   if (link?.targetCardinality?.min !== 1 || link.targetCardinality.max !== 1)
     scope.push('contractNotice: expected a reference to exactly one order');
 
-  // Removing the authorized additions must recover the entire original model.
+  // Only the notice, its link, and canonical companion reads may change.
   const rest = {
     ...after,
     entities: after.entities.filter((e) => e !== notice),
     relationships: after.relationships.filter((edge) => edge !== link),
+    readStories: before.readStories,
   };
-  if (!isDeepStrictEqual(rest, before))
+  if (
+    !isDeepStrictEqual(rest, before) ||
+    !readStoriesMatchAuthorizedWrite(
+      before.readStories,
+      after,
+      exposeTopLevelCollections,
+    )
+  )
     scope.push('contractNotice: changes outside the authorized notice');
 
   if (notice.name !== expected.name) fields.push('noticeFields: wrong name');

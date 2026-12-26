@@ -1297,6 +1297,9 @@ importers:
       '@evidence/agent':
         specifier: workspace:*
         version: link:../evidence-agent
+      '@evidence/api':
+        specifier: workspace:*
+        version: link:../evidence-api
       '@evidence/cel':
         specifier: workspace:*
         version: link:../evidence-cel

@@ -82,6 +82,7 @@ export interface EvidenceMetadata {
   beforeDocument: DomainModelDocument;
   finalDocument: DomainModelDocument;
   sensorOutcome: SensorOutcome;
+  exposeTopLevelCollections?: boolean;
 }
 
 interface ProviderConfig {
@@ -392,6 +393,7 @@ export default class EvidenceProvider implements ApiProvider {
         ? turnSnapshots.at(-1)!.document
         : host.getSnapshot().document,
       sensorOutcome: sensorOutcome ?? (await host.runSensors()),
+      exposeTopLevelCollections: host.exposesTopLevelCollections(),
     };
     return {
       output: turns.length

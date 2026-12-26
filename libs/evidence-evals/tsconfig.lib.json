@@ -27,6 +27,9 @@
       "path": "../evidence-fulfillment/tsconfig.lib.json"
     },
     {
+      "path": "../evidence-api/tsconfig.lib.json"
+    },
+    {
       "path": "../evidence-agent/tsconfig.lib.json"
     }
   ],
