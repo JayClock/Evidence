@@ -366,6 +366,53 @@ it('expires a tool approval when its cancellation arrives on a separate MCP conn
     finish.resolve();
   }
 });
+
+it('preflights and saves CLI session-authorized writes without an approval ticket', async () => {
+  const t = await setup(true, createProcurementModel());
+  const taskId = randomUUID();
+  const before = await t.snapshot();
+  const operator = 'update_model_manifest';
+  const input = { name: 'CLI authorized model' };
+  const actions = vi.fn(async () => {
+    const checked = await t.tool('preflight_model_operator', {
+      operator,
+      input,
+    });
+    expect(checked.result.isError).not.toBe(true);
+    expect(JSON.parse(checked.result.content[0].text)).toEqual({
+      status: 'valid',
+      revision: before.revision,
+      authorized: false,
+    });
+    expect(await t.snapshot()).toMatchObject({
+      revision: before.revision,
+      data: {
+        document: before.data.document,
+        checkpoints: before.data.checkpoints,
+      },
+    });
+    const saved = await t.tool(operator, input);
+    expect(saved.result.isError).not.toBe(true);
+    expect(JSON.parse(saved.result.content[0].text)).toMatchObject({
+      success: true,
+      revision: before.revision + 1,
+      operation: { status: 'committed' },
+    });
+  });
+  t.prompt.mockImplementationOnce(actions);
+  await t.start(taskId, { prompt: 'Rename the model to CLI authorized model' });
+  await vi.waitFor(() => expect(actions).toHaveBeenCalledOnce());
+  await actions.mock.results[0].value;
+  await vi.waitFor(() => expect(t.terminals(taskId)).toEqual(['completed']));
+  expect(await t.snapshot()).toMatchObject({
+    revision: before.revision + 1,
+    data: { document: { manifest: input } },
+  });
+  expect(
+    t.notify.mock.calls.some(([{ params }]) => params.type === 'approval'),
+  ).toBe(false);
+});
+
 it('replays an approval receipt without authorizing another write', async () => {
   const t = await setup(true);
   const { sessionId } = t;
@@ -379,6 +426,22 @@ it('replays an approval receipt without authorizing another write', async () => 
   await t.start(taskId, { prompt: 'Rename the model to approved order model' });
   await started.promise;
   try {
+    const preflight = await t.tool('preflight_model_operator', {
+      operator: 'update_model_manifest',
+      input: { name: 'approved order model' },
+    });
+    expect(preflight.result.isError).toBe(true);
+    // MCP appends recovery instructions after the diagnostic JSON.
+    const [diagnostic] = preflight.result.content[0].text.split('\n');
+    expect(JSON.parse(diagnostic)).toMatchObject({
+      status: 'review_required',
+      revision: 0,
+      authorized: false,
+      diagnostic: { code: 'review.required' },
+    });
+    expect(
+      t.notify.mock.calls.some(([{ params }]) => params.type === 'approval'),
+    ).toBe(false);
     const pending = fetch(t.environment[MCP_HTTP_URL_ENV], {
       method: 'POST',
       headers: {
@@ -556,6 +619,15 @@ it('rejects a local Agent insisting on the wrong type or field after lookup, the
     expect(
       t.notify.mock.calls.filter(([{ params }]) => params.type === 'applied'),
     ).toHaveLength(0);
+    const preflight = await t.tool('preflight_model_operator', {
+      operator: 'upsert_stories',
+      input: { descriptions: [update] },
+    });
+    expect(JSON.parse(preflight.result.content[0].text)).toEqual({
+      status: 'valid',
+      revision: before.revision,
+      authorized: false,
+    });
     const saved = await t.tool('upsert_stories', { descriptions: [update] });
     expect(saved.result.isError).not.toBe(true);
     expect(JSON.parse(saved.result.content[0].text)).toMatchObject({

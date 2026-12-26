@@ -117,6 +117,7 @@ export interface AgentRuntimeOptions {
   ) => Promise<AgentLaunchSelection>;
   exportFeedback?: (trace: TurnTrace, kind: FeedbackKind) => Promise<void>;
   approve?: Parameters<typeof createRuntimeMcpSession>[0]['approve'];
+  writePolicy?: Parameters<typeof createRuntimeMcpSession>[0]['writePolicy'];
   mcpLaunch?: { command: string; args: string[] };
   mcpEndpoint?: string | (() => string | undefined);
   version?: string;
@@ -196,6 +197,7 @@ export const createAgentRuntime = ({
   sessionDirectory,
   resolveLaunchSpec,
   approve,
+  writePolicy,
   mcpLaunch,
   mcpEndpoint,
   version,
@@ -269,6 +271,7 @@ export const createAgentRuntime = ({
     publishReport: transport.publishReport,
     getTurn: activeTurn,
     approve,
+    writePolicy,
     onCommit(transaction) {
       const turn = activeTurn();
       if (turn) {

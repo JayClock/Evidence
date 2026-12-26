@@ -179,6 +179,7 @@ export function createRuntimeMcpSession({
   publishReport,
   getTurn,
   approve,
+  writePolicy = approve ? 'approve-each-write' : 'session-authorized',
   onCommit,
 }: {
   rootPath: string;
@@ -192,6 +193,7 @@ export function createRuntimeMcpSession({
     patch: McpPatchInput;
     signal: AbortSignal;
   }) => Promise<boolean>;
+  writePolicy?: 'approve-each-write' | 'session-authorized';
   onCommit: (transaction: PatchTransaction) => void;
 }) {
   const workspace = workspacePaths(rootPath);
@@ -215,6 +217,8 @@ export function createRuntimeMcpSession({
       (await readModelDirectory(openWorkspace(rootPath).model)).document,
   });
   let publishedSelection: ModelSelection = { kind: 'none' };
+  const requiresWriteApproval = (turn: ActiveTurn) =>
+    !!turn.review || writePolicy === 'approve-each-write';
 
   const commit = (
     request: McpPatchInput,
@@ -715,7 +719,7 @@ export function createRuntimeMcpSession({
         turn?.running &&
         turn.sessionToken === context.sessionToken &&
         !turn.readOnly &&
-        (approve || turn.review)
+        requiresWriteApproval(turn)
       ) {
         if (turn.review) turn.review.rejected = true;
         return {
@@ -770,9 +774,10 @@ export function createRuntimeMcpSession({
           '本轮审阅已失效，请重新核对。',
           'review.required',
         ).result;
+      if (!requiresWriteApproval(turn))
+        return commit(patch, revision, context).result;
       if (!approve) {
-        if (!turn.review) return commit(patch, revision, context).result;
-        turn.review.rejected = true;
+        if (turn.review) turn.review.rejected = true;
         return session.rejected('写入未获授权。', 'review.required').result;
       }
       const action = structuredClone(patch);
@@ -838,7 +843,7 @@ export function createRuntimeMcpSession({
           const { result } = commit(request.request, revision, context, true);
           return {
             value:
-              result.success && turn && (approve || turn.review)
+              result.success && turn && requiresWriteApproval(turn)
                 ? session.rejected(
                     '写入前须取得用户授权。',
                     'review.required',

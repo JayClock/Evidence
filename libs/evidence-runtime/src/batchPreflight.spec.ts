@@ -5,7 +5,7 @@ import {
   createPaymentStory,
   createProcurementModel,
 } from '@evidence/model-core/testing';
-import type { EvidenceMcpAppRequest, McpPatchInput } from '@evidence/mcp';
+import type { McpPatchInput } from '@evidence/mcp';
 import type { Assumption } from '@evidence/schema';
 import { it, expect, vi } from 'vitest';
 import { createRuntimeMcpSession } from './mcpSession.js';
@@ -136,6 +136,7 @@ it('neither requests authorization nor poisons an active review while preflighti
     rootPath,
     getTurn: () => (active ? turn : null),
     approve,
+    writePolicy: 'session-authorized',
     onCommit,
     publishReport: () => undefined,
   });
@@ -143,16 +144,13 @@ it('neither requests authorization nor poisons an active review while preflighti
   active = true;
   const settlement = (
     action: typeof resolution | { id: string; action: 'dismiss' },
-  ): EvidenceMcpAppRequest => ({
-    method: 'preflight_model_operator',
-    request: {
+  ): McpPatchInput => ({
+    operator: 'resolve_assumptions',
+    rationale: '检查审核申请',
+    baseline: document,
+    command: {
       operator: 'resolve_assumptions',
-      rationale: '检查审核申请',
-      baseline: document,
-      command: {
-        operator: 'resolve_assumptions',
-        input: { resolutions: [action] },
-      },
+      input: { resolutions: [action] },
     },
   });
   try {
@@ -161,7 +159,10 @@ it('neither requests authorization nor poisons an active review while preflighti
       resolution,
     ]) {
       await expect(
-        runtime.handleMcpRead(settlement(action), context),
+        runtime.handleMcpRead(
+          { method: 'preflight_model_operator', request: settlement(action) },
+          context,
+        ),
       ).resolves.toMatchObject({
         value: {
           success: false,
@@ -174,8 +175,12 @@ it('neither requests authorization nor poisons an active review while preflighti
       });
     }
     expect(approve).not.toHaveBeenCalled();
-    expect(onCommit).not.toHaveBeenCalled();
     expect(review).toEqual({ request: { kind: 'assumption', resolution } });
+    await expect(
+      runtime.requestSessionPatch(settlement(resolution), context.sessionToken),
+    ).resolves.toMatchObject({ success: false, code: 'review.required' });
+    expect(approve).toHaveBeenCalledOnce();
+    expect(onCommit).not.toHaveBeenCalled();
     expect(runtime.snapshot()).toMatchObject({ revision: 3, document });
   } finally {
     runtime.dispose();
