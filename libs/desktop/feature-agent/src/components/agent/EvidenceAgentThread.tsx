@@ -64,7 +64,6 @@ export interface EvidenceAgentThreadProps {
   engineeringLens?: boolean;
   modelRevision?: number;
   onConfigureAi?: () => void;
-  onConfigureExternal?: () => void;
 }
 
 /** The official Thread owns chat rendering; Evidence supplies scope and actions. */
@@ -83,7 +82,6 @@ export const EvidenceAgentThread = ({
   engineeringLens = false,
   modelRevision,
   onConfigureAi,
-  onConfigureExternal,
 }: EvidenceAgentThreadProps) => {
   const { messages, stopError, focusByMessageId } = conversation;
   const glossaryMessages = useMemo(
@@ -199,27 +197,15 @@ export const EvidenceAgentThread = ({
       >
         {!aiConfigured && (
           <aside className="flex shrink-0 flex-col items-start gap-2 border-b border-border p-3 text-xs">
-            <p>选择一个对话引擎即可开始问询。已输入的内容会保留在输入框。</p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={onConfigureAi}
-              >
-                配置内置 API Key
-              </Button>
-              {onConfigureExternal ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  onClick={onConfigureExternal}
-                >
-                  接入本机 Claude / Codex
-                </Button>
-              ) : null}
-            </div>
+            <p>配置 AI 模型后即可开始问询。已输入的内容会保留在输入框。</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={onConfigureAi}
+            >
+              配置 AI 模型
+            </Button>
           </aside>
         )}
         {stopError && (

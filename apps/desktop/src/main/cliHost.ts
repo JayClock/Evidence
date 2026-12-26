@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import type { BuiltinPiLaunchConfig } from '@evidence/agent';
 import { starterModelAssetNames } from '@evidence/runtime/native';
 import {
   handshake,
@@ -20,7 +21,8 @@ export interface CliOptions {
   executable: string;
   drafts: string;
   resolveProfiles?: (origins: string[], roles: string[]) => Promise<string>;
-  resolveLaunchSpec?: (directory: string) => Promise<unknown>;
+  resolveLaunchSpec?: (directory: string) => Promise<BuiltinPiLaunchConfig>;
+  environmentReady?: Promise<void>;
   onEvent?: (event: RuntimeEvent) => void;
   onExit?: (closed: Promise<void>) => void;
   buildId?: string;
@@ -58,6 +60,7 @@ export async function launchCli(options: CliOptions) {
   ])
     if (digest(file(name)) !== metadata.files[name])
       throw Error('HOST_RESOURCE_MISMATCH');
+  await options.environmentReady;
   const env: NodeJS.ProcessEnv = {
     ELECTRON_RUN_AS_NODE: '1',
     EVIDENCE_DESKTOP_HOST: '1',
@@ -73,6 +76,7 @@ export async function launchCli(options: CliOptions) {
     'TMP',
     'LANG',
     'LC_ALL',
+    'NODE_EXTRA_CA_CERTS',
   ])
     if (process.env[key]) env[key] = process.env[key];
   const child = spawn(

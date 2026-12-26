@@ -43,31 +43,3 @@ export const modelSelectionSchema = z.strictObject({
   modelId,
   thinkingLevel: z.enum(AI_THINKING_LEVELS).optional(),
 });
-
-export const isInternalEnv = (name: string) =>
-  /^(EVIDENCE_|PI_CODING_AGENT_DIR$|ELECTRON_RUN_AS_NODE$|NODE_OPTIONS$)/i.test(
-    name,
-  );
-const noNul = (value: string) => !value.includes('\0');
-export const acpText = (max: number) =>
-  z.string().trim().min(1).max(max).refine(noNul);
-export const acpArgumentsSchema = z
-  .array(z.string().max(16_384).refine(noNul))
-  .max(100)
-  .optional();
-const envName = z.string().regex(/^[A-Za-z_][A-Za-z_0-9]*$/);
-const envValue = z.string().max(16_384).refine(noNul);
-export const registryEnvironmentSchema = z.record(envName, envValue).optional();
-export const customEnvironmentSchema = z.record(
-  envName.refine((name) => !isInternalEnv(name)),
-  envValue,
-);
-export const externalProfileSchema = z.strictObject({
-  name: acpText(120),
-  command: acpText(4096),
-  args: acpArgumentsSchema,
-  supportsMcpPassthrough: z.boolean(),
-});
-export const customAcpProfileSchema = externalProfileSchema.extend({
-  env: customEnvironmentSchema.optional(),
-});

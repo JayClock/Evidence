@@ -22,7 +22,7 @@ import {
   type InquiryFocus,
 } from '@evidence/desktop-contracts/agentIpc';
 import { AiModelStatusPill } from '../../components/settings/AiModelStatusPill';
-import { AgentSwitch } from '../../components/settings/AgentSwitch';
+import { useAgentSession } from '../../state/AgentSessionState';
 import {
   CanvasConversationDock,
   canvasFocusLabel,
@@ -111,19 +111,21 @@ export const EditorAiComposer = ({
     dismissWhatIfFocus,
   } = modeling;
   const { activeWhatIfFocus } = playback.story;
+  const { sessionState, reconnecting, reconnectSession } = useAgentSession(
+    state.rootPath,
+    agent.running,
+  );
   const glossary = glossaryQuestion?.active;
   const reviewSubject = glossary ? undefined : review.subject;
   const glossaryUnavailable =
     glossary &&
     (ai?.status === null
-      ? '正在读取对话引擎设置。'
+      ? '正在读取 AI 模型设置。'
       : !ai?.aiConfigured
-        ? '尚未配置对话引擎。词典草稿已保留。'
-        : review.unsupportedAgent
-          ? '当前对话引擎不支持读取词典的模型资料。'
-          : !glossaryQuestion?.isValid(glossary)
-            ? '模型版本已变化，请从词典重新打开此提问。草稿已保留。'
-            : undefined);
+        ? '尚未配置 AI 模型。词典草稿已保留。'
+        : !glossaryQuestion?.isValid(glossary)
+          ? '模型版本已变化，请从词典重新打开此提问。草稿已保留。'
+          : undefined);
   const draftFocus = modeling.composerDraft?.focus;
   const storyCommentDraft =
     !reviewSubject &&
@@ -925,8 +927,7 @@ export const EditorAiComposer = ({
       resolveFocusLabel={resolveLabel}
       onSelectFocus={glossary ? undefined : selectFocus}
       aiConfigured={reviewSubject ? review.aiAvailable : ai?.aiConfigured}
-      onConfigureAi={ai?.openBuiltinSettings}
-      onConfigureExternal={ai?.openExternalSettings}
+      onConfigureAi={ai?.openSettings}
       settings={
         <>
           {glossary && (
@@ -943,9 +944,6 @@ export const EditorAiComposer = ({
               <p className="text-muted-foreground">
                 关闭工作区会丢弃本次讨论的原话和未发草稿。
               </p>
-              {review.unsupportedAgent && (
-                <p role="status">受控审阅需要支持 Evidence MCP 的对话引擎。</p>
-              )}
               {review.questionText && (
                 <Button
                   size="xs"
@@ -965,12 +963,25 @@ export const EditorAiComposer = ({
               )}
             </div>
           )}
-          {ai && (
-            <>
-              <AiModelStatusPill size="xs" />
-              <AgentSwitch />
-            </>
+          {ai && <AiModelStatusPill size="xs" />}
+          {ai?.aiConfigured && sessionState?.phase === 'error' && (
+            <div className="flex w-full flex-wrap items-center gap-2 text-xs">
+              <p role="alert">{sessionState.error ?? '无法启动 Pi 会话。'}</p>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={agent.running || reconnecting}
+                onClick={() => void reconnectSession()}
+              >
+                重新连接 Pi 会话
+              </Button>
+            </div>
           )}
+          {ai?.aiConfigured &&
+            (sessionState?.phase === 'warming' || reconnecting) && (
+              <p className="text-xs text-muted-foreground">正在连接 Pi…</p>
+            )}
         </>
       }
       renderDock={(

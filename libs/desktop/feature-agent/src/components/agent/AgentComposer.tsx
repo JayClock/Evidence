@@ -750,7 +750,6 @@ function ScopedAgentComposer(
                     onSelectFocus={props.onSelectFocus}
                     aiConfigured={props.aiConfigured}
                     onConfigureAi={props.onConfigureAi}
-                    onConfigureExternal={props.onConfigureExternal}
                   />,
                   {
                     drafts,

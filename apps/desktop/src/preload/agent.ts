@@ -183,8 +183,6 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
   const api: EvidenceAgentApi = {
     getSessionState: ({ rootPath }) => query(rootPath, 'agent.state'),
     warmSession: ({ rootPath }) => query(rootPath, 'agent.warm'),
-    setConfigOption: ({ rootPath, configId, value }) =>
-      query(rootPath, 'agent.configure', { configId, value }),
     onSessionStateChanged: states.subscribe,
     onEvent: events.subscribe,
     onReport: reports.subscribe,

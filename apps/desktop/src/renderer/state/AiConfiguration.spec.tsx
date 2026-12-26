@@ -8,7 +8,6 @@ import type { AiConfigStatus } from '@evidence/desktop-contracts/aiConfig';
 import { AiConfigurationProvider, useAiConfiguration } from './AiConfiguration';
 const empty = aiConfigStatus({
   isConfigured: false,
-  builtinConfigured: false,
   activeProviderId: null,
   activeModelId: null,
   activeModelName: null,

@@ -315,70 +315,15 @@ it('locks a derived request field from the central contract and supports undo', 
   await waitFor(() => expect(field()).toHaveTextContent('规则计算'));
 });
 
-const exampleCli = {
-  id: 'example-acp',
-  name: 'Example CLI',
-  kind: 'external',
-  source: 'registry',
-  registryRuntime: 'npx',
-  runnable: true,
-  supportsMcpPassthrough: true,
-} as const;
 const sessionReady: AgentSessionState = {
   rootPath: '/models/procurement',
-  agentId: exampleCli.id,
   phase: 'ready',
-  configOptions: [
-    {
-      id: 'reasoning',
-      name: '深入思考',
-      category: 'thought_level',
-      type: 'boolean',
-      currentValue: false,
-    },
-    {
-      id: 'model',
-      name: '模型',
-      category: 'model',
-      type: 'select',
-      currentValue: 'fast',
-      options: [
-        {
-          group: 'example',
-          name: 'Example Models',
-          options: [
-            { value: 'fast', name: 'Fast Model' },
-            { value: 'smart', name: 'Smart Model' },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'mode',
-      name: '模式',
-      category: 'mode',
-      type: 'select',
-      currentValue: 'build',
-      options: [
-        { value: 'build', name: 'Build' },
-        { value: 'plan', name: 'Plan' },
-      ],
-    },
-  ],
 };
-const activeCli = () =>
-  aiConfigStatus({
-    activeAgentId: exampleCli.id,
-    agents: [...aiConfigStatus().agents, exampleCli],
-  });
 const editorWithAi = () => (
   <AiConfigurationProvider>
     <EditorScreen rootPath={sessionReady.rootPath} />
   </AiConfigurationProvider>
 );
-const cliButton = (suffix = '') => ({
-  name: `切换对话引擎 · CLI · Example CLI${suffix ? ` · ${suffix}` : ''}`,
-});
 
 describe('Editor modeling and patch review', () => {
   it('sends a second-example suggestion for the active business flow', async () => {
@@ -2258,78 +2203,15 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('shows the configured model and CLI, opens settings from the engine menu, and clears messages without losing the selection', async () => {
+  it('opens Pi model settings and clears messages without losing the selection', async () => {
     const api = readyProject();
-    const builtin = aiConfigStatus({
-      activeModelName: 'deepseek-chat',
-      thinkingLevel: 'low',
-    });
-    const configuration = {
-      ...builtin,
-      agents: [...builtin.agents, exampleCli],
-    };
-    api.aiConfig.getStatus = async () => configuration;
-    api.aiConfig.selectAgent = vi.fn(async ({ agentId }) => {
-      api.agentMock.emitSessionState({
-        ...sessionReady,
-        phase: 'warming',
-        configOptions: [],
-      });
-      return { ...configuration, activeAgentId: agentId };
-    });
+    api.aiConfig.getStatus = async () =>
+      aiConfigStatus({ activeModelName: 'deepseek-chat' });
     render(editorWithAi());
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
-    const model = await screen.findByRole('button', {
-      name: '切换对话引擎 · deepseek-chat · 低思考',
-    });
-    expect(model).toHaveTextContent('deepseek-chat · 低思考');
-    fireEvent.keyDown(model, { key: 'Enter' });
-    expect(screen.getByRole('menuitem', { name: '配置模型…' })).toBeVisible();
-    fireEvent.click(
-      screen.getByRole('menuitem', { name: 'Example CLI · npx' }),
-    );
-    expect(api.aiConfig.selectAgent).toHaveBeenCalledExactlyOnceWith({
-      agentId: exampleCli.id,
-      registryRuntime: 'npx',
-    });
-    expect(
-      await screen.findByRole('button', cliButton('连接中…')),
-    ).toBeVisible();
-    act(() => api.agentMock.emitSessionState(sessionReady));
-    fireEvent.keyDown(
-      await screen.findByRole('button', cliButton('Fast Model')),
-      { key: 'Enter' },
-    );
-    expect(
-      screen.getByRole('menuitemradio', { name: 'Fast Model', checked: true }),
-    ).toBeVisible();
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Smart Model' }));
-    expect(
-      await screen.findByRole('button', cliButton('Smart Model')),
-    ).toBeEnabled();
-    fireEvent.keyDown(screen.getByRole('button', cliButton('Smart Model')), {
-      key: 'Enter',
-    });
-    expect(
-      screen.getByRole('menuitemradio', { name: 'Build', checked: true }),
-    ).toBeVisible();
-    fireEvent.click(
-      screen.getByRole('menuitemcheckbox', {
-        name: '深入思考',
-        checked: false,
-      }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', cliButton('Smart Model')),
-      ).toBeEnabled(),
-    );
-    expect(api.calls.setConfigOption).toEqual([
-      { rootPath: sessionReady.rootPath, configId: 'model', value: 'smart' },
-      { rootPath: sessionReady.rootPath, configId: 'reasoning', value: true },
-    ]);
-    expect(api.calls.prompt).toEqual([]);
+    const model = await screen.findByRole('button', { name: '配置大模型' });
+    expect(model).toHaveTextContent('deepseek-chat');
 
     fireEvent.click(
       screen.getByRole('button', { name: '交付请求（履约请求）' }),
@@ -2341,13 +2223,10 @@ describe('Editor modeling and patch review', () => {
     expect(within(dock).getByText('核对交付期限')).toBeVisible();
     const clear = within(dock).getByRole('button', { name: '清空会话' });
     await waitFor(() => expect(clear).toBeEnabled());
-    fireEvent.keyDown(screen.getByRole('button', { name: /切换对话引擎/ }), {
-      key: 'Enter',
-    });
-    fireEvent.click(screen.getByRole('menuitem', { name: '配置模型…' }));
+    fireEvent.click(screen.getByRole('button', { name: '配置大模型' }));
     const settings = screen.getByRole('dialog', { name: '设置' });
     expect(
-      within(settings).getByRole('tab', { name: '本地 CLI 助手' }),
+      within(settings).getByRole('tab', { name: 'AI 模型服务' }),
     ).toHaveAttribute('aria-selected', 'true');
     fireEvent.click(within(settings).getByRole('button', { name: '取消' }));
 
@@ -2368,146 +2247,41 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('keeps an unavailable saved runtime out of the editor engine menu and settings actions', async () => {
+  it('recovers a failed Pi session without blocking the canvas', async () => {
     const api = readyProject();
-    const launchHint = '缺少 uvx，请安装 uv。';
-    const notice = `${launchHint} 恢复该运行时或重新选择助手。`;
-    const configuration = aiConfigStatus({
-      activeAgentId: exampleCli.id,
-      isConfigured: false,
-      notice,
-      agents: [
-        ...aiConfigStatus().agents,
-        { ...exampleCli, registryRuntime: 'uvx', runnable: false, launchHint },
-      ],
-    });
-    api.aiConfig.getStatus = async () => configuration;
-    api.aiConfig.selectAgent = vi.fn(async () => configuration);
-    api.aiConfig.testAgentHandshake = vi.fn(async () => ({ success: true }));
-    render(editorWithAi());
-    await readyCanvas();
-    fireEvent.keyDown(window, { key: 'l', metaKey: true });
-    const engine = await screen.findByRole('button', cliButton('待配置'));
-    expect(engine).toHaveAttribute('title', notice);
-    fireEvent.keyDown(engine, { key: 'Enter' });
-    expect(screen.queryByRole('menuitem', { name: /Example CLI/ })).toBeNull();
-    await act(async () => {
-      fireEvent.click(screen.getByRole('menuitem', { name: '配置模型…' }));
-    });
-
-    const settings = within(screen.getByRole('dialog', { name: '设置' }));
-    const panel = within(
-      settings.getByRole('tabpanel', { name: '本地 CLI 助手' }),
-    );
-    expect(panel.getByText(notice)).toBeVisible();
-    const search = panel.getByRole('searchbox', { name: '搜索助手' });
-    fireEvent.change(search, { target: { value: exampleCli.id } });
-    expect(panel.getByText('uvx 不可用')).toBeVisible();
-    expect(panel.getByText(launchHint)).toBeVisible();
-    expect(panel.queryByText('npx 就绪')).toBeNull();
-    expect(
-      panel.queryByRole('button', { name: '测试连接 · Example CLI' }),
-    ).toBeNull();
-    expect(
-      panel.queryByRole('button', { name: '启用 Example CLI' }),
-    ).toBeNull();
-    expect(api.aiConfig.testAgentHandshake).not.toHaveBeenCalled();
-    expect(api.aiConfig.selectAgent).not.toHaveBeenCalled();
-  });
-
-  it('recovers a failed CLI session without blocking the canvas and degrades when no options are exposed', async () => {
-    const api = readyProject();
-    api.aiConfig.getStatus = async () => activeCli();
-    const failed: AgentSessionState = {
+    api.agentMock.emitSessionState({
       ...sessionReady,
       phase: 'error',
-      error: '请先在 CLI 登录。',
-      configOptions: [],
-    };
-    api.agentMock.emitSessionState(failed);
-    const noOptions: AgentSessionState = { ...sessionReady, configOptions: [] };
+      error: 'Pi 模型连接失败。',
+    });
     api.agent.warmSession = vi.fn(async () => {
-      api.agentMock.emitSessionState(noOptions);
-      return noOptions;
+      api.agentMock.emitSessionState(sessionReady);
+      return sessionReady;
     });
     render(editorWithAi());
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
-    const disconnected = await screen.findByRole('button', cliButton('未连接'));
+    const reconnect = await screen.findByRole('button', {
+      name: '重新连接 Pi 会话',
+    });
     act(() =>
       api.agentMock.emitSessionState({
         ...sessionReady,
         rootPath: '/models/other-project',
       }),
     );
-    expect(disconnected).toBeVisible();
-    expect(screen.getByRole('textbox', { name: '业务场景' })).toBeEnabled();
-    fireEvent.keyDown(disconnected, { key: 'Enter' });
-    expect(screen.getByText('请先在 CLI 登录。')).toBeVisible();
-    fireEvent.click(
-      screen.getByRole('menuitem', { name: '重新连接 CLI 会话' }),
-    );
-    const fallback = await screen.findByRole('button', cliButton());
-    await waitFor(() => expect(fallback).toBeEnabled());
-    expect(api.agent.warmSession).toHaveBeenCalledExactlyOnceWith({
-      rootPath: sessionReady.rootPath,
-    });
-    fireEvent.keyDown(fallback, { key: 'Enter' });
-    expect(screen.queryByRole('menuitemradio')).toBeNull();
-    expect(
-      screen.queryByRole('menuitem', { name: '重新连接 CLI 会话' }),
-    ).toBeNull();
-    expect(screen.getByRole('menuitem', { name: '配置模型…' })).toBeVisible();
-  });
-
-  it('renders config failures and prevents changing CLI options during a turn', async () => {
-    const api = readyProject();
-    api.aiConfig.getStatus = async () => activeCli();
-    api.agentMock.emitSessionState(sessionReady);
-    let finish = () => undefined as void;
-    api.agent.prompt = async () => {
-      await new Promise<void>((resolve) => {
-        finish = resolve;
-      });
-      return { success: true };
-    };
-    let settleConfig = () => undefined as void;
-    api.agent.setConfigOption = vi.fn(async () => {
-      await new Promise<void>((resolve) => {
-        settleConfig = resolve;
-      });
-      return { success: false as const, error: 'CLI 拒绝了模型切换。' };
-    });
-    render(editorWithAi());
-    await readyCanvas();
-    fireEvent.keyDown(window, { key: 'l', metaKey: true });
-    const trigger = await screen.findByRole('button', cliButton('Fast Model'));
-    fireEvent.keyDown(trigger, { key: 'Enter' });
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Smart Model' }));
-    expect(trigger).toBeDisabled();
-    await act(async () => settleConfig());
-    expect(await screen.findByText('CLI 拒绝了模型切换。')).toHaveAttribute(
+    expect(reconnect).toBeVisible();
+    expect(screen.getByText('Pi 模型连接失败。')).toHaveAttribute(
       'role',
       'alert',
     );
-    const input = screen.getByRole('textbox', { name: '业务场景' });
-    fireEvent.change(input, { target: { value: '核对交付期限' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    await within(screen.getByRole('form', { name: 'AI 指令' })).findByRole(
-      'button',
-      { name: '停止' },
-    );
-    fireEvent.keyDown(screen.getByRole('button', cliButton('Fast Model')), {
-      key: 'Enter',
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toBeEnabled();
+    fireEvent.click(reconnect);
+    await waitFor(() => expect(reconnect).not.toBeInTheDocument());
+    expect(api.agent.warmSession).toHaveBeenCalledExactlyOnceWith({
+      rootPath: sessionReady.rootPath,
     });
-    const choice = screen.getByRole('menuitemradio', { name: 'Smart Model' });
-    expect(choice).toHaveAttribute('aria-disabled', 'true');
-    expect(
-      screen.getByRole('menuitemcheckbox', { name: '深入思考' }),
-    ).toHaveAttribute('aria-disabled', 'true');
-    fireEvent.click(choice);
-    expect(api.agent.setConfigOption).toHaveBeenCalledOnce();
-    await act(async () => finish());
+    expect(screen.queryByText('Pi 模型连接失败。')).not.toBeInTheDocument();
   });
 
   it('retains one thread across repeated collapses', async () => {

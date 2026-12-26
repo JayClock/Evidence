@@ -4,6 +4,7 @@ import { createWorkspaceWindows } from './workspaceWindows';
 import { createCliSupervisor } from './cliSupervisor';
 import { createWorkspace } from '@evidence/runtime';
 import { executeOperator } from '@evidence/model-session';
+import { startPiModel } from '../../../../test-fixtures/piModel.mjs';
 import {
   loadStoryLensScenario,
   paymentDisputeId,
@@ -164,23 +165,22 @@ it('routes a single-use review to its initiating window and ignores late approva
     import.meta.dirname,
     '../../../../dist/cli-host',
   );
+  const tool = 'upsert_dispute_playbacks';
+  const model = await startPiModel(
+    path.join(root, '.pi-fixture'),
+    (request) => {
+      if (request.toolResults.length) return { text: '已核对支付流水。' };
+      expect(request.tools).toContain(tool);
+      return { tool: { name: tool, arguments: { disputes: [proof] } } };
+    },
+  );
   const supervisor = createCliSupervisor({
     directory,
     drafts: root,
     executable: process.execPath,
-    resolveLaunchSpec: async () => ({
-      agentId: 'external',
-      supportsMcpPassthrough: true,
-      launch: {
-        command: process.execPath,
-        args: [
-          path.resolve(
-            import.meta.dirname,
-            '../../tests/fixtures/review-agent.mjs',
-          ),
-          JSON.stringify(proof),
-        ],
-      },
+    resolveLaunchSpec: async (sessionDirectory) => ({
+      ...model.config,
+      sessionDirectory,
     }),
   });
   const request = vi.spyOn(supervisor, 'request');
@@ -297,6 +297,7 @@ it('routes a single-use review to its initiating window and ignores late approva
     late.resolve({ response: 0 });
     mocks.confirmClose.mockReset();
     mocks.fromWebContents.mockReset();
+    await model.close();
     await supervisor.shutdown();
     await rm(root, { recursive: true, force: true });
   }

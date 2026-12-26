@@ -102,7 +102,6 @@ import { StoryFirstStage } from './editor/StoryFirstStage';
 import { EditorAiComposer } from './editor/EditorAiComposer';
 import { useEditorReview } from './editor/useEditorReview';
 import type { ReviewSource } from './editor/EditorReviewProposal';
-import { AgentSessionProvider } from '../state/AgentSessionState';
 import { CompanionGraphPane } from './editor/CompanionGraphPane';
 import {
   EntityStoryLocation,
@@ -2068,32 +2067,27 @@ ${intent.prompt}`,
         <StoryFirstStage
           inert={activeOverlay !== null}
           composer={
-            <AgentSessionProvider
-              rootPath={state.rootPath}
-              running={modeling.agent.running}
-            >
-              <EditorAiComposer
-                glossaryQuestion={glossaryQuestion}
-                key={state.rootPath}
-                hasContract={!!stepRouteId}
-                state={state}
-                surfaces={surfaces}
-                modeling={modeling}
-                review={review}
-                triage={storyTriage}
-                inbox={inbox}
-                receiptStatus={{
-                  save: receiptSaveLabels[persistence.kind],
-                  check: receiptCheckStatus,
-                }}
-                onOpenReview={openTriageItem}
-                locateReviewSource={locateReviewSource}
-                navigation={navigation}
-                playback={playback}
-                initialPrompt={initialPrompt}
-                startAiDraft={startAiDraft}
-              />
-            </AgentSessionProvider>
+            <EditorAiComposer
+              glossaryQuestion={glossaryQuestion}
+              key={state.rootPath}
+              hasContract={!!stepRouteId}
+              state={state}
+              surfaces={surfaces}
+              modeling={modeling}
+              review={review}
+              triage={storyTriage}
+              inbox={inbox}
+              receiptStatus={{
+                save: receiptSaveLabels[persistence.kind],
+                check: receiptCheckStatus,
+              }}
+              onOpenReview={openTriageItem}
+              locateReviewSource={locateReviewSource}
+              navigation={navigation}
+              playback={playback}
+              initialPrompt={initialPrompt}
+              startAiDraft={startAiDraft}
+            />
           }
         >
           {domain && boundary && (

@@ -1008,7 +1008,6 @@ describe('Editor playback', () => {
     api.aiConfig.getStatus = async () =>
       aiConfigStatus({
         isConfigured: false,
-        builtinConfigured: false,
         activeProviderId: null,
         activeModelId: null,
         activeModelName: null,

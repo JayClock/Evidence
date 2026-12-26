@@ -75,7 +75,6 @@ const startApplication = async (): Promise<void> => {
     ? path.join(process.resourcesPath, 'cli-host')
     : path.resolve(app.getAppPath(), '../../dist/cli-host');
 
-  const cliEntry = path.join(cliDirectory, 'dist', 'cli.js');
   const cipher =
     safeStorage.isEncryptionAvailable() &&
     !(
@@ -87,12 +86,11 @@ const startApplication = async (): Promise<void> => {
   const aiConfig = createAiConfiguration({
     agentDir: path.join(userData, 'pi-agent'),
     cipher,
-    cliEntry,
-    version: app.getVersion(),
     environmentReady: loginEnvironment,
   });
   const supervisor = createCliSupervisor({
     directory: cliDirectory,
+    environmentReady: loginEnvironment,
     executable: process.execPath,
     drafts: path.join(userData, 'drafts'),
     resolveProfiles: (origins, roles) =>
@@ -189,7 +187,7 @@ const startApplication = async (): Promise<void> => {
     platform: process.platform,
     backupDirectory,
     executablePath: process.execPath,
-    cliEntry,
+    cliEntry: path.join(cliDirectory, 'dist', 'cli.js'),
     legacyEntry: path.join(__dirname, 'headless.js'),
     authorize,
     authorizeInitialRegistration: process.env.EVIDENCE_REGISTER_NEW_MCP_HOME

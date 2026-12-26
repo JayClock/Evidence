@@ -42,7 +42,6 @@ export const workspaceMethods = [
   'agent.state',
   'agent.warm',
 
-  'agent.configure',
   'agent.selection',
   'sensors.run',
   'sensors.latest',

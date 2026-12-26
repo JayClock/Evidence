@@ -1,31 +1,18 @@
-import fs from 'node:fs';
-import fsPromises, {
+import {
   mkdir,
   mkdtemp,
   readFile,
   realpath,
-  rename,
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { syncBuiltinESMExports } from 'node:module';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { z } from 'zod';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AI_HARNESS_CONFIG_ENV, testAcpHandshake } from '@evidence/agent';
 import { createAiConfiguration } from './aiConfiguration.js';
-import { AcpRegistryService } from './acp/registry.js';
-import { createLocalConfig } from '../config/index.js';
-import { registryTarget } from './acp/registrySchema.js';
-
-vi.mock('@evidence/agent', async (importOriginal) => ({
-  ...(await importOriginal()),
-  testAcpHandshake: vi.fn(async () => ({ protocolVersion: 1 })),
-}));
 
 const directories: string[] = [];
 const providerId = 'local-gateway';
@@ -63,14 +50,6 @@ const setup = async (
   const settings = {
     agentDir,
     cipher,
-    cliEntry: '/test/cli.js',
-    registry: new AcpRegistryService(
-      agentDir,
-      'https://registry.example.test',
-      async () => {
-        throw new TypeError('Offline fixture');
-      },
-    ),
     ...options,
   };
   const endpoint = {
@@ -89,66 +68,8 @@ const setup = async (
   };
 };
 
-function observeLegacyFiles(...directories: string[]) {
-  const operations: { method: string; file: string }[] = [];
-  const methods = [
-    'access',
-    'chmod',
-    'createReadStream',
-    'createWriteStream',
-    'exists',
-    'lstat',
-    'mkdir',
-    'open',
-    'opendir',
-    'readFile',
-    'readdir',
-    'readlink',
-    'realpath',
-    'rename',
-    'rm',
-    'rmdir',
-    'stat',
-    'unlink',
-    'writeFile',
-  ];
-  for (const api of [fs, fsPromises]) {
-    const functions = api as unknown as Record<
-      string,
-      (...args: unknown[]) => unknown
-    >;
-    for (const method of [
-      ...methods,
-      ...methods.map((name) => `${name}Sync`),
-    ]) {
-      const original = functions[method];
-      if (typeof original !== 'function') continue;
-      vi.spyOn(functions, method).mockImplementation((...args) => {
-        const paths = method.startsWith('rename')
-          ? args.slice(0, 2)
-          : args.slice(0, 1);
-        for (const file of paths) {
-          if (
-            typeof file === 'string' &&
-            directories.some(
-              (directory) =>
-                file === directory ||
-                file.startsWith(`${directory}${path.sep}`),
-            )
-          )
-            operations.push({ method, file });
-        }
-        return Reflect.apply(original, api, args);
-      });
-    }
-  }
-  syncBuiltinESMExports();
-  return operations;
-}
-
 afterEach(async () => {
   vi.restoreAllMocks();
-  syncBuiltinESMExports();
   vi.unstubAllEnvs();
   await Promise.all(
     directories
@@ -161,7 +82,6 @@ describe('managed Evidence AI configuration', () => {
   it('configures a provider without global Pi, persists encrypted keys, keeps blanks and clears nulls', async () => {
     const { agentDir, service, endpoint, reloadFromDisk, read } = await setup();
     expect(await service.getStatus()).toMatchObject({
-      activeAgentId: 'builtin',
       credentialsPersisted: true,
     });
     await service.saveCustomEndpoint(endpoint);
@@ -171,7 +91,6 @@ describe('managed Evidence AI configuration', () => {
     const status = await reloadFromDisk().getStatus();
     expect(status).toMatchObject({
       isConfigured: true,
-      builtinConfigured: true,
       activeProviderId: providerId,
       activeModelId: modelId,
       providerCredentials: expect.arrayContaining([
@@ -187,15 +106,14 @@ describe('managed Evidence AI configuration', () => {
     for (const file of ['settings.json', 'models.json', 'credentials.json'])
       expect(await read(file)).not.toContain(key);
     await expect(read('auth.json')).rejects.toMatchObject({ code: 'ENOENT' });
-    const { launch } = await service.resolveLaunchSpec(
-      path.join(agentDir, 'transcripts'),
-    );
-    expect(launch.args).toEqual(['/test/cli.js', 'acp', '--stdio']);
-    expect(JSON.stringify(launch.args)).not.toContain(key);
-    expect(JSON.parse(launch.env![AI_HARNESS_CONFIG_ENV]!)).toMatchObject({
+    const sessionDirectory = path.join(agentDir, 'transcripts');
+    expect(await service.resolveLaunchSpec(sessionDirectory)).toEqual({
+      agentDir,
+      sessionDirectory,
       apiKey: key,
       providerId,
       modelId,
+      thinkingLevel: 'off',
     });
     await service.saveProviderKey({ providerId, apiKey: null });
     expect(
@@ -207,11 +125,11 @@ describe('managed Evidence AI configuration', () => {
     expect((await service.getStatus()).customEndpoints).toEqual([]);
   });
 
-  it('supports environment credentials and keeps application credentials out of the external launch', async () => {
+  it('resolves the selected provider environment key without sending the environment', async () => {
     vi.stubEnv('OPENAI_API_KEY', 'fixture-only-openai');
     vi.stubEnv('GOOGLE_GENERATIVE_AI_API_KEY', 'fixture-google-key');
     vi.stubEnv('GEMINI_API_KEY', undefined);
-    const { service, read, agentDir } = await setup();
+    const { service, agentDir } = await setup();
     const status = await service.getStatus();
     expect(status.providerCredentials).toEqual(
       expect.arrayContaining([
@@ -230,407 +148,51 @@ describe('managed Evidence AI configuration', () => {
     const google = status.availableModels.find(
       ({ provider }) => provider === 'google',
     )!;
-    await service.selectModel({ providerId: 'google', modelId: google.id });
-    const { launch } = await service.resolveLaunchSpec(agentDir);
-    expect(JSON.parse(launch.env![AI_HARNESS_CONFIG_ENV]!)).toMatchObject({
+    const thinkingLevel = google.thinkingLevels[0];
+    await service.selectModel({
       providerId: 'google',
       modelId: google.id,
+      thinkingLevel,
     });
-    expect(launch.env).not.toHaveProperty('OPENAI_API_KEY');
-    expect(launch.env?.GOOGLE_GENERATIVE_AI_API_KEY).toBe('fixture-google-key');
-    const draft = {
-      agentId: 'custom',
-      profile: {
-        name: 'Fixture',
-        command: process.execPath,
-        args: ['-v'],
-        env: { EXTERNAL_TOKEN: 'custom-secret' },
-        supportsMcpPassthrough: true,
-      },
-    };
-    await service.selectAgent(draft);
-    const spec = await service.resolveLaunchSpec(agentDir);
-    expect(spec.launch.env?.EXTERNAL_TOKEN).toBe('custom-secret');
-    expect(spec.launch.env?.OPENAI_API_KEY).toBeUndefined();
-    expect(spec.launch.env?.[AI_HARNESS_CONFIG_ENV]).toBeUndefined();
-    expect(await read('agents.json')).not.toContain('custom-secret');
-    const external = await service.getStatus();
-    expect(external).toMatchObject({
-      activeAgentId: 'custom',
-      isConfigured: true,
-      builtinConfigured: true,
+    const sessionDirectory = path.join(agentDir, 'transcripts');
+    const spec = await service.resolveLaunchSpec(sessionDirectory);
+    expect(spec).toEqual({
+      agentDir,
+      sessionDirectory,
+      providerId: 'google',
+      modelId: google.id,
+      thinkingLevel,
+      apiKey: 'fixture-google-key',
     });
-    expect(JSON.stringify(external)).not.toContain('custom-secret');
+    expect(JSON.stringify(spec)).not.toContain('fixture-only-openai');
   });
 
-  it('blocks a missing approved registry entry without silently switching to the configured Pi model', async () => {
-    const { agentDir, service, endpoint, read } = await setup();
+  it('uses Pi settings even with an obsolete external agent selection on disk', async () => {
+    const { service, agentDir, endpoint, read, reloadFromDisk } = await setup();
+    const oldSelection = JSON.stringify({
+      activeAgentId: 'custom',
+      custom: { command: '/unused' },
+    });
+    await mkdir(agentDir);
+    await writeFile(path.join(agentDir, 'agents.json'), oldSelection);
     await service.saveCustomEndpoint(endpoint);
     await service.saveProviderKey({ providerId, apiKey: key });
     await service.selectModel(builtin);
-    const old = { activeAgentId: 'retired-agent', registryRuntime: 'npx' };
-    await writeFile(path.join(agentDir, 'agents.json'), JSON.stringify(old));
-    await service.refreshRegistry();
-    expect(await service.getStatus()).toMatchObject({
-      activeAgentId: old.activeAgentId,
-      isConfigured: false,
-      builtinConfigured: true,
-      notice: expect.stringContaining('请刷新列表或重新选择助手'),
-      registry: { state: 'offline' },
-    });
-    await expect(service.resolveLaunchSpec(agentDir)).rejects.toMatchObject({
-      agentId: old.activeAgentId,
-    });
-    expect(JSON.parse(await read('agents.json'))).toEqual(old);
-    await service.selectAgent({ agentId: 'builtin' });
-    expect((await service.resolveLaunchSpec(agentDir)).agentId).toBe('builtin');
-    expect(JSON.parse(await read('agents.json'))).toEqual({
-      activeAgentId: 'builtin',
-    });
-  });
-
-  it.each([
-    { selected: 'uvx', alternate: 'npx', installHint: '请安装 uv' },
-    { selected: 'npx', alternate: 'uvx', installHint: '请安装 Node.js' },
-  ])(
-    'preserves saved $selected when only $alternate is available',
-    async ({ selected, alternate, installHint }) => {
-      const { agentDir, read } = await setup();
-      const agentId = 'dual-runtime-agent';
-      const otherId = 'other-dual-runtime-agent';
-      const bin = path.join(agentDir, 'bin');
-      const executable = (runtime: string) =>
-        process.platform === 'win32' ? `${runtime}.exe` : runtime;
-      const selectedCommand = path.join(bin, executable(selected));
-      const alternateCommand = path.join(bin, executable(alternate));
-      const saved = JSON.stringify({
-        activeAgentId: agentId,
-        registryRuntime: selected,
-      });
-      await mkdir(bin, { recursive: true });
-      await writeFile(alternateCommand, 'alternate fixture', { mode: 0o755 });
-      await writeFile(path.join(agentDir, 'agents.json'), saved);
-      vi.stubEnv('PATH', bin);
-      // Ignore copies of the selected tool in the host's usual install locations.
-      const access = fsPromises.access;
-      vi.spyOn(fsPromises, 'access').mockImplementation(async (file, mode) => {
-        if (
-          typeof file === 'string' &&
-          path.basename(file) === executable(selected) &&
-          file !== selectedCommand
-        )
-          throw new Error('Runtime is absent from the fixture PATH');
-        return access(file, mode);
-      });
-      syncBuiltinESMExports();
-      const entry = {
-        id: agentId,
-        name: 'Dual Runtime Agent',
-        version: '1.0.0',
-        distribution: {
-          npx: { package: '@fixture/dual-runtime@1' },
-          uvx: { package: 'dual-runtime==1' },
-        },
-      };
-      const registry = new AcpRegistryService(
-        agentDir,
-        'https://registry.example.test',
-        async () =>
-          Response.json({
-            version: '1',
-            agents: [entry, { ...entry, id: otherId }],
-          }),
-      );
-      const service = createAiConfiguration({ agentDir, registry });
-      vi.mocked(testAcpHandshake).mockClear();
-      await service.refreshRegistry();
-      const status = await service.getStatus();
-      expect(status).toMatchObject({
-        activeAgentId: agentId,
-        isConfigured: false,
-        notice: expect.stringContaining(installHint),
-      });
-      const active = status.agents.find(({ id }) => id === agentId);
-      expect(active).toMatchObject({
-        registryRuntime: selected,
-        runnable: false,
-        launchHint: expect.stringContaining(installHint),
-      });
-      expect(active?.command).toBeUndefined();
-      expect(active?.args).toBeUndefined();
-      expect(status.agents.find(({ id }) => id === otherId)).toMatchObject({
-        registryRuntime: alternate,
-        runnable: true,
-        command: alternateCommand,
-      });
-      const selection = { agentId, registryRuntime: selected };
-      await expect(service.resolveLaunchSpec(agentDir)).rejects.toThrow(
-        installHint,
-      );
-      await expect(service.selectAgent(selection)).rejects.toThrow(installHint);
-      expect(await service.testAgentHandshake(selection)).toMatchObject({
-        success: false,
-        error: expect.stringContaining(installHint),
-      });
-      expect(testAcpHandshake).not.toHaveBeenCalled();
-      expect(await read('agents.json')).toBe(saved);
-
-      await writeFile(selectedCommand, 'restored fixture', { mode: 0o755 });
-      expect(await service.getStatus()).toMatchObject({
-        isConfigured: true,
-        agents: expect.arrayContaining([
-          expect.objectContaining({
-            id: agentId,
-            registryRuntime: selected,
-            runnable: true,
-            command: selectedCommand,
-          }),
-        ]),
-      });
-      expect(await service.resolveLaunchSpec(agentDir)).toMatchObject({
-        agentId,
-        launch: { command: selectedCommand },
-      });
-      expect(await read('agents.json')).toBe(saved);
-    },
-  );
-
-  it('makes zero legacy reads or writes, rejects ID-only authorization, and checks only an explicitly selected local file', async () => {
-    const { agentDir, read } = await setup();
-    vi.mocked(testAcpHandshake).mockClear();
-    const agentId = 'fixture-agent';
-    const target = registryTarget()!;
-    const legacy = path.join(agentDir, 'acp-agents');
-    const manifest = path.join(legacy, 'installed.json');
-    const command = path.join(legacy, agentId, '1.0.0', 'agent.exe');
-    const keep = path.join(legacy, 'user-notes.txt');
-    const oldManifest = JSON.stringify({
-      [agentId]: {
-        version: '1.0.0',
-        target,
-        cmd: './agent.exe',
-        installedAt: '2024-01-01T00:00:00.000Z',
-      },
-    });
-    const oldSelection = JSON.stringify({ activeAgentId: agentId });
-    const bin = path.join(agentDir, 'test-bin');
-    const npx = path.join(
-      bin,
-      process.platform === 'win32' ? 'npx.exe' : 'npx',
+    const encrypted = JSON.parse(await read('credentials.json'));
+    await writeFile(
+      path.join(agentDir, 'credentials.json'),
+      JSON.stringify({ ...encrypted, 'external/custom-env': '' }),
     );
-    const uvx = path.join(
-      bin,
-      process.platform === 'win32' ? 'uvx.exe' : 'uvx',
-    );
-    await mkdir(path.dirname(command), { recursive: true });
-    await mkdir(bin);
-    await Promise.all([
-      writeFile(manifest, oldManifest),
-      writeFile(command, 'legacy executable', { mode: 0o755 }),
-      writeFile(keep, 'user owned'),
-      writeFile(npx, 'npx fixture', { mode: 0o755 }),
-      writeFile(uvx, 'uvx fixture', { mode: 0o755 }),
-      writeFile(path.join(agentDir, 'agents.json'), oldSelection),
-    ]);
-    vi.stubEnv('PATH', bin);
-    const npxPackage = { package: '@fixture/agent@2', args: ['--acp'] };
-    const uvxPackage = { package: 'fixture-agent==2', args: ['--acp'] };
-    const binary = {
-      [target]: {
-        archive: 'https://release.example.test/agent.zip',
-        cmd: './agent.exe',
-      },
-    };
-    const entry = {
-      id: agentId,
-      name: 'Fixture Agent',
-      version: '2.0.0',
-      distribution: { binary, npx: npxPackage, uvx: uvxPackage },
-    };
-    const url = 'https://registry.example.test';
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(Response.json({ version: '1', agents: [entry] }))
-      .mockResolvedValueOnce(
-        Response.json({
-          version: '2',
-          agents: [{ ...entry, distribution: { binary, npx: npxPackage } }],
-        }),
-      );
-    const registry = new AcpRegistryService(agentDir, url, fetcher);
-    const service = createAiConfiguration({ agentDir, registry });
-    const moved = path.join(agentDir, 'historical-installation-backup');
-    const operations = observeLegacyFiles(legacy, moved);
-    // Negative control for an indirect read through the same configuration store the old installer used.
-    expect(createLocalConfig(manifest, z.unknown(), null).read()).toEqual(
-      JSON.parse(oldManifest),
-    );
-    expect(operations).toContainEqual({
-      method: 'readFileSync',
-      file: manifest,
-    });
-    operations.length = 0;
-
-    await service.refreshRegistry();
-    expect(await service.getStatus()).toMatchObject({
-      activeAgentId: agentId,
-      isConfigured: false,
-      notice: expect.stringContaining('重新确认启动方式'),
-      agents: expect.arrayContaining([
-        expect.objectContaining({
-          id: agentId,
-          registryRuntime: 'npx',
-          runnable: true,
-          command: npx,
-        }),
-      ]),
-    });
-    await expect(service.resolveLaunchSpec(agentDir)).rejects.toThrow(
-      '重新确认启动方式',
-    );
-    await expect(service.selectAgent({ agentId })).rejects.toThrow(
-      '重新确认启动方式',
-    );
-    expect(await service.testAgentHandshake({ agentId })).toMatchObject({
-      success: false,
-      error: expect.stringContaining('重新确认启动方式'),
-    });
-    expect(testAcpHandshake).not.toHaveBeenCalled();
-    expect(await read('agents.json')).toBe(oldSelection);
-    expect(operations).toEqual([]);
-
-    const confirmed = { agentId, registryRuntime: 'uvx' };
-    expect(await service.testAgentHandshake(confirmed)).toMatchObject({
-      success: true,
-    });
-    expect(await read('agents.json')).toBe(oldSelection);
-    await service.selectAgent(confirmed);
-    const reloaded = createAiConfiguration({ agentDir, registry });
-    const { launch } = await reloaded.resolveLaunchSpec(agentDir);
-    expect(launch).toMatchObject({
-      command: uvx,
-      args: ['fixture-agent==2', '--acp'],
-    });
-    expect(testAcpHandshake).toHaveBeenCalledExactlyOnceWith(
-      launch,
-      agentDir,
-      10_000,
-      undefined,
-    );
-    expect(await reloaded.getStatus()).toMatchObject({
-      activeAgentId: agentId,
+    const reopened = reloadFromDisk();
+    expect(await reopened.getStatus()).toMatchObject({
       isConfigured: true,
+      activeProviderId: providerId,
+      activeModelId: modelId,
     });
-    await reloaded.refreshRegistry();
-    const unavailable = await reloaded.getStatus();
-    expect(unavailable).toMatchObject({
-      activeAgentId: agentId,
-      isConfigured: false,
-      notice: expect.stringContaining('不再提供 uvx'),
-    });
-    const unavailableAgent = unavailable.agents.find(
-      ({ id }) => id === agentId,
+    await expect(reopened.resolveLaunchSpec(agentDir)).resolves.toMatchObject(
+      builtin,
     );
-    expect(unavailableAgent).toMatchObject({
-      registryRuntime: 'uvx',
-      runnable: false,
-      launchHint: expect.stringContaining('不再提供 uvx'),
-    });
-    expect(unavailableAgent?.command).toBeUndefined();
-    expect(unavailableAgent?.args).toBeUndefined();
-    await expect(reloaded.resolveLaunchSpec(agentDir)).rejects.toThrow(
-      '不再提供 uvx',
-    );
-    expect(JSON.parse(await read('agents.json'))).toEqual({
-      activeAgentId: agentId,
-      registryRuntime: 'uvx',
-    });
-    expect(
-      fetcher.mock.calls.map(([request]) => (request as Request).url),
-    ).toEqual([`${url}/`, `${url}/`]);
-    expect(operations).toEqual([]);
-
-    await rename(legacy, moved);
-    operations.length = 0;
-    const afterMove = createAiConfiguration({ agentDir, registry });
-    expect(await afterMove.getStatus()).toMatchObject({
-      activeAgentId: agentId,
-      isConfigured: false,
-    });
-    await afterMove.selectAgent({ agentId, registryRuntime: 'npx' });
-    expect((await afterMove.resolveLaunchSpec(agentDir)).launch).toMatchObject({
-      command: npx,
-      args: ['-y', '@fixture/agent@2', '--acp'],
-    });
-    expect(operations).toEqual([]);
-
-    const movedCommand = path.join(moved, path.relative(legacy, command));
-    const manual = {
-      agentId: 'custom',
-      profile: {
-        name: 'Existing program',
-        command: movedCommand,
-        args: ['--acp'],
-        supportsMcpPassthrough: false,
-      },
-    };
-    await afterMove.selectAgent(manual);
-    expect(await afterMove.resolveLaunchSpec(agentDir)).toMatchObject({
-      agentId: 'custom',
-      launch: { command: movedCommand, args: ['--acp'] },
-      supportsMcpPassthrough: false,
-    });
-    expect(await afterMove.testAgentHandshake(manual)).toMatchObject({
-      success: true,
-    });
-    expect(operations).toEqual(
-      Array.from({ length: 3 }, () => [
-        { method: 'access', file: movedCommand },
-        { method: 'stat', file: movedCommand },
-      ]).flat(),
-    );
-    expect(await readFile(path.join(moved, 'installed.json'), 'utf8')).toBe(
-      oldManifest,
-    );
-    expect(await readFile(movedCommand, 'utf8')).toBe('legacy executable');
-    expect(await readFile(path.join(moved, 'user-notes.txt'), 'utf8')).toBe(
-      'user owned',
-    );
-  });
-
-  it('rejects a missing local draft without saving it and reports a disappeared executable recoverably', async () => {
-    const { agentDir, service, read } = await setup();
-    await mkdir(agentDir);
-    const command = path.join(agentDir, 'local.exe');
-    const draft = {
-      agentId: 'custom',
-      profile: { name: 'Local', command, supportsMcpPassthrough: false },
-    };
-    await expect(service.selectAgent(draft)).rejects.toThrow(
-      '检查可执行文件路径',
-    );
-    await expect(read('agents.json')).rejects.toMatchObject({ code: 'ENOENT' });
-    await writeFile(command, 'local fixture', { mode: 0o755 });
-    await service.selectAgent(draft);
-    const saved = await read('agents.json');
-    await rm(command);
-    expect(await service.getStatus()).toMatchObject({
-      activeAgentId: 'custom',
-      isConfigured: false,
-      notice: expect.stringContaining('检查可执行文件路径'),
-    });
-    expect(
-      await service.testAgentHandshake({ agentId: 'custom' }),
-    ).toMatchObject({
-      success: false,
-      error: expect.stringContaining('检查可执行文件路径'),
-    });
-    await expect(service.resolveLaunchSpec(agentDir)).rejects.toThrow(
-      '检查可执行文件路径',
-    );
-    expect(await read('agents.json')).toBe(saved);
-    await writeFile(command, 'restored fixture', { mode: 0o755 });
-    expect(await service.getStatus()).toMatchObject({ isConfigured: true });
+    expect(await read('agents.json')).toBe(oldSelection);
   });
 
   it('offers a memory-only path when the system cipher is unavailable', async () => {
@@ -640,7 +202,7 @@ describe('managed Evidence AI configuration', () => {
     await service.selectModel(builtin);
     expect(await service.getStatus()).toMatchObject({
       credentialsPersisted: false,
-      builtinConfigured: true,
+      isConfigured: true,
     });
     await expect(read('credentials.json')).rejects.toMatchObject({
       code: 'ENOENT',

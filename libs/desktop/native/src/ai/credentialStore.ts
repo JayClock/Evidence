@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { providerIdSchema } from '@evidence/desktop-contracts/aiConfigSchema';
 import { createLocalConfig } from '../config/index.js';
 
 export interface CredentialCipher {
@@ -27,10 +28,12 @@ export class AiCredentialStore {
     const encrypted = this.encrypted.read();
     try {
       return Object.fromEntries(
-        Object.entries(encrypted).map(([name, value]) => [
-          name,
-          cipher.decryptString(Buffer.from(value, 'base64')),
-        ]),
+        Object.entries(encrypted)
+          .filter(([name]) => providerIdSchema.safeParse(name).success)
+          .map(([name, value]) => [
+            name,
+            cipher.decryptString(Buffer.from(value, 'base64')),
+          ]),
       );
     } catch {
       throw new Error('无法解密 AI 密钥，请检查系统密钥环。');

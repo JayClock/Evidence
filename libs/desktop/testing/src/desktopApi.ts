@@ -1,7 +1,4 @@
-import {
-  BUILTIN_AGENT_ID,
-  type AiConfigStatus,
-} from '@evidence/desktop-contracts/aiConfig';
+import type { AiConfigStatus } from '@evidence/desktop-contracts/aiConfig';
 import {
   createModelSession,
   analyzeStoryDeleteImpact,
@@ -33,7 +30,6 @@ import {
   type AgentEventPayload,
   type AgentTurnIdentity,
   type AgentSessionState,
-  type SetAgentConfigOptionInput,
   type AgentPromptInput,
   type CanvasContextRegistration,
   type SensorReport,
@@ -80,19 +76,6 @@ export const aiConfigStatus = (
   overrides: Partial<AiConfigStatus> = {},
 ): AiConfigStatus => ({
   isConfigured: true,
-  builtinConfigured: true,
-  activeAgentId: BUILTIN_AGENT_ID,
-  agents: [
-    {
-      id: BUILTIN_AGENT_ID,
-      name: '内置 Pi',
-      kind: 'builtin',
-      source: 'builtin',
-      runnable: true,
-      supportsMcpPassthrough: true,
-    },
-  ],
-  registry: { state: 'ready', fetchedAt: null, agentCount: 0 },
   activeProviderId: 'deepseek',
   activeModelId: 'deepseek-chat',
   activeModelName: 'DeepSeek Chat',
@@ -238,7 +221,6 @@ export interface DesktopApiMock extends EvidenceDesktopApi {
     create: CreateProjectInput[];
     prompt: AgentPromptInput[];
     warmSession: string[];
-    setConfigOption: SetAgentConfigOptionInput[];
     abort: string[];
     triggerSensors: string[];
     modelChanged: string[];
@@ -310,7 +292,6 @@ export const installDesktopApi = ({
     create: [],
     prompt: [],
     warmSession: [],
-    setConfigOption: [],
     abort: [],
     triggerSensors: [],
     modelChanged: [],
@@ -559,12 +540,8 @@ export const installDesktopApi = ({
       saveProviderKey: async () => api.aiConfig.getStatus(),
       saveCustomEndpoint: async () => api.aiConfig.getStatus(),
       deleteCustomEndpoint: async () => api.aiConfig.getStatus(),
-      selectAgent: async () => api.aiConfig.getStatus(),
-      testAgentHandshake: async () => ({ success: true, latencyMs: 1 }),
       selectModel: async () => api.aiConfig.getStatus(),
       testConnection: async () => ({ success: true, latencyMs: 1 }),
-      refreshRegistry: async () => api.aiConfig.getStatus(),
-      openAgentRepository: async () => undefined,
       onChanged: () => () => undefined,
     },
     settings: {
@@ -779,33 +756,6 @@ export const installDesktopApi = ({
       warmSession: async ({ rootPath }) => {
         calls.warmSession.push(rootPath);
         return sessionStateFor(rootPath);
-      },
-      setConfigOption: async (input) => {
-        calls.setConfigOption.push(input);
-        const state = sessionStateFor(input.rootPath);
-        const option = state.configOptions.find(
-          ({ id }) => id === input.configId,
-        );
-        const { value } = input;
-        if (
-          state.phase !== 'ready' ||
-          !option ||
-          typeof option.currentValue !== typeof value
-        )
-          return { success: false, error: 'No matching session option', state };
-        const next = {
-          ...state,
-          configOptions: state.configOptions.map((entry) => {
-            if (entry !== option) return entry;
-            if (entry.type === 'boolean' && typeof value === 'boolean')
-              return { ...entry, currentValue: value };
-            if (entry.type === 'select' && typeof value === 'string')
-              return { ...entry, currentValue: value };
-            return entry;
-          }),
-        };
-        agentMock.emitSessionState(next);
-        return { success: true, state: next };
       },
       onSessionStateChanged: (listener) => {
         sessionListeners.add(listener);

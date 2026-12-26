@@ -10,7 +10,6 @@ import { registerAiConfigIpc } from './aiConfigIpc';
 const electron = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => Promise<unknown>>(),
   send: vi.fn(),
-  openExternal: vi.fn(async () => undefined),
 }));
 vi.mock('electron', () => ({
   ipcMain: {
@@ -20,7 +19,6 @@ vi.mock('electron', () => ({
     ) => electron.handlers.set(channel, handler),
     removeHandler: (channel: string) => electron.handlers.delete(channel),
   },
-  shell: { openExternal: electron.openExternal },
   BrowserWindow: {
     getAllWindows: () => [
       { isDestroyed: () => false, webContents: { send: electron.send } },
@@ -33,15 +31,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 const status: AiConfigStatus = aiConfigStatus();
-const events = {
-  onRegistryUpdated: () => () => undefined,
-};
 
 describe('AI configuration IPC', () => {
   it('publishes public status to live windows after resetting sessions', async () => {
     const selection = { providerId: 'local-gateway', modelId: 'route/flash' };
     const service = {
-      ...events,
       getStatus: vi.fn(async () => status),
       selectModel: vi.fn(async () => undefined),
       testConnection: vi.fn(),
@@ -68,7 +62,6 @@ describe('AI configuration IPC', () => {
   it('reloads Pi configuration and updates all live windows', async () => {
     const reload = vi.fn(async () => undefined);
     const service = {
-      ...events,
       reload,
       getStatus: async () => status,
     } as unknown as AiConfiguration;
@@ -84,7 +77,6 @@ describe('AI configuration IPC', () => {
   it('publishes credential status and does not put form secrets on events', async () => {
     const saveProviderKey = vi.fn(async () => undefined);
     const service = {
-      ...events,
       saveProviderKey,
       getStatus: async () => status,
     } as unknown as AiConfiguration;
@@ -100,80 +92,8 @@ describe('AI configuration IPC', () => {
     expect(electron.send).toHaveBeenCalledWith(AI.changed, status);
   });
 
-  it('broadcasts registry updates, resets only changed active commands and removes all handlers on dispose', async () => {
-    let notifyRegistry = () => undefined as void;
-    const stopRegistry = vi.fn();
-    const local = {
-      id: 'example-acp',
-      name: 'Example Agent',
-      kind: 'external' as const,
-      source: 'registry' as const,
-      registryRuntime: 'npx' as const,
-      runnable: true,
-      supportsMcpPassthrough: true,
-      command: '/fixture/npx',
-      args: ['-y', 'example-acp'],
-    };
-    let current = {
-      ...status,
-      activeAgentId: local.id,
-      agents: [...status.agents, local],
-    };
-    const service = {
-      getStatus: async () => current,
-      onRegistryUpdated(listener: () => void) {
-        notifyRegistry = listener;
-        return stopRegistry;
-      },
-      refreshRegistry: async () => notifyRegistry(),
-    } as unknown as AiConfiguration;
-    const reset = vi.fn(async () => undefined);
-    const ipc = registerAiConfigIpc(service, reset);
-    await electron.handlers.get(AI.getStatus)?.({});
-    const refresh = electron.handlers.get(AI.refreshRegistry);
-    await expect(refresh?.({})).resolves.toEqual(current);
-    expect(electron.send).toHaveBeenCalledWith(AI.changed, current);
-    expect(reset).not.toHaveBeenCalled();
-    current = { ...current, isConfigured: false };
-    await expect(refresh?.({})).resolves.toEqual(current);
-    expect(reset).toHaveBeenCalledOnce();
-    expect(electron.send).toHaveBeenLastCalledWith(AI.changed, current);
-    ipc.dispose();
-    ipc.dispose();
-    expect(electron.handlers.size).toBe(0);
-    expect(stopRegistry).toHaveBeenCalledOnce();
-  });
-
-  it('does not register any retired installation IPC handlers', () => {
-    registerAiConfigIpc(events as unknown as AiConfiguration, vi.fn());
-    for (const method of [
-      'install-agent',
-      'uninstall-agent',
-      'install-progress',
-    ])
-      expect(electron.handlers.has(`evidence:ai-config:${method}`)).toBe(false);
-  });
-
-  it('opens only HTTPS repository URLs looked up in the registry', async () => {
-    const repositoryFor = vi
-      .fn()
-      .mockResolvedValueOnce('https://example.test/repo')
-      .mockResolvedValueOnce('file:///repo');
-    registerAiConfigIpc(
-      { ...events, repositoryFor } as unknown as AiConfiguration,
-      vi.fn(),
-    );
-    const open = electron.handlers.get(AI.openAgentRepository);
-    await open?.({}, 'example-acp');
-    await expect(open?.({}, 'example-acp')).rejects.toThrow('无法打开');
-    expect(electron.openExternal).toHaveBeenCalledExactlyOnceWith(
-      'https://example.test/repo',
-    );
-  });
-
   it('does not forward raw SDK errors or reset sessions when selection fails', async () => {
     const service = {
-      ...events,
       selectModel: async () => {
         throw new Error('private provider error');
       },

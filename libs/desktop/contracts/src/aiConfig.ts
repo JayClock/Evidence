@@ -12,8 +12,7 @@ export const AI_ENDPOINT_APIS = [
   'openai-responses',
   'anthropic-messages',
 ] as const;
-export { BUILTIN_AGENT_ID, AI_NOT_CONFIGURED } from '@evidence/protocol/agent';
-export const CUSTOM_AGENT_ID = 'custom' as const;
+export { AI_NOT_CONFIGURED } from '@evidence/protocol/agent';
 export type AiThinkingLevel = (typeof AI_THINKING_LEVELS)[number];
 
 export interface AiModelDescriptor {
@@ -45,61 +44,8 @@ export interface SaveProviderKeyRequest {
   apiKey: string | null;
 }
 
-export interface AcpAgentLaunchInput {
-  name: string;
-  command: string;
-  args?: string[];
-  env?: Record<string, string>;
-  supportsMcpPassthrough: boolean;
-}
-
-export type AcpAgentSource = 'builtin' | 'registry' | 'custom';
-export type AcpRegistryRuntime = 'npx' | 'uvx';
-
-export interface AcpRegistryStatus {
-  state: 'ready' | 'refreshing' | 'offline' | 'error';
-  fetchedAt: string | null;
-  agentCount: number;
-  error?: string;
-}
-
-export interface AcpAgentProfile {
-  id: string;
-  name: string;
-  source: AcpAgentSource;
-  kind: 'builtin' | 'external';
-  description?: string;
-  version?: string;
-  license?: string;
-  repository?: string;
-  iconUrl?: string;
-  registryRuntime?: AcpRegistryRuntime;
-  runnable: boolean;
-  launchHint?: string;
-  command?: string;
-  args?: string[];
-  /** Environment variable names, with their values omitted. */
-  envNames?: string[];
-  supportsMcpPassthrough: boolean;
-}
-
-export const isAcpAgentReady = (profile?: AcpAgentProfile) =>
-  profile?.kind === 'external' && profile.runnable;
-
-export interface SelectAgentRequest {
-  agentId: string;
-  /** Required for directory entries. Identifies the launch method shown to the user. */
-  registryRuntime?: AcpRegistryRuntime;
-  /** An optional draft for the custom ACP command. */
-  profile?: AcpAgentLaunchInput;
-}
-
 export interface AiConfigStatus {
   isConfigured: boolean;
-  builtinConfigured: boolean;
-  activeAgentId: string;
-  agents: AcpAgentProfile[];
-  registry: AcpRegistryStatus;
   activeProviderId: string | null;
   activeModelId: string | null;
   activeModelName: string | null;
@@ -140,10 +86,6 @@ export const EVIDENCE_AI_CONFIG_IPC_CHANNELS = {
   saveProviderKey: 'evidence:ai-config:save-provider-key',
   saveCustomEndpoint: 'evidence:ai-config:save-custom-endpoint',
   deleteCustomEndpoint: 'evidence:ai-config:delete-custom-endpoint',
-  selectAgent: 'evidence:ai-config:select-agent',
-  testAgentHandshake: 'evidence:ai-config:test-agent-handshake',
-  refreshRegistry: 'evidence:ai-config:refresh-registry',
-  openAgentRepository: 'evidence:ai-config:open-agent-repository',
   changed: 'evidence:ai-config:changed',
 } as const;
 
@@ -157,11 +99,5 @@ export interface EvidenceAiConfigApi {
   saveProviderKey(request: SaveProviderKeyRequest): Promise<AiConfigStatus>;
   saveCustomEndpoint(request: CustomProviderEndpoint): Promise<AiConfigStatus>;
   deleteCustomEndpoint(providerId: string): Promise<AiConfigStatus>;
-  selectAgent(request: SelectAgentRequest): Promise<AiConfigStatus>;
-  testAgentHandshake(
-    request: SelectAgentRequest,
-  ): Promise<TestAiConnectionResult>;
-  refreshRegistry(): Promise<AiConfigStatus>;
-  openAgentRepository(agentId: string): Promise<void>;
   onChanged(listener: (status: AiConfigStatus) => void): () => void;
 }

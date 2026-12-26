@@ -30,7 +30,6 @@ import {
   RefreshCw,
   Settings2,
   ShieldCheck,
-  Terminal,
   UserRound,
 } from 'lucide-react';
 import {
@@ -48,11 +47,9 @@ import {
   WorkbenchDialog,
   cn,
 } from '@evidence/desktop-ui-kit';
-import {
-  CUSTOM_AGENT_ID,
-  isAcpAgentReady,
-  type AiConfigStatus,
-  type EvidenceAiConfigApi,
+import type {
+  AiConfigStatus,
+  EvidenceAiConfigApi,
 } from '@evidence/desktop-contracts/aiConfig';
 import type {
   AppPreferences,
@@ -66,7 +63,6 @@ import {
   BuiltinModelSettings,
   type EndpointEditor,
 } from './BuiltinModelSettings';
-import { ExternalAcpSettings } from './ExternalAcpSettings';
 import { DeliverySettings } from './DeliverySettings';
 import { AcceptanceSettings } from './AcceptanceSettings';
 import {
@@ -77,8 +73,6 @@ import {
 import {
   builtinSettingsDefaults,
   builtinSettingsSchema,
-  externalSettingsDefaults,
-  externalSettingsSchema,
 } from './settingsForms';
 import { McpStatusPill } from '../McpStatusPill';
 import { GeneralSettings } from './GeneralSettings';
@@ -90,7 +84,6 @@ const workspaceTabs = [
 ] as const;
 const localTabs = [
   { id: 'builtin', label: 'AI 模型服务', Icon: UserRound },
-  { id: 'external', label: '本地 CLI 助手', Icon: Terminal },
   { id: 'general', label: '工作台与通用', Icon: Settings2 },
 ] as const;
 export type SettingsTab = (
@@ -192,7 +185,6 @@ const SettingsModalSession = ({
     null,
   );
   const [endpointEditor, setEndpointEditor] = useState<EndpointEditor>(null);
-  const [customOpen, setCustomOpen] = useState(false);
   const inFlight = useRef(false);
   const active = useRef(false);
   const [workspaceError, setWorkspaceError] = useState<string>();
@@ -203,7 +195,6 @@ const SettingsModalSession = ({
   const validationSummary = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState(false);
   const builtinFormId = `${id}-builtin-model-settings-form`;
-  const externalFormId = `${id}-external-cli-settings-form`;
   const workspaceFormId = `${id}-workspace-form`;
   const generalFormId = `${id}-general-form`;
   const rootPath = workspace?.rootPath;
@@ -238,36 +229,18 @@ const SettingsModalSession = ({
       isSubmitting: builtinSubmitting,
     },
   } = builtinForm;
-  const customProfile = status?.agents.find(({ id }) => id === CUSTOM_AGENT_ID);
-  const externalForm = useForm({
-    resolver: zodResolver(externalSettingsSchema, undefined, { mode: 'sync' }),
-    defaultValues: externalSettingsDefaults(customProfile),
-  });
-  const {
-    reset: resetExternal,
-    formState: {
-      defaultValues: externalBaseline,
-      isDirty: externalDirty,
-      isSubmitting: externalSubmitting,
-    },
-  } = externalForm;
   const [providerId, modelId] = useWatch({
     control: builtinForm.control,
     name: ['providerId', 'modelId'],
   });
   const workspaceValues = useWatch({ control: workspaceForm.control });
-  const [customName, customCommand] = useWatch({
-    control: externalForm.control,
-    name: ['name', 'command'],
-  });
   const model = status?.availableModels.find(
     (entry) => entry.provider === providerId && entry.id === modelId,
   );
-  const submitting =
-    workspaceSubmitting || builtinSubmitting || externalSubmitting;
+  const submitting = workspaceSubmitting || builtinSubmitting;
   const busy = submitting || pending !== null;
   const workspaceTab = isWorkspaceTab(tab);
-  const aiTab = tab === 'builtin' || tab === 'external';
+  const aiTab = tab === 'builtin';
   const readGeneral =
     tab === 'general' && local === null && localError === undefined;
   useEffect(() => {
@@ -281,17 +254,6 @@ const SettingsModalSession = ({
     const next = builtinSettingsDefaults(status);
     if (!equalJsonData(builtinBaseline, next)) resetBuiltin(next);
   }, [builtinBaseline, builtinDirty, builtinSubmitting, resetBuiltin, status]);
-  useEffect(() => {
-    if (externalDirty || externalSubmitting) return;
-    const next = externalSettingsDefaults(customProfile);
-    if (!equalJsonData(externalBaseline, next)) resetExternal(next);
-  }, [
-    customProfile,
-    externalBaseline,
-    externalDirty,
-    externalSubmitting,
-    resetExternal,
-  ]);
   useEffect(() => {
     if (!rootPath) return;
     let active = true;
@@ -470,28 +432,17 @@ const SettingsModalSession = ({
     ? `${workspaceFormId}-${tab}`
     : tab === 'general'
       ? generalFormId
-      : tab === 'builtin'
-        ? builtinFormId
-        : externalFormId;
+      : builtinFormId;
   const canSave = workspaceTab
     ? snapshot !== null
     : tab === 'general'
       ? localDirty
-      : tab === 'builtin'
-        ? Boolean(model) && !endpointEditor
-        : Boolean(
-            customProfile &&
-              customOpen &&
-              customName.trim() &&
-              customCommand.trim(),
-          );
+      : Boolean(model) && !endpointEditor;
   const dirty = workspaceDirty || localDirty;
   const close = () => {
     resetWorkspace();
     resetBuiltin();
-    resetExternal();
     setEndpointEditor(null);
-    setCustomOpen(false);
     setPreview(false);
     setFocusRequest(undefined);
     setFeedback(null);
@@ -505,7 +456,7 @@ const SettingsModalSession = ({
       open={open}
       onExited={onExited}
       title="设置"
-      description="管理项目交付、AI 模型服务和本机应用偏好。配置 API 密钥与默认模型，或接入本机已安装的 AI CLI。"
+      description="管理项目交付、AI 模型服务和本机应用偏好。为内置 Pi 配置 API 密钥、自定义端点和默认模型。"
       busy={busy}
       onClose={close}
       headerAccessory={
@@ -594,7 +545,7 @@ const SettingsModalSession = ({
           className={panel}
         >
           <div className={form}>
-            {tab === 'builtin' && <EngineStatusBanner status={status} />}
+            {aiTab && <ModelStatusBanner status={status} />}
             <BuiltinModelSettings
               {...aiProps}
               formId={builtinFormId}
@@ -604,27 +555,6 @@ const SettingsModalSession = ({
               model={model}
               endpointEditor={endpointEditor}
               setEndpointEditor={setEndpointEditor}
-            />
-          </div>
-        </TabsContent>
-        <TabsContent
-          value="external"
-          forceMount
-          hidden={tab !== 'external'}
-          className={panel}
-        >
-          <div className={form}>
-            {tab === 'external' && <EngineStatusBanner status={status} />}
-            {status?.notice ? (
-              <p className="text-sm text-muted-foreground">{status.notice}</p>
-            ) : null}
-            <ExternalAcpSettings
-              {...aiProps}
-              formId={externalFormId}
-              busy={busy}
-              form={externalForm}
-              customOpen={customOpen}
-              setCustomOpen={setCustomOpen}
             />
           </div>
         </TabsContent>
@@ -714,15 +644,11 @@ const SettingsModalSession = ({
               loading={pending === 'reload'}
               onClick={() =>
                 void run('reload', async () => {
-                  const local = await api.reload();
-                  onStatus(local);
-                  const next =
-                    tab === 'external' ? await api.refreshRegistry() : local;
-                  if (next !== local) onStatus(next);
-                  return next.error ||
-                    (tab === 'external' && next.registry.state !== 'ready')
+                  const next = await api.reload();
+                  onStatus(next);
+                  return next.error
                     ? null
-                    : { tone: 'info', title: '已刷新配置和命令检测。' };
+                    : { tone: 'info', title: '已刷新模型配置。' };
                 })
               }
             >
@@ -799,28 +725,14 @@ const errorText = (error: unknown) =>
       )
     : '无法更新设置。';
 
-const EngineStatusBanner = ({ status }: { status: AiConfigStatus | null }) => {
-  let engine = '尚未配置';
-  let readiness = '待配置';
-  const active = status?.agents.find(({ id }) => id === status.activeAgentId);
+const ModelStatusBanner = ({ status }: { status: AiConfigStatus | null }) => {
   const model = status?.activeModelName ?? status?.activeModelId;
-  if (
-    status?.isConfigured &&
-    active?.kind === 'external' &&
-    isAcpAgentReady(active)
-  ) {
-    engine = active.name;
-    readiness = '本地 CLI · 已就绪';
-  } else if (
-    active?.source === 'builtin' &&
-    status?.builtinConfigured &&
-    status.activeProviderId &&
-    model
-  ) {
-    engine = `${aiProviderLabel(status.activeProviderId, status.customEndpoints)} · ${model}`;
-    readiness = 'API 直连 · 已就绪';
-  }
-  const ready = readiness !== '待配置';
+  const provider = status?.activeProviderId;
+  const currentModel =
+    status?.isConfigured && provider && model
+      ? `${aiProviderLabel(provider, status.customEndpoints)} · ${model}`
+      : null;
+  const label = currentModel ?? '尚未配置';
 
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm">
@@ -829,15 +741,17 @@ const EngineStatusBanner = ({ status }: { status: AiConfigStatus | null }) => {
           aria-hidden="true"
           className={cn(
             'size-[7px] shrink-0 rounded-full',
-            ready ? 'bg-success' : 'bg-neutral-dot',
+            currentModel ? 'bg-success' : 'bg-neutral-dot',
           )}
         />
         <span className="shrink-0 text-muted-foreground">当前生效：</span>
-        <strong className="min-w-0 truncate" title={engine}>
-          {engine}
+        <strong className="min-w-0 truncate" title={label}>
+          {label}
         </strong>
       </div>
-      <Badge variant={ready ? 'success' : 'secondary'}>{readiness}</Badge>
+      <Badge variant={currentModel ? 'success' : 'secondary'}>
+        {currentModel ? 'Pi · 已就绪' : '待配置'}
+      </Badge>
     </div>
   );
 };

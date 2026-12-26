@@ -222,7 +222,7 @@ export const startMcpBridgeRuntime = async ({
             ? getActiveContents()
             : (getSessionContents?.(sessionToken) ?? null);
         if (sessionToken !== undefined && (!contents || contents.isDestroyed()))
-          throw new EvidenceMcpError('NO_ACTIVE_PROJECT', 'ACP 会话已失效。');
+          throw new EvidenceMcpError('NO_ACTIVE_PROJECT', 'Pi 会话已失效。');
         return await handlerFor(contents, context)(request);
       } catch (failure) {
         error = failure instanceof Error ? failure.message : '未知 MCP 错误。';

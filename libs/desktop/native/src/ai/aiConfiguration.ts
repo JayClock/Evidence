@@ -10,18 +10,11 @@ import type {
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
 import {
-  AI_HARNESS_CONFIG_ENV,
   createIsolatedPiModelRuntime,
-  PI_AGENT_DIR_ENV,
-  testAcpHandshake,
   type BuiltinPiLaunchConfig,
 } from '@evidence/agent';
 import {
   AI_NOT_CONFIGURED,
-  BUILTIN_AGENT_ID,
-  CUSTOM_AGENT_ID,
-  type AcpAgentProfile,
-  type AcpRegistryRuntime,
   type AiConfigStatus,
   type CustomProviderEndpoint,
   type ModelRef,
@@ -35,29 +28,10 @@ import {
   validEndpoint,
 } from '@evidence/desktop-contracts/aiConfigSchema';
 import { z } from 'zod';
-import {
-  isHttpsUrl,
-  ACP_ENV_CREDENTIAL,
-  agentSettingsSchema,
-  readCustomEnv,
-  registryAgentId,
-  selectAgentSchema,
-  type AgentSettings,
-} from './acp/registrySchema.js';
-import { AcpRegistryService } from './acp/registry.js';
-import { createAcpLaunchResolver } from './acp/launchResolver.js';
 import { AiCredentialStore, type CredentialCipher } from './credentialStore.js';
-import {
-  AgentLaunchUnavailableError,
-  type AgentLaunchSelection,
-} from '@evidence/runtime/native';
 import { createLocalConfig } from '../config/index.js';
 
 type Model = Parameters<ModelRuntime['completeSimple']>[0];
-const confirmRegistrySource =
-  '请在 ACP 目录重新确认启动方式，或配置自定义 CLI 命令。';
-const registryEntryUnavailable =
-  '所选助手不在当前 ACP 目录中，请刷新列表或重新选择助手。';
 const matches = (model: Model, ref: ModelRef) =>
   model.provider === ref.providerId && model.id === ref.modelId;
 const endpointFields = customEndpointSchema.pick({
@@ -162,35 +136,29 @@ const abortable = async <T>(
   }
 };
 
-type Registry = Pick<
-  AcpRegistryService,
-  'getCatalog' | 'refresh' | 'onUpdated'
->;
 interface AiConfigurationOptions {
   agentDir: string;
   cipher?: CredentialCipher;
-  cliEntry?: string;
   connectionTimeoutMs?: number;
   environmentReady?: Promise<void>;
-  version?: string;
-  registry?: Registry;
 }
+interface PiModelState {
+  runtime: ModelRuntime;
+  settings: SettingsManager;
+  customEndpoints: CustomProviderEndpoint[];
+  stored: Record<string, string>;
+  keys: Record<string, string>;
+  saved?: Model;
+  model?: Model;
+}
+
 class AiConfigService {
-  private state?: ReturnType<AiConfigService['readBuiltin']>;
+  private state?: Promise<PiModelState>;
   private queue: Promise<unknown> = Promise.resolve();
   private readonly credentials: AiCredentialStore;
-  private readonly agentsStore;
   private readonly modelsStore;
-  private readonly registry: Registry;
 
   constructor(private readonly options: AiConfigurationOptions) {
-    this.registry =
-      options.registry ?? new AcpRegistryService(options.agentDir);
-    this.agentsStore = createLocalConfig(
-      this.file('agents.json'),
-      agentSettingsSchema,
-      { activeAgentId: BUILTIN_AGENT_ID },
-    );
     this.modelsStore = createLocalConfig(
       this.file('models.json'),
       modelsSchema,
@@ -204,9 +172,6 @@ class AiConfigService {
 
   private file(name: string) {
     return path.join(this.options.agentDir, name);
-  }
-  private async readAgents() {
-    return this.agentsStore.read();
   }
   private async readEndpoints() {
     return this.modelsStore.read();
@@ -222,7 +187,7 @@ class AiConfigService {
     return settings;
   }
 
-  private async readBuiltin() {
+  private async readModels(): Promise<PiModelState> {
     await this.options.environmentReady;
     const [settings, { providers }, stored] = await Promise.all([
       this.readSettings(),
@@ -238,9 +203,7 @@ class AiConfigService {
         modelIds: provider.models.map(({ id }) => id),
       }),
     );
-    const keys = Object.fromEntries(
-      Object.entries(stored).filter(([id]) => id !== ACP_ENV_CREDENTIAL),
-    );
+    const keys = { ...stored };
     for (const endpoint of customEndpoints) {
       const placeholder = localKey(endpoint);
       if (placeholder && !keys[endpoint.id]) keys[endpoint.id] = placeholder;
@@ -268,7 +231,7 @@ class AiConfigService {
   }
 
   private load() {
-    return (this.state ??= this.readBuiltin());
+    return (this.state ??= this.readModels());
   }
   private serialize<T>(action: () => Promise<T>) {
     const work = this.queue.then(action);
@@ -282,137 +245,30 @@ class AiConfigService {
     });
   }
 
-  private async requireBuiltin() {
-    const state = await this.load().catch(() => undefined);
-    if (!state?.model)
-      throw new Error(
-        `${AI_NOT_CONFIGURED}: 请在 AI 配置中设置内置模型及 API Key。`,
-      );
-    return { ...state, model: state.model };
-  }
-
   async getStatus(): Promise<AiConfigStatus> {
     await this.queue;
-    const errors: string[] = [];
-    const [config, builtin, customEnv, catalog] = await Promise.all([
-      this.readAgents().catch((): AgentSettings => {
-        errors.push('无法读取本地 CLI 助手配置。');
-        return { activeAgentId: BUILTIN_AGENT_ID };
-      }),
-      this.load().catch(() => {
-        errors.push('无法读取模型服务配置，请检查配置文件与权限。');
-        return undefined;
-      }),
-      this.credentials
-        .read()
-        .then((keys) => readCustomEnv(keys[ACP_ENV_CREDENTIAL]))
-        .catch(() => ({})),
-      this.registry.getCatalog(),
-    ]);
-    await this.options.environmentReady;
-    const resolver = createAcpLaunchResolver();
-    const { activeAgentId, registryRuntime } = config;
-    const [custom, registryAgents] = await Promise.all([
-      resolver.custom(config.custom),
-      Promise.all(
-        catalog.agents.map(async (entry): Promise<AcpAgentProfile> => {
-          const selected =
-            entry.id === activeAgentId ? registryRuntime : undefined;
-          const {
-            launch,
-            launchHint,
-            registryRuntime: resolvedRuntime,
-          } = await resolver.registry(entry, selected);
-          const { id, name, description, license, repository, icon, version } =
-            entry;
-          return {
-            registryRuntime: selected ?? resolvedRuntime,
-            launchHint,
-            runnable: Boolean(launch),
-            id,
-            name,
-            description,
-            license,
-            repository,
-            version,
-            iconUrl: icon,
-            source: 'registry',
-            kind: 'external',
-            supportsMcpPassthrough: true,
-            command: launch?.command,
-            args: launch?.args,
-          };
-        }),
-      ),
-    ]);
-    const agents: AcpAgentProfile[] = [
-      {
-        id: BUILTIN_AGENT_ID,
-        name: '内置 Pi',
-        source: 'builtin',
-        kind: 'builtin',
-        runnable: builtin?.model !== undefined,
-        supportsMcpPassthrough: true,
-      },
-      ...registryAgents,
-      {
-        id: CUSTOM_AGENT_ID,
-        name: '自定义命令',
-        source: 'custom',
-        kind: 'external',
-        runnable: Boolean(custom),
-        launchHint:
-          config.custom && !custom
-            ? '未检测到命令，请检查可执行文件路径。'
-            : undefined,
-        supportsMcpPassthrough: true,
-        ...config.custom,
-        envNames: Object.keys(customEnv),
-      },
-    ];
-    const model = builtin?.model;
-    let isConfigured = false;
-    let notice: string | undefined;
-    if (activeAgentId === BUILTIN_AGENT_ID) {
-      isConfigured = model !== undefined;
-      if (builtin && !builtin.saved && builtin.settings.getDefaultModel())
-        notice = '已保存的模型不可用，请检查该提供商的 API Key 和模型选项。';
-    } else if (activeAgentId === CUSTOM_AGENT_ID) {
-      isConfigured = Boolean(custom);
-      if (!custom) notice = '无法启动自定义命令，请检查可执行文件路径。';
-    } else if (!registryRuntime) {
-      notice = confirmRegistrySource;
-    } else {
-      const active = registryAgents.find(({ id }) => id === activeAgentId);
-      isConfigured = active?.runnable === true;
-      if (!active) notice = registryEntryUnavailable;
-      else if (active.launchHint)
-        notice = `${active.launchHint} 恢复该运行时或重新选择助手。`;
-    }
+    const state = await this.load().catch(() => undefined);
+    const model = state?.model;
     return {
-      isConfigured,
-      builtinConfigured: model !== undefined,
-      activeAgentId,
-      agents,
-      registry: catalog.status,
+      isConfigured: model !== undefined,
       activeProviderId: model?.provider ?? null,
       activeModelId: model?.id ?? null,
       activeModelName: model?.name ?? null,
       thinkingLevel:
-        model && builtin ? thinkingLevel(model, builtin.settings) : 'off',
+        model && state ? thinkingLevel(model, state.settings) : 'off',
       availableModels:
-        builtin?.runtime.getModels().map((entry) => ({
+        state?.runtime.getModels().map((entry) => ({
           provider: entry.provider,
           id: entry.id,
           name: entry.name,
           thinkingLevels: getSupportedThinkingLevels(entry),
         })) ?? [],
       providerCredentials:
-        builtin?.runtime
+        state?.runtime
           .getProviders()
-          .filter(({ id }) => builtin.runtime.getModels(id).length > 0)
+          .filter(({ id }) => state.runtime.getModels(id).length > 0)
           .map(({ id: providerId }) => {
-            const apiKey = builtin.stored[providerId];
+            const apiKey = state.stored[providerId];
             const envVarName =
               findEnvKeys(providerId)?.[0] ??
               (providerId === 'google' &&
@@ -429,10 +285,13 @@ class AiConfigService {
               envVarName,
             };
           }) ?? [],
-      customEndpoints: builtin?.customEndpoints ?? [],
+      customEndpoints: state?.customEndpoints ?? [],
       credentialsPersisted: this.options.cipher !== undefined,
-      notice,
-      error: errors.length ? errors.join(' ') : undefined,
+      notice:
+        state && !state.saved && state.settings.getDefaultModel()
+          ? '已保存的模型不可用，请检查该提供商的 API Key 和模型选项。'
+          : undefined,
+      error: state ? undefined : '无法读取模型服务配置，请检查配置文件与权限。',
     };
   }
 
@@ -507,200 +366,24 @@ class AiConfigService {
     });
   }
 
-  selectAgent(input: unknown) {
-    const { agentId, profile, registryRuntime } = parse(
-      selectAgentSchema,
-      input,
-      '无效的 ACP Agent 配置。',
-    );
-    return this.serialize(async () => {
-      const agents = await this.readAgents();
-      if (profile && agentId !== CUSTOM_AGENT_ID)
-        throw new Error('只有自定义 Agent 支持修改命令。');
-      if (agentId === BUILTIN_AGENT_ID || agentId === CUSTOM_AGENT_ID) {
-        if (registryRuntime) throw new Error('此助手不使用目录启动方式。');
-        if (
-          agentId === CUSTOM_AGENT_ID &&
-          !(await this.customLaunch(profile ?? agents.custom, profile?.env))
-        )
-          throw new Error('未检测到自定义命令，请检查可执行文件路径。');
-      } else {
-        await this.requireRegistryLaunch(agentId, registryRuntime);
-      }
-      if (profile) {
-        const { env, ...publicProfile } = profile;
-        if (env)
-          await this.credentials.save(ACP_ENV_CREDENTIAL, JSON.stringify(env));
-        agents.custom = publicProfile;
-      }
-      this.agentsStore.save({
-        ...agents,
-        activeAgentId: agentId,
-        registryRuntime,
-      });
-    });
-  }
-
-  onRegistryUpdated(listener: () => void) {
-    return this.registry.onUpdated(listener);
-  }
-
-  refreshRegistry() {
-    return this.registry.refresh();
-  }
-
-  private async findRegistryAgent(agentId: string) {
-    return (await this.registry.getCatalog()).agents.find(
-      ({ id }) => id === agentId,
-    );
-  }
-
-  private async requireRegistryLaunch(
-    agentId: string,
-    runtime?: AcpRegistryRuntime,
-  ) {
-    if (!runtime)
-      throw new AgentLaunchUnavailableError(agentId, confirmRegistrySource);
-    const entry = await this.findRegistryAgent(agentId);
-    if (!entry)
-      throw new AgentLaunchUnavailableError(agentId, registryEntryUnavailable);
-    await this.options.environmentReady;
-    const result = await createAcpLaunchResolver().registry(entry, runtime);
-    if (!result.launch)
-      throw new AgentLaunchUnavailableError(agentId, result.launchHint);
-    return result.launch;
-  }
-
-  private async customLaunch(
-    profile: AgentSettings['custom'],
-    env?: Record<string, string>,
-  ) {
-    await this.options.environmentReady;
-    return createAcpLaunchResolver().custom(
-      profile,
-      env ?? (await this.customEnv()),
-    );
-  }
-
-  async repositoryFor(input: unknown) {
-    const agentId = parse(registryAgentId, input, '无效的 ACP 助手 ID。');
-    const url = (await this.findRegistryAgent(agentId))?.repository;
-    return url && isHttpsUrl(url) ? url : undefined;
-  }
-
   async resolveLaunchSpec(
     sessionDirectory: string,
-  ): Promise<AgentLaunchSelection> {
+  ): Promise<BuiltinPiLaunchConfig> {
     await this.queue;
-    const agents = await this.readAgents();
-    const { activeAgentId: agentId } = agents;
-    if (agentId !== BUILTIN_AGENT_ID) {
-      const custom = agentId === CUSTOM_AGENT_ID;
-      const launch = custom
-        ? await this.customLaunch(agents.custom)
-        : await this.requireRegistryLaunch(agentId, agents.registryRuntime);
-      if (!launch)
-        throw new AgentLaunchUnavailableError(
-          agentId,
-          '无法启动自定义命令，请检查可执行文件路径。',
-        );
-      return {
-        agentId,
-        launch,
-        supportsMcpPassthrough:
-          !custom || (agents.custom?.supportsMcpPassthrough ?? true),
-      };
-    }
-    const { model, settings, keys } = await this.requireBuiltin();
-    const { agentDir, cliEntry } = this.options;
-    if (!cliEntry) throw new Error('随包 CLI ACP 启动入口缺失。');
-    const config: BuiltinPiLaunchConfig = {
+    const state = await this.load().catch(() => undefined);
+    const model = state?.model;
+    if (!model || !state)
+      throw new Error(
+        `${AI_NOT_CONFIGURED}: 请在 AI 配置中设置内置模型及 API Key。`,
+      );
+    return {
+      agentDir: this.options.agentDir,
       providerId: model.provider,
       modelId: model.id,
-      thinkingLevel: thinkingLevel(model, settings),
+      thinkingLevel: thinkingLevel(model, state.settings),
+      apiKey: (await state.runtime.getAuth(model))?.auth.apiKey,
       sessionDirectory,
-      apiKey: keys[model.provider],
     };
-    const launch = {
-      command: process.execPath,
-      args: [cliEntry, 'acp', '--stdio'],
-      env: {
-        ...Object.fromEntries(
-          [
-            'HOME',
-            'USERPROFILE',
-            'PATH',
-            'SystemRoot',
-            'TMP',
-            'TEMP',
-            'TMPDIR',
-            'LANG',
-            'LC_ALL',
-            'NODE_EXTRA_CA_CERTS',
-            ...(findEnvKeys(model.provider) ?? []),
-            ...(model.provider === 'google'
-              ? ['GOOGLE_GENERATIVE_AI_API_KEY']
-              : []),
-          ]
-            .filter((name) => process.env[name] !== undefined)
-            .map((name) => [name, process.env[name]]),
-        ),
-        ELECTRON_RUN_AS_NODE: '1',
-        PI_CODING_AGENT_DIR: agentDir,
-        [PI_AGENT_DIR_ENV]: agentDir,
-        [AI_HARNESS_CONFIG_ENV]: JSON.stringify(config),
-      },
-    };
-    return { agentId: BUILTIN_AGENT_ID, launch, supportsMcpPassthrough: true };
-  }
-
-  private async customEnv() {
-    return readCustomEnv((await this.credentials.read())[ACP_ENV_CREDENTIAL]);
-  }
-
-  async testAgentHandshake(input: unknown): Promise<TestAiConnectionResult> {
-    const started = Date.now();
-    try {
-      const { agentId, profile, registryRuntime } = parse(
-        selectAgentSchema,
-        input,
-        '无效的 ACP Agent 配置。',
-      );
-      await this.queue;
-      let launch;
-      if (agentId === CUSTOM_AGENT_ID && !registryRuntime) {
-        launch = await this.customLaunch(
-          profile ?? (await this.readAgents()).custom,
-          profile?.env,
-        );
-      } else if (
-        agentId !== BUILTIN_AGENT_ID &&
-        agentId !== CUSTOM_AGENT_ID &&
-        !profile
-      ) {
-        launch = await this.requireRegistryLaunch(agentId, registryRuntime);
-      }
-      if (!launch)
-        return {
-          success: false,
-          error: '未检测到命令，请检查可执行文件路径。',
-        };
-      await testAcpHandshake(
-        launch,
-        this.options.agentDir,
-        this.options.connectionTimeoutMs ?? 10_000,
-        this.options.version,
-      );
-      return { success: true, latencyMs: Date.now() - started };
-    } catch (error) {
-      return {
-        success: false,
-        error:
-          error instanceof AgentLaunchUnavailableError
-            ? error.message
-            : '无法连接本地 CLI 助手，请检查启动命令与登录状态。',
-      };
-    }
   }
 
   async testConnection(input: unknown): Promise<TestAiConnectionResult> {
@@ -815,12 +498,7 @@ export type AiConfiguration = Pick<
   | 'saveProviderKey'
   | 'saveCustomEndpoint'
   | 'deleteCustomEndpoint'
-  | 'selectAgent'
   | 'testConnection'
-  | 'testAgentHandshake'
-  | 'refreshRegistry'
-  | 'onRegistryUpdated'
-  | 'repositoryFor'
   | 'resolveLaunchSpec'
 >;
 export function createAiConfiguration(

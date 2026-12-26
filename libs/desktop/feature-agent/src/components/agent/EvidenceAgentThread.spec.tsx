@@ -767,7 +767,7 @@ describe('EvidenceAgentThread', () => {
     );
     expect(screen.queryByText('画布 AI 对话已就绪')).toBeNull();
     expect(screen.getByRole('alert')).toHaveTextContent('暂时无法停止请求');
-    fireEvent.click(screen.getByRole('button', { name: '配置内置 API Key' }));
+    fireEvent.click(screen.getByRole('button', { name: '配置 AI 模型' }));
     expect(onConfigureAi).toHaveBeenCalledOnce();
     expect(screen.queryByRole('textbox')).toBeNull();
   });

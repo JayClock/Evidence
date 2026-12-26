@@ -35,12 +35,7 @@ export function useEditorReview(
   const { rootPath, session, persistenceId, persistenceRevision, persistence } =
     state;
   const { agent, ai } = modeling;
-  const activeAgent = ai?.status?.agents.find(
-    ({ id }) => id === ai.status?.activeAgentId,
-  );
-  const unsupportedAgent =
-    activeAgent?.kind === 'external' && !activeAgent.supportsMcpPassthrough;
-  const aiAvailable = ai?.aiConfigured !== false && !unsupportedAgent;
+  const aiAvailable = ai?.aiConfigured !== false;
   const [disputeFeedback, setDisputeFeedback] = useState<
     ReadonlyMap<string, { busy: boolean; text: string; error?: boolean }>
   >(() => new Map());
@@ -351,7 +346,6 @@ export function useEditorReview(
       ),
 
     aiAvailable,
-    unsupportedAgent,
     scope,
     receipts,
     notice,

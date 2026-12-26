@@ -1,26 +1,15 @@
-import { BrowserWindow, ipcMain, shell } from 'electron';
+import { BrowserWindow, ipcMain } from 'electron';
 import {
   EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI,
   type AiConfigStatus,
 } from '@evidence/desktop-contracts/aiConfig';
 import type { AiConfiguration } from '@evidence/desktop-native/ai';
 
-const activeEngine = (status: AiConfigStatus) => {
-  const profile = status.agents.find(({ id }) => id === status.activeAgentId);
-  return JSON.stringify([
-    status.activeAgentId,
-    status.isConfigured,
-    status.isConfigured ? profile?.command : undefined,
-    status.isConfigured ? profile?.args : undefined,
-  ]);
-};
-
 export const registerAiConfigIpc = (
   service: AiConfiguration,
   resetModels: () => Promise<void>,
 ) => {
   let queue: Promise<unknown> = Promise.resolve();
-  let lastStatus: AiConfigStatus | undefined;
   let disposed = false;
   const submit = <T>(action: () => Promise<T>) => {
     const work = queue.then(action);
@@ -34,15 +23,12 @@ export const registerAiConfigIpc = (
       process.stderr.write('无法刷新 AI 会话，请重新打开项目。\n');
     }
   };
-  const broadcast = (channel: string, payload: unknown) => {
-    if (disposed) return;
-    for (const window of BrowserWindow.getAllWindows()) {
-      if (!window.isDestroyed()) window.webContents.send(channel, payload);
-    }
-  };
   const publish = (status: AiConfigStatus) => {
-    lastStatus = status;
-    broadcast(AI.changed, status);
+    if (!disposed) {
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (!window.isDestroyed()) window.webContents.send(AI.changed, status);
+      }
+    }
     return status;
   };
   const update =
@@ -57,23 +43,8 @@ export const registerAiConfigIpc = (
         await reset();
         return publish(await service.getStatus());
       });
-  const stopRegistry = service.onRegistryUpdated(() => {
-    void submit(async () => {
-      if (disposed) return;
-      const next = await service.getStatus();
-      if (lastStatus && activeEngine(lastStatus) !== activeEngine(next))
-        await reset();
-      publish(next);
-    }).catch(() => {
-      process.stderr.write('无法发布 ACP 注册表状态。\n');
-    });
-  });
 
-  ipcMain.handle(AI.getStatus, async () => {
-    const status = await service.getStatus();
-    lastStatus ??= status;
-    return status;
-  });
+  ipcMain.handle(AI.getStatus, () => service.getStatus());
   ipcMain.handle(
     AI.reload,
     update(() => service.reload(), '无法重新读取 AI 配置。'),
@@ -106,39 +77,13 @@ export const registerAiConfigIpc = (
       '无法删除自定义端点。',
     ),
   );
-  ipcMain.handle(
-    AI.selectAgent,
-    update(
-      (input) => service.selectAgent(input),
-      '无法启用本地 CLI 助手，请刷新列表并确认运行时或可执行文件路径。',
-    ),
-  );
   ipcMain.handle(AI.testConnection, (_event, request: unknown) =>
     service.testConnection(request),
   );
-  ipcMain.handle(AI.testAgentHandshake, (_event, request: unknown) =>
-    service.testAgentHandshake(request),
-  );
-  ipcMain.handle(AI.refreshRegistry, async () => {
-    await service.refreshRegistry();
-    return submit(() => service.getStatus());
-  });
-  ipcMain.handle(AI.openAgentRepository, async (_event, id: unknown) => {
-    try {
-      const repository = await service.repositoryFor(id);
-      const url = repository && new URL(repository);
-      if (!url || url.protocol !== 'https:')
-        throw new Error('Invalid repository URL');
-      await shell.openExternal(url.href);
-    } catch {
-      throw new Error('无法打开 ACP 助手仓库。');
-    }
-  });
   return {
     dispose: () => {
       if (disposed) return;
       disposed = true;
-      stopRegistry();
       for (const channel of Object.values(AI)) {
         if (channel !== AI.changed) ipcMain.removeHandler(channel);
       }

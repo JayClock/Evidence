@@ -624,7 +624,7 @@ describe('projectModelingProgress', () => {
     ).toMatchObject({ pending: 0, review: [] });
   });
 
-  it('recognizes a persisted ACP operation only for its tool and current revision', () => {
+  it('recognizes a persisted operation only for its tool and current revision', () => {
     const operation = {
       operator: 'upsert_entities',
       operationId: 'update-order',

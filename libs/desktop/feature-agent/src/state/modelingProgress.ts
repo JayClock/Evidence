@@ -344,7 +344,7 @@ export function projectModelingProgress(
       fields(part.result).isError === true ||
       result.success === false ||
       Boolean(result.error || result.resolutionError);
-    // External ACP clients can forward just the operation journal entry.
+    // Some tool results contain only the operation journal entry.
     // Only a matching persisted commit identifies a saved model revision.
     const operation = fields(result.operation);
     const committedRevision =

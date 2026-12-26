@@ -60,7 +60,7 @@ const connect = async (endpoint: string, token: string) => {
   return client;
 };
 
-it('routes authenticated ACP calls to the owning editor and revokes expired credentials', async () => {
+it('routes authenticated agent calls to the owning editor and revokes expired credentials', async () => {
   const owner = editor();
   const foreground = editor();
   let sessionToken: string | undefined = createMcpBearerToken();

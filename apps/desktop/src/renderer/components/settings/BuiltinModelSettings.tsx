@@ -20,10 +20,9 @@ import {
   ToggleGroupItem,
   cn,
 } from '@evidence/desktop-ui-kit';
-import {
-  BUILTIN_AGENT_ID,
-  type AiModelDescriptor,
-  type CustomProviderEndpoint,
+import type {
+  AiModelDescriptor,
+  CustomProviderEndpoint,
 } from '@evidence/desktop-contracts/aiConfig';
 import { CustomEndpointFields } from './CustomEndpointFields';
 import {
@@ -153,7 +152,7 @@ export const BuiltinModelSettings = ({
         const apiKey = apiKeys[providerId];
         if (apiKey?.trim())
           onStatus(await api.saveProviderKey({ providerId, apiKey }));
-        const selection = await api.selectModel({
+        const saved = await api.selectModel({
           providerId,
           modelId,
           thinkingLevel:
@@ -161,10 +160,6 @@ export const BuiltinModelSettings = ({
               ? modelThinkingLevel(model.thinkingLevels, thinkingLevel)
               : undefined,
         });
-        const saved =
-          selection.activeAgentId === BUILTIN_AGENT_ID
-            ? selection
-            : await api.selectAgent({ agentId: BUILTIN_AGENT_ID });
         onStatus(saved);
         form.reset(builtinSettingsDefaults(saved));
         for (const [id, value] of Object.entries(apiKeys)) {
@@ -180,12 +175,13 @@ export const BuiltinModelSettings = ({
     <div className="flex flex-col gap-4 p-1">
       <form
         id={formId}
+        aria-label="AI 模型服务"
         method="post"
         noValidate
         className="flex flex-col gap-4"
         onSubmit={apply}
       >
-        {status.builtinConfigured ? null : (
+        {status.isConfigured ? null : (
           <p className="text-sm text-muted-foreground">
             没有可用模型。请输入提供商 API Key，或添加本地端点。
           </p>

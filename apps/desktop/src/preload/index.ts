@@ -66,12 +66,8 @@ const api: EvidenceDesktopApi = {
     saveProviderKey: request(AI.saveProviderKey),
     saveCustomEndpoint: request(AI.saveCustomEndpoint),
     deleteCustomEndpoint: request(AI.deleteCustomEndpoint),
-    selectAgent: request(AI.selectAgent),
-    testAgentHandshake: request(AI.testAgentHandshake),
     selectModel: request(AI.selectModel),
     testConnection: request(AI.testConnection),
-    refreshRegistry: query(AI.refreshRegistry),
-    openAgentRepository: request(AI.openAgentRepository),
     onChanged: subscribe(AI.changed),
   },
   settings: {

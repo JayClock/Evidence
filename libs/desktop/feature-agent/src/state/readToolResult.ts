@@ -1,6 +1,6 @@
 import { isRecord } from '@evidence/schema';
 
-/** ACP and Pi may carry JSON in MCP text blocks instead of structured output. */
+/** MCP results may carry JSON in text blocks instead of structured output. */
 export function readToolResult(result: unknown): unknown {
   if (isRecord(result)) {
     if (result.structuredContent !== undefined) return result.structuredContent;

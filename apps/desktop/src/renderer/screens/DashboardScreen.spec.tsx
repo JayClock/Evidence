@@ -332,7 +332,6 @@ it('keeps the draft when configuring AI and hands the text off without auto-send
   api.aiConfig.getStatus = async () =>
     aiConfigStatus({
       isConfigured: false,
-      builtinConfigured: false,
       activeProviderId: null,
       activeModelId: null,
       activeModelName: null,

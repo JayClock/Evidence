@@ -30,7 +30,6 @@ const setup = async () => {
   });
   const status = aiConfigStatus({
     isConfigured: false,
-    builtinConfigured: false,
     activeProviderId: null,
     activeModelId: null,
     activeModelName: null,
@@ -62,7 +61,7 @@ describe('AI model onboarding integration', () => {
     });
     fireEvent.submit(screen.getByRole('form', { name: 'AI 指令' }));
     expect(screen.getByLabelText('业务场景')).toHaveValue('澄清付款条件');
-    fireEvent.click(screen.getByRole('button', { name: '配置内置 API Key' }));
+    fireEvent.click(screen.getByRole('button', { name: '配置 AI 模型' }));
     expect(await screen.findByText(/没有可用模型/)).toBeVisible();
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     act(() =>

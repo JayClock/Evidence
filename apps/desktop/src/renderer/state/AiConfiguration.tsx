@@ -6,11 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import {
-  BUILTIN_AGENT_ID,
-  type AiConfigStatus,
-  type SelectAgentRequest,
-} from '@evidence/desktop-contracts/aiConfig';
+import type { AiConfigStatus } from '@evidence/desktop-contracts/aiConfig';
 import {
   SettingsModal,
   type SettingsTab,
@@ -27,10 +23,6 @@ type SettingsWorkspace = Pick<EvidenceProjectSummary, 'rootPath' | 'name'>;
 const AiConfigurationContext = createContext<{
   status: AiConfigStatus | null;
   aiConfigured: boolean;
-  builtinConfigured: boolean;
-  openBuiltinSettings: () => void;
-  openExternalSettings: () => void;
-  selectAgent: (request: SelectAgentRequest) => Promise<void>;
   openSettings: () => void;
   openUnifiedSettings: () => void;
   setWorkspace: (workspace: SettingsWorkspace | null) => void;
@@ -55,16 +47,7 @@ export const AiConfigurationProvider = ({
   );
   const [workspace, setWorkspace] = useState<SettingsWorkspace | null>(null);
   const [settingsRevision, setSettingsRevision] = useState(0);
-  const openBuiltinSettings = useCallback(() => setTab('builtin'), [setTab]);
-  const openExternalSettings = useCallback(() => setTab('external'), [setTab]);
-  const initialTab =
-    status && status.activeAgentId !== BUILTIN_AGENT_ID
-      ? 'external'
-      : 'builtin';
-  const openSettings = useCallback(
-    () => setTab(initialTab),
-    [initialTab, setTab],
-  );
+  const openSettings = useCallback(() => setTab('builtin'), [setTab]);
   const openUnifiedSettings = useCallback(() => {
     setSettingsRequest((current) =>
       current?.open
@@ -83,9 +66,6 @@ export const AiConfigurationProvider = ({
       },
     },
   ]);
-  const selectAgent = useCallback(async (request: SelectAgentRequest) => {
-    setStatus(await window.evidenceAPI.aiConfig.selectAgent(request));
-  }, []);
   useEffect(() => {
     let active = true;
     let changed = false;
@@ -110,10 +90,6 @@ export const AiConfigurationProvider = ({
       value={{
         status,
         aiConfigured: status?.isConfigured === true,
-        builtinConfigured: status?.builtinConfigured === true,
-        openBuiltinSettings,
-        openExternalSettings,
-        selectAgent,
         openSettings,
         openUnifiedSettings,
         setWorkspace,

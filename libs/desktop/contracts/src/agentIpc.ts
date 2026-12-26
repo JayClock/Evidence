@@ -28,18 +28,13 @@ export {
 } from '@evidence/protocol/agent';
 import type {
   AgentSessionState,
-  SetAgentConfigOptionResult,
+  AgentStreamEvent,
 } from '@evidence/agent/browser';
 export type {
   AgentSessionPhase,
   AgentSessionState,
-  SetAgentConfigOptionResult,
 } from '@evidence/agent/browser';
 import type { SensorReport } from '@evidence/model-core';
-import type {
-  AcpConfigOption,
-  AgentStreamEvent,
-} from '@evidence/agent/browser';
 
 export type {
   StoryReviewComment,
@@ -55,21 +50,9 @@ export const unconfiguredAgentSessionState = (
   rootPath: string,
 ): AgentSessionState => ({
   rootPath,
-  agentId: null,
   phase: 'unconfigured',
-  configOptions: [],
 });
 
-export const SetAgentConfigOptionSchema = z
-  .object({
-    rootPath: z.string().min(1),
-    configId: z.string().min(1).max(256),
-    value: z.union([z.string().min(1).max(1024), z.boolean()]),
-  })
-  .strict();
-export type SetAgentConfigOptionInput = z.infer<
-  typeof SetAgentConfigOptionSchema
->;
 export interface AgentTurnIdentity extends AgentProjectInput {
   persistenceId: string;
   turnId: string;
@@ -134,9 +117,6 @@ export type CanvasContextRegistration = z.infer<
 export interface EvidenceAgentApi {
   getSessionState: (input: AgentProjectInput) => Promise<AgentSessionState>;
   warmSession: (input: AgentProjectInput) => Promise<AgentSessionState>;
-  setConfigOption: (
-    input: SetAgentConfigOptionInput,
-  ) => Promise<SetAgentConfigOptionResult>;
   onSessionStateChanged: (
     listener: (state: AgentSessionState) => void,
   ) => () => void;
@@ -155,4 +135,4 @@ export interface EvidenceAgentApi {
   onReport: (listener: (payload: SensorReportPayload) => void) => () => void;
 }
 
-export type { AcpConfigOption, AgentStreamEvent, SensorReport };
+export type { AgentStreamEvent, SensorReport };
