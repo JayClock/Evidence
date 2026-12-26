@@ -17,7 +17,7 @@ import {
   buildVerificationPlan,
   verificationPlanDigest,
   type ValidationItem,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/verification';
 import { digestOf } from '@evidence/model-core';
 import { sampleVerificationModel } from './verificationContract.js';
 import type { VerificationResult } from './verificationReports.js';

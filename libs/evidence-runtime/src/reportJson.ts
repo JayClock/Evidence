@@ -2,8 +2,8 @@ import { z } from 'zod';
 import {
   acceptanceTiers,
   negativeDerivationRules,
-  validationReportSchema,
 } from '@evidence/acceptance-compiler';
+import { validationReportSchema } from '@evidence/acceptance-compiler/verification';
 import { digestOf } from '@evidence/model-core';
 import { acceptanceIdentity } from '@evidence/protocol';
 import { contractDigestSchema, isRecord } from '@evidence/schema';

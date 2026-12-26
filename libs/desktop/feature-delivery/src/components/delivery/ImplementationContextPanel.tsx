@@ -3,7 +3,7 @@ import { hashKey, useQuery } from '@tanstack/react-query';
 import type {
   ImplementationContextView,
   InteractionSourceSummary,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
 import {
   Alert,
   AlertDescription,

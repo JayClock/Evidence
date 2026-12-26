@@ -1,12 +1,14 @@
 import {
   acceptanceObligationPrefix,
   acceptancePlanDigest,
+  type AcceptancePlan,
+} from '@evidence/acceptance-compiler';
+import {
   implementationDetailOccurrences,
   implementationOccurrenceKey,
-  type AcceptancePlan,
   type ImplementationContext,
   type ImplementationOccurrence,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
 import { digestOf } from '@evidence/model-core';
 import { equalJsonData } from '@evidence/schema';
 import type { BrunoOccurrenceBinding } from './brunoToolBindingSchema.js';

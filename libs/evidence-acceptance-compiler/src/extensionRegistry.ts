@@ -9,12 +9,12 @@ import {
 import {
   readValidationReport,
   type ValidationReport,
-} from './validationReport.js';
+} from './verification/validationReport.js';
 import {
   requireVerifiedPlan,
   verificationPlanDigest,
   type VerificationPlan,
-} from './verificationPlan.js';
+} from './verification/verificationPlan.js';
 
 const id = z.string().min(1);
 const version = z.string().min(1);

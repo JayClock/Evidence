@@ -1,10 +1,10 @@
 import type { DeliveryRoute } from '@evidence/api/delivery';
 import { compareText } from '@evidence/schema';
-import type { AcceptancePlanStep } from './acceptancePlanSchema.js';
+import type { AcceptancePlanStep } from '../acceptancePlanSchema.js';
 import type { ImplementationOccurrence } from './implementationIdentity.js';
 import type { ImplementationOperation } from './implementationSliceSchema.js';
-import { domainSeedResourceId } from './pathValues.js';
-import type { DomainSeed, SuiteFlow, SuiteStep } from './types.js';
+import { domainSeedResourceId } from '../pathValues.js';
+import type { DomainSeed, SuiteFlow, SuiteStep } from '../types.js';
 
 type DependencyStep = Pick<SuiteStep, 'dependencies' | 'navigation'>;
 

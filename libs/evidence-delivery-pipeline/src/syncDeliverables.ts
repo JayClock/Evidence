@@ -41,13 +41,13 @@ import { pendingAssumptionsOf } from '@evidence/model-core';
 import {
   assertDeliveryProducts,
   renderDefaultWorkflows,
-  resolveExportProducts,
 } from './defaultDeliveryProducts.js';
 import {
   bindDefaultProduct,
+  resolveExportProducts,
   type ExportProduct,
-  type ValidationReport,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/products';
+import type { ValidationReport } from '@evidence/acceptance-compiler/verification';
 import type { githubActionsProjector } from './githubActionsProjector.js';
 import { agentEntriesOf } from './publication/agentEntries.js';
 import { includesPublication, markdownFile } from './publishedMarkdown.js';

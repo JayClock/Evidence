@@ -3,7 +3,6 @@ import addFormats from 'ajv-formats';
 import {
   domainSeedResourceId,
   expandPath,
-  implementationOccurrenceKey,
   openApiResponseDigests,
   validateAcceptancePlan,
   type AcceptancePlan,
@@ -11,6 +10,7 @@ import {
   type AcceptanceObligation,
   type AcceptancePlanStep,
 } from '@evidence/acceptance-compiler';
+import { implementationOccurrenceKey } from '@evidence/acceptance-compiler/implementation';
 import {
   HAL_MEDIA_TYPE,
   pointerTarget,

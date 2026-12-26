@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { acceptanceObligationId } from './acceptancePlan.js';
-import type { AcceptanceObligation } from './acceptancePlanSchema.js';
+import { acceptanceObligationId } from '../acceptancePlan.js';
+import type { AcceptanceObligation } from '../acceptancePlanSchema.js';
 import type { ImplementationTask } from './implementationPlan.js';
 import type { ImplementationContext } from './implementationSlices.js';
 import {

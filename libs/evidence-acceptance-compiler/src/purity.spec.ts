@@ -27,7 +27,18 @@ it('bundles the package without Node built-ins', async () => {
       write: false,
       minify: false,
       lib: {
-        entry: fileURLToPath(new URL('./index.ts', import.meta.url)),
+        entry: Object.fromEntries(
+          [
+            'index',
+            'implementation/index',
+            'products/index',
+            'verification/index',
+            'extensions',
+          ].map((entry) => [
+            entry,
+            fileURLToPath(new URL(`./${entry}.ts`, import.meta.url)),
+          ]),
+        ),
         formats: ['es'],
       },
     },

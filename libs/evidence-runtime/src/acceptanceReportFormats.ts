@@ -1,7 +1,7 @@
 import {
   requireDefaultProduct,
   resolveDefaultProducts,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/products';
 import type { AcceptanceReport } from './acceptanceReport.js';
 import { acceptanceEvidence, withReportDigest } from './reportJson.js';
 import { junitReport, markdownReport } from './markdownReporter.js';

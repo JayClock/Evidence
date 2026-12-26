@@ -13,6 +13,30 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./implementation": {
+      "@evidence/source": "./src/implementation/index.ts",
+      "types": "./dist/implementation/index.d.ts",
+      "import": "./dist/implementation/index.js",
+      "default": "./dist/implementation/index.js"
+    },
+    "./products": {
+      "@evidence/source": "./src/products/index.ts",
+      "types": "./dist/products/index.d.ts",
+      "import": "./dist/products/index.js",
+      "default": "./dist/products/index.js"
+    },
+    "./verification": {
+      "@evidence/source": "./src/verification/index.ts",
+      "types": "./dist/verification/index.d.ts",
+      "import": "./dist/verification/index.js",
+      "default": "./dist/verification/index.js"
+    },
+    "./extensions": {
+      "@evidence/source": "./src/extensions.ts",
+      "types": "./dist/extensions.d.ts",
+      "import": "./dist/extensions.js",
+      "default": "./dist/extensions.js"
     }
   },
   "nx": {

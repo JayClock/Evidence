@@ -3,15 +3,17 @@ import {
   AcceptancePlanError,
   acceptancePlanDigest,
   consumeAcceptancePlan,
-  implementationNegativeSource,
-  implementationOccurrenceKey,
   readCompiledAcceptancePlan,
   type AcceptancePlan,
   type CompiledAcceptancePlan,
-  type ImplementationContext,
-  type Projector,
   type SuiteProjection,
 } from '@evidence/acceptance-compiler';
+import type { Projector } from '@evidence/acceptance-compiler/extensions';
+import {
+  implementationNegativeSource,
+  implementationOccurrenceKey,
+  type ImplementationContext,
+} from '@evidence/acceptance-compiler/implementation';
 import {
   compactCanonicalJson,
   equalJsonData,

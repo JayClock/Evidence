@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { z } from 'zod';
-import { bindDefaultProduct } from '@evidence/acceptance-compiler';
+import { bindDefaultProduct } from '@evidence/acceptance-compiler/products';
 import {
   readWorkspaceFile,
   WORKSPACE_RELATIVE_PATHS,

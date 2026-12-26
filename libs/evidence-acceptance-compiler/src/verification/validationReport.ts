@@ -12,7 +12,7 @@ import {
   verificationSourceSchema,
   type VerificationPlan,
 } from './verificationPlan.js';
-import { acceptanceObligationOccurrence } from './acceptancePlan.js';
+import { acceptanceObligationOccurrence } from '../acceptancePlan.js';
 
 const id = z.string().min(1);
 const observation = z.enum(['passed', 'failed', 'error', 'skipped', 'missing']);

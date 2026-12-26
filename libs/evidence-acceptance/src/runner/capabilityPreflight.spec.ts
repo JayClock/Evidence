@@ -5,9 +5,9 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import {
   acceptanceTiers,
   buildAcceptancePlan,
-  createExtensionRegistry,
   type SuiteProjection,
 } from '@evidence/acceptance-compiler';
+import { createExtensionRegistry } from '@evidence/acceptance-compiler/extensions';
 import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
 import { acceptanceExtensionConformance } from '../extensionConformance.js';
 import { nativeAcceptanceValidator } from './acceptanceValidationReport.js';

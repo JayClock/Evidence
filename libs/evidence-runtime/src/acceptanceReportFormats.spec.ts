@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { resolveDefaultProducts } from '@evidence/acceptance-compiler';
+import { resolveDefaultProducts } from '@evidence/acceptance-compiler/products';
 import {
   requireAcceptanceReportFormats,
   renderAcceptanceReport,

@@ -21,7 +21,7 @@ import type {
   DomainModelDocument,
   ImplementationQuery,
 } from '@evidence/schema';
-import type { ImplementationContextView } from '@evidence/acceptance-compiler';
+import type { ImplementationContextView } from '@evidence/acceptance-compiler/implementation';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 
 export interface DeliveryHubController {

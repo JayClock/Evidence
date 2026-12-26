@@ -15,7 +15,7 @@ import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import {
   readValidationReport,
   type VerificationPlan,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/verification';
 import {
   deliveryStatusFile,
   openApiEntry,

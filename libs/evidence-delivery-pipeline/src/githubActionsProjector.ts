@@ -6,7 +6,7 @@ import {
   readRegularFile,
 } from '@evidence/model-io';
 import { WORKSPACE_ACCEPTANCE_LIMITS } from '@evidence/schema';
-import { requireVerificationProducts } from '@evidence/acceptance-compiler';
+import { requireVerificationProducts } from '@evidence/acceptance-compiler/products';
 
 const contractGate = 'evidence-contract-gate.yml';
 const acceptance = 'evidence-acceptance.yml';

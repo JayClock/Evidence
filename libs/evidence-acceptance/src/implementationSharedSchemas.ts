@@ -2,11 +2,13 @@ import { z } from 'zod';
 import {
   contractDigestSchema,
   generateContractSchema,
+} from '@evidence/acceptance-compiler';
+import {
   implementationNavigationSchema,
   implementationOccurrenceSchema,
   implementationSeedSchema,
   implementationSliceKeySchema,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
 
 const name = z.string().min(1);
 const names = z.array(name);

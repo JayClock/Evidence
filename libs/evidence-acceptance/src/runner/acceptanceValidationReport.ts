@@ -1,13 +1,15 @@
+import type { AcceptanceExecutionObligation } from '@evidence/acceptance-compiler';
+import type {
+  ExtensionCapabilityError,
+  Validator,
+} from '@evidence/acceptance-compiler/extensions';
 import {
   buildValidationReport,
   verificationPlanDigest,
-  type AcceptanceExecutionObligation,
-  type ExtensionCapabilityError,
-  type Validator,
   type ValidationEvidence,
   type ValidationItem,
   type VerificationPlan,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/verification';
 import type { AcceptanceRunReport, StepExecutionResult } from './index.js';
 
 // Advisory drift can leave a transport step green while its schema obligation failed.

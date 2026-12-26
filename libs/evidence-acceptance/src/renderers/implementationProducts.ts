@@ -1,10 +1,10 @@
+import type { AcceptancePlan } from '@evidence/acceptance-compiler';
+import type { ExtensionRegistry } from '@evidence/acceptance-compiler/extensions';
 import type {
-  AcceptancePlan,
-  ExtensionRegistry,
   ImplementationContext,
   ImplementationContextInput,
-} from '@evidence/acceptance-compiler';
-import { requireDefaultProduct } from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
+import { requireDefaultProduct } from '@evidence/acceptance-compiler/products';
 import { renderInteractionDelivery } from '../interactionDelivery.js';
 import { digestBytes, compactCanonicalJson } from '@evidence/schema';
 import { digestOf } from '@evidence/model-core';

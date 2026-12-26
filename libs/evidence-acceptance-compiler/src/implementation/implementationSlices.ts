@@ -25,14 +25,14 @@ import {
   acceptanceObligationOccurrence,
   acceptancePlanDigest,
   validateAcceptancePlan,
-} from './acceptancePlan.js';
+} from '../acceptancePlan.js';
 import type {
   AcceptanceObligation,
   AcceptancePlan,
   AcceptancePlanFlow,
   AcceptancePlanSource,
   AcceptancePlanStep,
-} from './acceptancePlanSchema.js';
+} from '../acceptancePlanSchema.js';
 import { compileInteractions } from './compileInteractions.js';
 import { compileImplementationPlan } from './compileImplementationPlan.js';
 import {
@@ -55,7 +55,7 @@ import {
   type ImplementationSeed,
   type ImplementationSlice,
 } from './implementationSliceSchema.js';
-import { openApiResponseDigests } from './openApiResponses.js';
+import { openApiResponseDigests } from '../openApiResponses.js';
 import {
   implementationDomainReads,
   implementationForbiddenFields,

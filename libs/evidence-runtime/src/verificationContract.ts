@@ -9,7 +9,7 @@ import {
   type ValidationItem,
   type ValidationReport,
   type VerificationPlan,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/verification';
 import {
   assertOpenApiContract,
   deliveryStatusFile,

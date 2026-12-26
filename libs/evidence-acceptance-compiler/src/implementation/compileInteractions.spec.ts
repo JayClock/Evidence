@@ -3,18 +3,18 @@ import { buildDelivery } from '@evidence/api';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { readModelDirectory } from '@evidence/model-io';
 import { expect, it } from 'vitest';
-import { buildAcceptancePlan } from './acceptancePlan.js';
+import { buildAcceptancePlan } from '../acceptancePlan.js';
 import { validateImplementationPlan } from './implementationPlan.js';
 import { implementationOccurrenceKey } from './implementationIdentity.js';
 import { buildImplementationContext } from './implementationSlices.js';
 import { validateInteractionSpec } from './interactionSpec.js';
-import { projectAcceptanceTests } from './projectSuite.js';
+import { projectAcceptanceTests } from '../projectSuite.js';
 
 it('retains purchase branch constraints, HTTP totals and business prerequisites independently of frontend work', async () => {
   const { document: model, issues } = await readModelDirectory(
     fileURLToPath(
       new URL(
-        '../../evidence-model-core/tests/fixtures/regression/commodity-rfp/.evidence/model',
+        '../../../evidence-model-core/tests/fixtures/regression/commodity-rfp/.evidence/model',
         import.meta.url,
       ),
     ),

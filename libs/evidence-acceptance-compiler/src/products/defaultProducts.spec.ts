@@ -1,3 +1,4 @@
+import { requireVerificationProducts } from './verificationProducts.js';
 import { describe, expect, it } from 'vitest';
 import { digestOf } from '@evidence/model-core';
 import {
@@ -8,8 +9,7 @@ import {
 import {
   buildVerificationPlan,
   readVerificationPlan,
-  requireVerificationProducts,
-} from './verificationPlan.js';
+} from '../verification/verificationPlan.js';
 
 it('rejects a current verifier bound to the wrong production entry', () => {
   const products = structuredClone(defaultProductInventory.products).map(

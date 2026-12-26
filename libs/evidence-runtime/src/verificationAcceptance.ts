@@ -1,9 +1,9 @@
+import { acceptanceObligationOccurrence } from '@evidence/acceptance-compiler';
 import {
-  acceptanceObligationOccurrence,
   buildValidationReport,
   buildVerificationPlan,
   type VerificationPlan,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/verification';
 import {
   acceptanceRevision,
   BlockedAcceptance,

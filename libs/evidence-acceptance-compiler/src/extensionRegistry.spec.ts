@@ -3,11 +3,11 @@ import { digestOf } from '@evidence/model-core';
 import {
   buildValidationReport,
   type ValidationReport,
-} from './validationReport.js';
+} from './verification/validationReport.js';
 import {
   buildVerificationPlan,
   verificationPlanDigest,
-} from './verificationPlan.js';
+} from './verification/verificationPlan.js';
 import {
   createExtensionRegistry as createRegistry,
   createExtensionStage,

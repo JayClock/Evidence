@@ -2,7 +2,7 @@ import {
   implementationOccurrenceKey,
   implementationSliceKeySchema,
   implementationSliceSchema,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
 import { equalJsonData, readContract } from '@evidence/schema';
 import { implementationByteDigest } from '../../implementationArtifacts.js';
 import { implementationManifestSchema } from '../../implementationManifest.js';

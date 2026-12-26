@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { name } from './suiteProtocol.js';
+import { name } from '../suiteProtocol.js';
 export const implementationSliceKeySchema = z
   .string()
   .regex(/^cap-[a-z0-9-]{1,40}-[0-9a-f]{64}$/);

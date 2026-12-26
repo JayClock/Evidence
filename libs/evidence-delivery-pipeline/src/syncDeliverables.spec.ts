@@ -37,7 +37,7 @@ import { createScalarDocumentationProjector } from './documentationProjector.js'
 import {
   readImplementationContext,
   validateImplementationSlice,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
 import { buildDelivery } from '@evidence/api';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { pointerTarget } from '@evidence/api/delivery';

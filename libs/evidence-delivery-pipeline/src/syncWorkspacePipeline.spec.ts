@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, it, vi } from 'vitest';
 
 import { readAcceptanceSuite } from '@evidence/acceptance';
-import { requireDefaultProduct } from '@evidence/acceptance-compiler';
+import { requireDefaultProduct } from '@evidence/acceptance-compiler/products';
 import {
   createCatalogModel,
   createProcurementModel,

@@ -1,9 +1,9 @@
-import {
-  bindDefaultProduct,
-  type AcceptancePlan,
-  type AcceptancePlanSource,
-  type CompiledAcceptancePlan,
+import type {
+  AcceptancePlan,
+  AcceptancePlanSource,
+  CompiledAcceptancePlan,
 } from '@evidence/acceptance-compiler';
+import { bindDefaultProduct } from '@evidence/acceptance-compiler/products';
 import { compactCanonicalJson } from '@evidence/schema';
 import { suiteManifest } from '../suite/schema.js';
 import { renderBrunoPlan } from '../extensions.js';

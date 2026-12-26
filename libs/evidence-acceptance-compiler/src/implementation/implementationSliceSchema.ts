@@ -8,11 +8,11 @@ import { interactionSchema, checkInteractions } from './interactionSpec.js';
 import { z } from 'zod';
 import { digestOf } from '@evidence/model-core';
 import { excerptOpenApiOperation } from '@evidence/api/delivery';
-import { acceptanceObligationId } from './acceptancePlan.js';
+import { acceptanceObligationId } from '../acceptancePlan.js';
 import {
   acceptancePlanSchema,
   type AcceptanceObligation,
-} from './acceptancePlanSchema.js';
+} from '../acceptancePlanSchema.js';
 import {
   contractDigestSchema,
   equalJsonData,
@@ -22,9 +22,9 @@ import {
   RuleTriggerSchema,
   type RuleAST,
 } from '@evidence/schema';
-import { entryPath, name } from './suiteProtocol.js';
-import { domainSeedResourceId } from './pathValues.js';
-import { sameAuthor } from './negativePlanBindings.js';
+import { entryPath, name } from '../suiteProtocol.js';
+import { domainSeedResourceId } from '../pathValues.js';
+import { sameAuthor } from '../negativePlanBindings.js';
 
 const planData = acceptancePlanSchema.shape.data.shape;
 const flow = planData.flows.element.shape;

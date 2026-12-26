@@ -4,10 +4,6 @@ import {
   acceptanceExecutionDigest,
   acceptancePlanDigest,
   AcceptancePlanError,
-  buildVerificationPlan,
-  verificationPlanDigest,
-  type ValidationReport,
-  type VerificationPlan,
   suiteAcceptanceObligations,
   validateSuiteReferences,
   type AcceptanceExecutionObligation,
@@ -15,9 +11,17 @@ import {
   type AcceptancePlanSource,
   type AcceptanceTier,
   type SuiteProjection,
+} from '@evidence/acceptance-compiler';
+import {
   ExtensionCapabilityError,
   type ExtensionValidationOptions,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/extensions';
+import {
+  buildVerificationPlan,
+  verificationPlanDigest,
+  type ValidationReport,
+  type VerificationPlan,
+} from '@evidence/acceptance-compiler/verification';
 import {
   selectAcceptanceFlows,
   type SuiteSelection,

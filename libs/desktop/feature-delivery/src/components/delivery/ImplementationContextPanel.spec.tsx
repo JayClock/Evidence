@@ -1,7 +1,7 @@
 import type {
   ImplementationContextView,
   ImplementationSlice,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
 import type { ImplementationQuery } from '@evidence/schema';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {

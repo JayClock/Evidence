@@ -13,14 +13,16 @@ import { fileURLToPath } from 'node:url';
 import {
   acceptancePlanDigest,
   buildAcceptancePlan,
-  implementationSemanticDigest,
   projectAcceptanceTests,
   projectCompiledExample,
   validateAcceptancePlan,
   type AcceptancePlan,
   type AcceptancePlanStep,
-  type ImplementationSlice,
 } from '@evidence/acceptance-compiler';
+import {
+  implementationSemanticDigest,
+  type ImplementationSlice,
+} from '@evidence/acceptance-compiler/implementation';
 import { buildDeliveryWithExamples, createHttpDispatcher } from '@evidence/api';
 import {
   allowedCallerRoleRefs,

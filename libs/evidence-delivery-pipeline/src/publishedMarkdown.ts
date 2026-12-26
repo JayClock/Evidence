@@ -10,7 +10,7 @@ import {
 import {
   validateImplementationPlan,
   type ImplementationSlice,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
 import {
   readWorkspaceFile,
   withStagedOutputs,

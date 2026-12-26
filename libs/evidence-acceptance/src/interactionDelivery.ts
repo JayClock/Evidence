@@ -6,7 +6,7 @@ import {
   type ImplementationSlice,
   type ImplementationTask,
   type Interaction,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
 import { digestOf } from '@evidence/model-core';
 import {
   compactCanonicalJson,

@@ -5,7 +5,7 @@ import type {
   ImplementationPlan,
   ImplementationSlice,
   Interaction,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
 import { digestOf } from '@evidence/model-core';
 import { compactCanonicalJson } from '@evidence/schema';
 import { renderInteractionDelivery } from './interactionDelivery.js';

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { bindDefaultProduct } from '@evidence/acceptance-compiler';
+import { bindDefaultProduct } from '@evidence/acceptance-compiler/products';
 import {
   analyzeTraceability,
   buildFmCheckReport,

@@ -6,6 +6,12 @@ import {
   acceptanceObligationId,
   acceptancePlanDigest,
   buildAcceptancePlan,
+  projectAcceptanceTests,
+  projectCompiledExample,
+  validateAcceptancePlan,
+  type AcceptancePlan,
+} from '@evidence/acceptance-compiler';
+import {
   buildImplementationContext,
   implementationBatches,
   implementationDetailOccurrences,
@@ -16,18 +22,16 @@ import {
   implementationSliceSchema,
   implementationSourceLocationSchema,
   indexImplementationDetails,
-  projectAcceptanceTests,
-  projectCompiledExample,
   readImplementationContext,
-  readValidationReport,
-  verificationPlanDigest,
-  validateAcceptancePlan,
   validateImplementationSlice,
-  type AcceptancePlan,
   type ImplementationContext,
   type ImplementationContextInput,
+} from '@evidence/acceptance-compiler/implementation';
+import {
+  readValidationReport,
+  verificationPlanDigest,
   type ValidationReport,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/verification';
 import { buildDeliveryWithExamples, createHttpDispatcher } from '@evidence/api';
 import {
   buildDeliveryContract,

@@ -1,20 +1,22 @@
 import {
   acceptancePlanDigest,
-  createExtensionRegistry,
   readCompiledAcceptancePlan,
   consumeAcceptancePlan,
   AcceptancePlanError,
-  requireDefaultProduct,
   validateAcceptancePlan,
   type AcceptancePlan,
   type AcceptancePlanSource,
   type CompiledAcceptancePlan,
+} from '@evidence/acceptance-compiler';
+import {
+  createExtensionRegistry,
   type ExtensionDescriptor,
   type ExtensionConformance,
   type Projector,
   type Validator,
-  type ImplementationContext,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/extensions';
+import type { ImplementationContext } from '@evidence/acceptance-compiler/implementation';
+import { requireDefaultProduct } from '@evidence/acceptance-compiler/products';
 import {
   assembleImplementationArtifacts,
   implementationAssetsValidator,

@@ -1,15 +1,15 @@
-import { generateImplementationPlanSchema } from './implementationPlan.js';
-import { generateInteractionSpecSchema } from './interactionSpec.js';
+import { generateImplementationPlanSchema } from './implementation/implementationPlan.js';
+import { generateInteractionSpecSchema } from './implementation/interactionSpec.js';
 import { prettyCanonicalJson, contractSchemaArtifacts } from '@evidence/schema';
 import { generateAcceptancePlanSchema } from './acceptancePlanSchema.js';
-import { generateImplementationSliceSchema } from './implementationSliceSchema.js';
-import { generateVerificationPlanSchema } from './verificationPlan.js';
-import { generateValidationReportSchema } from './validationReport.js';
+import { generateImplementationSliceSchema } from './implementation/implementationSliceSchema.js';
+import { generateVerificationPlanSchema } from './verification/verificationPlan.js';
+import { generateValidationReportSchema } from './verification/validationReport.js';
 import { generateExtensionDescriptorSchema } from './extensionRegistry.js';
 import {
   defaultProductInventory,
   generateDefaultProductInventorySchema,
-} from './defaultProducts.js';
+} from './products/defaultProducts.js';
 
 export const generateSchemaArtifacts = () => ({
   ...contractSchemaArtifacts(

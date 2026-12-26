@@ -1,6 +1,6 @@
 import { digestOf } from '@evidence/model-core';
 import { decodeUriJsonPointerSegment, isRecord } from '@evidence/schema';
-import { AcceptancePlanError } from './acceptancePlan.js';
+import { AcceptancePlanError } from './acceptancePlanError.js';
 import type { AcceptancePlanFlow } from './acceptancePlanSchema.js';
 
 const schemaPositions = {

@@ -16,7 +16,7 @@ import {
   interactionSourceSummarySchema,
   occurrenceKeys,
 } from './interactionContract.js';
-import { name } from './suiteProtocol.js';
+import { name } from '../suiteProtocol.js';
 
 const refs = z.array(name);
 

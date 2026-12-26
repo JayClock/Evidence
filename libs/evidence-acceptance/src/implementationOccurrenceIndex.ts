@@ -2,13 +2,15 @@ import { z } from 'zod';
 import {
   acceptanceObligationOccurrence,
   acceptanceObligationPrefix,
+  type AcceptancePlan,
+} from '@evidence/acceptance-compiler';
+import {
   implementationNegativeSource,
   implementationOccurrenceKey,
   implementationPrefixObligations,
-  type AcceptancePlan,
   type ImplementationOccurrence,
   type ImplementationSlice,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
 import { equalJsonData } from '@evidence/schema';
 
 const index = z.int().nonnegative();

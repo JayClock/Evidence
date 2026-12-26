@@ -41,16 +41,18 @@ import {
 } from '@evidence/api';
 import { bindOpenApiOperations } from '@evidence/api/delivery';
 import {
-  bindDefaultProduct,
   compileAcceptancePlan,
-  buildImplementationContext,
-  implementationView,
-  type ImplementationContextView,
   projectAcceptanceTests,
   projectCompiledExample,
   readCompiledAcceptancePlan,
   type AcceptanceSnapshot,
 } from '@evidence/acceptance-compiler';
+import {
+  buildImplementationContext,
+  implementationView,
+  type ImplementationContextView,
+} from '@evidence/acceptance-compiler/implementation';
+import { bindDefaultProduct } from '@evidence/acceptance-compiler/products';
 import {
   projectImplementationArtifacts,
   implementationVerificationDigest,

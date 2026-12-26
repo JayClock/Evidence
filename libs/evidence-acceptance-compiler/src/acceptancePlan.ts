@@ -30,6 +30,7 @@ import {
   matchesNegativeExecution,
   sameAuthor,
 } from './negativePlanBindings.js';
+import { AcceptancePlanError } from './acceptancePlanError.js';
 import { openApiResponseDigests } from './openApiResponses.js';
 import { requireContractJson } from '@evidence/schema';
 import type {
@@ -39,22 +40,6 @@ import type {
   SuiteProjection,
   SuiteStep,
 } from './types.js';
-
-export class AcceptancePlanError extends Error {
-  constructor(
-    readonly code:
-      | 'KIND'
-      | 'SHAPE'
-      | 'SNAPSHOT'
-      | 'REFERENCE'
-      | 'BINDING'
-      | 'PROVENANCE'
-      | 'OBLIGATION',
-    detail: string,
-  ) {
-    super(`ACCEPTANCE_PLAN_${code}: ${detail}`);
-  }
-}
 
 /** Only the internal compiler may use undefined for an absent object field. */
 function assertJson(value: unknown, allowAbsentFields = false): void {

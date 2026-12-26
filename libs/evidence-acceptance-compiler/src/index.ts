@@ -24,8 +24,8 @@ export type {
   StepAcceptanceStatus,
 } from './storyReadiness.js';
 export { projectCompiledExample } from './compiledExamples.js';
+export { AcceptancePlanError } from './acceptancePlanError.js';
 export {
-  AcceptancePlanError,
   acceptanceObligationId,
   acceptanceObligationOccurrence,
   acceptanceObligationPrefix,
@@ -42,38 +42,6 @@ export {
   type CompiledAcceptancePlan,
 } from './acceptancePlan.js';
 export { openApiResponseDigests } from './openApiResponses.js';
-export * from './verificationPlan.js';
-export * from './defaultProducts.js';
-export {
-  checkExtensionCapabilities,
-  createExtensionRegistry,
-  createExtensionStage,
-  ExtensionCapabilityError,
-  extensionInputIdentitySchema,
-  extensionProvenanceSchema,
-  extensionDescriptorSchema,
-  freezeCoverage,
-  generateExtensionDescriptorSchema,
-  type CoverageRequirement,
-  type CoverageResult,
-  type ExtensionAuthorization,
-  type ExtensionConformance,
-  type ExtensionDescriptor,
-  type ExtensionEnvironment,
-  type ExtensionInputIdentity,
-  type ExtensionKind,
-  type ExtensionProjection,
-  type ExtensionProvenance,
-  type ExtensionRegistry,
-  type ExtensionRunContext,
-  type ExtensionRunOptions,
-  type ExtensionStage,
-  type ExtensionValidationOptions,
-  type ExtensionValidationRun,
-  type Projector,
-  type Validator,
-} from './extensionRegistry.js';
-export * from './validationReport.js';
 export {
   acceptanceCapabilities,
   acceptanceOccurrenceSchema,
@@ -122,57 +90,6 @@ export {
   readContract,
 } from '@evidence/schema';
 export {
-  implementationOccurrenceKey,
-  implementationOccurrenceSchema,
-  implementationSliceKeySchema,
-  implementationSourceLocationSchema,
-  type ImplementationOccurrence,
-} from './implementationIdentity.js';
-export {
-  generateImplementationSliceSchema,
-  implementationDerivedPrefixSchema,
-  implementationPrefixCheckSchema,
-  implementationPrefixObligations,
-  implementationSemanticDigest,
-  implementationSliceKey,
-  implementationSliceSchema,
-  implementationNavigationSchema,
-  implementationSeedSchema,
-  validateImplementationSlice,
-  type ImplementationCase,
-  type ImplementationOperation,
-  type ImplementationSeed,
-  type ImplementationSlice,
-} from './implementationSliceSchema.js';
-export {
-  implementationBatches,
-  reverseImplementationClosure,
-  type ImplementationBatch,
-} from './implementationDependencies.js';
-export {
-  implementationDetailOccurrences,
-  implementationDomainReads,
-  implementationForbiddenFields,
-  implementationNegativeSource,
-  implementationRuleRefs,
-  implementationSeedOf,
-  indexImplementationDetails,
-  visitImplementationInputs,
-} from './implementationRelationships.js';
-export {
-  buildImplementationContext,
-  readImplementationContext,
-  type ImplementationContext,
-  type ImplementationContextInput,
-  type ImplementationContextMatch,
-  type ImplementationTarget,
-} from './implementationSlices.js';
-export {
-  implementationView,
-  type ImplementationContextView,
-} from './implementationViews.js';
-
-export {
   deliveryCaseSource,
   deliveryCompilationGap,
   deliveryNegativeStoryCall,
@@ -188,12 +105,3 @@ export {
   type DeliveryStoryCall,
   type DomainAcceptanceStep,
 } from './deliveryOccurrences.js';
-
-export * from './interactionSpec.js';
-export * from './implementationPlan.js';
-export {
-  interactionId,
-  implementationTaskId,
-  type InteractionRef,
-  type InteractionSourceSummary,
-} from './interactionContract.js';

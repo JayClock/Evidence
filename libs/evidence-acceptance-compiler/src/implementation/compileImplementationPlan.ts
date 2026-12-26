@@ -1,7 +1,7 @@
 import type {
   AcceptanceObligation,
   AcceptancePlan,
-} from './acceptancePlanSchema.js';
+} from '../acceptancePlanSchema.js';
 import { interactionPrerequisites } from './compileInteractions.js';
 import { implementationBatches } from './implementationDependencies.js';
 import type {

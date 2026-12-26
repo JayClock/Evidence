@@ -1,8 +1,8 @@
 import {
   readCompiledAcceptancePlan,
   type CompiledAcceptancePlan,
-  type ImplementationContext,
 } from '@evidence/acceptance-compiler';
+import type { ImplementationContext } from '@evidence/acceptance-compiler/implementation';
 import { brunoProjectionOf } from './bruno/brunoProjection.js';
 import { brunoStages, layoutBrunoFlows } from './bruno/brunoLayout.js';
 import { assertBrunoHandoff } from './bruno/brunoToolBinding.js';

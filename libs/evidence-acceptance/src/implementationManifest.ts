@@ -3,17 +3,22 @@ import {
   acceptancePlanSchema,
   contractDigestSchema,
   generateContractSchema,
+  readContract,
+} from '@evidence/acceptance-compiler';
+import {
   implementationSliceKeySchema,
   implementationTaskSchema,
   implementationSliceSchema,
   implementationSourceLocationSchema,
-  readContract,
   type ImplementationTarget,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
 import { digestOf } from '@evidence/model-core';
 import { openApiOperationPointer } from '@evidence/api/delivery';
 import { deliveryAssetPathSchema } from '@evidence/schema';
-import type { ImplementationSlice } from '@evidence/acceptance-compiler';
+import type {
+  ImplementationContext,
+  ImplementationSlice,
+} from '@evidence/acceptance-compiler/implementation';
 import {
   implementationOccurrenceIndexSchema,
   indexedImplementationSlice,
@@ -238,9 +243,7 @@ export function checkImplementationManifest(
     throw new Error('IMPLEMENTATION_MANIFEST_SOURCE: invalid API file');
 }
 
-export function assignmentIndex(
-  context: import('@evidence/acceptance-compiler').ImplementationContext,
-) {
+export function assignmentIndex(context: ImplementationContext) {
   const perSlice = Map.groupBy(
     context.implementationPlan.data.tasks,
     (t) => t.sliceKey,

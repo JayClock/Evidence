@@ -5,16 +5,20 @@ import { beforeAll, expect, it, onTestFinished } from 'vitest';
 import {
   acceptancePlanDigest,
   buildAcceptancePlan,
-  buildVerificationPlan,
+  type AcceptancePlan,
+} from '@evidence/acceptance-compiler';
+import {
   defaultProductInventory,
   generateDefaultProductInventorySchema,
+} from '@evidence/acceptance-compiler/products';
+import {
+  buildVerificationPlan,
   generateValidationReportSchema,
   generateVerificationPlanSchema,
   readValidationReport,
   readVerificationPlan,
   verificationPlanDigest,
-  type AcceptancePlan,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/verification';
 import { buildDelivery } from '@evidence/api';
 import {
   apiContractOf,

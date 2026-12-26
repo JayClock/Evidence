@@ -3,7 +3,7 @@ import {
   escapeJsonPointerSegment,
   type DomainModelDocument,
 } from '@evidence/schema';
-import type { AcceptancePlanStep } from './acceptancePlanSchema.js';
+import type { AcceptancePlanStep } from '../acceptancePlanSchema.js';
 import { interactionId } from './interactionContract.js';
 import type { Interaction } from './interactionSpec.js';
 import { implementationOccurrenceKey } from './implementationIdentity.js';

@@ -5,7 +5,7 @@ import {
   type ValidationItem,
   type ValidationReport,
   type VerificationPlan,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/verification';
 import { workspacePaths } from '@evidence/model-io';
 import { digestOf } from '@evidence/model-core';
 import {

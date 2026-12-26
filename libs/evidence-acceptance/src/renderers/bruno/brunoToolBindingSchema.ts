@@ -4,8 +4,8 @@ import {
   acceptancePlanSchema,
   acceptanceTiers,
   contractDigestSchema,
-  implementationOccurrenceSchema,
 } from '@evidence/acceptance-compiler';
+import { implementationOccurrenceSchema } from '@evidence/acceptance-compiler/implementation';
 
 export const brunoEnvironment = 'test';
 export const brunoToolBindingFile = 'bruno-tool-binding.json';

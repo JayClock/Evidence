@@ -1,10 +1,12 @@
 import { beforeAll, expect, it } from 'vitest';
 import {
   buildAcceptancePlan,
-  buildImplementationContext,
   type AcceptancePlan,
-  type ImplementationContext,
 } from '@evidence/acceptance-compiler';
+import {
+  buildImplementationContext,
+  type ImplementationContext,
+} from '@evidence/acceptance-compiler/implementation';
 import { compactCanonicalJson, digestBytes } from '@evidence/schema';
 import { loadExample } from '../../../tests/support/fulfillmentExamples.js';
 import { projectBrunoImplementation } from '../../extensions.js';

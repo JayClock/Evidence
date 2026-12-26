@@ -1,11 +1,13 @@
 import {
-  readValidationReport,
   requireDefaultProduct,
-  verificationPlanSchema,
   verificationStages,
+} from '@evidence/acceptance-compiler/products';
+import {
+  readValidationReport,
+  verificationPlanSchema,
   type ValidationReport,
   type VerificationPlan,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/verification';
 import {
   checkWorkspacePath,
   entryAt,

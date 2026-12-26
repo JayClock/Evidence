@@ -1,24 +1,30 @@
 import {
   acceptancePlanDigest,
-  buildImplementationContext,
-  buildValidationReport,
-  buildVerificationPlan,
-  verificationPlanDigest,
-  type ValidationReport,
   readContract,
   validateAcceptancePlan,
-  validateImplementationSlice,
   type AcceptancePlan,
+} from '@evidence/acceptance-compiler';
+import type {
+  ExtensionRegistry,
+  ExtensionValidationRun,
+  ExtensionProjection,
+  Projector,
+  Validator,
+} from '@evidence/acceptance-compiler/extensions';
+import {
+  buildImplementationContext,
+  validateImplementationSlice,
   type ImplementationContext,
   type ImplementationContextInput,
   type ImplementationSlice,
   type ImplementationTarget,
-  type ExtensionRegistry,
-  type ExtensionValidationRun,
-  type ExtensionProjection,
-  type Projector,
-  type Validator,
-} from '@evidence/acceptance-compiler';
+} from '@evidence/acceptance-compiler/implementation';
+import {
+  buildValidationReport,
+  buildVerificationPlan,
+  verificationPlanDigest,
+  type ValidationReport,
+} from '@evidence/acceptance-compiler/verification';
 import { pointerTarget } from '@evidence/api/delivery';
 import {
   compactCanonicalJson,

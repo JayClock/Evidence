@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import { deliveryAssetPathSchema } from '@evidence/schema';
-import {
-  generateContractSchema,
-  implementationSliceKeySchema,
-} from '@evidence/acceptance-compiler';
+import { generateContractSchema } from '@evidence/acceptance-compiler';
+import { implementationSliceKeySchema } from '@evidence/acceptance-compiler/implementation';
 import {
   brunoBindingEnvelope,
   brunoBindingMetadataSchema,

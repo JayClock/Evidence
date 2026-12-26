@@ -1,5 +1,5 @@
 import { indexPaths } from '@evidence/acceptance';
-import { bindDefaultProduct } from '@evidence/acceptance-compiler';
+import { bindDefaultProduct } from '@evidence/acceptance-compiler/products';
 import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
 import type { DevelopmentSummary } from './development.js';
 

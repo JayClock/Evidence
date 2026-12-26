@@ -1,5 +1,5 @@
 import type { ImplementationQuery } from '@evidence/schema';
-import type { AcceptanceObligation } from './acceptancePlanSchema.js';
+import type { AcceptanceObligation } from '../acceptancePlanSchema.js';
 import {
   interactionOutcomes,
   interactionPrerequisites,

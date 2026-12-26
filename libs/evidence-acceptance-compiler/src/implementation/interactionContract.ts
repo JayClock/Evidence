@@ -8,7 +8,7 @@ import {
   implementationSourceLocationSchema,
   type ImplementationOccurrence,
 } from './implementationIdentity.js';
-import { name } from './suiteProtocol.js';
+import { name } from '../suiteProtocol.js';
 
 export const interactionJsonPointerSchema = z
   .string()

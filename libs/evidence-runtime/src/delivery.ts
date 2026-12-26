@@ -1,5 +1,5 @@
 import { openWorkspace, readStableModelRoot } from '@evidence/model-io';
-import type { ValidationReport } from '@evidence/acceptance-compiler';
+import type { ValidationReport } from '@evidence/acceptance-compiler/verification';
 import {
   compareImplementationImpact,
   type ImplementationImpactResult,
