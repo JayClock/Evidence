@@ -321,12 +321,18 @@ of the project with the previous complete desktop distribution.
 
 Type a business example on an empty canvas to sketch evidence cards in
 lifecycle order. Command search is available from the header or **Cmd/Ctrl+K**.
-Paste source into the dashboard composer, or drop a document such as Markdown,
-plain text or Word (.docx) anywhere in the window. On a return visit, press
-**Cmd/Ctrl+L** to focus the composer. **创建并 AI 起草** creates a blank workspace
-at the suggested location and opens the canvas review. Use **更改位置** to choose
-an existing folder. If AI is not configured, **创建并进入画布** brings the source
-into the canvas composer without sending it.
+Paste material into the dashboard composer, or drop a Markdown, plain text or
+Word (.docx) document. On a return visit, press **Cmd/Ctrl+I** to expand the
+composer. Local matching shows the same candidates, evidence and questions as
+modeling bootstrap for the same text. **开始 AI 起草** opens a temporary draft
+and submits the material. Without AI, **打开草稿** brings the material into the
+workbench without sending it.
+
+Browse **从业务模式开始** to open a complete offline model with **使用模板** or
+prepare an editable outline with **填入主线**. Expand the catalog to filter by
+one or more fulfillment patterns. **按所选模式起草** works even when no single
+archetype covers the whole combination. **查看案例** opens the reference in the
+system browser. **Cmd/Ctrl+N** opens the template picker.
 
 The dashboard closes when the workbench opens by default. Reopen it from
 **文件 → 打开首页** (**Cmd/Ctrl+Shift+H**). The **工作台与通用** settings include

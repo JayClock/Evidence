@@ -115,7 +115,7 @@ covers:
 { "name": "match_business_archetype", "arguments": { "summary": "先询价租设备，按月结算用量，退租检查后退押金" } }
 ```
 
-提供材料时，两种调用在响应顶层返回相同的匹配字段，包括 `matchVersion: 2`、`catalogVersion: 1` 和去掉首尾空白的 `businessBrief`。`matches` 最多返回三个业务范式，每项带有 `archetypeId`、`title`、`spine` 和 `assumption`。旧字段 `matches[].example` 已弃用，在第 2 版为兼容保留。客户端使用 `archetypeId` 作为稳定标识。`patterns` 最多返回六个履约模式，每项带有 `patternId`、`title`、`spine`、可能涉及的角色 `roles` 和待确认问题 `questions`。两类候选都带有 `source: "builtin"`、命中短语 `evidence` 和适用理由 `reason`。顶层 `questions` 汇总间接线索、材料内冲突和待核对的缺口。
+提供材料时，两种调用在响应顶层返回相同的匹配字段，包括 `matchVersion: 2`、`catalogVersion: 2` 和去掉首尾空白的 `businessBrief`。`matches` 最多返回三个业务范式，每项带有 `archetypeId`、`title`、`spine` 和 `assumption`。旧字段 `matches[].example` 已弃用，在第 2 版为兼容保留。客户端使用 `archetypeId` 作为稳定标识。`patterns` 最多返回六个履约模式，每项带有 `patternId`、`title`、`spine`、可能涉及的角色 `roles` 和待确认问题 `questions`。两类候选都带有 `source: "builtin"`、命中短语 `evidence` 和适用理由 `reason`。顶层 `questions` 汇总间接线索、材料内冲突和待核对的缺口。
 
 建模起点额外返回 `focus` 以及 `model` 中已有的实体、规则和故事摘要。`model.briefMentions` 列出与材料文本重合的对象和规则 ID，也包含这些对象关联的规则，供对照模型核实。省略 `businessBrief` 或传 `null` 时只返回 `focus` 和 `model`，不含 `briefMentions`。独立匹配必须传 `summary`。两个工具都拒绝空字符串和纯空白字符串。材料有效但未命中时，候选数组为空，可以根据材料继续起草。
 

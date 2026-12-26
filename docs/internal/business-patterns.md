@@ -1,4 +1,4 @@
-# 内置业务模式 v1 与匹配响应 v2
+# 内置业务模式 v2 与匹配响应 v2
 
 [发布记录](../../CHANGELOG.md) · [MCP 工具](../../apps/docs/reference/mcp-tools.md) · [私有目录决策](private-pattern-catalogs.md) · [#63](https://github.com/evidence-modeling/Evidence/issues/63)
 
@@ -26,7 +26,7 @@ v2 保留这一行的四个字段。仅凭询价不选择有效期模式，另�
 ```json
 {
   "matchVersion": 2,
-  "catalogVersion": 1,
+  "catalogVersion": 2,
   "businessBrief": "询价",
   "matches": [
     {
@@ -76,6 +76,16 @@ v2 保留这一行的四个字段。仅凭询价不选择有效期模式，另�
 | saas-usage-billing         | metered-billing      | 用量计费       | 账期归集，费率不随结构带出                                                     |
 | home-renovation            | renovation-project   | 住宅装修       | 设计提案有效期。已将旧主线的阶段付款改为施工交付和验收，锁定故事未证明多次付款 |
 | lab-testing-commission     | laboratory-service   | 检测委托       | 异步取得结果，核对资格时限                                                     |
+
+## 首页和起草工具如何保持同步
+
+范式和局部模式在核心目录中维护。首页从 `businessCatalog` 读取标题、主线、待确认问题和组合关系。新增范式会出现在全部范式中，只需在推荐顺序变更时调整 `starterCatalog.ts` 中的 `featured`。新增模式可以独立参与筛选和组合起草。首页与两个 MCP 工具都用 `matchBusinessPatterns` 匹配原文，修改词表时更新 `catalogVersion` 和中英文工具参考。
+
+目录第 2 版将单独的「报价」保留为局部询价报价线索。要推荐商品询价采购，还需要采购、询价等依据。设计外包即使提到报价也不自动采用采购合同。首页只在用户主动选用模板时创建带示例条款的模型。范式主线、模式组合和示例材料都先填入起草区，用户可以在提交前修改。
+
+- 维护原文示例时修改 `libs/evidence-model-core/src/archetypes/presets.ts`。`patternIds` 标记原文支持的结构，允许为空。首页和 Promptfoo 按同一个 ID 取得原文。评测标准保留在 `libs/evidence-evals/promptfoo/cases/homepage-presets.yaml`。
+- 增加可直接创建的模板时，在 `libs/evidence-model-core/src/starterModelRegistry.ts` 登记资源并将同名 JSON 放入 `apps/desktop/starter-models/`。保留案例来源与许可。桌面和 CLI 共用这份清单。运行 `apps/desktop/src/main/starterModels.spec.ts` 校验模板，核对业务对象、关系、规则和故事。
+- 需要「查看案例」入口时，在 `libs/desktop/contracts/src/projectExamples.ts` 用范式 ID 登记锁定提交的 GitHub 地址。不要从显示名称或旧版 `example` 字段生成链接。
 
 ## 回归口径
 
