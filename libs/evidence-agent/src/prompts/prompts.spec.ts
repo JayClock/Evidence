@@ -278,15 +278,15 @@ describe('evidence modeling instructions', () => {
     expect(MODELING_PROMPT).toMatch(
       /标准时标[^。]+keyData: true[^。]+派生时标/,
     );
-    expect(MODELING_PROMPT).toContain('首稿每步只用一句中文（最多 30 字）');
+    for (const prompt of [MODELING_PROMPT, L1_STORY_DRAFTING_PROMPT]) {
+      expect(prompt).toMatch(/cast 数组[^。]+roleRef, name/);
+      expect(prompt).toContain('不能把待办说成已完成');
+    }
     expect(STORY_SAMPLE_INSTRUCTIONS).toContain(
       'money 用 { minorUnits: 整数, currency: "CNY" }',
     );
     expect(STORY_SAMPLE_INSTRUCTIONS).toMatch(
       /requiredStepInputs[^。]+必填输入[^。]+expired_at[^。]+带时区/,
-    );
-    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /首稿每步 narration[^。]+最多 30 字/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toContain(
       '完整的数值和时标保留在 values 和 asOf',
